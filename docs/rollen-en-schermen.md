@@ -35,7 +35,7 @@ De namen en omschrijvingen komen uit `lang/nl/roles.php`. Een redacteur kan meer
 | Alt-teksten (`alt-texts`) | ✓ |  |  | ✓ |  | Vindbaarheid | #87 (#95) |
 | Links (`links`) | ✓ | ○ |  | ✓ |  | Vindbaarheid | #75 (#82); Beheerder ○ in #82 |
 | Redirects (`redirects`) | ✓ | ○ |  | ✓ |  | Vindbaarheid | #87 (#93); Beheerder ○ in #93 |
-| Sitemap (`sitemap`) | ✓ |  |  | ✓ |  | Vindbaarheid | gebouwd (#90); robots-regels #97 |
+| Sitemap (`sitemap`) | ✓ |  |  | ✓ |  | Vindbaarheid | gebouwd (#90, robots-regels #97) |
 | Zoekwoorden (`keywords`) | ✓ |  |  | ✓ |  | Vindbaarheid | nog geen epic ("Google en statistieken") |
 | Gebruikers en rollen (`editors`) | ✓ | ✓ |  |  |  | Beheer | #101 (#104) |
 | Formulieren (`forms`) | ✓ | ✓ |  |  |  | Beheer | nog geen epic |
@@ -79,7 +79,7 @@ Sommige handelingen hebben geen eigen scherm. Ze vallen onder het scherm waar ze
 | Een publicatie plannen of toch nu publiceren (de schakelaar "Publiceren op een moment" in De basis, `POST made-cms/pages/{page}/publish-now` voor "Toch nu publiceren", en "Gepland · …" in de balk van de bewerkschil) | `Screen::Pages` | Publiceren op een moment is publiceren zoals met de knop in de bewerkschil, alleen later. Het concept gaat dan live in naam van wie het plande. | #60, #70 |
 | Een redirect bij het weghalen van een pagina | `Screen::Pages` | Hoort bij verwijderen. | #94 |
 | Automatisch doorsturen bij verhuizen | geen | Een Content-Action doet dit; Content kijkt nooit naar rollen. | #94 |
-| Robots-regels | `Screen::Sitemap` | Staan in het scherm Sitemap. | #97 |
+| Robots-regels toevoegen en weghalen (`POST made-cms/sitemap/robots`, `DELETE made-cms/sitemap/robots/{rule}`) | `Screen::Sitemap` | Staan in het scherm Sitemap. Het CMS weigert een regel voor alle zoekmachines of Googlebot die de hele site, een pagina of de sitemap blokkeert; een andere bot mag je overal weren. | #97 (gebouwd) |
 | De scan | Admin, alleen bij `APP_ENV=local` (`EnsureScanAccess`, `CheckScanAccess`) | Schrijft code en inhoud in de site. | #28, #31 |
 | Rollen toekennen | `Screen::Editors` | Alleen een admin geeft of neemt `Admin`; de laatste admin houdt die rol; iedereen houdt minstens één rol. | `AssignRoles` |
 | Uitnodigen, toegang intrekken en terugzetten, en het adres van een openstaande uitnodiging aanpassen | `Screen::Editors` | Dezelfde regels als bij rollen: alleen een admin nodigt uit met `Admin`, past een admin-uitnodiging aan of trekt een admin in; de laatste admin blijft; je trekt jezelf niet in. | #101 (besluiten 1, 2 en 8), #102, #103 |
@@ -120,6 +120,7 @@ Sommige handelingen hebben geen eigen scherm. Ze vallen onder het scherm waar ze
 | 2026-11-27 | "Overslaan" in het Meta-overzicht geldt alleen voor de ronde (in het adres); opslaan zet de titel en de omschrijving meteen live. | #88 |
 | 2026-11-28 | Het scherm Sitemap zet "in sitemap" per pagina aan of uit (een formulier per rij, dat bij een vinkje meteen opslaat) en maakt de sitemap met de hand opnieuw; de andere redenen (concept, verborgen, noindex) verander je bij de pagina. | #90 |
 | 2026-11-28 | Of `public/sitemap.xml` of `public/robots.txt` vóór het CMS gaan, controleert het scherm Sitemap bij het openen; een geplande controle komt pas met de startpagina. | #90 |
+| 2026-11-28 | In het CMS alleen Disallow-regels; de vangrails gelden voor regels die Googlebot volgt (alle zoekmachines en Googlebot), zodat een AI-crawler als GPTBot helemaal geweerd kan worden. | #97 |
 
 ## Bijwerken
 

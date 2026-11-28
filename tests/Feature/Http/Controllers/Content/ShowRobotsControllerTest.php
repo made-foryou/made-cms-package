@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Made\CmsPackage\Content\Models\CmsRobotsRule;
 use Made\CmsPackage\Content\Models\Page;
 
 beforeEach(function (): void {
@@ -36,6 +37,28 @@ it('writes the rules of the developer per robot, saying who set them', function 
         '# Ingesteld door de developer',
         'Disallow: /zoeken$',
         'Disallow: /*.pdf$',
+        '',
+        'Sitemap: https://ttvmerwestad.nl/sitemap.xml',
+        '',
+    ]));
+});
+
+it('writes the rules set in the CMS under those of the developer, in the group of their robot', function (): void {
+    config(['made-cms-package.sitemap.robots' => ['*' => ['/api/']]]);
+    CmsRobotsRule::factory()->create(['path' => '/zoeken']);
+    CmsRobotsRule::factory()->create(['user_agent' => 'GPTBot', 'path' => '/']);
+    servePages();
+
+    $this->get('robots.txt')->assertOk()->assertContent(implode("\n", [
+        'User-agent: *',
+        '# Ingesteld door de developer',
+        'Disallow: /api/',
+        '# Ingesteld in het CMS',
+        'Disallow: /zoeken',
+        '',
+        'User-agent: GPTBot',
+        '# Ingesteld in het CMS',
+        'Disallow: /',
         '',
         'Sitemap: https://ttvmerwestad.nl/sitemap.xml',
         '',

@@ -9,6 +9,7 @@ use Made\CmsPackage\Content\Data\SitemapCandidate;
 use Made\CmsPackage\Content\Data\SitemapReason;
 use Made\CmsPackage\Content\Data\SitemapSources;
 use Made\CmsPackage\Content\Enums\SitemapCause;
+use Made\CmsPackage\Content\Models\CmsRobotsRule;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Sitemap;
 use Made\CmsPackage\Content\Sitemap\SitemapSource;
@@ -114,6 +115,17 @@ it('counts a page without an address as an error', function (): void {
 
     expect($sitemap->address_count)->toBe(0)
         ->and($sitemap->errors)->toBe([['path' => null, 'label' => 'Zwerver', 'reason' => 'no_address']]);
+});
+
+it('counts a page a rule set in the CMS keeps Google away from as an error', function (): void {
+    Page::factory()->published()->at('/')->create(['title' => 'Home']);
+    Page::factory()->published()->at('/zoeken')->create(['title' => 'Zoeken']);
+    CmsRobotsRule::factory()->create(['path' => '/zoeken']);
+
+    $sitemap = BuildSitemap::run('', new SitemapReason(SitemapCause::Command));
+
+    expect($sitemap->address_count)->toBe(1)
+        ->and($sitemap->errors)->toBe([['path' => '/zoeken', 'label' => 'Zoeken', 'reason' => 'blocked']]);
 });
 
 it('counts a page a rule of robots.txt keeps Google away from as an error', function (): void {

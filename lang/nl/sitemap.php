@@ -6,6 +6,7 @@ return [
     // The comment above the rules of robots.txt, per origin; robots skip it, people who read the file see it.
     'robots' => [
         'config' => 'Ingesteld door de developer',
+        'cms' => 'Ingesteld in het CMS',
     ],
 
     // The screen Sitemap (design 9.6, 17.3, 17.12, 17.13).

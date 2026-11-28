@@ -10,6 +10,7 @@ use Made\CmsPackage\Content\Actions\ListSitemapRows;
 use Made\CmsPackage\Content\Data\SitemapReason;
 use Made\CmsPackage\Content\Data\SitemapRow;
 use Made\CmsPackage\Content\Enums\SitemapCause;
+use Made\CmsPackage\Content\Models\CmsRobotsRule;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Sitemap\SitemapXml;
 
@@ -73,6 +74,14 @@ it('reads robots.txt for the addresses of the route group', function (): void {
 
     expect(sitemapRowLines(ListSitemapRows::run('nl')->rows))->toBe(['Onze teams 0 blocked'])
         ->and(sitemapRowLines(ListSitemapRows::run('')->rows))->toBe(['Onze teams 0 in']);
+});
+
+it('reads the rules set in the CMS too', function (): void {
+    config(['made-cms-package.sitemap.robots' => []]);
+    Page::factory()->published()->at('/zoeken')->create(['title' => 'Zoeken']);
+    CmsRobotsRule::factory()->create(['path' => '/zoeken']);
+
+    expect(sitemapRowLines(ListSitemapRows::run('')->rows))->toBe(['Zoeken 0 blocked']);
 });
 
 it('names the pages that are in the sitemap and the ones kept out of it on purpose', function (): void {

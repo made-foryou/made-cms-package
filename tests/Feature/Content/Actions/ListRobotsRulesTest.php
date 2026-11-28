@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Made\CmsPackage\Content\Actions\ListRobotsRules;
 use Made\CmsPackage\Content\Data\RobotsRule;
 use Made\CmsPackage\Content\Enums\RobotsRuleOrigin;
+use Made\CmsPackage\Content\Models\CmsRobotsRule;
 
 it('lists the rules the developer set in config, per user agent in their order', function (): void {
     config(['made-cms-package.sitemap.robots' => [
@@ -42,6 +43,31 @@ it('leaves out what it cannot write as a rule, so robots.txt never breaks', func
     'a list without user agents' => [['*' => ['/api/'], 0 => ['/x']]],
     'a line break' => [['*' => ['/api/', "/x\nDisallow: /"], "Bad\nbot" => ['/y']]],
 ]);
+
+it('lists the rules set in the CMS after those of the developer, in the order they were set, with their note', function (): void {
+    config(['made-cms-package.sitemap.robots' => ['*' => ['/api/']]]);
+    $search = CmsRobotsRule::factory()->create(['path' => '/zoeken', 'note' => 'Zoekresultaten: dubbele inhoud.']);
+    $sort = CmsRobotsRule::factory()->create(['user_agent' => 'Googlebot', 'path' => '/*?sort=']);
+
+    $rules = array_map(
+        fn (RobotsRule $rule): array => [$rule->userAgent, $rule->path, $rule->origin, $rule->id, $rule->note],
+        ListRobotsRules::run(),
+    );
+
+    expect($rules)->toBe([
+        ['*', '/api/', RobotsRuleOrigin::Config, null, null],
+        ['*', '/zoeken', RobotsRuleOrigin::Cms, $search->id, 'Zoekresultaten: dubbele inhoud.'],
+        ['Googlebot', '/*?sort=', RobotsRuleOrigin::Cms, $sort->id, null],
+    ]);
+});
+
+it('leaves out a rule of the CMS it cannot write as a rule', function (): void {
+    CmsRobotsRule::factory()->create(['path' => "/x\nDisallow: /"]);
+    CmsRobotsRule::factory()->create(['user_agent' => '  ', 'path' => '/y']);
+    CmsRobotsRule::factory()->create(['path' => '/zoeken']);
+
+    expect(array_map(fn (RobotsRule $rule): string => $rule->userAgent.' '.$rule->path, ListRobotsRules::run()))->toBe(['* /zoeken']);
+});
 
 it('has no rules without config', function (mixed $robots): void {
     config(['made-cms-package.sitemap.robots' => $robots]);

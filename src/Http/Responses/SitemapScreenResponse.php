@@ -8,9 +8,14 @@ use Illuminate\Http\Response;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Data\BuiltSitemap;
+use Made\CmsPackage\Content\Data\RobotsOverview;
+use Made\CmsPackage\Content\Data\RobotsRule;
+use Made\CmsPackage\Content\Data\RobotsRuleConflict;
 use Made\CmsPackage\Content\Data\SitemapOverview;
 use Made\CmsPackage\Content\Data\SitemapRow;
 use Made\CmsPackage\Content\Data\SitePrefixes;
+use Made\CmsPackage\Content\Enums\RobotsRuleConflictReason;
+use Made\CmsPackage\Content\Enums\RobotsRuleOrigin;
 use Made\CmsPackage\Content\Enums\SitemapCause;
 use Made\CmsPackage\Content\Enums\SitemapErrorReason;
 use Made\CmsPackage\Content\Enums\SitemapStanding;
@@ -19,6 +24,8 @@ use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Cms\SitemapLinks;
+use Made\CmsPackage\Http\Cms\Words;
+use Made\CmsPackage\Http\Requests\Content\StoreRobotsRuleRequest;
 use Made\CmsPackage\Support\Locale;
 use Made\CmsPackage\Support\Site;
 
@@ -44,8 +51,9 @@ final class SitemapScreenResponse
      * @param  string|null  $builder  the name of the editor who made the sitemap by hand (NameEditors)
      * @param  int|null  $saved  the page whose switch was just saved (SitemapRedirect)
      * @param  BuiltSitemap|null  $built  what making the sitemap again just gave (SitemapRedirect)
+     * @param  array{done: 'added'|'removed', path: string}|null  $robotsDone  the rule of robots.txt just added or removed (SitemapRedirect)
      */
-    public static function make(Editor $editor, array $screens, SitemapOverview $overview, ?string $builder = null, ?int $saved = null, ?BuiltSitemap $built = null): Response
+    public static function make(Editor $editor, array $screens, SitemapOverview $overview, ?string $builder = null, ?int $saved = null, ?BuiltSitemap $built = null, ?array $robotsDone = null): Response
     {
         $sitemap = $overview->sitemap;
         $cause = $sitemap === null ? '' : self::cause($sitemap, $overview->causePage, $builder);
@@ -63,6 +71,7 @@ final class SitemapScreenResponse
             'cards' => $sitemap === null ? [] : self::cards($overview, $sitemap, $cause),
             'file' => $sitemap === null ? null : self::file($overview, $sitemap, $cause, $built),
             'warnings' => self::warnings($overview),
+            'robots' => $overview->robots === null ? null : self::robots($overview->robots, $overview->prefix, $robotsDone),
             'rows' => array_map(static fn (SitemapRow $row): array => self::row($row, $overview->prefix, $screens, $saved), $overview->rows->rows),
         ], $overview->rows->tree);
     }
@@ -114,7 +123,7 @@ final class SitemapScreenResponse
             $notes = [
                 self::text('state.fetched_note'),
                 self::choice('state.changed', $fetches->changedSince),
-                $robots === null || $robots->namesCmsSitemap ? self::text('state.found') : null,
+                $overview->robots !== null && ($robots === null || $robots->namesCmsSitemap) ? self::text('state.found') : null,
             ];
         } else {
             $tone = 'let';
@@ -133,10 +142,7 @@ final class SitemapScreenResponse
             'dot' => $tone,
             'heading' => $heading,
             'sub' => implode(' ', array_filter($notes, static fn (?string $note): bool => $note !== null)),
-            'files' => [
-                self::fileLink($sitemapPath),
-                self::fileLink('/robots.txt'),
-            ],
+            'files' => $overview->robots === null ? [self::fileLink($sitemapPath)] : [self::fileLink($sitemapPath), self::fileLink('/robots.txt')],
         ];
     }
 
@@ -213,12 +219,77 @@ final class SitemapScreenResponse
         if ($robots !== null && ! $robots->namesCmsSitemap) {
             $warnings[] = [
                 'title' => self::text('warnings.robots.title'),
-                'text' => self::text('warnings.robots.text'),
+                'text' => self::text('warnings.robots.text').($overview->robots === null ? '' : ' '.self::text('warnings.robots.rules')),
                 'instruction' => self::text('warnings.robots.instruction', ['url' => Site::url($sitemapPath)]),
             ];
         }
 
+        foreach ($overview->robots->conflicts ?? [] as $conflict) {
+            $warnings[] = self::conflict($conflict);
+        }
+
         return $warnings;
+    }
+
+    /**
+     * A rule of the developer that does harm in Google: what it blocks, and what the developer does about it.
+     *
+     * @return array{title: string, text: string, instruction: string}
+     */
+    private static function conflict(RobotsRuleConflict $conflict): array
+    {
+        $rule = $conflict->rule;
+
+        return [
+            'title' => match ($conflict->reason) {
+                RobotsRuleConflictReason::WholeSite => self::text('robots.conflict.whole_site'),
+                RobotsRuleConflictReason::Pages => self::text('robots.conflict.pages', ['pages' => self::names($conflict->pages)]),
+                RobotsRuleConflictReason::SiteFiles => self::text('robots.conflict.site_files', ['files' => Words::list($conflict->paths, self::text('and'))]),
+            },
+            'text' => self::text('robots.conflict.text', ['path' => $rule->path, 'bot' => self::bot($rule->userAgent, inSentence: true)]),
+            'instruction' => self::text('robots.conflict.instruction', ['path' => $rule->path, 'agent' => $rule->userAgent]),
+        ];
+    }
+
+    /**
+     * What search engines skip (design 17.12): the rules, the developer's first and fixed, those set in the CMS with
+     * their note and "Weghalen", the form to add one, what the CMS refuses, and robots.txt as robots read it.
+     *
+     * @param  array{done: 'added'|'removed', path: string}|null  $done
+     * @return array<string, mixed>
+     */
+    private static function robots(RobotsOverview $robots, string $group, ?array $done): array
+    {
+        return [
+            'anchor' => SitemapLinks::ROBOTS,
+            'done' => $done === null ? null : self::text('robots.'.$done['done'], ['path' => $done['path']]),
+            'rules' => array_map(static fn (RobotsRule $rule): array => [
+                'path' => $rule->path,
+                'bot' => self::bot($rule->userAgent),
+                'note' => $rule->note,
+                'fixed' => $rule->origin === RobotsRuleOrigin::Config,
+                'removeUrl' => $rule->origin === RobotsRuleOrigin::Cms && $rule->id !== null ? SitemapLinks::destroyRule($rule->id) : null,
+                'removeLabel' => self::text('robots.remove_label', ['path' => $rule->path, 'bot' => self::bot($rule->userAgent)]),
+            ], $robots->rules),
+            'storeUrl' => SitemapLinks::storeRule(),
+            'group' => $group,
+            'bots' => [
+                ['value' => '*', 'label' => self::text('robots.bots.everyone')],
+                ...array_map(static fn (string $bot): array => ['value' => $bot, 'label' => $bot], StoreRobotsRuleRequest::BOTS),
+                ['value' => StoreRobotsRuleRequest::OWN, 'label' => self::text('robots.bots.own')],
+            ],
+            'own' => StoreRobotsRuleRequest::OWN,
+            'txt' => rtrim($robots->txt, "\n"),
+            'url' => Site::url('robots.txt'),
+        ];
+    }
+
+    /**
+     * The robot of a rule as the screen names it: every robot in words, another by its name.
+     */
+    private static function bot(string $userAgent, bool $inSentence = false): string
+    {
+        return $userAgent === '*' ? self::text($inSentence ? 'robots.everyone_in_sentence' : 'robots.everyone') : $userAgent;
     }
 
     /**
@@ -275,6 +346,7 @@ final class SitemapScreenResponse
             SitemapCause::Command => self::text('causes.command'),
             SitemapCause::Requested => self::text('causes.requested'),
             SitemapCause::Manual => $builder === null ? self::text('causes.manual') : self::text('causes.manual_by', ['editor' => $builder]),
+            SitemapCause::Robots => $builder === null ? self::text('causes.robots') : self::text('causes.robots_by', ['editor' => $builder]),
             default => self::text('causes.'.$sitemap->cause->value, ['page' => $page]),
         };
     }

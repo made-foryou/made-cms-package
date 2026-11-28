@@ -15,6 +15,17 @@ final class SitemapLinks
     /** The part with the file itself, where "Opnieuw genereren" comes back. */
     public const string FILE = 'made-cms-sitemap-bestand';
 
+    /** The part with the rules of robots.txt, where adding and removing a rule come back. */
+    public const string ROBOTS = 'made-cms-sitemap-robots';
+
+    /**
+     * The route group a request names in `groep`, without slashes, "" at the root or for anything that is no text.
+     */
+    public static function group(mixed $value): string
+    {
+        return is_string($value) ? trim($value, '/') : '';
+    }
+
     public static function screen(string $prefix = '', ?string $anchor = null): string
     {
         return Menu::url(Screen::Sitemap)
@@ -38,5 +49,15 @@ final class SitemapLinks
     public static function build(): string
     {
         return request()->getBaseUrl().route('made-cms-package.sitemap.build', [], false);
+    }
+
+    public static function storeRule(): string
+    {
+        return request()->getBaseUrl().route('made-cms-package.sitemap.robots.store', [], false);
+    }
+
+    public static function destroyRule(int $rule): string
+    {
+        return request()->getBaseUrl().route('made-cms-package.sitemap.robots.destroy', ['rule' => $rule], false);
     }
 }

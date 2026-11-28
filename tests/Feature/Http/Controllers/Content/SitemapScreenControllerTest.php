@@ -14,6 +14,7 @@ use Made\CmsPackage\Content\Enums\HitOutcome;
 use Made\CmsPackage\Content\Enums\SitemapCause;
 use Made\CmsPackage\Content\Enums\VisitSource;
 use Made\CmsPackage\Content\Models\AddressHit;
+use Made\CmsPackage\Content\Models\CmsRobotsRule;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Sitemap;
 
@@ -126,6 +127,8 @@ it('says what led to the sitemap', function (SitemapCause $cause, bool $withPage
     'the first request' => [SitemapCause::Requested, false, false, 'toen hij voor het eerst werd opgevraagd'],
     'by hand' => [SitemapCause::Manual, false, true, 'met de hand door Menno'],
     'by hand, by someone gone' => [SitemapCause::Manual, false, false, 'met de hand'],
+    'the rules of robots.txt' => [SitemapCause::Robots, false, true, 'bij een wijziging van de robots-regels door Menno'],
+    'the rules of robots.txt, by someone gone' => [SitemapCause::Robots, false, false, 'bij een wijziging van de robots-regels'],
 ]);
 
 it('names the pages kept out of the sitemap on purpose', function (): void {
@@ -408,4 +411,64 @@ it('does not warn without files of its own', function (): void {
 
     expect(sitemapScreen())->not->toContain('sitemapmeldingen')
         ->not->toContain('Waarschijnlijk door de melding hieronder.');
+});
+
+it('shows what search engines skip: the rules of the developer, those set in the CMS and robots.txt as it is', function (): void {
+    config(['made-cms-package.sitemap.robots' => ['*' => ['/api/']]]);
+    $rule = CmsRobotsRule::factory()->create(['user_agent' => 'GPTBot', 'path' => '/', 'note' => 'Geen AI-training op onze teksten.']);
+    servePages();
+
+    $screen = sitemapScreen();
+
+    expect($screen)
+        ->toContain('<h2 id="made-cms-sitemap-robots-kop">Wat zoekmachines overslaan</h2>')
+        ->toContain('<li class="robotsregel vast"><span class="robotsregel-tekst"><span class="robotsregel-kop"><span class="robotsregel-pad">/api/</span><span class="robotsregel-bot">Alle zoekmachines</span></span></span><span class="robotsregel-herkomst">ingesteld door de developer</span></li>')
+        ->toContain('<span class="robotsregel-pad">/</span><span class="robotsregel-bot">GPTBot</span></span><span class="robotsregel-noot">Geen AI-training op onze teksten.</span>')
+        ->toContain('action="/made-cms/sitemap/robots/'.$rule->id.'"')
+        ->toContain('aria-label="Regel / voor GPTBot weghalen">Weghalen</button>')
+        ->toContain('<form class="formulier robotsformulier" method="post" action="/made-cms/sitemap/robots">')
+        ->toContain('<option value="eigen">Eigen naam…</option>')
+        ->toContain('Een andere bot, zoals GPTBot, mag je overal weren.')
+        ->toContain('<pre class="codeblok">User-agent: *'."\n".'# Ingesteld door de developer'."\n".'Disallow: /api/'."\n\n".'User-agent: GPTBot'."\n".'# Ingesteld in het CMS'."\n".'Disallow: /'."\n\n".'Sitemap: https://ttvmerwestad.nl/sitemap.xml</pre>')
+        ->toContain('<a class="tekstlink" href="https://ttvmerwestad.nl/robots.txt">Open robots.txt</a>');
+});
+
+it('says there are no rules yet', function (): void {
+    config(['made-cms-package.sitemap.robots' => []]);
+    servePages();
+
+    expect(sitemapScreen())->toContain('<p class="leeg">Nog geen regels: zoekmachines mogen overal komen.</p>');
+});
+
+it('warns about a rule of the developer that keeps Google away from pages', function (): void {
+    config(['made-cms-package.sitemap.robots' => ['*' => ['/zoeken']]]);
+    Page::factory()->published()->at('/zoeken')->create(['title' => 'Zoeken']);
+    servePages();
+
+    expect(sitemapScreen())
+        ->toContain('<strong class="sitemapmelding-titel">Een regel van de developer blokkeert Zoeken</strong>')
+        ->toContain('De regel “Disallow: /zoeken” voor alle zoekmachines staat in de config van de site, dus je kunt hem hier niet weghalen.')
+        ->toContain('<span class="voor-developer-tekst" data-copy-source>Haal “/zoeken” voor “*” weg uit made-cms-package.sitemap.robots in config/made-cms-package.php.</span>');
+});
+
+it('shows no rules of robots.txt, and no link to it, when the site serves its pages only under a prefix', function (): void {
+    Route::middleware('web')->prefix('nl')->group(function (): void {
+        Route::madeCms(static fn (Page $page): string => $page->title);
+    });
+    AddressHit::factory()->at('/sitemap.xml', 'nl')->outcome(HitOutcome::Served)->from(VisitSource::Googlebot)->daysAgo(1)->create();
+
+    $screen = sitemapScreen();
+
+    expect($screen)
+        ->not->toContain('Wat zoekmachines overslaan')
+        ->not->toContain('robots.txt</a>')
+        ->not->toContain('Aanmelden hoeft niet')
+        ->toContain('Google haalde de sitemap gisteren op');
+});
+
+it('says the rules set here do not reach a robots.txt of the site itself', function (): void {
+    servePages();
+    file_put_contents(public_path('robots.txt'), "User-agent: *\nDisallow:\n");
+
+    expect(sitemapScreen())->toContain('dus zoekmachines moeten hem zelf zien te vinden. De regels die je hieronder instelt, komen ook niet in dat bestand terecht.');
 });

@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event;
-use Illuminate\Validation\ValidationException;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\AddRobotsRule;
 use Made\CmsPackage\Content\Data\NewRobotsRule;
 use Made\CmsPackage\Content\Data\SitePrefixes;
 use Made\CmsPackage\Content\Enums\SitemapCause;
 use Made\CmsPackage\Content\Events\RobotsRuleAdded;
+use Made\CmsPackage\Content\Exceptions\RobotsRuleRefused;
 use Made\CmsPackage\Content\Models\CmsRobotsRule;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Sitemap;
@@ -27,8 +27,8 @@ function robotsRefusal(string $path, string $userAgent = '*'): string
 {
     try {
         AddRobotsRule::run(new NewRobotsRule($userAgent, $path));
-    } catch (ValidationException $exception) {
-        return $exception->errors()['path'][0];
+    } catch (RobotsRuleRefused $refusal) {
+        return $refusal->errors()['path'][0];
     }
 
     return 'niet geweigerd';

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Content\Actions;
 
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Content\Data\NewRobotsRule;
 use Made\CmsPackage\Content\Data\RobotsRule;
@@ -15,6 +14,7 @@ use Made\CmsPackage\Content\Enums\RobotsRuleConflictReason;
 use Made\CmsPackage\Content\Enums\RobotsRuleOrigin;
 use Made\CmsPackage\Content\Enums\SitemapCause;
 use Made\CmsPackage\Content\Events\RobotsRuleAdded;
+use Made\CmsPackage\Content\Exceptions\RobotsRuleRefused;
 use Made\CmsPackage\Content\Models\CmsRobotsRule;
 
 final class AddRobotsRule
@@ -32,20 +32,20 @@ final class AddRobotsRule
      * (FindRobotsRuleConflicts). robots.txt shows it at once; the sitemaps are built again at once too, because the
      * screen that comes back reads them.
      *
-     * @throws ValidationException
+     * @throws RobotsRuleRefused
      */
     public function handle(NewRobotsRule $new): CmsRobotsRule
     {
         $rule = new RobotsRule(trim($new->userAgent), trim($new->path), RobotsRuleOrigin::Cms);
 
         if (array_any(ListRobotsRules::run(), static fn (RobotsRule $there): bool => strcasecmp($there->userAgent, $rule->userAgent) === 0 && $there->path === $rule->path)) {
-            throw ValidationException::withMessages(['path' => self::text('duplicate')]);
+            throw RobotsRuleRefused::because(self::text('duplicate'));
         }
 
         $conflict = FindRobotsRuleConflicts::run([$rule])[0] ?? null;
 
         if ($conflict !== null) {
-            throw ValidationException::withMessages(['path' => self::refusal($conflict)]);
+            throw RobotsRuleRefused::because(self::refusal($conflict));
         }
 
         $note = Str::squish((string) $new->note);

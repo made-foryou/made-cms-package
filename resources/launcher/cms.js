@@ -386,3 +386,20 @@ for (const button of document.querySelectorAll('button[data-copy]')) {
         }
     });
 }
+
+// "Voor wie" of a rule of robots.txt: the field of a name of its own shows only when that is chosen. Without a script
+// it is always there.
+for (const choice of document.querySelectorAll('select[data-robots-bot]')) {
+    const field = choice.form?.querySelector('[data-robots-name]');
+
+    if (!field) {
+        continue;
+    }
+
+    const follow = () => {
+        field.hidden = choice.value !== choice.dataset.robotsBot;
+    };
+
+    choice.addEventListener('change', follow);
+    follow();
+}

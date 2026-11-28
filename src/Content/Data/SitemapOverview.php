@@ -9,7 +9,8 @@ use Made\CmsPackage\Content\Models\Sitemap;
 /**
  * The screen of the sitemap of a route group: the groups that serve pages, the group it shows, the sitemap stored for
  * it (null when no route serves the pages) with the name of the page whose change built it, every page with its place
- * in it, the files of the public folder that go before it and what Googlebot did with it.
+ * in it, the files of the public folder that go before it, what Googlebot did with it, and robots.txt (null when no
+ * group at the root serves it).
  */
 final readonly class SitemapOverview
 {
@@ -25,5 +26,6 @@ final readonly class SitemapOverview
         public SitemapRows $rows,
         public ?PublicSiteFiles $files,
         public SitemapFetches $fetches,
+        public ?RobotsOverview $robots = null,
     ) {}
 }

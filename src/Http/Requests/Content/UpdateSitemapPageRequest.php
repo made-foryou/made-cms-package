@@ -35,9 +35,7 @@ final class UpdateSitemapPageRequest extends LauncherRequest
      */
     public function group(): string
     {
-        $group = $this->input('groep');
-
-        return is_string($group) ? trim($group, '/') : '';
+        return SitemapLinks::group($this->input('groep'));
     }
 
     protected function getRedirectUrl(): string

@@ -9,6 +9,16 @@ return [
         'cms' => 'Ingesteld in het CMS',
     ],
 
+    // Why a rule of robots.txt set in the CMS is refused, under the field Pad.
+    'refused' => [
+        'whole_site' => 'Dit haalt de hele site uit Google. Dat kan niet als regel; wil je de site tijdelijk uit Google, vraag het MADE.',
+        'page' => 'Deze regel blokkeert :page (:path). Wil je die pagina uit Google, zet dan “Mag Google hem tonen” uit bij die pagina.',
+        'pages' => '{1} Deze regel blokkeert :page en 1 andere pagina (:paths). Wil je ze uit Google, zet dan “Mag Google hem tonen” uit bij die pagina’s.|[2,*] Deze regel blokkeert :page en :count andere pagina’s (:paths). Wil je ze uit Google, zet dan “Mag Google hem tonen” uit bij die pagina’s.',
+        'site_files' => 'Deze regel houdt zoekmachines weg bij :files, en die hebben ze nodig om de site te lezen.',
+        'duplicate' => 'Deze regel staat er al.',
+        'and' => 'en',
+    ],
+
     // The screen Sitemap (design 9.6, 17.3, 17.12, 17.13).
     'screen' => [
         'intro' => 'De sitemap is de lijst die je aan Google geeft: deze pagina’s bestaan, en dit is wanneer ze voor het laatst veranderden. Het CMS maakt hem bij elke publicatie opnieuw; jij bepaalt alleen wat er wel en niet op staat.',

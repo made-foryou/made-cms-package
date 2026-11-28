@@ -9,6 +9,16 @@ return [
         'cms' => 'Set in the CMS',
     ],
 
+    // Why a rule of robots.txt set in the CMS is refused, under the field Pad.
+    'refused' => [
+        'whole_site' => 'This takes the whole site out of Google. That cannot be a rule; to take the site out of Google for a while, ask MADE.',
+        'page' => 'This rule blocks :page (:path). To keep that page out of Google, turn off “May Google show it” at that page.',
+        'pages' => '{1} This rule blocks :page and 1 other page (:paths). To keep them out of Google, turn off “May Google show it” at those pages.|[2,*] This rule blocks :page and :count other pages (:paths). To keep them out of Google, turn off “May Google show it” at those pages.',
+        'site_files' => 'This rule keeps search engines away from :files, which they need to read the site.',
+        'duplicate' => 'This rule is there already.',
+        'and' => 'and',
+    ],
+
     // The screen Sitemap (design 9.6, 17.3, 17.12, 17.13).
     'screen' => [
         'intro' => 'The sitemap is the list you give Google: these pages exist, and this is when they last changed. The CMS makes it again at every publication; you only decide what is and is not on it.',

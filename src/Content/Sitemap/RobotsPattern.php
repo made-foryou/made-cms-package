@@ -25,6 +25,14 @@ final readonly class RobotsPattern
         return $this->expression !== null && preg_match($this->expression, $path) === 1;
     }
 
+    /**
+     * Whether the pattern keeps a robot away from every address: the root, a page and an address with a query.
+     */
+    public function matchesEverything(): bool
+    {
+        return $this->matches('/') && $this->matches('/robots-proef') && $this->matches('/a/b.html?c=d');
+    }
+
     private static function expression(string $pattern): string
     {
         $anchored = str_ends_with($pattern, '$');

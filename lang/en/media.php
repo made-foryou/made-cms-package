@@ -22,6 +22,7 @@ return [
         'alt_long' => 'An alt text may be at most :max characters.',
         'alt_text' => 'An alt text is plain text.',
         'decorative' => 'Only an image can be decorative.',
+        'alt_image' => 'Only an image gets an alt text here.',
         'file_missing' => 'Choose a file to upload.',
         'folder' => 'Choose the folder the file goes into.',
         'folder_gone' => 'This folder is gone. Reload the page and choose another folder.',

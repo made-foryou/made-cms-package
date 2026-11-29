@@ -22,6 +22,7 @@ return [
         'alt_long' => 'Een alt-tekst mag hoogstens :max tekens zijn.',
         'alt_text' => 'Een alt-tekst is gewone tekst.',
         'decorative' => 'Alleen een afbeelding kan decoratief zijn.',
+        'alt_image' => 'Alleen een afbeelding krijgt hier een alt-tekst.',
         'file_missing' => 'Kies een bestand om te uploaden.',
         'folder' => 'Kies de map waar het bestand in komt.',
         'folder_gone' => 'Deze map bestaat niet meer. Herlaad de pagina en kies een andere map.',

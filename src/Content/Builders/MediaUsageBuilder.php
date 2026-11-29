@@ -32,6 +32,14 @@ final class MediaUsageBuilder extends Builder
     }
 
     /**
+     * The places in the strips of a page, never a place of the page itself (its share image).
+     */
+    public function inStrips(): self
+    {
+        return $this->where('strip_id', '!=', '');
+    }
+
+    /**
      * The places of the files that need an alt text and have none, by the rule of the library (MediaBuilder::withoutAlt).
      */
     public function withoutAlt(): self

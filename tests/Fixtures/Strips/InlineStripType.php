@@ -17,6 +17,7 @@ final class InlineStripType extends StripType
      * @param  string|null  $stripLabel  the name in the catalogue, else the one from the class name
      * @param  string|null  $stripCategory  the group in the catalogue, else none
      * @param  string|null  $stripPreview  the path of its picture in the public folder, else none
+     * @param  string|null  $stripDescription  the explanation in the catalogue, else none
      */
     public function __construct(
         private readonly string $stripKey,
@@ -24,6 +25,7 @@ final class InlineStripType extends StripType
         private readonly ?string $stripLabel = null,
         private readonly ?string $stripCategory = null,
         private readonly ?string $stripPreview = null,
+        private readonly ?string $stripDescription = null,
     ) {}
 
     public function key(): string
@@ -34,6 +36,11 @@ final class InlineStripType extends StripType
     public function label(): string
     {
         return $this->stripLabel ?? parent::label();
+    }
+
+    public function description(): ?string
+    {
+        return $this->stripDescription;
     }
 
     public function category(): ?string

@@ -344,6 +344,7 @@ it('hands the opbouw the texts of the catalogue for its categories and its searc
         'none_try' => 'Probeer een andere naam.',
         'none_try_categories' => 'Probeer een andere naam of een categorie.',
     ]);
+    $response->assertSee('Wis de zoekterm')->assertSee('Spring naar een categorie')->assertDontSee('Geen soort strook gevonden.');
 });
 
 it('hands the opbouw only the strip types the type of the page allows', function (): void {

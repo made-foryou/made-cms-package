@@ -207,7 +207,6 @@ return [
         'catalogue_search' => 'Zoek een soort strook',
         'catalogue_search_placeholder' => 'Zoek op naam',
         'catalogue_types' => 'Soort strook',
-        'catalogue_none' => 'Geen soort strook gevonden.',
         'catalogue_clear' => 'Wis de zoekterm',
         'catalogue_jump' => 'Spring naar een categorie',
         'catalogue_hint' => 'Kies een soort: de strook komt meteen op de pagina en haar velden openen hier. Weghalen kan altijd weer.',

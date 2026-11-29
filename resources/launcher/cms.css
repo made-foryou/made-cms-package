@@ -4546,6 +4546,124 @@ a.paginabestand:hover .paginabestand-naam {
     font: 700 15px/1.3 var(--font-kop);
 }
 
+.soortkaart-tekst {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* A strip type with a picture (design 21.2): the picture over the full width of the card, the text below it. */
+.soortkaart.met-beeld {
+    gap: 0;
+    overflow: hidden;
+    padding: 0;
+}
+
+.soortkaart.met-beeld .soortkaart-tekst {
+    padding: 12px 14px;
+}
+
+/* A flat tint in the shape of the picture while it loads, without a spinner (21.8); the shape comes from structure.js. */
+.soortkaart-beeld {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    width: 100%;
+    border-bottom: 1px solid var(--made-rand);
+    background: var(--made-rand);
+}
+
+.soortkaart-beeld img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+    opacity: 0;
+    transition: opacity 160ms ease;
+}
+
+.soortkaart-beeld.klaar img {
+    opacity: 1;
+}
+
+/* The categories (21.1): a heading in small capitals with the number of types under it. */
+.soorten:has(> .soortgroep) {
+    gap: 18px;
+}
+
+.soortgroep,
+.soortgroep .soorten {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.soortkop {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0;
+    color: var(--made-inhoud-zwak);
+    font: 700 12px/1.3 var(--font-kop);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+.soortkop-aantal {
+    font-family: var(--font-tekst);
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.soortresultaat {
+    display: contents;
+}
+
+.soortmelding {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+/* The row that jumps to a category (21.9) stays at the top of the panel while the list scrolls under it. */
+.soortsprong {
+    position: sticky;
+    z-index: 2;
+    top: -22px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 0;
+    background: var(--made-oppervlak);
+}
+
+.soortchip {
+    padding: 8px 12px;
+    border: 1.5px solid var(--made-rand-sterk);
+    border-radius: var(--made-radius-pil);
+    background: transparent;
+    color: var(--made-inhoud);
+    font: 700 13px/1 var(--font-kop);
+    cursor: pointer;
+}
+
+.soortchip:hover,
+.soortchip:focus-visible {
+    border-color: var(--made-accent);
+}
+
+@media (prefers-color-scheme: dark) {
+    /* A light veil on the dark card while a picture loads; the screenshot itself stays as the site shows it (22.2). */
+    .soortkaart-beeld {
+        background: rgb(243 241 232 / .08);
+    }
+}
+
 .strook-nav {
     display: flex;
     flex-wrap: wrap;
@@ -4612,7 +4730,8 @@ button.tekstlink.alarm {
     .strookrij,
     .invoeg::before,
     .invoegknop,
-    .soortkaart {
+    .soortkaart,
+    .soortkaart-beeld img {
         transition: none;
     }
 

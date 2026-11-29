@@ -207,7 +207,6 @@ return [
         'catalogue_search' => 'Search a kind of strip',
         'catalogue_search_placeholder' => 'Search by name',
         'catalogue_types' => 'Kind of strip',
-        'catalogue_none' => 'No kind of strip found.',
         'catalogue_clear' => 'Clear the search',
         'catalogue_jump' => 'Jump to a category',
         'catalogue_hint' => 'Choose a kind: the strip lands on the page right away and its fields open here. You can always take it away again.',

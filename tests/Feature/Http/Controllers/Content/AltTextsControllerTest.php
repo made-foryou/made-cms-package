@@ -173,6 +173,7 @@ it('shows that all is in order, with the last images described to look over', fu
         ->toContain('<span class="altnakijk-alt">Decoratief — schermlezers slaan hem over</span>')
         ->toContain('href="/made-cms/alt-texts?filter=decorative&amp;file='.$camera->id.'#made-cms-afwerken" aria-label="img-4821 aanpassen">Aanpassen</a>')
         ->toContain('href="/made-cms/alt-texts?filter=described&amp;file='.$described->id.'#made-cms-afwerken"')
+        ->and(altScreen('?filter=decorative'))->toContain('<span class="eyebrow">Afbeelding 1 van 1</span>')->not->toContain('gedaan</span>')
         ->and(strpos($seo, 'img-4821 aanpassen'))->toBeLessThan(strpos($seo, 'teamfoto-merwestad-1 aanpassen'))
         ->and(altScreen('', Role::Admin))->toContain('<a class="knop stil" href="/made-cms/media">Naar Media</a>');
 });

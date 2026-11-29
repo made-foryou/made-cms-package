@@ -46,7 +46,8 @@ it('makes the image decorative, which wins from a typed text', function (): void
     $this->put('made-cms/alt-texts/'.$first->id, ['alt' => 'Krijtstrepen', 'decorative' => '1', 'filter' => 'missing']);
 
     expect($first->refresh()->decorative)->toBeTrue()
-        ->and($first->alt)->toBeNull();
+        ->and($first->alt)->toBeNull()
+        ->and((string) $this->get('made-cms/alt-texts')->getContent())->toContain('Afbeelding '.$first->name.' staat nu als decoratief op de site.');
     Event::assertDispatched(AltTextUpdated::class);
 });
 

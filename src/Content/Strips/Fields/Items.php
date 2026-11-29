@@ -390,6 +390,51 @@ final class Items extends Field
     }
 
     /**
+     * The text of the item the place is in: of an item deeper in it first, else its running text, else the first of
+     * its fields with text ("Clubavond in de kantine" for the photo of that item of a gallery). Null when the list
+     * does not hold the item or the item holds no text.
+     */
+    public function textAround(array $rest, mixed $value): ?string
+    {
+        $segment = $rest[0] ?? null;
+        $key = $rest[1] ?? null;
+
+        foreach (is_array($value) ? $value : [] as $position => $item) {
+            if ($segment === null || ! is_array($item) || self::segment($item, $position) !== $segment) {
+                continue;
+            }
+
+            foreach ($this->fields as $field) {
+                $deeper = $field->getKey() === $key ? $field->textAround(array_slice($rest, 2), $item[$key] ?? null) : null;
+
+                if ($deeper !== null) {
+                    return $deeper;
+                }
+            }
+
+            foreach ($this->fields as $field) {
+                $prose = $field->prose($item[$field->getKey()] ?? null);
+
+                if ($prose !== null) {
+                    return $prose;
+                }
+            }
+
+            foreach ($this->fields as $field) {
+                $summary = $field->summary($item[$field->getKey()] ?? null);
+
+                if ($summary !== null) {
+                    return $summary;
+                }
+            }
+
+            return null;
+        }
+
+        return null;
+    }
+
+    /**
      * The step of an item in the path of a place: its id, or its position when it has no id that fits in a path.
      *
      * @param  array<mixed>  $item

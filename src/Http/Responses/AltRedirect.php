@@ -17,8 +17,10 @@ use Made\CmsPackage\Http\Cms\AltTextLinks;
  */
 final class AltRedirect
 {
-    /** The flash that makes the panel say once which image it saved. */
+    /** The flash that makes the panel say once which image it saved, and whether as decorative. */
     private const string SAVED = 'made-cms-package.alt_saved';
+
+    private const string DECORATIVE = 'made-cms-package.alt_saved_decorative';
 
     public static function saved(Media $media, AltRoundStep $step, int $done): RedirectResponse
     {
@@ -29,16 +31,20 @@ final class AltRedirect
             default => AltTextLinks::screen(panel: true),
         };
 
-        return redirect()->to($url)->with(self::SAVED, $media->name);
+        return redirect()->to($url)->with(self::SAVED, $media->name)->with(self::DECORATIVE, $media->decorative);
     }
 
     /**
-     * The name of the image the panel just saved, once.
+     * The image the panel just saved, once: its name and whether it was made decorative.
+     *
+     * @return array{name: string, decorative: bool}|null
      */
-    public static function justSaved(Request $request): ?string
+    public static function justSaved(Request $request): ?array
     {
         $name = $request->hasSession() ? $request->session()->get(self::SAVED) : null;
 
-        return is_string($name) ? $name : null;
+        return is_string($name)
+            ? ['name' => $name, 'decorative' => $request->session()->get(self::DECORATIVE) === true]
+            : null;
     }
 }

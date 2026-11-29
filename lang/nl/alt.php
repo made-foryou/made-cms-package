@@ -62,6 +62,7 @@ return [
         'save' => 'Opslaan',
         'skip' => 'Overslaan',
         'saved' => 'De alt-tekst van :name staat live.',
+        'saved_decorative' => 'Afbeelding :name staat nu als decoratief op de site.',
         'note' => [
             'none' => 'Geldt zodra hij ergens op de site staat.',
             'one' => 'Geldt op :page, de enige plek waar hij staat.',

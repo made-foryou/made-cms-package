@@ -28,8 +28,9 @@ final class FindTextAroundImage
 
     /**
      * The text around an image, to write its alt text from: of the first page it is on (in the order given, menu
-     * order), the first strip that holds it in the working copy of that page, its running text (StripType::prose())
-     * else its summary, in whole sentences up to LIMIT characters. Null for an image on no page, or only in strips
+     * order), the first strip that holds it in the working copy of that page, the text of its item in a list
+     * (StripType::textAround()), else the running text of the strip (StripType::prose()), else its summary, in whole
+     * sentences up to LIMIT characters. Null for an image on no page, or only in strips
      * without text or whose type left the catalogue.
      *
      * @param  list<int>  $pages  the pages it is on, in the order to look in
@@ -71,7 +72,7 @@ final class FindTextAroundImage
         }
 
         $type = $this->types->find($strip->type);
-        $text = Str::squish($type->prose($strip->values)[0] ?? $type->summary($strip->values) ?? '');
+        $text = Str::squish($type->textAround($usage->field, $strip->values) ?? $type->prose($strip->values)[0] ?? $type->summary($strip->values) ?? '');
 
         return $text === '' ? null : TakeWholeSentences::run($text, self::LIMIT) ?? Str::limit($text, self::LIMIT);
     }

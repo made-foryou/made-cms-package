@@ -37,6 +37,17 @@ it('reads the working copy, and the summary of a strip without running text', fu
     expect(FindTextAroundImage::run($photo, [$page->id]))->toBe('Parkeren bij de hal');
 });
 
+it('takes the text of the item of a list the image is in', function (): void {
+    $photo = Media::factory()->create();
+    $page = Page::factory()->published()->withStrips([storedStrip('cards', ['kaarten' => [
+        ['id' => 'k1', 'titel' => 'Clubavond in de kantine', 'icoon' => null],
+        ['id' => 'k2', 'titel' => 'De jeugd', 'icoon' => $photo->id],
+    ]])])->create();
+    SyncMediaUsage::run($page);
+
+    expect(FindTextAroundImage::run($photo, [$page->id]))->toBe('De jeugd');
+});
+
 it('keeps whole sentences up to its limit', function (): void {
     $photo = Media::factory()->create();
     $sentence = str_repeat('Een lange zin over de zaal en de tafels. ', 8);

@@ -54,9 +54,9 @@ final class AltTextsResponse
 
     /**
      * @param  list<Screen>  $screens  the screens of the editor, in menu order (ListScreens)
-     * @param  string|null  $saved  the name of the image just saved, which the panel says once (AltRedirect)
+     * @param  array{name: string, decorative: bool}|null  $saved  the image just saved, which the panel says once (AltRedirect)
      */
-    public static function make(Editor $editor, array $screens, AltOverview $overview, ?string $saved = null): Response
+    public static function make(Editor $editor, array $screens, AltOverview $overview, ?array $saved = null): Response
     {
         $next = $overview->next(self::NEXT);
         $finished = $overview->panel === null && $overview->finished();
@@ -87,7 +87,7 @@ final class AltTextsResponse
                 'items' => array_map(static fn (AltRow $row): array => self::tile($row, $files, AltTextLinks::screen($overview->filter, $row->id, $overview->done, panel: true)), $next),
             ],
             'finished' => $finished ? self::finished($overview, $review, $files, $library) : null,
-            'saved' => $saved === null ? null : self::text('panel.saved', ['name' => $saved]),
+            'saved' => $saved === null ? null : self::text($saved['decorative'] ? 'panel.saved_decorative' : 'panel.saved', ['name' => $saved['name']]),
         ]);
     }
 
@@ -160,6 +160,8 @@ final class AltTextsResponse
                 'segments' => $place->total <= self::SEGMENTS ? self::segments($place) : null,
                 'fill' => (int) round($place->done / $place->total * 100),
             ],
+            // Only a round of work is done image by image; a round to look over has its place, no progress.
+            'progress' => $overview->filter?->isWork() === true && $place !== null,
             'single' => $place === null ? self::text('progress.single') : null,
             'places' => array_map(static fn (MediaPlace $item): array => [
                 'page' => $item->pageTitle,

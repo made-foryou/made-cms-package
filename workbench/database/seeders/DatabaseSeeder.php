@@ -46,17 +46,24 @@ class DatabaseSeeder extends Seeder
         // Served by Route::madeCms() in workbench/routes/web.php: "/", "/over-ons", "/over-ons/team", "/fotos" and "/downloads" open. "/concept" is
         // a draft and answers 404, except to a logged-in editor in the edit mode of the CMS: "/concept?made-cms=edit".
         // The positions give the order of the menu and of the pages screen.
+        // The first photo clears the files of the library of an earlier build, so it goes before every other one.
+        $photo = $this->samplePhoto();
+
+        // Alt-teksten has work: a youth team photo without one on two pages (a proposal from its name), a photo of a
+        // camera on the team page (no proposal), and in the folders a photo with only its file name and one on no page.
+        $youth = $this->drawnPhoto('Teamfoto jeugd.jpg', [[28, 61, 90], [190, 138, 28], [28, 61, 90]], null, null);
+        $camera = $this->drawnPhoto('IMG_4821.jpg', [[243, 241, 232], [190, 138, 28]], null, null);
+
         $about = Page::factory()->published()->atPosition(1)->at('/over-ons')->withStrips([
-            $this->strip('hero', ['kop' => 'Over ons']),
+            $this->strip('hero', ['kop' => 'Over ons', 'intro' => '<p>Onze jeugd traint op woensdag en speelt op zaterdag de competitie.</p>', 'foto' => $youth->id]),
         ])->create(['title' => 'Over ons', 'slug' => 'over-ons']);
 
         Page::factory()->published()->under($about)->at('/over-ons/team')->withStrips([
-            $this->strip('hero', ['kop' => 'Ons team']),
+            $this->strip('hero', ['kop' => 'Ons team', 'intro' => '<p>Parkeren kan gratis op het terrein naast de hal.</p>', 'foto' => $camera->id]),
         ])->create(['title' => 'Team', 'slug' => 'team']);
 
         // The home page shows every kind of value: rich text, buttons to a page and an address, a photo from the media
         // library (served from the public disk after `php artisan storage:link`), cards and a hidden strip.
-        $photo = $this->samplePhoto();
         $schedule = $this->teamsFolder();
 
         Page::factory()->published()->atPosition(0)->at('/')->withStrips([
@@ -87,14 +94,18 @@ class DatabaseSeeder extends Seeder
         ])->create(['title' => 'Concept', 'slug' => 'concept']);
 
         // A gallery with one photo: "Kiezen uit media" in Foto 1 picks several photos at once, the rest as new items.
-        [$evening] = $this->clubFolder();
+        [$evening, , $training] = $this->clubFolder();
 
         // A shared link to "Over ons" shows the photo of the club evening (the card "Hoe je link gedeeld wordt").
         SetPageShareImage::run($about, $evening->id);
 
         Page::factory()->published()->atPosition(3)->at('/fotos')->withStrips([
             $this->strip('hero', ['kop' => 'Foto’s']),
-            $this->strip('gallery', ['fotos' => [['foto' => $evening->id, 'bijschrift' => 'Clubavond in de kantine']]]),
+            $this->strip('gallery', ['fotos' => [
+                ['foto' => $evening->id, 'bijschrift' => 'Clubavond in de kantine'],
+                ['foto' => $youth->id, 'bijschrift' => 'De jeugd'],
+                ['foto' => $training->id, 'bijschrift' => 'Jeugdtraining'],
+            ]]),
         ])->create(['title' => 'Foto’s', 'slug' => 'fotos']);
 
         // Downloads: a document from the library, with the link text of the strip or else the description of the file.
@@ -167,7 +178,7 @@ class DatabaseSeeder extends Seeder
     }
 
     /**
-     * A folder Clubleven for the gallery: three photos to pick at once.
+     * A folder Clubleven for the gallery: three photos to pick at once, the last with only its file name as alt text.
      *
      * @return list<Media>
      */
@@ -178,7 +189,7 @@ class DatabaseSeeder extends Seeder
         return [
             $this->drawnPhoto('Clubavond.jpg', [[14, 43, 38], [190, 138, 28]], $club, 'Leden aan de tafels tijdens de clubavond'),
             $this->drawnPhoto('Toernooi zomer.jpg', [[243, 241, 232], [14, 43, 38], [243, 241, 232], [14, 43, 38]], $club, 'Het zomertoernooi in de sporthal'),
-            $this->drawnPhoto('Jeugdtraining.jpg', [[190, 138, 28], [243, 241, 232]], $club, null),
+            $this->drawnPhoto('Jeugdtraining.jpg', [[190, 138, 28], [243, 241, 232]], $club, 'Jeugdtraining.jpg'),
         ];
     }
 

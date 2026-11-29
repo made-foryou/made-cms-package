@@ -17,7 +17,7 @@
                     <button type="submit" class="filter" name="filter" value="{{ $item['value'] }}" aria-pressed="{{ $item['pressed'] ? 'true' : 'false' }}" data-filter="{{ $item['value'] }}">@if ($item['dot'] !== null)<span class="filter-bol {{ $item['dot'] }}" aria-hidden="true"></span>@endif{{ $item['label'] }}</button>
                 @endforeach
             </form>
-            @if (($panel['place'] ?? null) !== null)
+            @if ($panel !== null && $panel['progress'])
                 @include('made-cms-package-launcher::cms.partials.round-progress', ['place' => $panel['place']])
             @endif
         </div>

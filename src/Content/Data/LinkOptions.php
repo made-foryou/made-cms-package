@@ -19,4 +19,24 @@ final readonly class LinkOptions
         public bool $newTab,
         public array $rel,
     ) {}
+
+    /**
+     * The options as a destination stores them, a column per rel (cms_links).
+     */
+    public static function fromColumns(bool $newTab, bool $nofollow, bool $sponsored, bool $ugc): self
+    {
+        $given = [LinkRel::Nofollow->value => $nofollow, LinkRel::Sponsored->value => $sponsored, LinkRel::Ugc->value => $ugc];
+
+        return new self($newTab, array_values(array_filter(LinkRel::cases(), static fn (LinkRel $rel): bool => $given[$rel->value])));
+    }
+
+    /**
+     * The rel as a field stores it: its values in the order of LinkRel.
+     *
+     * @return list<string>
+     */
+    public function relValues(): array
+    {
+        return array_map(static fn (LinkRel $rel): string => $rel->value, $this->rel);
+    }
 }

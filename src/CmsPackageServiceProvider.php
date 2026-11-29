@@ -23,6 +23,7 @@ use Made\CmsPackage\Access\Events\LoginCodeIssued;
 use Made\CmsPackage\Access\Listeners\SendLoginCode;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Console\Commands\CreateEditorCommand;
+use Made\CmsPackage\Console\Commands\LinksCommand;
 use Made\CmsPackage\Console\Commands\MediaThumbnailsCommand;
 use Made\CmsPackage\Console\Commands\MediaUsageCommand;
 use Made\CmsPackage\Console\Commands\MediaVariantsCommand;
@@ -159,6 +160,7 @@ class CmsPackageServiceProvider extends ServiceProvider
             MediaUsageCommand::class,
             MediaThumbnailsCommand::class,
             MediaVariantsCommand::class,
+            LinksCommand::class,
         ]);
 
         // With the host's scheduler: deleted pages can be restored for a while and go for good after that, and a

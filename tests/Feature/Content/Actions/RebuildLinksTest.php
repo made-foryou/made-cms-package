@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+use Made\CmsPackage\Content\Actions\RebuildLinks;
+use Made\CmsPackage\Content\Data\RebuiltLinks;
+use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\LinkUsage;
+use Made\CmsPackage\Content\Models\Page;
+
+beforeEach(function (): void {
+    config(['app.url' => 'https://ttvmerwestad.nl']);
+    useStripTypes();
+});
+
+it('makes the links of every page destinations and builds where they are, deleted pages too', function (): void {
+    $target = Page::factory()->published()->at('/over-ons')->create();
+    $page = Page::factory()->published()
+        ->withStrips([storedStrip('hero', ['actie' => ['text' => 'Over ons', 'link' => ['page' => $target->id]]], id: 'a')])
+        ->withDraft([storedStrip('hero', ['actie' => ['text' => 'Bond', 'link' => ['url' => 'https://www.nttb.nl']]], id: 'a')])
+        ->create(['updated_at' => '2026-11-20 10:30:00']);
+    $deleted = Page::factory()->withStrips([storedStrip('hero', ['actie' => ['text' => 'Over ons', 'link' => ['page' => $target->id]]], id: 'b')])->create();
+    $deleted->delete();
+
+    expect(RebuildLinks::run())->toEqual(new RebuiltLinks(pages: 3, converted: 2, places: 2));
+
+    $about = Link::query()->where('page_id', $target->id)->sole();
+    $stored = Page::query()->findOrFail($page->id);
+
+    expect($stored->strips[0]['values']['actie']['link'])->toBe(['link' => $about->id])
+        ->and($stored->draft_strips[0]['values']['actie']['link'])->toBe(['link' => Link::query()->where('url', 'https://www.nttb.nl')->sole()->id])
+        ->and($stored->updated_at->format('Y-m-d H:i:s'))->toBe('2026-11-20 10:30:00')
+        ->and(LinkUsage::query()->count())->toBe(3);
+});
+
+it('changes nothing the second time', function (): void {
+    $target = Page::factory()->published()->at('/over-ons')->create();
+    Page::factory()->published()->withStrips([storedStrip('hero', ['actie' => ['text' => 'Over ons', 'link' => ['page' => $target->id]]], id: 'a')])->create();
+    RebuildLinks::run();
+    $rows = LinkUsage::query()->orderBy('id')->get()->toArray();
+
+    expect(RebuildLinks::run())->toEqual(new RebuiltLinks(pages: 2, converted: 0, places: 1))
+        ->and(LinkUsage::query()->orderBy('id')->get()->toArray())->toBe($rows);
+});

@@ -53,7 +53,7 @@ it('stores the validated and cleaned values in the draft', function (): void {
             'knoppen' => [['id' => $itemId, 'tekst' => 'Lid worden', 'gaat_naar' => ['url' => '/lid-worden'], 'stijl' => 'primary']],
             'foto' => null,
         ])
-        ->and($stored->draft_strips)->toBeStoredAs([$strip->toArray()])
+        ->and($stored->draft_strips)->toBeStoredAs(withDestinations([$strip->toArray()]))
         ->and($stored->strips)->toBeStoredAs($published);
 });
 
@@ -84,7 +84,7 @@ it('changes one field and leaves the other fields of the strip alone', function 
     $strip = UpdateStrip::run($page, 'a', ['kop' => 'Welkom bij TTV'], chooseLevels: true);
 
     expect($strip->values)->toBeStoredAs([...storedHeroValues(), 'kop' => 'Welkom bij TTV'])
-        ->and(Page::query()->findOrFail($page->id)->draft_strips)->toBeStoredAs([$strip->toArray()]);
+        ->and(Page::query()->findOrFail($page->id)->draft_strips)->toBeStoredAs(withDestinations([$strip->toArray()]));
 });
 
 it('starts from the published strip when the page has no draft', function (): void {
@@ -94,7 +94,7 @@ it('starts from the published strip when the page has no draft', function (): vo
     $strip = UpdateStrip::run($page, 'a', ['intro' => 'Sinds 1962.'], chooseLevels: true);
 
     expect($strip->values)->toBeStoredAs([...storedHeroValues(), 'intro' => 'Sinds 1962.'])
-        ->and(Page::query()->findOrFail($page->id)->strips)->toBeStoredAs($published);
+        ->and(Page::query()->findOrFail($page->id)->strips)->toBeStoredAs(withDestinations($published));
 });
 
 it('drops the draft once a field is changed back', function (): void {
@@ -123,7 +123,7 @@ it('answers the strip as the published page holds it once the draft falls away',
     $stored = Page::query()->findOrFail($page->id);
 
     expect($stored->draft_strips)->toBeNull()
-        ->and($stored->strips)->toBeStoredAs($published)
+        ->and($stored->strips)->toBeStoredAs(withDestinations($published))
         ->and($strip->toArray())->toBeStoredAs($published[0]);
 });
 
@@ -162,7 +162,7 @@ it('keeps the ids of the items when other fields change', function (): void {
 
     $second = UpdateStrip::run($page, 'a', ['kop' => 'Nieuw'], chooseLevels: true);
 
-    expect($second->values['knoppen'])->toBeStoredAs($first->values['knoppen']);
+    expect(array_column($second->values['knoppen'], 'id'))->toBe(array_column($first->values['knoppen'], 'id'));
 });
 
 it('checks the merged values, also the fields it does not get', function (): void {

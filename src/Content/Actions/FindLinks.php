@@ -10,7 +10,6 @@ use Made\CmsPackage\Content\Data\LinkDestinations;
 use Made\CmsPackage\Content\Data\LinkOptions;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Enums\LinkKind;
-use Made\CmsPackage\Content\Enums\LinkRel;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Page;
 
@@ -54,10 +53,7 @@ final class FindLinks
         foreach ($links as $link) {
             $target = $this->targetOf($link);
             $hrefs[$link->id] = $link->kind === LinkKind::Page ? ($paths[(int) $link->page_id] ?? null) : $target?->href();
-            $defaults[$link->id] = new LinkOptions($link->new_tab, array_values(array_filter(
-                LinkRel::cases(),
-                static fn (LinkRel $rel): bool => (bool) $link->getAttribute($rel->value),
-            )));
+            $defaults[$link->id] = LinkOptions::fromColumns($link->new_tab, $link->nofollow, $link->sponsored, $link->ugc);
 
             if ($target !== null) {
                 $inputs[$link->id] = $target->input();

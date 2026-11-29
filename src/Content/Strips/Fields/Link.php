@@ -173,7 +173,7 @@ final class Link extends Field
         $newTab = $options['new_tab'] ?? $defaults->newTab;
         $rel = [
             ...($newTab ? ['noopener'] : []),
-            ...($options['rel'] ?? array_map(static fn (LinkRel $rel): string => $rel->value, $defaults->rel)),
+            ...($options['rel'] ?? $defaults->relValues()),
         ];
 
         return ['href' => $href, 'target' => $newTab ? '_blank' : null, 'rel' => $rel === [] ? null : implode(' ', $rel)];

@@ -30,7 +30,8 @@ final class UpdateStrip
      * the fields it leaves out; an item without a known id is new and gets an id. The merged values are
      * checked as a whole, so a field left out can still be refused. Values the type does not know are dropped.
      * An editor who does not choose levels changes the text of a heading only: every heading keeps its stored level,
-     * also in a list, and one in a new item gets its default level. It returns the strip as it is stored afterwards.
+     * also in a list, and one in a new item gets its default level. It returns the strip as it is stored afterwards,
+     * with its links as the side panel gives them: ChangeDraft makes them destinations ({"link": id}) in the draft.
      *
      * @param  array<string, mixed>  $values  the fields to change, keyed by field
      * @param  bool  $chooseLevels  whether the editor chooses the level of a heading; Http decides who does
@@ -57,7 +58,10 @@ final class UpdateStrip
         }, $editorId);
 
         // A change that takes the draft back to the published page drops the draft (ChangeDraft): the strip is then
-        // stored as the published page holds it, with the ids of its items, which the side panel takes over.
-        return $page->draft_strips === null ? PageStrips::fromArray($page->strips)->find($stripId) ?? $strip : $strip;
+        // stored as the published page holds it, with the ids of its items, which the side panel takes over, and its
+        // links as the side panel gave them (ExpandLinks), not as the destinations ChangeDraft made of them.
+        $published = $page->draft_strips === null ? PageStrips::fromArray($page->strips)->find($stripId) : null;
+
+        return $published === null ? $strip : $published->withValues(ExpandLinks::run($this->types->find($published->type), $published->values));
     }
 }

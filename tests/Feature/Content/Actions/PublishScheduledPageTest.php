@@ -25,7 +25,7 @@ beforeEach(function (): void {
  */
 function scheduledHero(string $heading = 'Nieuwe zaal'): array
 {
-    return ['kop' => $heading, 'knoppen' => [['tekst' => 'Lees meer', 'gaat_naar' => ['url' => '/nieuws']]]];
+    return ['kop' => $heading, 'knoppen' => [['tekst' => 'Lees meer', 'gaat_naar' => linkTo('/nieuws')]]];
 }
 
 it('puts the draft live at the planned moment, by the editor who planned it', function (): void {

@@ -20,4 +20,14 @@ final class LinkUsageBuilder extends Builder
     {
         return $this->where('page_id', $page->id);
     }
+
+    /**
+     * The places these rows hold: a place in the draft and in the published version counts once.
+     */
+    public function placeCount(): int
+    {
+        return $this->getQuery()->newQuery()
+            ->fromSub($this->clone()->select(['page_id', 'strip_id', 'field'])->distinct(), 'places')
+            ->count();
+    }
 }

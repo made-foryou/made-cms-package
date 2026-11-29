@@ -44,11 +44,11 @@ it('puts a removed strip back in its place with its id, values and visibility', 
     $strip = RestoreStrip::run($page, removedHero(), 1, chooseLevels: true);
 
     expect($strip->toArray())->toBe(removedHero()->toArray())
-        ->and(Page::query()->findOrFail($page->id)->draft_strips)->toBeStoredAs([
+        ->and(Page::query()->findOrFail($page->id)->draft_strips)->toBeStoredAs(withDestinations([
             storedStrip(id: 'a'),
             removedHero()->toArray(),
             storedStrip(id: 'b'),
-        ]);
+        ]));
 });
 
 it('leaves nothing to publish after removing a published strip and putting it back', function (): void {

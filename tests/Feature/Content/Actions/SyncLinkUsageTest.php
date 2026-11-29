@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+use Made\CmsPackage\Content\Actions\SyncLinkUsage;
+use Made\CmsPackage\Content\Enums\LinkTextSource;
+use Made\CmsPackage\Content\Enums\UsageVersion;
+use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\LinkUsage;
+use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Strips\StripTypes;
+use Made\CmsPackage\Tests\Fixtures\Strips\Valid\Nested\Cards;
+
+beforeEach(function (): void {
+    useStripTypes();
+});
+
+/**
+ * @return list<array<string, mixed>>
+ */
+function linkUsagesOf(Page $page): array
+{
+    return LinkUsage::query()->onPage($page)->orderBy('version')->orderBy('field')->get()
+        ->map(static fn (LinkUsage $usage): array => [$usage->version, $usage->strip_id, $usage->field, $usage->link_id, $usage->text, $usage->text_source, $usage->deviates])
+        ->all();
+}
+
+it('keeps a row for every place a destination is linked to, in the published version and the draft', function (): void {
+    [$bond, $about] = Link::factory()->count(2)->create()->all();
+    $page = Page::factory()->published()
+        ->withStrips([storedStrip('hero', ['kop' => 'Speel mee', 'actie' => ['text' => 'Bond', 'link' => ['link' => $bond->id, 'new_tab' => false]]], id: 'a')])
+        ->withDraft([storedStrip('hero', ['kop' => 'Speel mee', 'knoppen' => [['id' => 'k1', 'gaat_naar' => ['link' => $about->id]], ['id' => 'k2', 'tekst' => 'Oud', 'gaat_naar' => ['url' => '/oud']]]], id: 'a')])
+        ->create();
+
+    SyncLinkUsage::run($page);
+
+    expect(linkUsagesOf($page))->toBe([
+        [UsageVersion::Draft, 'a', 'knoppen.k1.gaat_naar', $about->id, 'Speel mee', LinkTextSource::Summary, false],
+        [UsageVersion::Published, 'a', 'actie.link', $bond->id, 'Bond', LinkTextSource::Button, true],
+    ]);
+});
+
+it('writes only what changed', function (): void {
+    [$bond, $about] = Link::factory()->count(2)->create()->all();
+    $page = Page::factory()->published()->withStrips([
+        storedStrip('hero', ['actie' => ['text' => 'Bond', 'link' => ['link' => $bond->id]], 'knoppen' => [['id' => 'k1', 'tekst' => 'Over ons', 'gaat_naar' => ['link' => $about->id]]]], id: 'a'),
+    ])->create();
+    SyncLinkUsage::run($page);
+    $kept = LinkUsage::query()->where('field', 'actie.link')->sole();
+
+    $page->strips = [storedStrip('hero', ['actie' => ['text' => 'Bond', 'link' => ['link' => $bond->id]], 'knoppen' => [['id' => 'k1', 'tekst' => 'Wie we zijn', 'gaat_naar' => ['link' => $about->id]]]], id: 'a')];
+    SyncLinkUsage::run($page);
+
+    expect(LinkUsage::query()->where('field', 'actie.link')->sole()->id)->toBe($kept->id)
+        ->and(LinkUsage::query()->where('field', 'knoppen.k1.gaat_naar')->sole()->text)->toBe('Wie we zijn');
+
+    $page->strips = [];
+    SyncLinkUsage::run($page);
+
+    expect(linkUsagesOf($page))->toBe([]);
+});
+
+it('keeps the places of a strip whose type left the catalogue, as its values hold them', function (): void {
+    [$bond, $about] = Link::factory()->count(2)->create()->all();
+    $page = Page::factory()->published()->withStrips([storedStrip('hero', ['knoppen' => [['id' => 'k1', 'tekst' => 'Bond', 'gaat_naar' => ['link' => $bond->id]]]], id: 'a')])->create();
+    SyncLinkUsage::run($page);
+
+    $page->strips = [storedStrip('hero', ['knoppen' => [['id' => 'k1', 'tekst' => 'Bond', 'gaat_naar' => ['link' => $about->id]]]], id: 'a')];
+    app()->instance(StripTypes::class, new StripTypes([new Cards]));
+    SyncLinkUsage::run($page);
+
+    expect(linkUsagesOf($page))->toBe([[UsageVersion::Published, 'a', 'knoppen.k1.gaat_naar', $about->id, 'Bond', LinkTextSource::Summary, false]]);
+});
+
+it('gives a destination that is not there no row', function (): void {
+    $page = Page::factory()->published()->withStrips([storedStrip('hero', ['actie' => ['text' => 'Weg', 'link' => ['link' => missingId()]]], id: 'a')])->create();
+
+    SyncLinkUsage::run($page);
+
+    expect(linkUsagesOf($page))->toBe([]);
+});

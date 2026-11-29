@@ -25,9 +25,14 @@ final class ChangeDraft
      * the page is saved before the commit. A draft that no longer changes anything (CompareDraft) falls away, so
      * draft_strips is null unless there is something to publish or discard, and draft_started_at holds when the draft
      * that is there began (null without one). A change that writes notes its editor in updated_by (NotePageEditor;
-     * null when the change has none). When the strips of a version changed, the
-     * places of the files of the media library follow in the same transaction (SyncMediaUsage). Events it dispatches go out after the
-     * commit (ShouldDispatchAfterCommit), and an exception rolls everything back.
+     * null when the change has none).
+     *
+     * After the change every link of both versions becomes a destination (ResolveLinks): what the side panel sends, a
+     * version put back, or a link stored before there were destinations. That makes the published strips change form
+     * outside a publication, the one write of them besides PutDraftLive, which changes nothing a visitor sees; on its
+     * own it moves neither updated_at nor updated_by. When the strips of a version changed, the places of the files of
+     * the media library and of the links follow in the same transaction (SyncMediaUsage, SyncLinkUsage). Events it
+     * dispatches go out after the commit (ShouldDispatchAfterCommit), and an exception rolls everything back.
      *
      * It throws what the change throws (so no @throws of its own: the callers declare theirs), and a
      * ModelNotFoundException when the page was deleted after it was loaded.
@@ -45,6 +50,9 @@ final class ChangeDraft
             $page->setRawAttributes($stored->getAttributes(), sync: true);
 
             $result = $change(PageStrips::fromArray($page->draft_strips ?? $page->strips), $page);
+            $changed = $page->isDirty();
+
+            ResolveLinks::run($page);
 
             if ($page->draft_strips !== null && CompareDraft::run($page)->count() === 0) {
                 $page->draft_strips = null;
@@ -54,11 +62,16 @@ final class ChangeDraft
 
             $stripsChanged = $page->isDirty(['strips', 'draft_strips']);
 
-            NotePageEditor::run($page, $editorId);
-            $page->save();
+            if ($changed) {
+                NotePageEditor::run($page, $editorId);
+                $page->save();
+            } else {
+                Page::withoutTimestamps(static fn (): bool => $page->save());
+            }
 
             if ($stripsChanged) {
                 SyncMediaUsage::run($page);
+                SyncLinkUsage::run($page);
             }
 
             return $result;

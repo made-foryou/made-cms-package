@@ -9,6 +9,7 @@ use Made\CmsPackage\Content\Actions\RestorePageVersion;
 use Made\CmsPackage\Content\Enums\UsageVersion;
 use Made\CmsPackage\Content\Events\PageVersionRestored;
 use Made\CmsPackage\Content\Exceptions\PageVersionNotFound;
+use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaUsage;
 use Made\CmsPackage\Content\Models\Page;
@@ -119,4 +120,13 @@ it('publishes the restored version as the next version', function (): void {
     expect($newest->number)->toBe(4)
         ->and($newest->strips)->toBeStoredAs($cards)
         ->and(Page::query()->findOrFail($this->page->id)->strips)->toBeStoredAs($cards);
+});
+
+it('makes the links of a version from before there were destinations destinations', function (): void {
+    $target = Page::factory()->published()->at('/over-ons')->create();
+    $old = PageVersion::factory()->for($this->page)->number(3)->withStrips([storedStrip('hero', ['kop' => 'Vroeger', 'actie' => ['text' => 'Over ons', 'link' => ['page' => $target->id]]], id: 'hero')])->create();
+
+    RestorePageVersion::run($this->page, $old);
+
+    expect(Page::query()->findOrFail($this->page->id)->draft_strips[0]['values']['actie']['link'])->toBe(['link' => Link::query()->where('page_id', $target->id)->sole()->id]);
 });

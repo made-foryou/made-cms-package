@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Validator;
+use Made\CmsPackage\Content\Models\Link as LinkDestination;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\Fields\Button;
 use Made\CmsPackage\Content\Strips\Fields\Items;
@@ -60,6 +61,28 @@ it('wants either a page or an address', function (array $link): void {
 })->with([
     'both' => [['page' => 1, 'url' => '/x']],
     'neither' => [['page' => null, 'url' => null]],
+]);
+
+it('accepts an email, a phone number and a destination there is, each with how it opens here', function (Closure $link): void {
+    expect(linkErrors(['knoppen' => [['knop' => ['text' => 'Ga', 'link' => $link()]]]]))->toBe([]);
+})->with([
+    'an email with a subject' => [fn (): array => ['email' => 'info@example.com', 'subject' => 'Lid worden']],
+    'a phone number' => [fn (): array => ['tel' => '+31 78 613 00 00']],
+    'a destination' => [fn (): array => ['link' => LinkDestination::factory()->create()->id, 'new_tab' => false, 'rel' => ['nofollow']]],
+    'a page in a new tab' => [fn (): array => ['page' => Page::factory()->create()->id, 'new_tab' => true]],
+]);
+
+it('refuses what is no destination, or opens in a way there is not', function (array $link, string $error): void {
+    expect(linkErrors(['knoppen' => [['knop' => ['text' => 'Ga', 'link' => $link]]]]))->toBe(['knoppen.0.knop.link' => [$error]]);
+})->with([
+    'an email address that is none' => [['email' => 'info'], 'Het e-mailadres bij Gaat naar is ongeldig.'],
+    'a subject that is too long' => [['email' => 'info@example.com', 'subject' => str_repeat('a', 256)], 'Het e-mailadres bij Gaat naar is ongeldig.'],
+    'a phone number with letters' => [['tel' => '078 TAFELS'], 'Het telefoonnummer bij Gaat naar is ongeldig.'],
+    'a destination that is not there' => [['link' => 987654], 'De gekozen bestemming bij Gaat naar bestaat niet.'],
+    'a destination and a page' => [['link' => 1, 'page' => 1], 'Kies bij Gaat naar een pagina of vul een adres in.'],
+    'a subject without an email' => [['url' => '/x', 'subject' => 'Lid worden'], 'Kies bij Gaat naar een pagina of vul een adres in.'],
+    'a new tab that is no choice' => [['url' => '/x', 'new_tab' => 'soms'], 'Kies bij Gaat naar of hij in een nieuw tabblad opent, en voor rel alleen nofollow, sponsored of ugc.'],
+    'a rel there is not' => [['url' => '/x', 'rel' => ['noopener']], 'Kies bij Gaat naar of hij in een nieuw tabblad opent, en voor rel alleen nofollow, sponsored of ugc.'],
 ]);
 
 it('refuses other keys in a link', function (): void {

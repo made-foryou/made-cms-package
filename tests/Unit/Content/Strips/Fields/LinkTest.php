@@ -2,24 +2,55 @@
 
 declare(strict_types=1);
 
+use Made\CmsPackage\Content\Data\LinkPlace;
+use Made\CmsPackage\Content\Enums\LinkTextSource;
 use Made\CmsPackage\Content\Strips\Fields\Button;
 use Made\CmsPackage\Content\Strips\Fields\Link;
 
-it('validates a link as a page or an address', function (): void {
+it('validates a link as a destination with how it opens here', function (): void {
     $rules = Link::make('gaat_naar')->rules('gaat_naar');
 
     expect($rules)->toHaveKeys(['gaat_naar'])
-        ->and(array_slice($rules['gaat_naar'], 0, 2))->toBe(['nullable', 'array:page,url'])
+        ->and(array_slice($rules['gaat_naar'], 0, 2))->toBe(['nullable', 'array:page,url,email,subject,tel,link,new_tab,rel'])
         ->and($rules['gaat_naar'][2])->toBeInstanceOf(Closure::class);
 });
 
-it('stores a page as its id and an address without surrounding spaces', function (): void {
-    $link = Link::make('gaat_naar');
+it('stores a destination in one form, with how it opens here', function (mixed $value, mixed $stored): void {
+    expect(Link::make('gaat_naar')->normalize($value))->toBe($stored);
+})->with([
+    'a page by its id' => [['page' => '12'], ['page' => 12]],
+    'an address without the spaces around it' => [['url' => ' /lid-worden '], ['url' => '/lid-worden']],
+    'an email as its address' => [['email' => ' Info@Example.com ', 'subject' => 'Lid worden'], ['url' => 'mailto:info@example.com?subject=Lid%20worden']],
+    'a phone number as its digits' => [['tel' => '078 613 00 00'], ['url' => 'tel:0786130000']],
+    'a destination with a new tab and its rel in order' => [['link' => '7', 'new_tab' => '1', 'rel' => ['ugc', 'nofollow', 'ugc', 'onbekend']], ['link' => 7, 'new_tab' => true, 'rel' => ['nofollow', 'ugc']]],
+    'a page in the same tab' => [['page' => 3, 'new_tab' => false], ['page' => 3, 'new_tab' => false]],
+    'nothing' => [null, null],
+    'what is no destination' => [['url' => 'javascript:alert(1)'], ['url' => 'javascript:alert(1)']],
+]);
 
-    expect($link->normalize(['page' => '12']))->toBe(['page' => 12])
-        ->and($link->normalize(['page' => 12]))->toBe(['page' => 12])
-        ->and($link->normalize(['url' => ' /lid-worden ']))->toBe(['url' => '/lid-worden'])
-        ->and($link->normalize(null))->toBeNull();
+it('gives the place of its link with the summary around it as its text, else its label', function (): void {
+    $link = Link::make('gaat_naar')->label('Gaat naar');
+
+    expect($link->linkPlaces(['page' => 3], 'kaarten.k1.gaat_naar', 'Jeugd'))->toEqual([new LinkPlace('kaarten.k1.gaat_naar', ['page' => 3], 'Jeugd', LinkTextSource::Summary)])
+        ->and($link->linkPlaces(['page' => 3], 'gaat_naar', null))->toEqual([new LinkPlace('gaat_naar', ['page' => 3], 'Gaat naar', LinkTextSource::Label)])
+        ->and($link->linkPlaces(null, 'gaat_naar', 'Jeugd'))->toBe([]);
+});
+
+it('gives the place of the link of a button with the text of the button', function (): void {
+    $button = Button::make('knop');
+
+    expect($button->linkPlaces(['text' => 'Lid worden', 'link' => ['page' => 3]], 'knop', 'Speel mee'))->toEqual([new LinkPlace('knop.link', ['page' => 3], 'Lid worden', LinkTextSource::Button)])
+        ->and($button->linkPlaces(['text' => '', 'link' => ['page' => 3]], 'knop', 'Speel mee'))->toEqual([new LinkPlace('knop.link', ['page' => 3], 'Speel mee', LinkTextSource::Summary)])
+        ->and($button->linkPlaces(['text' => 'Lid worden'], 'knop', null))->toBe([]);
+});
+
+it('hands its link to a map, and a button only its link', function (): void {
+    $map = static fn (array $link): array => ['link' => 9];
+
+    expect(Link::make('gaat_naar')->mapLinks(['page' => 3], $map))->toBe(['link' => 9])
+        ->and(Link::make('gaat_naar')->mapLinks(null, $map))->toBeNull()
+        ->and(Button::make('knop')->mapLinks(['text' => 'Lid worden', 'link' => ['page' => 3]], $map))->toBe(['text' => 'Lid worden', 'link' => ['link' => 9]])
+        ->and(Button::make('knop')->mapLinks(['text' => 'Lid worden'], $map))->toBe(['text' => 'Lid worden']);
 });
 
 it('validates a button as a text and a link', function (): void {
@@ -28,7 +59,7 @@ it('validates a button as a text and a link', function (): void {
     expect(array_keys($rules))->toBe(['knop', 'knop.text', 'knop.link'])
         ->and($rules['knop'])->toBe(['required', 'array:text,link'])
         ->and($rules['knop.text'])->toBe(['required_with:knop', 'string', 'max:255'])
-        ->and(array_slice($rules['knop.link'], 0, 2))->toBe(['required_with:knop', 'array:page,url'])
+        ->and(array_slice($rules['knop.link'], 0, 2))->toBe(['required_with:knop', 'array:page,url,email,subject,tel,link,new_tab,rel'])
         ->and($rules['knop.link'][2])->toBeInstanceOf(Closure::class);
 });
 

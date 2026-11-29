@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Validator;
+use Made\CmsPackage\Content\Data\LinkPlace;
+use Made\CmsPackage\Content\Enums\LinkTextSource;
 use Made\CmsPackage\Content\Strips\Fields\Heading;
 use Made\CmsPackage\Content\Strips\Fields\Items;
 use Made\CmsPackage\Content\Strips\Fields\LongText;
@@ -205,6 +207,38 @@ it('renders the links and buttons inside its fields', function (): void {
 
     expect($rendered['actie'])->toBe(['text' => 'Ga', 'url' => '/ga'])
         ->and($rendered['knoppen'])->toBe([['id' => null, 'tekst' => 'Lid worden', 'gaat_naar' => '/lid-worden', 'stijl' => null]]);
+});
+
+it('gives the places of its links, each with the text it has there', function (): void {
+    $places = (new Hero)->linkPlaces([
+        'kop' => 'Speel mee',
+        'actie' => ['text' => 'Lid worden', 'link' => ['page' => 3]],
+        'knoppen' => [
+            ['id' => 'k1', 'tekst' => 'Trainingen', 'gaat_naar' => ['url' => '/trainingen']],
+            ['id' => 'k2', 'gaat_naar' => ['link' => 7]],
+            ['id' => 'k3', 'tekst' => 'Leeg'],
+        ],
+    ]);
+
+    expect(array_map(static fn (LinkPlace $place): array => [$place->path, $place->value, $place->text, $place->source], $places))->toBe([
+        ['actie.link', ['page' => 3], 'Lid worden', LinkTextSource::Button],
+        ['knoppen.k1.gaat_naar', ['url' => '/trainingen'], 'Trainingen', LinkTextSource::Summary],
+        ['knoppen.k2.gaat_naar', ['link' => 7], 'Speel mee', LinkTextSource::Summary],
+    ]);
+});
+
+it('hands every link to a map and keeps the rest of its values', function (): void {
+    $values = (new Hero)->mapLinks([
+        'kop' => 'Speel mee',
+        'actie' => ['text' => 'Lid worden', 'link' => ['page' => 3]],
+        'knoppen' => [['id' => 'k1', 'tekst' => 'Trainingen', 'gaat_naar' => ['url' => '/trainingen']], ['id' => 'k2', 'tekst' => 'Leeg']],
+    ], static fn (array $link): array => ['link' => 9]);
+
+    expect($values)->toBe([
+        'kop' => 'Speel mee',
+        'actie' => ['text' => 'Lid worden', 'link' => ['link' => 9]],
+        'knoppen' => [['id' => 'k1', 'tekst' => 'Trainingen', 'gaat_naar' => ['link' => 9]], ['id' => 'k2', 'tekst' => 'Leeg']],
+    ]);
 });
 
 it('adds the extra data of the site to the rendered values', function (): void {

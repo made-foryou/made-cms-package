@@ -22,6 +22,7 @@
 - `StripType::textAround($path, $values)` gives the text of the item of a list a place is in (the title of a card for the photo of that card), `Field::textAround()` per field.
 - The finished Meta-overzicht says under "Wat je nu kunt doen" how many images have no alt text yet, with a link to Alt-teksten, for an editor who opens it (`CountImagesWithoutAlt`).
 - Link destinations (issue #76): the migrations `create_cms_links_table` (every destination of a link once: a page, an address, an email with its subject or a phone number, with its default for a new tab, nofollow, sponsored and ugc) and `create_cms_link_usages_table` (every place a link is on, with its text). A host publishes the migrations again (`php artisan vendor:publish --tag="made-cms-package-migrations"`) and runs `php artisan migrate`.
+- A `Link` field and the link of a `Button` also take an email (`{"email": "…", "subject": "…"}`), a phone number (`{"tel": "…"}`) and a destination there is (`{"link": id}`), each with how it opens there when it differs from its destination: `new_tab` and `rel` (nofollow, sponsored, ugc). An address with `mailto:` or `tel:` is an email or a phone number.
 
 ### Changed
 

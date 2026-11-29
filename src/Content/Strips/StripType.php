@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Content\Strips;
 
+use Closure;
 use Illuminate\Support\Str;
+use Made\CmsPackage\Content\Data\LinkPlace;
 use Made\CmsPackage\Content\Data\MediaFiles;
 use Made\CmsPackage\Content\Strips\Fields\Field;
 use Made\CmsPackage\Content\Strips\Fields\Heading;
@@ -359,6 +361,46 @@ abstract class StripType
         }
 
         return $places;
+    }
+
+    /**
+     * The links of the strip at the path of their place, in the order of its fields, each with the text it has there:
+     * a button its text, a link field the summary of its item, else the summary of the strip, else its label. Values
+     * of fields the type no longer has are left out.
+     *
+     * @param  array<string, mixed>  $values  stored values
+     * @return list<LinkPlace>
+     */
+    final public function linkPlaces(array $values): array
+    {
+        $summary = $this->summary($values);
+        $places = [];
+
+        foreach ($this->fields() as $field) {
+            $key = $field->getKey();
+            $places = [...$places, ...$field->linkPlaces($values[$key] ?? null, $key, $summary)];
+        }
+
+        return $places;
+    }
+
+    /**
+     * The values with every link given to the map (ResolveLinks), everything else as it is. Values of fields the type
+     * no longer has stay as they are.
+     *
+     * @param  array<string, mixed>  $values  stored values
+     * @param  Closure(array<mixed>): array<mixed>  $map
+     * @return array<string, mixed>
+     */
+    final public function mapLinks(array $values, Closure $map): array
+    {
+        foreach ($this->fields() as $field) {
+            if (array_key_exists($field->getKey(), $values)) {
+                $values[$field->getKey()] = $field->mapLinks($values[$field->getKey()], $map);
+            }
+        }
+
+        return $values;
     }
 
     /**

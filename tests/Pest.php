@@ -685,6 +685,19 @@ function googlebot(): string
 */
 
 /**
+ * Puts a picture of the given size at a path in the public folder of the site and gives the moment it was written.
+ */
+function previewPicture(string $public, string $path, int $width = 1440, int $height = 600): int
+{
+    $file = $public.'/'.$path;
+    (new Filesystem)->ensureDirectoryExists(dirname($file));
+    imagewebp(imagecreatetruecolor($width, $height), $file);
+    touch($file, 1_795_000_000);
+
+    return 1_795_000_000;
+}
+
+/**
  * Points the public folder of the site at an empty folder of its own, removed after the test, and gives its path.
  */
 function usePublicFolder(): string

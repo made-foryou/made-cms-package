@@ -45,3 +45,16 @@ it('matches nothing without a pattern', function (string $pattern): void {
 it('keeps the pattern as it was given, without the spaces around it', function (): void {
     expect((new RobotsPattern('  /zoeken$ '))->value)->toBe('/zoeken$');
 });
+
+it('knows a pattern that keeps a robot away from every address', function (string $pattern, bool $everything): void {
+    expect((new RobotsPattern($pattern))->matchesEverything())->toBe($everything);
+})->with([
+    'the root' => ['/', true],
+    'any characters' => ['*', true],
+    'any path' => ['/*', true],
+    'any path to its end' => ['/*$', true],
+    'only the home page' => ['/$', false],
+    'a folder' => ['/zoeken', false],
+    'a query' => ['/*?sort=', false],
+    'nothing' => ['', false],
+]);

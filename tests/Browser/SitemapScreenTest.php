@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Models\CmsRobotsRule;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Sitemap;
 
@@ -105,4 +106,47 @@ it('fits a phone without scrolling sideways', function (): void {
     expect($screen->script('() => document.documentElement.scrollWidth <= window.innerWidth'))->toBeTrue();
 
     $screen->assertNoJavaScriptErrors();
+});
+
+it('adds a rule of robots.txt, refuses one that blocks a page and takes one away', function (): void {
+    $screen = visit('/made-cms/sitemap')->resize(1280, 1800);
+
+    expect($screen->script("() => document.querySelector('[data-robots-name]').hidden"))->toBeTrue();
+
+    $screen->type('#made-cms-robots-path', '/zoeken')
+        ->type('#made-cms-robots-note', 'Zoekresultaten: dubbele inhoud.')
+        ->click('.robotsformulier button[type="submit"]')
+        ->assertSeeIn('#made-cms-sitemap-robots [role="status"]', 'Regel /zoeken toegevoegd.')
+        ->assertSeeIn('.robotsregels', '/zoeken')
+        ->assertSeeIn('.robotsblok .codeblok', 'Disallow: /zoeken');
+
+    $screen->type('#made-cms-robots-path', '/contact')
+        ->click('.robotsformulier button[type="submit"]')
+        ->assertSeeIn('#made-cms-robots-path-fout', 'Deze regel blokkeert Contact (/contact).');
+
+    expect($screen->script("() => document.querySelector('#made-cms-robots-path').value"))->toBe('/contact');
+
+    $screen->select('#made-cms-robots-bot', 'eigen');
+
+    expect($screen->script("() => document.querySelector('[data-robots-name]').hidden"))->toBeFalse();
+
+    $screen->type('#made-cms-robots-path', '/')
+        ->type('#made-cms-robots-name', 'GPTBot')
+        ->click('.robotsformulier button[type="submit"]')
+        ->assertSeeIn('.robotsblok .codeblok', 'User-agent: GPTBot');
+
+    $screen->click('.robotsregel:first-child .robotsregel-weg button')
+        ->assertSeeIn('#made-cms-sitemap-robots [role="status"]', 'Regel /zoeken weggehaald.')
+        ->assertNoJavaScriptErrors();
+
+    expect(CmsRobotsRule::query()->pluck('user_agent')->all())->toBe(['GPTBot']);
+});
+
+it('draws the rules of the developer on a quieter surface in the dark', function (): void {
+    config(['made-cms-package.sitemap.robots' => ['*' => ['/api/']]]);
+
+    $screen = visit('/made-cms/sitemap')->inDarkMode();
+
+    expect($screen->script("() => getComputedStyle(document.querySelector('.robotsregel.vast')).backgroundColor"))
+        ->not->toBe($screen->script("() => getComputedStyle(document.querySelector('.robotsblok')).backgroundColor"));
 });

@@ -32,6 +32,7 @@ final class SitemapScreenController
             $builder === null ? null : NameEditors::run([$builder])[$builder] ?? null,
             SitemapRedirect::justSaved($request),
             SitemapRedirect::justBuilt($request),
+            SitemapRedirect::justRobots($request),
         );
     }
 }

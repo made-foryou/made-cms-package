@@ -6,6 +6,7 @@ namespace Made\CmsPackage\Http\Requests\Content;
 
 use Made\CmsPackage\Content\Data\SitemapReason;
 use Made\CmsPackage\Content\Enums\SitemapCause;
+use Made\CmsPackage\Http\Cms\SitemapLinks;
 use Made\CmsPackage\Http\Requests\LauncherRequest;
 
 /**
@@ -31,8 +32,6 @@ final class RebuildSitemapRequest extends LauncherRequest
      */
     public function group(): string
     {
-        $group = $this->input('groep');
-
-        return is_string($group) ? trim($group, '/') : '';
+        return SitemapLinks::group($this->input('groep'));
     }
 }

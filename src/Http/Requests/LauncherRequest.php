@@ -35,6 +35,16 @@ abstract class LauncherRequest extends FormRequest
     }
 
     /**
+     * Refuses the request with a message an Action made (it names what it refuses), back where reject() goes.
+     *
+     * @throws ValidationException
+     */
+    public function rejectWith(string $field, string $message): never
+    {
+        throw ValidationException::withMessages([$field => $message])->redirectTo($this->getRedirectUrl());
+    }
+
+    /**
      * The editor who sends the request, for the Actions that note who changed something. The routes that change
      * content open only for an editor; without one the session expired.
      *

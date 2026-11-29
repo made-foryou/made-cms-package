@@ -6,6 +6,17 @@ return [
     // The comment above the rules of robots.txt, per origin; robots skip it, people who read the file see it.
     'robots' => [
         'config' => 'Set by the developer',
+        'cms' => 'Set in the CMS',
+    ],
+
+    // Why a rule of robots.txt set in the CMS is refused, under the field Pad.
+    'refused' => [
+        'whole_site' => 'This takes the whole site out of Google. That cannot be a rule; to take the site out of Google for a while, ask MADE.',
+        'page' => 'This rule blocks :page (:path). To keep that page out of Google, turn off “May Google show it” at that page.',
+        'pages' => '{1} This rule blocks :page and 1 other page (:paths). To keep them out of Google, turn off “May Google show it” at those pages.|[2,*] This rule blocks :page and :count other pages (:paths). To keep them out of Google, turn off “May Google show it” at those pages.',
+        'site_files' => 'This rule keeps search engines away from :files, which they need to read the site.',
+        'duplicate' => 'This rule is there already.',
+        'and' => 'and',
     ],
 
     // The screen Sitemap (design 9.6, 17.3, 17.12, 17.13).
@@ -45,6 +56,8 @@ return [
             'requested' => 'when it was first asked for',
             'manual' => 'by hand',
             'manual_by' => 'by hand by :editor',
+            'robots' => 'when the rules of robots.txt changed',
+            'robots_by' => 'when :editor changed the rules of robots.txt',
             'page_unknown' => 'a page',
         ],
         'file' => [
@@ -90,7 +103,62 @@ return [
             'robots' => [
                 'title' => 'The robots.txt of the site does not name the sitemap',
                 'text' => 'public/robots.txt goes before the CMS too. It has no line Sitemap: that points at this sitemap, so search engines have to find it themselves.',
+                'rules' => 'The rules you set below do not reach that file either.',
                 'instruction' => 'Remove public/robots.txt so the CMS makes it, or add this line: Sitemap: :url',
+            ],
+        ],
+        'robots' => [
+            'heading' => 'What search engines skip',
+            'explain' => 'This is robots.txt: a short list of addresses search engines need not visit, such as search results or sorted versions of a list. It hides nothing from visitors. To keep a page out of Google, use “May Google show it” at that page.',
+            'none' => 'No rules yet: search engines may go everywhere.',
+            'everyone' => 'All search engines',
+            'everyone_in_sentence' => 'all search engines',
+            'fixed' => 'set by the developer',
+            'remove' => 'Remove',
+            'remove_label' => 'Remove the rule :path for :bot',
+            'add' => 'Add a rule',
+            'path' => 'Path',
+            'path_placeholder' => '/zoeken or /*?sort=',
+            'path_hint' => 'A * stands for “anything”. /*?sort= takes every address with ?sort= in it.',
+            'bot' => 'For whom',
+            'bots' => [
+                'everyone' => 'All search engines',
+                'own' => 'A name of its own…',
+            ],
+            'name' => 'Name of its own',
+            'name_hint' => 'As the bot calls itself, for instance GPTBot.',
+            'note' => 'Note',
+            'note_placeholder' => 'Why this rule? For yourself and your colleagues.',
+            'note_hint' => 'Not required, but useful a year from now.',
+            'submit' => 'Add the rule',
+            'submit_note' => 'Works at once; robots.txt is made again right away.',
+            'refuses' => 'What the CMS refuses',
+            'refuses_whole_site' => 'Path /:',
+            'refuses_whole_site_text' => 'this takes the whole site out of Google. That cannot be a rule; to take the site out of Google for a while, ask MADE.',
+            'refuses_pages' => 'A path of a page:',
+            'refuses_pages_text' => 'then Google no longer reads that page. To keep it out of Google, turn off “May Google show it” at that page.',
+            'refuses_note' => 'This holds for rules for all search engines and for Googlebot. Another bot, such as GPTBot, you may keep away from everything.',
+            'preview' => 'This is how robots.txt looks',
+            'open' => 'Open robots.txt',
+            'preview_note' => 'The rules of the developer are at the top and cannot be changed here. Your own rules come below them; the last lines point at the sitemap.',
+            'added' => 'Rule :path added. robots.txt is updated at once.',
+            'removed' => 'Rule :path removed. robots.txt is updated at once.',
+            'errors' => [
+                'path_required' => 'Fill in a path, for instance /zoeken.',
+                'path_format' => 'A path starts with / or * and has no spaces or #.',
+                'path_long' => 'A path is at most 255 characters.',
+                'bot' => 'Choose whom the rule is for.',
+                'name_required' => 'Fill in the name of the bot.',
+                'name_format' => 'The name of a bot consists of letters, digits, -, _ and . and is at most 64 characters.',
+                'note_format' => 'A note is one line of at most 255 characters.',
+            ],
+            // A rule of the developer that does harm in Google, as a warning above the list.
+            'conflict' => [
+                'whole_site' => 'A rule of the developer takes the whole site out of Google',
+                'pages' => 'A rule of the developer blocks :pages',
+                'site_files' => 'A rule of the developer keeps search engines away from :files',
+                'text' => 'The rule “Disallow: :path” for :bot is in the config of the site, so you cannot remove it here.',
+                'instruction' => 'Remove “:path” for “:agent” from made-cms-package.sitemap.robots in config/made-cms-package.php.',
             ],
         ],
         'list' => [

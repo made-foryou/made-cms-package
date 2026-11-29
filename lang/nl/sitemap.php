@@ -6,6 +6,17 @@ return [
     // The comment above the rules of robots.txt, per origin; robots skip it, people who read the file see it.
     'robots' => [
         'config' => 'Ingesteld door de developer',
+        'cms' => 'Ingesteld in het CMS',
+    ],
+
+    // Why a rule of robots.txt set in the CMS is refused, under the field Pad.
+    'refused' => [
+        'whole_site' => 'Dit haalt de hele site uit Google. Dat kan niet als regel; wil je de site tijdelijk uit Google, vraag het MADE.',
+        'page' => 'Deze regel blokkeert :page (:path). Wil je die pagina uit Google, zet dan “Mag Google hem tonen” uit bij die pagina.',
+        'pages' => '{1} Deze regel blokkeert :page en 1 andere pagina (:paths). Wil je ze uit Google, zet dan “Mag Google hem tonen” uit bij die pagina’s.|[2,*] Deze regel blokkeert :page en :count andere pagina’s (:paths). Wil je ze uit Google, zet dan “Mag Google hem tonen” uit bij die pagina’s.',
+        'site_files' => 'Deze regel houdt zoekmachines weg bij :files, en die hebben ze nodig om de site te lezen.',
+        'duplicate' => 'Deze regel staat er al.',
+        'and' => 'en',
     ],
 
     // The screen Sitemap (design 9.6, 17.3, 17.12, 17.13).
@@ -45,6 +56,8 @@ return [
             'requested' => 'toen hij voor het eerst werd opgevraagd',
             'manual' => 'met de hand',
             'manual_by' => 'met de hand door :editor',
+            'robots' => 'bij een wijziging van de robots-regels',
+            'robots_by' => 'bij een wijziging van de robots-regels door :editor',
             'page_unknown' => 'een pagina',
         ],
         'file' => [
@@ -90,7 +103,62 @@ return [
             'robots' => [
                 'title' => 'De robots.txt van de site noemt de sitemap niet',
                 'text' => 'Ook public/robots.txt gaat vóór het CMS. Er staat geen regel Sitemap: in die naar deze sitemap wijst, dus zoekmachines moeten hem zelf zien te vinden.',
+                'rules' => 'De regels die je hieronder instelt, komen ook niet in dat bestand terecht.',
                 'instruction' => 'Haal public/robots.txt weg zodat het CMS hem maakt, of voeg deze regel toe: Sitemap: :url',
+            ],
+        ],
+        'robots' => [
+            'heading' => 'Wat zoekmachines overslaan',
+            'explain' => 'Dit is robots.txt: een lijstje adressen waar zoekmachines niet hoeven te komen, zoals zoekresultaten of sorteervarianten. Het verbergt niets voor bezoekers. Wil je een pagina uit Google, gebruik dan “Mag Google hem tonen” bij die pagina.',
+            'none' => 'Nog geen regels: zoekmachines mogen overal komen.',
+            'everyone' => 'Alle zoekmachines',
+            'everyone_in_sentence' => 'alle zoekmachines',
+            'fixed' => 'ingesteld door de developer',
+            'remove' => 'Weghalen',
+            'remove_label' => 'Regel :path voor :bot weghalen',
+            'add' => 'Regel toevoegen',
+            'path' => 'Pad',
+            'path_placeholder' => '/zoeken of /*?sort=',
+            'path_hint' => 'Een * staat voor “alles”. /*?sort= pakt elk adres met ?sort= erin.',
+            'bot' => 'Voor wie',
+            'bots' => [
+                'everyone' => 'Alle zoekmachines',
+                'own' => 'Eigen naam…',
+            ],
+            'name' => 'Eigen naam',
+            'name_hint' => 'Zoals de bot zichzelf noemt, bijvoorbeeld GPTBot.',
+            'note' => 'Notitie',
+            'note_placeholder' => 'Waarom deze regel? Voor jezelf en je collega’s.',
+            'note_hint' => 'Niet verplicht, wel handig over een jaar.',
+            'submit' => 'Regel toevoegen',
+            'submit_note' => 'Werkt direct; robots.txt wordt meteen opnieuw gemaakt.',
+            'refuses' => 'Wat het CMS weigert',
+            'refuses_whole_site' => 'Pad /:',
+            'refuses_whole_site_text' => 'dit haalt de hele site uit Google. Dat kan niet als regel; wil je de site tijdelijk uit Google, vraag het MADE.',
+            'refuses_pages' => 'Een pad van een pagina:',
+            'refuses_pages_text' => 'dan leest Google die pagina niet meer. Wil je hem uit Google, zet dan “Mag Google hem tonen” uit bij die pagina.',
+            'refuses_note' => 'Dit geldt voor regels voor alle zoekmachines en voor Googlebot. Een andere bot, zoals GPTBot, mag je overal weren.',
+            'preview' => 'Zo ziet robots.txt eruit',
+            'open' => 'Open robots.txt',
+            'preview_note' => 'De regels van de developer staan bovenaan en kun je hier niet veranderen. Je eigen regels komen eronder; de laatste regels wijzen naar de sitemap.',
+            'added' => 'Regel :path toegevoegd. robots.txt is meteen bijgewerkt.',
+            'removed' => 'Regel :path weggehaald. robots.txt is meteen bijgewerkt.',
+            'errors' => [
+                'path_required' => 'Vul een pad in, bijvoorbeeld /zoeken.',
+                'path_format' => 'Een pad begint met / of * en heeft geen spaties of #.',
+                'path_long' => 'Een pad is hooguit 255 tekens.',
+                'bot' => 'Kies voor wie de regel is.',
+                'name_required' => 'Vul de naam van de bot in.',
+                'name_format' => 'De naam van een bot bestaat uit letters, cijfers, -, _ en . en is hooguit 64 tekens.',
+                'note_format' => 'Een notitie is één regel van hooguit 255 tekens.',
+            ],
+            // A rule of the developer that does harm in Google, as a warning above the list.
+            'conflict' => [
+                'whole_site' => 'Een regel van de developer haalt de hele site uit Google',
+                'pages' => 'Een regel van de developer blokkeert :pages',
+                'site_files' => 'Een regel van de developer houdt zoekmachines weg bij :files',
+                'text' => 'De regel “Disallow: :path” voor :bot staat in de config van de site, dus je kunt hem hier niet weghalen.',
+                'instruction' => 'Haal “:path” voor “:agent” weg uit made-cms-package.sitemap.robots in config/made-cms-package.php.',
             ],
         ],
         'list' => [

@@ -8562,3 +8562,173 @@ a.sitemaprij-elders {
     font-size: 13px;
     color: var(--made-inhoud-zwak);
 }
+
+/* What search engines skip (design 17.12, dark 18.12): the rules of robots.txt, those of the developer on a quieter
+   surface, the form to add one, what the CMS refuses, and robots.txt beside it. */
+.robotsblok {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 34px;
+    scroll-margin-top: 24px;
+}
+
+.robotsblok-tekst {
+    display: flex;
+    flex: 1 1 420px;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.robotsblok-kop {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.robotsblok-kop h2 {
+    margin: 0;
+}
+
+.robotsblok-uitleg {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--made-inhoud-zwak);
+}
+
+.robotsblok-voorbeeld {
+    display: flex;
+    flex: 1 1 300px;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.robotsregels {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1.5px solid var(--made-rand);
+    border-radius: var(--made-radius-s);
+    list-style: none;
+}
+
+.robotsregel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--made-rand);
+}
+
+.robotsregel:last-child {
+    border-bottom: 0;
+}
+
+.robotsregel.vast {
+    background: var(--made-oppervlak);
+}
+
+.robotsregel-tekst {
+    display: flex;
+    flex: 1 1 200px;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.robotsregel-kop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+}
+
+.robotsregel-pad {
+    font: 600 14px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    overflow-wrap: anywhere;
+}
+
+.robotsregel-bot,
+.robotsregel-noot,
+.robotsregel-herkomst {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--made-inhoud-zwak);
+}
+
+.robotsregel-herkomst {
+    white-space: nowrap;
+}
+
+.robotsregel-weg {
+    margin: 0;
+}
+
+.robotsregel-weg .knop {
+    padding: 7px 12px;
+    font-size: 13px;
+}
+
+.robotsformulier {
+    gap: 14px;
+    padding-top: 16px;
+    border-top: 1px solid var(--made-rand);
+}
+
+.robotsformulier-kop {
+    margin: 0;
+    font: 700 15px/1.3 var(--font-kop);
+}
+
+.robotsformulier-velden {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 14px 16px;
+}
+
+.robotsformulier-velden [data-robots-name] {
+    grid-column: 1 / -1;
+}
+
+.robotsformulier-noot,
+.robotsweigert-noot {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--made-inhoud-zwak);
+}
+
+.robotsweigert {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.robotsweigert-kop {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--made-inhoud-subtiel);
+}
+
+@media (prefers-color-scheme: dark) {
+    .robotsregels {
+        border-color: rgba(243, 241, 232, .16);
+    }
+
+    .robotsregel,
+    .robotsformulier {
+        border-color: rgba(243, 241, 232, .12);
+    }
+}
+
+@media (max-width: 720px) {
+    .robotsformulier-velden {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

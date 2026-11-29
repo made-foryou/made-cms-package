@@ -630,6 +630,7 @@ Disallow: /zoeken$
 Sitemap: https://ttvmerwestad.nl/sitemap.xml
 ```
 
+- The SEO specialist adds Disallow rules of their own in the screen Sitemap ("Wat zoekmachines overslaan"). They come under those of the developer, with `# Ingesteld in het CMS`, and robots.txt and the sitemap follow at once. The CMS refuses a rule for every robot or for Googlebot that would keep Google away from the whole site, from a page of the site (in any status) or from `sitemap.xml` and `robots.txt`; a rule for another robot, such as `GPTBot` with `/`, may keep that robot away from everything. A rule of the developer that would be refused shows as a warning on the screen.
 - Keep a page out of Google with its own switch ("Mag Google hem tonen", noindex), never with a Disallow: Google has to read a page to see its noindex.
 - In a route group with a prefix the sitemap lives under the prefix (`/nl/sitemap.xml`, one per group), but robots.txt does not: robots only read the one at the root. A site that serves its pages only under a prefix serves its own `robots.txt` at the root, with a `Sitemap:` line for `https://…/nl/sitemap.xml`.
 - A route of the site for `sitemap.xml` or `robots.txt` above `Route::madeCms()` stays the site's own.
@@ -641,7 +642,8 @@ The screen Sitemap at `/made-cms/sitemap` (the admin and the SEO specialist) sho
 
 - **How it stands:** the addresses in the sitemap with when and why it was made ("Gemaakt vandaag, 11:20, bij het publiceren van Home"), the published pages kept out on purpose (hidden, noindex or unticked), and when Googlebot last fetched the sitemap, counted by the CMS itself (see [Address hits](#address-hits)). Without a fetch it says since when it counts and how often Googlebot did come to pages.
 - **The file itself:** how it starts, what belongs in it but is left out (no address, blocked by robots.txt, past 50,000 addresses), and "Opnieuw genereren", which makes the sitemap of every route group again by hand.
-- **Warnings:** a `public/sitemap.xml` or a `public/robots.txt` without the `Sitemap:` line of the CMS goes before the files of the CMS; the screen says so when it opens, with an instruction for the developer to copy.
+- **Warnings:** a `public/sitemap.xml` or a `public/robots.txt` without the `Sitemap:` line of the CMS goes before the files of the CMS, and a rule of the developer keeps Google away from a page; the screen says so when it opens, with an instruction for the developer to copy.
+- **What search engines skip:** the rules of robots.txt, the developer's fixed and your own with "Weghalen", a form to add one and robots.txt as robots read it (see [Sitemap and robots.txt](#sitemap-and-robotstxt)). It shows only when a route group at the root serves robots.txt.
 - **What is on it:** every page in the order of the menu, with its last publication and why it is in the sitemap or not. The switch "in sitemap" saves at once; the other reasons (a draft, hidden, noindex) change at the page itself.
 
 A site with more than one route group of `Route::madeCms()` chooses the group at the top (`?groep=nl`).

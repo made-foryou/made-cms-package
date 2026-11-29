@@ -28,6 +28,7 @@ use Made\CmsPackage\Http\Controllers\Content\CropMediaController;
 use Made\CmsPackage\Http\Controllers\Content\DeleteMediaController;
 use Made\CmsPackage\Http\Controllers\Content\DeleteMediaFolderController;
 use Made\CmsPackage\Http\Controllers\Content\DeletePageController;
+use Made\CmsPackage\Http\Controllers\Content\DestroyRobotsRuleController;
 use Made\CmsPackage\Http\Controllers\Content\DiscardDraftController;
 use Made\CmsPackage\Http\Controllers\Content\DownloadMediaController;
 use Made\CmsPackage\Http\Controllers\Content\DuplicatePageController;
@@ -64,6 +65,7 @@ use Made\CmsPackage\Http\Controllers\Content\ShowStripController;
 use Made\CmsPackage\Http\Controllers\Content\ShowStripsController;
 use Made\CmsPackage\Http\Controllers\Content\SitemapScreenController;
 use Made\CmsPackage\Http\Controllers\Content\StorePageController;
+use Made\CmsPackage\Http\Controllers\Content\StoreRobotsRuleController;
 use Made\CmsPackage\Http\Controllers\Content\StripVisibilityController;
 use Made\CmsPackage\Http\Controllers\Content\UpdateAltTextController;
 use Made\CmsPackage\Http\Controllers\Content\UpdateMetaTagsController;
@@ -143,12 +145,14 @@ Route::prefix($prefix)
                 Route::put('meta-tags/{page}', UpdateMetaTagsController::class)->whereNumber('page')->name('meta-tags.update');
             });
 
-            // The screen of the sitemap: what Google gets and why a page is in it or not. The switch of a page and making the
-            // file again are plain forms that come back at the page or the file.
+            // The screen of the sitemap: what Google gets and why a page is in it or not. The switch of a page, making the
+            // file again and the rules of robots.txt are plain forms that come back at the page, the file or the rules.
             Route::middleware(EnsureScreenAccess::using(Screen::Sitemap))->group(function (): void {
                 Route::get('sitemap', SitemapScreenController::class)->name('screens.sitemap');
                 Route::post('sitemap/build', RebuildSitemapController::class)->name('sitemap.build');
                 Route::put('sitemap/{page}', UpdateSitemapPageController::class)->whereNumber('page')->name('sitemap.update');
+                Route::post('sitemap/robots', StoreRobotsRuleController::class)->name('sitemap.robots.store');
+                Route::delete('sitemap/robots/{rule}', DestroyRobotsRuleController::class)->whereNumber('rule')->name('sitemap.robots.destroy');
             });
 
             // The pages screen: the pages in the order of the menu, a page with its basics, a new page, deleting and

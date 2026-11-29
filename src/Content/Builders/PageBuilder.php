@@ -59,6 +59,15 @@ final class PageBuilder extends Builder
     }
 
     /**
+     * The pages with only their names and their addresses, for the rules of robots.txt that may not keep Google away
+     * from a page (FindRobotsRuleConflicts).
+     */
+    public function forAddresses(): self
+    {
+        return $this->select(['id', 'title'])->with('route');
+    }
+
+    /**
      * The pages with only what their place in the sitemap needs (ListSitemapRows) and their last publication, its
      * lastmod: the tree of the pages has their addresses already.
      */

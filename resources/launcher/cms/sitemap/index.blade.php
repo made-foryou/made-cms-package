@@ -26,6 +26,9 @@
         @if ($warnings !== [])
             @include('made-cms-package-launcher::cms.sitemap.partials.warnings', ['warnings' => $warnings])
         @endif
+        @if ($robots !== null)
+            @include('made-cms-package-launcher::cms.sitemap.partials.robots', ['robots' => $robots])
+        @endif
     @endif
 
     @include('made-cms-package-launcher::cms.sitemap.partials.list', ['rows' => $rows])

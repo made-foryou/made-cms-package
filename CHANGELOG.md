@@ -21,6 +21,7 @@
 - `SuggestAltText::run($media)` proposes an alt text from the sources of `AltTextSources` (bound in the service provider, `Content\Suggestions\AltTextSource`); the package brings `FileNameAltTextSource`, an AI can join later (#98). `SuggestionOrigin` has the case `FileName`.
 - `StripType::textAround($path, $values)` gives the text of the item of a list a place is in (the title of a card for the photo of that card), `Field::textAround()` per field.
 - The finished Meta-overzicht says under "Wat je nu kunt doen" how many images have no alt text yet, with a link to Alt-teksten, for an editor who opens it (`CountImagesWithoutAlt`).
+- Link destinations (issue #76): the migrations `create_cms_links_table` (every destination of a link once: a page, an address, an email with its subject or a phone number, with its default for a new tab, nofollow, sponsored and ugc) and `create_cms_link_usages_table` (every place a link is on, with its text). A host publishes the migrations again (`php artisan vendor:publish --tag="made-cms-package-migrations"`) and runs `php artisan migrate`.
 
 ### Changed
 

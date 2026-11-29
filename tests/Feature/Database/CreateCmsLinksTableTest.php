@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Made\CmsPackage\Content\Models\Page;
+
+function linksMigration(): Migration
+{
+    return require __DIR__.'/../../../database/migrations/2026_11_30_000000_create_cms_links_table.php';
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function linkRow(string $key, ?int $pageId = null): array
+{
+    return ['kind' => $pageId === null ? 'address' : 'page', 'target_key' => $key, 'page_id' => $pageId, 'url' => $pageId === null ? 'https://example.org' : null];
+}
+
+it('creates the table of the destinations of links and takes it away again', function (): void {
+    $columns = ['kind', 'target_key', 'page_id', 'url', 'email', 'subject', 'phone', 'new_tab', 'nofollow', 'sponsored', 'ugc', 'created_at', 'updated_at'];
+
+    expect(Schema::hasColumns('cms_links', $columns))->toBeTrue();
+
+    linksMigration()->down();
+
+    expect(Schema::hasTable('cms_links'))->toBeFalse();
+
+    linksMigration()->up();
+
+    expect(Schema::hasColumns('cms_links', $columns))->toBeTrue();
+});
+
+it('holds every destination once', function (): void {
+    DB::table('cms_links')->insert(linkRow(str_repeat('a', 64)));
+
+    expect(fn () => DB::transaction(fn () => DB::table('cms_links')->insert(linkRow(str_repeat('a', 64)))))->toThrow(QueryException::class)
+        ->and(DB::table('cms_links')->count())->toBe(1);
+});
+
+it('keeps a destination whose page is removed for good, without its page', function (): void {
+    $page = Page::factory()->create();
+    DB::table('cms_links')->insert(linkRow(str_repeat('b', 64), $page->id));
+
+    $page->forceDelete();
+
+    expect(DB::table('cms_links')->value('page_id'))->toBeNull();
+});

@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+use Made\CmsPackage\Content\Actions\ResolveLink;
+use Made\CmsPackage\Content\Data\LinkTarget;
+use Made\CmsPackage\Content\Enums\LinkKind;
+use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\Page;
+
+beforeEach(function (): void {
+    config(['app.url' => 'https://ttvmerwestad.nl']);
+});
+
+function resolveLink(array $value): ?Link
+{
+    $target = LinkTarget::from($value);
+
+    return $target === null ? null : ResolveLink::run($target);
+}
+
+it('stores a destination once, with the default of its kind', function (): void {
+    $link = resolveLink(['url' => 'https://www.nttb.nl/competitie']);
+
+    expect($link)->toBeInstanceOf(Link::class)
+        ->and($link?->kind)->toBe(LinkKind::Address)
+        ->and($link?->url)->toBe('https://www.nttb.nl/competitie')
+        ->and($link?->new_tab)->toBeTrue()
+        ->and($link?->nofollow)->toBeFalse()
+        ->and(resolveLink(['url' => ' https://www.nttb.nl/competitie '])?->id)->toBe($link?->id)
+        ->and(Link::query()->count())->toBe(1);
+});
+
+it('finds a destination that is there already, also one stored at the same moment', function (): void {
+    $stored = Link::factory()->create(['kind' => LinkKind::Email, 'target_key' => LinkTarget::from(['email' => 'info@ttvmerwestad.nl'])?->key(), 'email' => 'info@ttvmerwestad.nl', 'new_tab' => true]);
+
+    $link = resolveLink(['url' => 'mailto:INFO@ttvmerwestad.nl']);
+
+    expect($link?->id)->toBe($stored->id)
+        ->and($link?->new_tab)->toBeTrue();
+});
+
+it('stores an email with its subject and a phone number as digits', function (): void {
+    $email = resolveLink(['email' => 'info@ttvmerwestad.nl', 'subject' => 'Lid worden']);
+    $phone = resolveLink(['tel' => '+31 78 613 00 00']);
+
+    expect([$email?->kind, $email?->email, $email?->subject, $email?->new_tab])->toBe([LinkKind::Email, 'info@ttvmerwestad.nl', 'Lid worden', false])
+        ->and([$phone?->kind, $phone?->phone])->toBe([LinkKind::Phone, '+31786130000']);
+});
+
+it('makes a path that is the address of a page a link to that page, so it follows the page', function (): void {
+    $page = Page::factory()->at('/lid-worden')->create();
+
+    $link = resolveLink(['url' => '/Lid-Worden']);
+
+    expect([$link?->kind, $link?->page_id, $link?->url])->toBe([LinkKind::Page, $page->id, null])
+        ->and(resolveLink(['page' => $page->id])?->id)->toBe($link?->id)
+        ->and(resolveLink(['url' => '/lid-worden#kosten'])?->kind)->toBe(LinkKind::Address);
+});
+
+it('links to a page in the bin, which works again once it is back, but to no page that is gone', function (): void {
+    $trashed = Page::factory()->create();
+    $trashed->delete();
+
+    expect(resolveLink(['page' => $trashed->id])?->page_id)->toBe($trashed->id)
+        ->and(resolveLink(['page' => $trashed->id + 1]))->toBeNull()
+        ->and(Link::query()->count())->toBe(1);
+});

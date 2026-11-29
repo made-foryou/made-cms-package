@@ -100,7 +100,7 @@ it('renders every item with its id and every field, a missing one from its defau
         ['id' => ITEM_A, 'tekst' => 'Lid worden', 'gaat_naar' => ['url' => '/lid-worden'], 'stijl' => 'secondary'],
         ['tekst' => 'Contact'],
     ]))->toBe([
-        ['id' => ITEM_A, 'tekst' => 'Lid worden', 'gaat_naar' => '/lid-worden', 'stijl' => 'secondary'],
+        ['id' => ITEM_A, 'tekst' => 'Lid worden', 'gaat_naar' => ['href' => '/lid-worden', 'target' => null, 'rel' => null], 'stijl' => 'secondary'],
         ['id' => null, 'tekst' => 'Contact', 'gaat_naar' => null, 'stijl' => 'primary'],
     ]);
 });

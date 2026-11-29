@@ -6,6 +6,7 @@ namespace Made\CmsPackage\Content\Strips;
 
 use Closure;
 use Illuminate\Support\Str;
+use Made\CmsPackage\Content\Data\LinkDestinations;
 use Made\CmsPackage\Content\Data\LinkPlace;
 use Made\CmsPackage\Content\Data\MediaFiles;
 use Made\CmsPackage\Content\Strips\Fields\Field;
@@ -80,7 +81,7 @@ abstract class StripType
      * Extra data from the site to render the strip with, such as the latest news.
      * Its keys land next to the fields and override a field with the same name.
      *
-     * @param  array<string, mixed>  $values  the rendered values of the strip: every field, links as urls
+     * @param  array<string, mixed>  $values  the rendered values of the strip: every field, links as {href, target, rel}
      * @return array<string, mixed>
      */
     public function with(array $values): array
@@ -448,20 +449,21 @@ abstract class StripType
 
     /**
      * The values as the site renders them: every field in the order of the definition,
-     * a missing one from its default, links as urls, images from the files of the library,
-     * and the extra data of with() on top.
+     * a missing one from its default, links as {href, target, rel} from their destinations, images from the files of
+     * the library, and the extra data of with() on top.
      *
      * @param  array<string, mixed>  $values  stored values
      * @param  MediaFiles|null  $media  the files the strip uses (FindMedia); without them an image renders as null
+     * @param  LinkDestinations|null  $links  the destinations its links go to (FindLinks); without them a link to one renders as null
      * @return array<string, mixed>
      */
-    final public function render(array $values, ?MediaFiles $media = null): array
+    final public function render(array $values, ?MediaFiles $media = null, ?LinkDestinations $links = null): array
     {
         $rendered = [];
 
         foreach ($this->fields() as $field) {
             $key = $field->getKey();
-            $rendered[$key] = $field->render(array_key_exists($key, $values) ? $values[$key] : $field->getDefault(), $media);
+            $rendered[$key] = $field->render(array_key_exists($key, $values) ? $values[$key] : $field->getDefault(), $media, $links);
         }
 
         return [...$rendered, ...$this->with($rendered)];

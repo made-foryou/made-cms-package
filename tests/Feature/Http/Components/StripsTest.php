@@ -58,7 +58,7 @@ it('escapes text and prints rich text as its cleaned html', function (): void {
         ->assertSee('<div data-cms-field="tekst"><p>Wij <strong>spelen</strong>.</p></div>', false);
 });
 
-it('hands the view the rendered values: links as urls, buttons as text and url', function (): void {
+it('hands the view the rendered values: links as where they go and how they open, buttons as text and link', function (): void {
     $target = Page::factory()->published()->at('/over-ons')->create();
     $page = Page::factory()->published()->withStrips([storedStrip('hero', [
         'actie' => ['text' => 'Lid worden', 'link' => ['url' => '/lid-worden']],
@@ -66,8 +66,8 @@ it('hands the view the rendered values: links as urls, buttons as text and url',
     ], id: 'a')])->create();
 
     $this->blade('<x-made-cms::strips :page="$page" />', ['page' => $page])
-        ->assertSee('<a class="actie" href="/lid-worden">Lid worden</a>', false)
-        ->assertSee('<a class="knop" href="/over-ons">Over ons</a>', false);
+        ->assertSee('<a href="/lid-worden" class="actie">Lid worden</a>', false)
+        ->assertSee('<a href="/over-ons" class="knop">Over ons</a>', false);
 });
 
 it('names the strip type and the view it looked for when the view is missing', function (): void {

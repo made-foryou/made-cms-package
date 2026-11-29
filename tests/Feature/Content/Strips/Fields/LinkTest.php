@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Validator;
+use Made\CmsPackage\Content\Actions\FindLinks;
 use Made\CmsPackage\Content\Models\Link as LinkDestination;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\Fields\Button;
@@ -101,11 +102,13 @@ it('needs the text and the link of a button', function (): void {
 it('renders a page as the current path of its address', function (): void {
     $page = Page::factory()->published()->at('/over-ons/team')->create();
 
-    expect(Link::make('gaat_naar')->render(['page' => $page->id]))->toBe('/over-ons/team');
+    expect(Link::make('gaat_naar')->render(['page' => $page->id], null, FindLinks::run([['page' => $page->id]])))->toBe(['href' => '/over-ons/team', 'target' => null, 'rel' => null]);
 });
 
 it('renders a page a visitor cannot open as null', function (Closure $page): void {
-    expect(Link::make('gaat_naar')->render(['page' => $page()]))->toBeNull();
+    $id = $page();
+
+    expect(Link::make('gaat_naar')->render(['page' => $id], null, FindLinks::run([['page' => $id]])))->toBeNull();
 })->with([
     'a draft page' => [fn (): int => Page::factory()->at('/concept')->create()->id],
     'a page without an address' => [fn (): int => Page::factory()->published()->create()->id],
@@ -115,10 +118,12 @@ it('renders a page a visitor cannot open as null', function (Closure $page): voi
 it('renders a button to a page with the path of the page', function (): void {
     $page = Page::factory()->published()->at('/lid-worden')->create();
 
-    expect(Button::make('knop')->render(['text' => 'Lid worden', 'link' => ['page' => $page->id]]))
-        ->toBe(['text' => 'Lid worden', 'url' => '/lid-worden']);
+    expect(Button::make('knop')->render(['text' => 'Lid worden', 'link' => ['page' => $page->id]], null, FindLinks::run([['page' => $page->id]])))
+        ->toBe(['text' => 'Lid worden', 'link' => ['href' => '/lid-worden', 'target' => null, 'rel' => null]]);
 });
 
 it('renders a button to a page that is gone as null', function (): void {
-    expect(Button::make('knop')->render(['text' => 'Lid worden', 'link' => ['page' => missingId()]]))->toBeNull();
+    $id = missingId();
+
+    expect(Button::make('knop')->render(['text' => 'Lid worden', 'link' => ['page' => $id]], null, FindLinks::run([['page' => $id]])))->toBeNull();
 });

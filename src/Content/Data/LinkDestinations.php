@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Made\CmsPackage\Content\Data;
+
+/**
+ * The destinations the links of a page go to, read at once (FindLinks) and handed to render(), so a link field never
+ * looks a destination up itself.
+ */
+final readonly class LinkDestinations
+{
+    /**
+     * @param  array<int, string|null>  $hrefs  by the id of the destination: the address a visitor opens, null for one he cannot open (a page that is a draft or gone)
+     * @param  array<int, LinkOptions>  $defaults  by the id of the destination: how it opens unless a place differs
+     * @param  array<int, array{page: int}|array{url: string}>  $inputs  by the id of the destination: as the side panel sends it
+     * @param  array<int, string>  $pagePaths  by the id of a page a link stored before it had a destination goes to: its path, while a visitor can open it
+     */
+    public function __construct(
+        public array $hrefs = [],
+        public array $defaults = [],
+        public array $inputs = [],
+        public array $pagePaths = [],
+    ) {}
+
+    public function href(int $id): ?string
+    {
+        return $this->hrefs[$id] ?? null;
+    }
+
+    public function defaults(int $id): ?LinkOptions
+    {
+        return $this->defaults[$id] ?? null;
+    }
+
+    /**
+     * @return array{page: int}|array{url: string}|null
+     */
+    public function input(int $id): ?array
+    {
+        return $this->inputs[$id] ?? null;
+    }
+
+    public function pagePath(int $pageId): ?string
+    {
+        return $this->pagePaths[$pageId] ?? null;
+    }
+}

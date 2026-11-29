@@ -1,0 +1,1 @@
+<a {{ $attributes->merge($parts) }}>{{ $slot }}</a>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Content\Strips\Fields;
 
 use Illuminate\Validation\Rule;
+use Made\CmsPackage\Content\Data\LinkDestinations;
 use Made\CmsPackage\Content\Data\MediaFiles;
 use Made\CmsPackage\Content\Strips\Emphasis;
 
@@ -204,7 +205,7 @@ final class Heading extends Field
      *
      * @return array{text: string, tag: string}|null
      */
-    public function render(mixed $value, ?MediaFiles $media = null): ?array
+    public function render(mixed $value, ?MediaFiles $media = null, ?LinkDestinations $links = null): ?array
     {
         $value = $this->normalize($value);
 

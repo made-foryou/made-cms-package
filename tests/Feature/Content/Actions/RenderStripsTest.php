@@ -9,6 +9,7 @@ use Made\CmsPackage\Content\Actions\ReplaceMedia;
 use Made\CmsPackage\Content\Actions\UploadMedia;
 use Made\CmsPackage\Content\Data\EditMode;
 use Made\CmsPackage\Content\Data\UploadedMedia;
+use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\StripTypes;
@@ -36,7 +37,7 @@ it('renders the visible strips of a page in order as their id, type and rendered
             'intro' => null,
             'tekst' => null,
             'actie' => null,
-            'knoppen' => [['id' => null, 'tekst' => 'Lid worden', 'gaat_naar' => '/lid-worden', 'stijl' => null]],
+            'knoppen' => [['id' => null, 'tekst' => 'Lid worden', 'gaat_naar' => ['href' => '/lid-worden', 'target' => null, 'rel' => null], 'stijl' => null]],
             'foto' => null,
         ],
     ]);
@@ -79,15 +80,37 @@ it('renders a link to a page as its current path, and as null once the page is a
         storedStrip('hero', ['knoppen' => [['tekst' => 'Over ons', 'gaat_naar' => ['page' => $target->id]]]], id: 'a'),
     ])->create();
 
-    expect(RenderStrips::run($page)->strips[0]->knoppen[0]['gaat_naar'])->toBe('/over-ons');
+    expect(RenderStrips::run($page)->strips[0]->knoppen[0]['gaat_naar'])->toBe(['href' => '/over-ons', 'target' => null, 'rel' => null]);
 
     $target->route?->update(['path' => '/wie-we-zijn']);
 
-    expect(RenderStrips::run($page)->strips[0]->knoppen[0]['gaat_naar'])->toBe('/wie-we-zijn');
+    expect(RenderStrips::run($page)->strips[0]->knoppen[0]['gaat_naar'])->toBe(['href' => '/wie-we-zijn', 'target' => null, 'rel' => null]);
 
     $target->update(['status' => 'draft']);
 
     expect(RenderStrips::run($page)->strips[0]->knoppen[0]['gaat_naar'])->toBeNull();
+});
+
+it('reads the destinations of every link of a page at once', function (): void {
+    config(['app.url' => 'https://ttvmerwestad.nl']);
+    $target = Page::factory()->published()->at('/over-ons')->create();
+    $links = [
+        Link::factory()->toPage($target)->create(),
+        Link::factory()->create(['url' => 'https://www.nttb.nl']),
+    ];
+    $page = Page::factory()->published()->withStrips([
+        storedStrip('hero', ['actie' => ['text' => 'Over ons', 'link' => ['link' => $links[0]->id]], 'knoppen' => [['tekst' => 'Bond', 'gaat_naar' => ['link' => $links[1]->id, 'rel' => ['nofollow']]]]], id: 'a'),
+        storedStrip('hero', ['knoppen' => [['tekst' => 'Teams', 'gaat_naar' => ['page' => $target->id]], ['tekst' => 'Ook', 'gaat_naar' => ['link' => $links[0]->id]]]], id: 'b'),
+    ])->create();
+
+    DB::enableQueryLog();
+    $strips = RenderStrips::run($page);
+    $destinations = array_filter(DB::getQueryLog(), static fn (array $query): bool => str_contains($query['query'], quoted('cms_links')));
+
+    expect($destinations)->toHaveCount(1)
+        ->and($strips->strips[0]->actie['link'])->toBe(['href' => '/over-ons', 'target' => null, 'rel' => null])
+        ->and($strips->strips[0]->knoppen[0]['gaat_naar'])->toBe(['href' => 'https://www.nttb.nl', 'target' => '_blank', 'rel' => 'noopener nofollow'])
+        ->and($strips->strips[1]->knoppen[0]['gaat_naar'])->toBe(['href' => '/over-ons', 'target' => null, 'rel' => null]);
 });
 
 it('renders the published strips, not the draft', function (): void {
@@ -160,7 +183,7 @@ it('keeps the id and type of a strip when the extra data of the site uses those 
     ])->create();
 
     expect(RenderStrips::run($page)->toArray())->toBe([
-        ['id' => 'a', 'type' => 'teaser', 'kop' => 'Uit with', 'lees_meer' => '/nieuws', 'doel' => '/nieuws'],
+        ['id' => 'a', 'type' => 'teaser', 'kop' => 'Uit with', 'lees_meer' => ['href' => '/nieuws', 'target' => null, 'rel' => null], 'doel' => ['href' => '/nieuws', 'target' => null, 'rel' => null]],
     ]);
 });
 

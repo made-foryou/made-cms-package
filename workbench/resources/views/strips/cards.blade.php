@@ -1,6 +1,6 @@
 {{--
-    The cards strip of the workbench: rich values come ready to render, a link is a url or null, an icon the image as
-    the site renders it or null.
+    The cards strip of the workbench: rich values come ready to render, a link is {href, target, rel} or null (and
+    <x-made-cms::link> prints nothing for null), an icon the image as the site renders it or null.
     Every card is one direct child of data-cms-items; the fields in it name the field of the item.
     A heading renders nothing without a text, and its look hangs on a class, as the editor may change its level.
 --}}
@@ -20,9 +20,7 @@
                     <p data-cms-field="tekst">{!! nl2br(e($kaart['tekst'])) !!}</p>
                 @endif
 
-                @if ($kaart['link'])
-                    <a href="{{ $kaart['link'] }}" data-cms-field="link">Lees meer</a>
-                @endif
+                <x-made-cms::link :link="$kaart['link']" field="link">Lees meer</x-made-cms::link>
             </li>
         @endforeach
     </ul>

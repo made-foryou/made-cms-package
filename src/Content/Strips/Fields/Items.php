@@ -6,6 +6,7 @@ namespace Made\CmsPackage\Content\Strips\Fields;
 
 use Closure;
 use Illuminate\Support\Str;
+use Made\CmsPackage\Content\Data\LinkDestinations;
 use Made\CmsPackage\Content\Data\MediaFiles;
 
 /**
@@ -274,7 +275,7 @@ final class Items extends Field
      *
      * @return list<array<string, mixed>>
      */
-    public function render(mixed $value, ?MediaFiles $media = null): array
+    public function render(mixed $value, ?MediaFiles $media = null, ?LinkDestinations $links = null): array
     {
         if (! is_array($value)) {
             return [];
@@ -291,7 +292,7 @@ final class Items extends Field
 
             foreach ($this->fields as $field) {
                 $key = $field->getKey();
-                $rendered[$key] = $field->render(array_key_exists($key, $item) ? $item[$key] : $field->getDefault(), $media);
+                $rendered[$key] = $field->render(array_key_exists($key, $item) ? $item[$key] : $field->getDefault(), $media, $links);
             }
 
             $items[] = $rendered;

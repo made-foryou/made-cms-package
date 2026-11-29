@@ -6,6 +6,7 @@ namespace Made\CmsPackage\Content\Strips\Fields;
 
 use Closure;
 use Illuminate\Support\Str;
+use Made\CmsPackage\Content\Data\LinkDestinations;
 use Made\CmsPackage\Content\Data\LinkPlace;
 use Made\CmsPackage\Content\Data\MediaFiles;
 
@@ -163,8 +164,9 @@ abstract class Field
      * The value as the site renders it, from the stored value: what a view or a front-end component gets.
      *
      * @param  MediaFiles|null  $media  the files of the library the strip uses (FindMedia); an image renders as null without them
+     * @param  LinkDestinations|null  $links  the destinations of the links of the page (FindLinks); a link to one renders as null without them
      */
-    public function render(mixed $value, ?MediaFiles $media = null): mixed
+    public function render(mixed $value, ?MediaFiles $media = null, ?LinkDestinations $links = null): mixed
     {
         return $value;
     }

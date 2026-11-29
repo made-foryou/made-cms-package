@@ -205,8 +205,8 @@ it('renders the links and buttons inside its fields', function (): void {
         'knoppen' => [['tekst' => 'Lid worden', 'gaat_naar' => ['url' => '/lid-worden']]],
     ]);
 
-    expect($rendered['actie'])->toBe(['text' => 'Ga', 'url' => '/ga'])
-        ->and($rendered['knoppen'])->toBe([['id' => null, 'tekst' => 'Lid worden', 'gaat_naar' => '/lid-worden', 'stijl' => null]]);
+    expect($rendered['actie'])->toBe(['text' => 'Ga', 'link' => ['href' => '/ga', 'target' => null, 'rel' => null]])
+        ->and($rendered['knoppen'])->toBe([['id' => null, 'tekst' => 'Lid worden', 'gaat_naar' => ['href' => '/lid-worden', 'target' => null, 'rel' => null], 'stijl' => null]]);
 });
 
 it('gives the places of its links, each with the text it has there', function (): void {
@@ -251,8 +251,8 @@ it('adds the extra data of the site to the rendered values', function (): void {
 it('hands the extra data the rendered values and lets it override a field', function (): void {
     expect((new Teaser)->render(['kop' => 'Van de redacteur', 'lees_meer' => ['url' => '/nieuws']]))->toBe([
         'kop' => 'Uit with',
-        'lees_meer' => '/nieuws',
-        'doel' => '/nieuws',
+        'lees_meer' => ['href' => '/nieuws', 'target' => null, 'rel' => null],
+        'doel' => ['href' => '/nieuws', 'target' => null, 'rel' => null],
         'type' => 'overschreven',
     ]);
 });

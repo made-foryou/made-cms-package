@@ -6,9 +6,11 @@ namespace Made\CmsPackage\Content\Strips\Fields;
 
 use Closure;
 use Illuminate\Support\Arr;
+use Made\CmsPackage\Content\Data\LinkDestinations;
 use Made\CmsPackage\Content\Data\LinkPlace;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Data\MediaFiles;
+use Made\CmsPackage\Content\Enums\LinkKind;
 use Made\CmsPackage\Content\Enums\LinkRel;
 use Made\CmsPackage\Content\Enums\LinkTextSource;
 use Made\CmsPackage\Content\Models\Link as LinkDestination;
@@ -47,9 +49,12 @@ final class Link extends Field
         return self::normalizeTarget($value);
     }
 
-    public function render(mixed $value, ?MediaFiles $media = null): ?string
+    /**
+     * @return array{href: string, target: string|null, rel: string|null}|null
+     */
+    public function render(mixed $value, ?MediaFiles $media = null, ?LinkDestinations $links = null): ?array
     {
-        return self::resolve($value);
+        return self::rendered($value, $links);
     }
 
     public function linkPlaces(mixed $value, string $path, ?string $summary): array
@@ -136,25 +141,42 @@ final class Link extends Field
     }
 
     /**
-     * The url of a stored link: a page as the current path of its address, an address as it is.
-     * A page a visitor cannot open (gone, not published, without an address) has no url, and neither has an address
-     * the validation would refuse, such as a script that reached the database another way (a seeder, an import).
+     * A stored link as a visitor gets it: where it goes, and how it opens there (a new tab with "noopener", and the
+     * rel a search engine reads), from its destination unless the place differs. A link stored before it had a
+     * destination renders as its destination would. Null for a destination a visitor cannot open (a page that is a
+     * draft, gone or without an address, a destination that is not among the links), and for an address the
+     * validation would refuse, such as a script that reached the database another way (a seeder, an import).
+     *
+     * @param  LinkDestinations|null  $links  the destinations of the page (FindLinks); a link renders as null without them, an address as it is
+     * @return array{href: string, target: string|null, rel: string|null}|null
      */
-    public static function resolve(mixed $value): ?string
+    public static function rendered(mixed $value, ?LinkDestinations $links): ?array
     {
         if (! is_array($value)) {
             return null;
         }
 
-        $page = $value['page'] ?? null;
-
-        if (is_int($page) || (is_string($page) && ctype_digit($page))) {
-            return Page::query()->published()->whereKey((int) $page)->first()?->route?->path;
+        if (isset($value['link']) && is_numeric($value['link'])) {
+            $href = $links?->href((int) $value['link']);
+            $defaults = $links?->defaults((int) $value['link']);
+        } else {
+            $target = LinkTarget::from(Arr::except($value, ['new_tab', 'rel']));
+            $href = $target?->kind === LinkKind::Page ? $links?->pagePath((int) $target->pageId) : $target?->href();
+            $defaults = $target?->defaults();
         }
 
-        $url = $value['url'] ?? null;
+        if ($href === null || $defaults === null) {
+            return null;
+        }
 
-        return LinkTarget::isAddress($url) ? $url : null;
+        $options = self::normalizeOptions($value);
+        $newTab = $options['new_tab'] ?? $defaults->newTab;
+        $rel = [
+            ...($newTab ? ['noopener'] : []),
+            ...($options['rel'] ?? array_map(static fn (LinkRel $rel): string => $rel->value, $defaults->rel)),
+        ];
+
+        return ['href' => $href, 'target' => $newTab ? '_blank' : null, 'rel' => $rel === [] ? null : implode(' ', $rel)];
     }
 
     /**

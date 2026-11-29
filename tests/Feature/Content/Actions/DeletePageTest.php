@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Event;
 use Made\CmsPackage\Content\Actions\CreatePage;
 use Made\CmsPackage\Content\Actions\DeletePage;
+use Made\CmsPackage\Content\Actions\FindLinks;
 use Made\CmsPackage\Content\Actions\FindPage;
 use Made\CmsPackage\Content\Actions\FindPublishedPage;
 use Made\CmsPackage\Content\Actions\ListPages;
@@ -105,7 +106,7 @@ it('leaves a link to the deleted page without a url', function (): void {
 
     DeletePage::run($page);
 
-    expect(Link::make('link')->render(['page' => $page->id]))->toBeNull();
+    expect(Link::make('link')->render(['page' => $page->id], null, FindLinks::run([['page' => $page->id]])))->toBeNull();
 });
 
 it('dispatches an event with the page and the address it had', function (): void {

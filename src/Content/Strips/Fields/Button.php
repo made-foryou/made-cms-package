@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Content\Strips\Fields;
 
 use Closure;
+use Made\CmsPackage\Content\Data\LinkDestinations;
 use Made\CmsPackage\Content\Data\LinkPlace;
 use Made\CmsPackage\Content\Data\MediaFiles;
 use Made\CmsPackage\Content\Enums\LinkTextSource;
@@ -102,23 +103,24 @@ final class Button extends Field
     }
 
     /**
-     * A button as its text and url; without a text or a url there is no button to show.
+     * A button as its text and its link (Link::rendered()); without a text or a link a visitor can open there is no
+     * button to show.
      *
-     * @return array{text: string, url: string}|null
+     * @return array{text: string, link: array{href: string, target: string|null, rel: string|null}}|null
      */
-    public function render(mixed $value, ?MediaFiles $media = null): ?array
+    public function render(mixed $value, ?MediaFiles $media = null, ?LinkDestinations $links = null): ?array
     {
         if (! is_array($value)) {
             return null;
         }
 
         $text = $value['text'] ?? null;
-        $url = Link::resolve($value['link'] ?? null);
+        $link = Link::rendered($value['link'] ?? null, $links);
 
-        if (! is_string($text) || $text === '' || $url === null) {
+        if (! is_string($text) || $text === '' || $link === null) {
             return null;
         }
 
-        return ['text' => $text, 'url' => $url];
+        return ['text' => $text, 'link' => $link];
     }
 }

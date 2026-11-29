@@ -327,6 +327,75 @@ if (metaForm) {
     sync();
 }
 
+// The alt text of an image on the screen Alt-teksten: the meter follows the typing against the advised length (amber
+// above it, red above what an alt text holds), the proposal can be taken over, and the choice that the image is
+// decorative switches the field off (the server lets the choice win, also without this script).
+const altForm = document.querySelector('form[data-alt]');
+
+if (altForm) {
+    const config = JSON.parse(altForm.dataset.config ?? '{}');
+    const texts = config.texts ?? {};
+    const field = altForm.querySelector('[data-alt-field]');
+    const decorative = altForm.querySelector('[data-alt-decorative]');
+    const bar = altForm.querySelector('[data-alt-bar]');
+    const said = altForm.querySelector('[data-alt-said]');
+    const counter = altForm.querySelector('[data-alt-count]');
+    const advised = config.advised ?? 125;
+    const max = config.max ?? 255;
+
+    const fill = (template, replace) => Object.entries(replace)
+        .reduce((text, [key, value]) => text.replaceAll(`:${key}`, String(value)), template ?? '');
+
+    const sync = () => {
+        const length = [...field.value.trim()].length;
+        const off = decorative?.checked === true;
+        const state = off ? 'decorative' : length === 0 ? 'empty' : length > max ? 'too_long' : length > advised ? 'long' : 'fits';
+        const tone = { too_long: 'te-lang', long: 'krap', fits: 'past' }[state] ?? '';
+        const replace = { count: length, limit: advised, max };
+
+        field.disabled = off;
+        counter.textContent = fill(texts.count, replace);
+        counter.classList.toggle('te-lang', state === 'too_long');
+        bar.classList.remove('te-lang', 'krap', 'past');
+
+        if (tone !== '') {
+            bar.classList.add(tone);
+        }
+
+        bar.querySelector('.metabalk-vulling')?.setAttribute('width', String(
+            state === 'too_long' ? 100 : (state === 'fits' || state === 'long' ? Math.min(100, Math.round(length / advised * 100)) : 0),
+        ));
+        said.textContent = fill(texts[state], replace);
+    };
+
+    field.addEventListener('input', sync);
+    decorative?.addEventListener('change', () => {
+        sync();
+
+        if (! decorative.checked) {
+            field.focus();
+        }
+    });
+
+    const suggestion = altForm.querySelector('[data-alt-suggestion]');
+    const suggest = altForm.querySelector('[data-alt-suggest]');
+
+    if (suggestion && suggest) {
+        suggest.hidden = false;
+        suggest.addEventListener('click', () => {
+            if (decorative?.checked) {
+                decorative.checked = false;
+            }
+
+            field.value = suggestion.textContent.trim();
+            sync();
+            field.focus();
+        });
+    }
+
+    sync();
+}
+
 // A form that saves as soon as its switch changes (the list of the sitemap). requestSubmit sends it as a click on its
 // button would; the screen comes back at the same row. Without a script the form shows a button of its own.
 for (const form of document.querySelectorAll('form[data-autosave]')) {

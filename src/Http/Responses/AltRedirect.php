@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Http\Responses;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Made\CmsPackage\Content\Data\AltRoundStep;
+use Made\CmsPackage\Content\Enums\AltStanding;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Http\Cms\AltTextLinks;
 
@@ -17,10 +18,10 @@ use Made\CmsPackage\Http\Cms\AltTextLinks;
  */
 final class AltRedirect
 {
-    /** The flash that makes the panel say once which image it saved, and whether as decorative. */
+    /** The flash that makes the panel say once which image it saved, and how its alt text stands now. */
     private const string SAVED = 'made-cms-package.alt_saved';
 
-    private const string DECORATIVE = 'made-cms-package.alt_saved_decorative';
+    private const string STANDING = 'made-cms-package.alt_saved_standing';
 
     public static function saved(Media $media, AltRoundStep $step, int $done): RedirectResponse
     {
@@ -31,20 +32,21 @@ final class AltRedirect
             default => AltTextLinks::screen(panel: true),
         };
 
-        return redirect()->to($url)->with(self::SAVED, $media->name)->with(self::DECORATIVE, $media->decorative);
+        return redirect()->to($url)->with(self::SAVED, $media->name)->with(self::STANDING, $step->standing->value);
     }
 
     /**
-     * The image the panel just saved, once: its name and whether it was made decorative.
+     * The image the panel just saved, once: its name and how its alt text stands now.
      *
-     * @return array{name: string, decorative: bool}|null
+     * @return array{name: string, standing: AltStanding}|null
      */
     public static function justSaved(Request $request): ?array
     {
         $name = $request->hasSession() ? $request->session()->get(self::SAVED) : null;
+        $standing = $request->hasSession() ? $request->session()->get(self::STANDING) : null;
 
         return is_string($name)
-            ? ['name' => $name, 'decorative' => $request->session()->get(self::DECORATIVE) === true]
+            ? ['name' => $name, 'standing' => AltStanding::tryFrom(is_string($standing) ? $standing : '') ?? AltStanding::Described]
             : null;
     }
 }

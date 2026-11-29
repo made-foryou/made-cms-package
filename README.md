@@ -635,10 +635,12 @@ The rounds are filters: "zonder alt-tekst", "met alleen de bestandsnaam" (an alt
 use Made\CmsPackage\Content\Actions\MarkImageDecorative;
 use Made\CmsPackage\Content\Actions\MeasureAltText;
 use Made\CmsPackage\Content\Actions\SuggestAltText;
+use Made\CmsPackage\Content\Actions\UnmarkImageDecorative;
 
 MeasureAltText::run($media);          // AltStanding::Missing, FileName, Described or Decorative
 SuggestAltText::run($media)?->text;   // "Teamfoto merwestad 1.", null for "img-4821"
 MarkImageDecorative::run($media);     // renders with alt="", counts nowhere as without an alt text
+UnmarkImageDecorative::run($media);   // an image without an alt text again
 ```
 
 The proposal comes from sources (`Content\Suggestions\AltTextSource`, listed in `AltTextSources`): the package proposes the words of the file name without what a camera or a phone puts in it, and nothing for a name that says nothing. A source of its own, such as an AI, can join later.

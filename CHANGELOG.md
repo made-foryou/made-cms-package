@@ -25,7 +25,7 @@
 ### Changed
 
 - A photo without an alt text leads to Alt-teksten, with that photo open, for an editor who opens it, else to Media as before (issue #95, `Http\Cms\MissingAltLinks`): the attention point ("Vul in bij Alt-teksten"), the card "Bestanden op deze pagina" and the card "Hoe je link gedeeld wordt". The SEO specialist, who does not open Media, now gets that link.
-- `UpdateAltText` lifts a decorative image when it stores a text and notes when (`described_at`); `MediaBuilder::withoutAlt()` leaves decorative images out.
+- `UpdateAltText` lifts a decorative image when it stores a text and notes when (`described_at`); `MediaBuilder::withoutAlt()` leaves decorative images out. `UnmarkImageDecorative::run($media)` takes the choice back without a text, as unticking it on Alt-teksten does.
 
 - `ListRobotsRules` gives the rules set in the CMS after those of the developer (issue #97): `RobotsRule` has the optional `id` and `note`, `RobotsRuleOrigin` the case `Cms`, and `SitemapCause` the case `Robots`. The screen Sitemap shows the link to robots.txt, and that Google finds the sitemap through it, only when a route group at the root serves robots.txt.
 

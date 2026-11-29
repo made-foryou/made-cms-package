@@ -63,6 +63,7 @@ return [
         'skip' => 'Skip',
         'saved' => 'The alt text of :name is live.',
         'saved_decorative' => 'The image :name is now decorative on the site.',
+        'saved_missing' => 'The image :name now has no alt text.',
         'note' => [
             'none' => 'Holds once it is used somewhere on the site.',
             'one' => 'Holds on :page, the only place it is used.',

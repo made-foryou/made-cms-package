@@ -19,9 +19,11 @@ final class DescribeImageInRound
 
     /**
      * Saves the alt text of an image from the screen Alt-teksten (UpdateAltText, or MarkImageDecorative, which wins;
-     * live at once, wherever the image is) and says what that did to the round: whether the image was in it, whether
-     * saving put a work image in order, and which image comes next. An image that still has only its file name stays
-     * work, so the round never counts it as done. Without a round, the round is that of the image as it was.
+     * live at once, wherever the image is) and says what that did to the round: how the image stands now, whether it
+     * was in the round, whether saving put a work image in order, and which image comes next. A decorative image the
+     * editor unticked without a text is one without an alt text again (UnmarkImageDecorative). An image that still
+     * has only its file name stays work, so the round never counts it as done. Without a round, the round is that of
+     * the image as it was.
      *
      * @throws AltTextRefused for a file that is no image, or a text longer than an alt text holds
      */
@@ -36,17 +38,22 @@ final class DescribeImageInRound
         $inRound = $filter->includes($before);
 
         try {
-            $description->decorative
-                ? MarkImageDecorative::run($media)
-                : UpdateAltText::run($media, $description->alt);
+            match (true) {
+                $description->decorative => MarkImageDecorative::run($media),
+                $media->decorative && trim((string) $description->alt) === '' => UnmarkImageDecorative::run($media),
+                default => UpdateAltText::run($media, $description->alt),
+            };
         } catch (ValidationException $refusal) {
             throw AltTextRefused::because((string) $refusal->validator->errors()->first());
         }
 
+        $after = MeasureAltText::run($media);
+
         return new AltRoundStep(
             filter: $filter,
+            standing: $after,
             inRound: $inRound,
-            settled: $inRound && $filter->isWork() && ! MeasureAltText::run($media)->needsWork(),
+            settled: $inRound && $filter->isWork() && ! $after->needsWork(),
             next: $inRound ? ListAltRows::run()->nextInRound($filter, $media->id) : null,
         );
     }

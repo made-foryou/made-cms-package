@@ -51,6 +51,23 @@ it('makes the image decorative, which wins from a typed text', function (): void
     Event::assertDispatched(AltTextUpdated::class);
 });
 
+it('says the image has no alt text now once unticking decorative or clearing the text took it away', function (Closure $make, string $filter): void {
+    test()->actingAs(Editor::factory()->withRoles(Role::SeoSpecialist)->create(), 'made-cms');
+    $media = $make();
+
+    $this->put('made-cms/alt-texts/'.$media->id, ['alt' => '', 'filter' => $filter]);
+
+    expect($media->refresh()->decorative)->toBeFalse()
+        ->and($media->alt)->toBeNull()
+        ->and((string) $this->get('made-cms/alt-texts')->getContent())
+        ->toContain('Afbeelding '.$media->name.' heeft nu geen alt-tekst.')
+        ->not->toContain('staat live.')
+        ->not->toContain('staat nu als decoratief');
+})->with([
+    'unticked decorative' => [fn (): Media => Media::factory()->decorative()->create(), 'decorative'],
+    'a cleared text' => [fn (): Media => Media::factory()->withAlt('Het eerste team')->create(), 'described'],
+]);
+
 it('does not count an image that only got its file name as done', function (): void {
     [$first, $second] = altSaveRound();
 

@@ -54,7 +54,7 @@ final class AltTextsResponse
 
     /**
      * @param  list<Screen>  $screens  the screens of the editor, in menu order (ListScreens)
-     * @param  array{name: string, decorative: bool}|null  $saved  the image just saved, which the panel says once (AltRedirect)
+     * @param  array{name: string, standing: AltStanding}|null  $saved  the image just saved, which the panel says once (AltRedirect)
      */
     public static function make(Editor $editor, array $screens, AltOverview $overview, ?array $saved = null): Response
     {
@@ -87,7 +87,11 @@ final class AltTextsResponse
                 'items' => array_map(static fn (AltRow $row): array => self::tile($row, $files, AltTextLinks::screen($overview->filter, $row->id, $overview->done, panel: true)), $next),
             ],
             'finished' => $finished ? self::finished($overview, $review, $files, $library) : null,
-            'saved' => $saved === null ? null : self::text($saved['decorative'] ? 'panel.saved_decorative' : 'panel.saved', ['name' => $saved['name']]),
+            'saved' => $saved === null ? null : self::text(match ($saved['standing']) {
+                AltStanding::Decorative => 'panel.saved_decorative',
+                AltStanding::Missing => 'panel.saved_missing',
+                default => 'panel.saved',
+            }, ['name' => $saved['name']]),
         ]);
     }
 

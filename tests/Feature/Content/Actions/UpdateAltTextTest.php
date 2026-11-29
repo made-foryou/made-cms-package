@@ -60,3 +60,38 @@ it('dispatches an event when the alt text changes, and only then', function (): 
     UpdateAltText::run($media, 'Het tweede team');
     Event::assertDispatched(AltTextUpdated::class, fn (AltTextUpdated $event): bool => $event->media->is($media) && $event->media->alt === 'Het tweede team');
 });
+
+it('notes when the alt text was given, and takes the moment away with the text', function (): void {
+    $this->freezeSecond();
+    $media = Media::factory()->create();
+
+    UpdateAltText::run($media, 'Het eerste team');
+
+    expect(Media::query()->findOrFail($media->id)->described_at?->equalTo(now()))->toBeTrue();
+
+    UpdateAltText::run($media, null);
+
+    expect(Media::query()->findOrFail($media->id)->described_at)->toBeNull();
+});
+
+it('lifts a decorative image once it gets an alt text', function (): void {
+    Event::fake([AltTextUpdated::class]);
+    $media = Media::factory()->decorative()->create();
+
+    UpdateAltText::run($media, 'Een patroon van krijtstrepen');
+
+    $stored = Media::query()->findOrFail($media->id);
+    expect($stored->decorative)->toBeFalse()
+        ->and($stored->alt)->toBe('Een patroon van krijtstrepen');
+    Event::assertDispatched(AltTextUpdated::class);
+});
+
+it('leaves a decorative image as it is for a blank text', function (): void {
+    Event::fake([AltTextUpdated::class]);
+    $media = Media::factory()->decorative()->create();
+
+    UpdateAltText::run($media, '   ');
+
+    expect(Media::query()->findOrFail($media->id)->decorative)->toBeTrue();
+    Event::assertNotDispatched(AltTextUpdated::class);
+});

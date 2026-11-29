@@ -55,9 +55,11 @@
                     <span class="deelveld-info">
                         <span class="deelveld-naam" data-slot="share-name">{{ $file === null ? '' : $file['name'].'.'.$file['extension'] }}</span>
                         <span class="sectienoot" data-slot="share-meta">{{ $file === null ? '' : ($file['folder'] === null ? $file['meta'] : $t('pages.show.share.meta', ['meta' => $file['meta'], 'folder' => $file['folder']])) }}</span>
-                        <span class="deelveld-alt" data-slot="share-alt" data-alt="{{ ($file['alt'] ?? null) === null || trim((string) $file['alt']) === '' ? 'missing' : 'set' }}">
+                        @php($altBlank = ($file['alt'] ?? null) === null || trim((string) $file['alt']) === '')
+                        @php($altMissing = $altBlank && ($file['decorative'] ?? false) !== true)
+                        <span class="deelveld-alt" data-slot="share-alt" data-alt="{{ $altMissing ? 'missing' : 'set' }}">
                             <span class="deelveld-alt-bol" role="img" aria-label="{{ $t('pages.show.share.no_alt') }}"></span>
-                            <span data-slot="share-alt-text">{{ ($file['alt'] ?? null) === null || trim((string) $file['alt']) === '' ? $t('pages.show.share.no_alt') : $t('pages.show.share.alt', ['alt' => $file['alt']]) }}</span>
+                            <span data-slot="share-alt-text">{{ $altMissing ? $t('pages.show.share.no_alt') : ($altBlank ? $t('pages.show.share.decorative') : $t('pages.show.share.alt', ['alt' => $file['alt']])) }}</span>
                         </span>
                     </span>
                 </div>

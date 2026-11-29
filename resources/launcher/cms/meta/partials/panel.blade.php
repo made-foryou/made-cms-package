@@ -15,14 +15,7 @@
             <h2 id="made-cms-meta-pagina">{{ $panel['name'] }}</h2>
         </div>
         @if ($panel['place'] !== null)
-            <div class="metavoortgang">
-                @if ($panel['place']['segments'] !== null)
-                    <span class="stappen" aria-hidden="true">@foreach ($panel['place']['segments'] as $state)<span @class(['stap', $state => $state !== ''])></span>@endforeach</span>
-                @else
-                    <svg class="metavoortgang-balk" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="metabalk-spoor" width="100" height="6"/><rect class="metabalk-vulling" width="{{ $panel['place']['fill'] }}" height="6"/></svg>
-                @endif
-                <span class="metavoortgang-tekst">{{ $panel['place']['done'] }}</span>
-            </div>
+            @include('made-cms-package-launcher::cms.partials.round-progress', ['place' => $panel['place']])
         @endif
     </div>
     @include('made-cms-package-launcher::cms.meta.partials.saved')

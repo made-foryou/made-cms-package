@@ -65,6 +65,7 @@ final class FindMedia
                     'width' => $variant->width,
                     'height' => $variant->height,
                 ], ImageVariant::listFromArray($media->variants) ?? []),
+                decorative: $media->decorative,
             );
         }
 

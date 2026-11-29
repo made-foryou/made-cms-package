@@ -35,6 +35,16 @@ it('points a planned publication that is late at the basics, where it is publish
     expect(AttentionActions::url(attentionItem(AttentionReason::PublicationOverdue), $page, []))->toBe('#made-cms-basis');
 });
 
+it('points a photo without an alt text at Alt-teksten with the first photo open, for an editor who opens it', function (array $screens): void {
+    $page = Page::factory()->create();
+
+    expect(AttentionActions::url(attentionItem(AttentionReason::ImageWithoutAlt, ['count' => 3, 'media' => 7]), $page, $screens))
+        ->toBe('/made-cms/alt-texts?file=7#made-cms-afwerken');
+})->with([
+    'the seo specialist' => [[Screen::Pages, Screen::AltTexts]],
+    'the admin, who opens Media too' => [[Screen::Pages, Screen::Media, Screen::AltTexts]],
+]);
+
 it('points a photo without an alt text at Media with that photo chosen, more photos at those without one', function (): void {
     $page = Page::factory()->create();
 
@@ -59,6 +69,6 @@ it('gives no way to a screen the editor does not open', function (AttentionReaso
     [AttentionReason::StaleDraft, [Screen::MetaTags, Screen::Media]],
     [AttentionReason::Empty, [Screen::MetaTags, Screen::Media]],
     [AttentionReason::PublicationFailed, [Screen::MetaTags, Screen::Media]],
-    [AttentionReason::ImageWithoutAlt, [Screen::Pages, Screen::AltTexts]],
+    [AttentionReason::ImageWithoutAlt, [Screen::Pages, Screen::MetaTags]],
     [AttentionReason::ManyH1, [Screen::Pages, Screen::Media]],
 ]);

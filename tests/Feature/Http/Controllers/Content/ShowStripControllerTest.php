@@ -82,6 +82,7 @@ it('hands the side panel the files of the images of the strip, by their url and 
         'folder' => 'Teams',
         'folder_id' => $folder->id,
         'alt' => 'Het eerste team',
+        'decorative' => false,
         'image' => ['url' => $url, 'alt' => 'Het eerste team', 'width' => 1600, 'height' => 1067, 'focal' => ['x' => 0.5, 'y' => 0.5], 'variants' => [], 'srcset' => null],
         'croppable' => true,
         'kind' => 'image',

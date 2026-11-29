@@ -23,11 +23,13 @@ use Made\CmsPackage\Http\Controllers\Access\TwoFactorLoginController;
 use Made\CmsPackage\Http\Controllers\Access\TwoFactorSetupController;
 use Made\CmsPackage\Http\Controllers\Access\UpcomingScreenController;
 use Made\CmsPackage\Http\Controllers\Content\AddStripController;
+use Made\CmsPackage\Http\Controllers\Content\AltTextsController;
 use Made\CmsPackage\Http\Controllers\Content\CreateMediaFolderController;
 use Made\CmsPackage\Http\Controllers\Content\CropMediaController;
 use Made\CmsPackage\Http\Controllers\Content\DeleteMediaController;
 use Made\CmsPackage\Http\Controllers\Content\DeleteMediaFolderController;
 use Made\CmsPackage\Http\Controllers\Content\DeletePageController;
+use Made\CmsPackage\Http\Controllers\Content\DescribeImageController;
 use Made\CmsPackage\Http\Controllers\Content\DestroyRobotsRuleController;
 use Made\CmsPackage\Http\Controllers\Content\DiscardDraftController;
 use Made\CmsPackage\Http\Controllers\Content\DownloadMediaController;
@@ -128,7 +130,7 @@ Route::prefix($prefix)
             // Every screen opens at its own address; until a screen is built, it shows that it is coming. A built screen
             // leaves the loop and keeps the name screens.<screen>, which the menu links to.
             foreach (Screen::cases() as $screen) {
-                if (in_array($screen, [Screen::Pages, Screen::Media, Screen::MetaTags, Screen::Sitemap], true)) {
+                if (in_array($screen, [Screen::Pages, Screen::Media, Screen::MetaTags, Screen::AltTexts, Screen::Sitemap], true)) {
                     continue;
                 }
 
@@ -143,6 +145,13 @@ Route::prefix($prefix)
             Route::middleware(EnsureScreenAccess::using(Screen::MetaTags))->group(function (): void {
                 Route::get('meta-tags', MetaTagsController::class)->name('screens.meta-tags');
                 Route::put('meta-tags/{page}', UpdateMetaTagsController::class)->whereNumber('page')->name('meta-tags.update');
+            });
+
+            // Alt-teksten: the images without an alt text, worked through one by one with a plain form that goes on to
+            // the next image.
+            Route::middleware(EnsureScreenAccess::using(Screen::AltTexts))->group(function (): void {
+                Route::get('alt-texts', AltTextsController::class)->name('screens.alt-texts');
+                Route::put('alt-texts/{media}', DescribeImageController::class)->whereNumber('media')->name('alt-texts.update');
             });
 
             // The screen of the sitemap: what Google gets and why a page is in it or not. The switch of a page, making the

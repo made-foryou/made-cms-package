@@ -38,6 +38,13 @@ it('returns the images without an alt text, never a document', function (): void
     expect(Media::query()->withoutAlt()->pluck('id')->all())->toBe([$without->id]);
 });
 
+it('leaves an image that is decorative on purpose out of the images without an alt text', function (): void {
+    $without = Media::factory()->create();
+    Media::factory()->decorative()->create();
+
+    expect(Media::query()->withoutAlt()->pluck('id')->all())->toBe([$without->id]);
+});
+
 it('returns the photos that were scaled down, and those of them without a thumbnail', function (): void {
     $withThumbnail = Media::factory()->create();
     $withoutThumbnail = Media::factory()->withoutThumbnail()->create();

@@ -8288,6 +8288,342 @@ button.tekstlink.alarm {
     }
 }
 
+/* Alt-teksten (design 9.2, 17.4, 17.5, 17.14; dark 10.2, 18.4, 18.5, 18.14): the image to describe on the left, as
+   large as the column takes it, with where it is and the text around it; its alt text on the right, with a meter
+   against the advised length; the images that come next below. It shares the filters, the progress, the proposal and
+   the finished card with the Meta-overzicht. On a narrow screen the panel goes below the image. */
+
+.altstand {
+    justify-content: space-between;
+}
+
+.altstand .metavoortgang {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+}
+
+.altkolommen {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 34px;
+    margin-bottom: 40px;
+}
+
+.altbeeld {
+    display: flex;
+    flex: 1 1 520px;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+}
+
+.altfoto {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    border: 1.5px solid var(--made-rand);
+    border-radius: var(--made-radius-m);
+    background: var(--made-oppervlak-verhoogd);
+    color: var(--made-inhoud-subtiel);
+}
+
+.altfoto:has(img) {
+    aspect-ratio: auto;
+}
+
+/* The photo in its own shape, up to the height the screen gives it. */
+.altfoto img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 70vh;
+    object-fit: contain;
+}
+
+.altbestand {
+    position: absolute;
+    left: 14px;
+    bottom: 12px;
+    max-width: calc(100% - 28px);
+    margin: 0;
+    padding: 4px 8px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--made-oppervlak);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12px;
+    color: var(--made-inhoud-zwak);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.altfeiten,
+.altwees {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px 20px;
+    border: 1.5px solid var(--made-rand);
+    border-radius: var(--made-radius-m);
+    background: var(--made-oppervlak-verhoogd);
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.altwees {
+    border-style: dashed;
+    border-color: var(--made-rand-sterk);
+}
+
+.altfeiten p,
+.altwees p {
+    margin: 0;
+}
+
+.altlabel {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--made-inhoud-subtiel);
+}
+
+.altlabel:not(:first-child) {
+    margin-top: 6px;
+}
+
+.altplekken {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.altplekken strong {
+    font-weight: 600;
+}
+
+.altomheen {
+    font-style: italic;
+    color: var(--made-inhoud-zwak);
+}
+
+.altklein,
+.altgeenvoorstel {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--made-inhoud-zwak);
+}
+
+.altgeenvoorstel {
+    margin: 12px 0 0;
+    font-size: 13.5px;
+}
+
+.altpaneel {
+    position: static;
+    flex: 1 1 420px;
+}
+
+.altpaneel textarea:disabled {
+    opacity: 0.55;
+}
+
+.altdecoratief {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1.5px solid var(--made-rand);
+    border-radius: var(--made-radius-s);
+    font-size: 15px;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.altdecoratief input {
+    margin-top: 4px;
+}
+
+.altdecoratief-uitleg {
+    display: block;
+    font-size: 13px;
+    color: var(--made-inhoud-zwak);
+}
+
+.althierna {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.althierna-kop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 18px;
+}
+
+.althierna-kop h2 {
+    margin: 0;
+}
+
+.althierna-lijst {
+    display: flex;
+    gap: 14px;
+    margin: 0;
+    padding: 0 0 4px;
+    overflow-x: auto;
+    list-style: none;
+}
+
+.altmini {
+    display: flex;
+    flex: 0 0 132px;
+    flex-direction: column;
+    gap: 6px;
+    width: 132px;
+    color: var(--made-inhoud);
+    text-decoration: none;
+}
+
+.altmini-vlak {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    border: 1.5px solid var(--made-rand);
+    border-radius: var(--made-radius-s);
+    background: var(--made-oppervlak-verhoogd);
+    color: var(--made-inhoud-subtiel);
+    transition: border-color 120ms ease;
+}
+
+.altmini-vlak img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.altmini:hover .altmini-vlak,
+.altmini:focus-visible .altmini-vlak {
+    border-color: var(--made-accent);
+}
+
+.altmini-naam,
+.altmini-waar {
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--made-inhoud-zwak);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.altmini-naam {
+    color: var(--made-inhoud);
+}
+
+.altklaar {
+    position: static;
+    flex: none;
+    margin-bottom: 40px;
+}
+
+.altklaar-inhoud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.altklaar-tekst {
+    display: flex;
+    flex: 1 1 420px;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.altklaar-tekst p {
+    margin: 0;
+}
+
+.altnakijken-lijst {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.altnakijk {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--made-rand);
+}
+
+.altnakijk .altmini-vlak {
+    width: 72px;
+}
+
+.altnakijk-tekst {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.altnakijk-alt {
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+.altnakijk .altklein {
+    font-size: 13px;
+}
+
+/* In the dark the border colour is the colour of the cards, so the lines between the rows take the strong border. */
+@media (prefers-color-scheme: dark) {
+    .altnakijk {
+        border-bottom-color: var(--made-rand-sterk);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .altmini-vlak {
+        transition: none;
+    }
+}
+
+@media (max-width: 720px) {
+    .altkolommen {
+        gap: 20px;
+    }
+
+    .altbeeld,
+    .altpaneel {
+        flex-basis: 100%;
+    }
+
+    .altnakijk {
+        flex-wrap: wrap;
+    }
+}
+
 /* The screen of the sitemap (design 9.6, 17.3, 17.12, 17.13; dark 10.5, 18.3, 18.12, 18.13): how it stands, the file
    itself with how it starts, the files of the site that go before it, and every page with whether it is in it. A dot
    says it in colour beside the words: green in, amber something to look at, grey a choice at the page. */

@@ -17,7 +17,8 @@ final class UpdateAltText
 
     /**
      * Gives a file the alt text that holds wherever it is used; for a document it is the description of its download
-     * link. A blank text takes it away, so the file shows up as an image without one.
+     * link. A blank text takes it away, so the file shows up as an image without one; a decorative image stays as it
+     * is. A text lifts a decorative image, so the site never holds a text it does not show.
      *
      * @throws ValidationException keyed by "alt" for a text longer than MAX_LENGTH characters
      */
@@ -37,6 +38,8 @@ final class UpdateAltText
         }
 
         $media->alt = $alt;
+        $media->decorative = false;
+        $media->described_at = $alt === null ? null : now()->toImmutable();
         $media->save();
 
         AltTextUpdated::dispatch($media);

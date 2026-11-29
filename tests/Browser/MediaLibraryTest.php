@@ -392,6 +392,32 @@ it('saves the alt text of a file, and the amber dot leaves its tile', function (
     $page->assertNoJavaScriptErrors();
 });
 
+it('gives a decorative image no amber dot, says so, and lifts it once it gets an alt text', function (): void {
+    $this->clubavond->update(['decorative' => true]);
+    $page = visit('/made-cms/media')->resize(1280, 1100);
+
+    expect($page->script(waitUntil("document.querySelector('[data-slot=\"media-without-alt-count\"]').textContent === '1'")))->toBeTrue()
+        ->and($page->script("() => document.querySelector('".libraryTile($this->clubavond)." [data-slot=\"media-tile-no-alt\"]').hidden"))->toBeTrue();
+
+    $page->click('[data-slot="media-view-list"]');
+
+    expect($page->script("() => document.querySelector('".libraryTile($this->clubavond)." [data-slot=\"media-tile-alt\"]').textContent.trim()"))->toBe('decoratief');
+
+    $page->click(libraryTile($this->clubavond));
+
+    expect($page->script(waitUntil(libraryDetails('clubavond.webp'))))->toBeTrue();
+
+    $page->assertSeeIn('[data-slot="details-alt-hint"]', 'Decoratief: schermlezers slaan hem over. Typ een alt-tekst om dat op te heffen.')
+        ->assertMissing('[data-slot="details-no-alt"]')
+        ->type('[data-slot="details-alt"]', 'Leden aan de tafels op de clubavond')
+        ->click('[data-slot="details-save"]');
+
+    expect($page->script(waitUntil("document.querySelector('[data-slot=\"details-status\"]').textContent === 'Opgeslagen'")))->toBeTrue()
+        ->and($this->clubavond->refresh()->decorative)->toBeFalse();
+
+    $page->assertNoJavaScriptErrors();
+});
+
 it('refuses an alt text that is too long and keeps the choice until it is shorter', function (): void {
     $page = visit('/made-cms/media');
 

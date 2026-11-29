@@ -219,6 +219,18 @@ abstract class Field
     }
 
     /**
+     * The text of the item a place in this field is in, to write the alt text of an image there from (the screen
+     * Alt-teksten): only a list knows its items, so every other field has none and the strip speaks for itself.
+     *
+     * @param  list<string>  $rest  the path of the place after this field
+     * @param  mixed  $value  the stored value of the field
+     */
+    public function textAround(array $rest, mixed $value): ?string
+    {
+        return null;
+    }
+
+    /**
      * The value as a short text for the lists of the CMS (the opbouw of a page, what is on a page), or null when the
      * field holds no text to show there. Only fields with text say something; a link or a choice stays silent.
      */

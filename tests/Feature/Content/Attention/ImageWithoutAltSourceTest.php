@@ -59,6 +59,7 @@ it('leaves a page alone whose files have an alt text or need none', function (Cl
     expect((new ImageWithoutAltSource)->items($page, new AttentionContext))->toBe([]);
 })->with([
     'a photo with an alt text' => [static fn (): Media => Media::factory()->withAlt('Het eerste team')->create()],
+    'a photo left without one on purpose' => [static fn (): Media => Media::factory()->decorative()->create()],
     'a document' => [static fn (): Media => Media::factory()->document()->create()],
     'a video' => [static fn (): Media => Media::factory()->video()->create()],
 ]);

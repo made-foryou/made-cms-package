@@ -128,6 +128,7 @@ return [
             'image_remove' => ':field weghalen',
             'image_alt' => 'Alt: :alt',
             'image_no_alt' => 'Nog geen alt-tekst — zet die in Media, dan geldt hij overal.',
+            'image_decorative' => 'Decoratief — schermlezers slaan hem over.',
             'image_folder' => 'uit map :folder',
             'upload_busy' => 'Foto uploaden voor :place',
             'upload_busy_many' => ':count foto’s uploaden',

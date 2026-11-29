@@ -70,5 +70,8 @@ return [
         'text' => 'Titles stay under :title characters, descriptions under :description. Make a new page or change a title, and you will see it here again by itself.',
         'hint' => 'Want to change something anyway? Click a page in the list.',
         'next' => 'What you can do now',
+        'steps' => [
+            'alt_texts' => '{1} One image has none yet|[2,*] :count images have none yet',
+        ],
     ],
 ];

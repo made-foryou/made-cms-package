@@ -6,6 +6,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 
 beforeEach(function (): void {
@@ -214,6 +215,21 @@ it('says when every page Google shows is in order', function (): void {
         ->not->toContain('class="knop" href="/made-cms/meta-tags?')
         ->not->toContain('Wat je nu kunt doen')
         ->not->toContain('class="kaart metapaneel"');
+});
+
+it('points at Alt-teksten once every page is in order, for whoever opens it and while images have no alt text', function (): void {
+    Page::factory()->published()->at('/')->withMeta(null, 'Welkom bij de club.')->create(['title' => 'Home']);
+    Media::factory()->count(2)->create();
+    Media::factory()->decorative()->create();
+
+    expect(metaScreen())
+        ->toContain('<h3>Wat je nu kunt doen</h3>')
+        ->toContain('<li class="punt"><a class="tekstlink" href="/made-cms/alt-texts">Alt-teksten</a> <span class="punt-meta">2 afbeeldingen hebben er nog geen</span></li>')
+        ->and(metaScreen('', Role::Admin))->toContain('href="/made-cms/alt-texts">Alt-teksten</a>');
+
+    Media::query()->update(['alt' => 'Het eerste team']);
+
+    expect(metaScreen())->not->toContain('Wat je nu kunt doen');
 });
 
 it('says when Google shows no page of the site yet', function (): void {

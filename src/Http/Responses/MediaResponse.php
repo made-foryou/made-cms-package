@@ -21,10 +21,10 @@ use Made\CmsPackage\Content\Data\MediaList;
 use Made\CmsPackage\Content\Data\MediaPlace;
 use Made\CmsPackage\Content\Data\MediaPlaces;
 use Made\CmsPackage\Content\Data\ScaledImage;
-use Made\CmsPackage\Content\Enums\UsageVersion;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Http\Cms\MediaDetails;
+use Made\CmsPackage\Http\Cms\MediaPlaceNote;
 use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\Words;
 use Made\CmsPackage\Support\Locale;
@@ -215,8 +215,8 @@ final class MediaResponse
                 $pages[$place->page]['url'] = PageLinks::edit($place->page);
             }
 
-            $pages[$place->page]['notes'][] = self::note($place, $locale);
-            $pages[$place->page]['places'][] = ['where' => $place->where, 'note' => self::note($place, $locale)];
+            $pages[$place->page]['notes'][] = MediaPlaceNote::of($place, $locale);
+            $pages[$place->page]['places'][] = ['where' => $place->where, 'note' => MediaPlaceNote::of($place, $locale)];
         }
 
         return self::json([
@@ -373,21 +373,6 @@ final class MediaResponse
             'file' => basename((string) parse_url($file->url, PHP_URL_PATH)),
             'size' => $file->size,
         ];
-    }
-
-    /**
-     * What a place is in when it is in one version of its page only: the draft added it, or the draft took it away
-     * while the site still shows it. Null for a place in both, in the published version of a page without a draft, or
-     * of the page itself (its share image), which lies outside the draft.
-     */
-    private static function note(MediaPlace $place, string $locale): ?string
-    {
-        return match (true) {
-            $place->ofPage() => null,
-            ! $place->in(UsageVersion::Published) => (string) __('made-cms-package::media.library.draft_only', [], $locale),
-            ! $place->in(UsageVersion::Draft) && $place->pageHasDraft => (string) __('made-cms-package::media.library.removed_in_draft', [], $locale),
-            default => null,
-        };
     }
 
     /**

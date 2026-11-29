@@ -384,6 +384,27 @@ abstract class StripType
     }
 
     /**
+     * The text of the item a place is in ("kaarten.{id}.foto": the title of that card), to write the alt text of an
+     * image there from; null for a place outside a list, where the strip speaks for itself (prose(), summary()).
+     *
+     * @param  string  $path  the path of the place, as places() gives it
+     * @param  array<string, mixed>  $values  stored values
+     */
+    final public function textAround(string $path, array $values): ?string
+    {
+        $segments = explode('.', $path);
+        $key = array_shift($segments);
+
+        foreach ($this->fields() as $field) {
+            if ($field->getKey() === $key) {
+                return $field->textAround($segments, $values[$key] ?? null);
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * The values as the site renders them: every field in the order of the definition,
      * a missing one from its default, links as urls, images from the files of the library,
      * and the extra data of with() on top.

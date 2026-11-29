@@ -128,6 +128,7 @@ return [
             'image_remove' => 'Remove :field',
             'image_alt' => 'Alt: :alt',
             'image_no_alt' => 'No alt text yet — set it in Media and it applies everywhere.',
+            'image_decorative' => 'Decorative — screen readers pass it by.',
             'image_folder' => 'from the folder :folder',
             'upload_busy' => 'Uploading a photo for :place',
             'upload_busy_many' => 'Uploading :count photos',

@@ -1076,9 +1076,12 @@ function image(state, element, field, owner, path, set) {
         slot('image-meta', element).textContent = [shown.meta, shown.folder ? format(texts.image_folder, { folder: shown.folder }) : null]
             .filter(Boolean)
             .join(' · ');
-        slot('image-no-alt', element).hidden = text !== '';
-        alt.textContent = text === '' ? texts.image_no_alt : format(texts.image_alt, { alt: text });
-        alt.dataset.alt = text === '' ? 'missing' : 'set';
+        // A photo left without an alt text on purpose (decorative) is no task: no dot.
+        const missing = text === '' && shown.decorative !== true;
+
+        slot('image-no-alt', element).hidden = ! missing;
+        alt.textContent = missing ? texts.image_no_alt : (text === '' ? texts.image_decorative : format(texts.image_alt, { alt: text }));
+        alt.dataset.alt = missing ? 'missing' : 'set';
     };
 
     uploadButton(state, field, owner, path, { button, area, draw, part: 'upload' });

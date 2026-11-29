@@ -42,6 +42,8 @@ final class MediaFactory extends Factory
             'original_width' => 1920,
             'original_height' => 1280,
             'alt' => null,
+            'decorative' => false,
+            'described_at' => null,
             'focal_x' => null,
             'focal_y' => null,
             'crop' => null,
@@ -134,7 +136,15 @@ final class MediaFactory extends Factory
 
     public function withAlt(string $alt): self
     {
-        return $this->state(fn (): array => ['alt' => $alt]);
+        return $this->state(fn (): array => ['alt' => $alt, 'decorative' => false, 'described_at' => now()->toImmutable()]);
+    }
+
+    /**
+     * An image left without an alt text on purpose, as MarkImageDecorative leaves it.
+     */
+    public function decorative(): self
+    {
+        return $this->state(fn (): array => ['alt' => null, 'decorative' => true, 'described_at' => now()->toImmutable()]);
     }
 
     private function kept(MediaKind $kind, string $mime, string $extension): self

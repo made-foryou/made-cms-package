@@ -31,6 +31,7 @@ final readonly class MediaFile
      * @param  bool  $croppable  whether the file is a photo with an original to cut it from again (CropImage)
      * @param  string|null  $key  the folder of the file on the disk (media/{ulid}), the key of its lasting link
      * @param  list<RenderedVariant>  $variants  the narrower sizes of a photo by their url, from narrow to wide
+     * @param  bool  $decorative  an image left without an alt text on purpose: it renders with an empty alt
      */
     public function __construct(
         public int $id,
@@ -50,11 +51,12 @@ final readonly class MediaFile
         public bool $croppable = false,
         public ?string $key = null,
         public array $variants = [],
+        public bool $decorative = false,
     ) {}
 
     /**
-     * The image as the site renders it. The alt text is always a text, empty when the file has none, so an <img> never
-     * lacks one; without a focal point it is the centre, the place object-position starts from. `url` is the largest
+     * The image as the site renders it. The alt text is always a text, empty when the file has none or is decorative, so
+     * an <img> never lacks one and a screen reader passes a decorative one by; without a focal point it is the centre, the place object-position starts from. `url` is the largest
      * size; `variants` are the narrower ones and `srcset` all of them for the attribute of an <img>.
      *
      * @return RenderedImage
@@ -63,7 +65,7 @@ final readonly class MediaFile
     {
         return [
             'url' => $this->url,
-            'alt' => $this->alt ?? '',
+            'alt' => $this->decorative ? '' : $this->alt ?? '',
             'width' => $this->width,
             'height' => $this->height,
             'focal' => ['x' => $this->focalX ?? 0.5, 'y' => $this->focalY ?? 0.5],

@@ -39,6 +39,7 @@ use Made\CmsPackage\Content\Attention\MetaTitleSource;
 use Made\CmsPackage\Content\Attention\PublicationFailedSource;
 use Made\CmsPackage\Content\Attention\PublicationOverdueSource;
 use Made\CmsPackage\Content\Attention\StaleDraftSource;
+use Made\CmsPackage\Content\Data\AltTextSources;
 use Made\CmsPackage\Content\Data\AttentionSources;
 use Made\CmsPackage\Content\Data\DescriptionSources;
 use Made\CmsPackage\Content\Data\EditMode;
@@ -57,6 +58,7 @@ use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\PageTypes\PageTypes;
 use Made\CmsPackage\Content\Sitemap\PageSitemapSource;
 use Made\CmsPackage\Content\Strips\StripTypes;
+use Made\CmsPackage\Content\Suggestions\FileNameAltTextSource;
 use Made\CmsPackage\Content\Suggestions\PageTextDescriptionSource;
 use Made\CmsPackage\Http\Cookies\EditorDevice;
 use Made\CmsPackage\Http\Middleware\InjectLauncher;
@@ -253,12 +255,17 @@ class CmsPackageServiceProvider extends ServiceProvider
     }
 
     /**
-     * Where a proposed description in Google comes from (SuggestPageDescription): the text of the page now, an AI later.
+     * Where a proposed description in Google (SuggestPageDescription) and a proposed alt text (SuggestAltText) come
+     * from: the text of the page and the name of the file now, an AI later (#98).
      */
     private function registerSuggestions(): void
     {
         $this->app->bind(DescriptionSources::class, static fn (): DescriptionSources => new DescriptionSources([
             new PageTextDescriptionSource,
+        ]));
+
+        $this->app->bind(AltTextSources::class, static fn (): AltTextSources => new AltTextSources([
+            new FileNameAltTextSource,
         ]));
     }
 

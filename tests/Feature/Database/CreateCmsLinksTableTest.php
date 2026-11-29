@@ -23,14 +23,18 @@ function linkRow(string $key, ?int $pageId = null): array
 
 it('creates the table of the destinations of links and takes it away again', function (): void {
     $columns = ['kind', 'target_key', 'page_id', 'url', 'email', 'subject', 'phone', 'new_tab', 'nofollow', 'sponsored', 'ugc', 'created_at', 'updated_at'];
+    // The places of links point at the destinations, so they go first and come back last.
+    $usages = require __DIR__.'/../../../database/migrations/2026_11_30_000100_create_cms_link_usages_table.php';
 
     expect(Schema::hasColumns('cms_links', $columns))->toBeTrue();
 
+    $usages->down();
     linksMigration()->down();
 
     expect(Schema::hasTable('cms_links'))->toBeFalse();
 
     linksMigration()->up();
+    $usages->up();
 
     expect(Schema::hasColumns('cms_links', $columns))->toBeTrue();
 });

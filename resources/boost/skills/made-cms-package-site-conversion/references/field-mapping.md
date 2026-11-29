@@ -74,6 +74,8 @@ Leaving these out is a feature. Each field is something an editor must understan
 - `default()` only for a `Choice` (the most common variant) or text that really should be there on a new strip.
   Never invent marketing copy as a default.
 - `description()` on the type is shown in the catalogue editors pick from: one line saying what the strip is for.
+- `category()` groups the type in that catalogue and `preview()` shows a screenshot of it there (a path in `public/`,
+  1440 pixels wide). Use the same few category names for every type; a name on one line without spaces at its edges.
 
 ## Keys and naming
 

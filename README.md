@@ -312,7 +312,33 @@ The field names `id`, `type` and `visible` are reserved for the strip itself, an
 
 Read the catalogue through `Made\CmsPackage\Content\Strips\StripTypes`: `app(StripTypes::class)->all()`, `->has('hero')` and `->find('hero')`. A strip type derives its validation rules (`rules()`, with `attributes()` for the labels and `messages()` for Dutch and English messages of the package, which take the place of the host's `validation.*` lines), the values of a new strip (`defaults()`), the stored form of validated values (`normalize()`), the rendered values (`render($values, $media)`, every field in order, a missing one from its default, images from the files `FindMedia` found, with `with()` on top), the files of the media library the strip uses (`media()`, and by the path of their place `places()`, named by `placeLabels()`), how new values combine with stored ones (`merge()`, which `UpdateStrip` uses) and the description the side panel builds its controls from (`describe()`: the key, name and fields, each field with its `type()`, label, hint, default and what its type adds).
 
-Config keys: `strips.path` (default `app_path('Cms/Strips')`) and `strips.namespace` (default `App\Cms\Strips`).
+Config keys: `strips.path` (default `app_path('Cms/Strips')`), `strips.namespace` (default `App\Cms\Strips`) and `strips.categories` (default `[]`, the order of the categories).
+
+### Categories and pictures in the catalogue
+
+With many strip types the catalogue of the edit shell groups them and shows each with a picture, so an editor tells "Hero" from "Hero diensten" at a glance:
+
+```php
+final class Hero extends StripType
+{
+    public function category(): ?string
+    {
+        return 'Kop van de pagina';
+    }
+
+    public function preview(): ?string
+    {
+        return 'cms/strips/hero.webp';
+    }
+
+    // key(), fields(), ...
+}
+```
+
+- `category()` is the name of the group as editors read it, on one line and without spaces at its edges; `null`, the default, puts the type under "Overig", last. The config `strips.categories` lists the order of the categories (`['Kop van de pagina', 'Tekst en beeld', 'Oproep']`); the categories it does not list follow by name. Without a category on any type the catalogue is one list.
+- `preview()` is a path in the public folder of the site to a webp, png, jpg, gif or avif file: a screenshot of the strip as the site shows it, 1440 pixels wide (the catalogue shows it about 350 pixels wide, so it stays sharp on any screen). The catalogue shows it above the name in its own shape up to 12:5; a taller strip is cut off at the bottom, its top stays in view. The CMS reads the size of the file, so the catalogue keeps its place while the picture loads, and its address carries the moment of the file, so a new screenshot shows at once. A file that is missing or does not load shows the type as a card without a picture; it never breaks the shell. The picture is a sign to recognise the type by: its name, number of fields and explanation are the text of the choice, for a screen reader too.
+
+The catalogue refuses an empty category, one on more than one line or with spaces at its edges, and a picture that is no such path (from the root, at an address, with `..` or a backslash, an svg); it does not check that the file is there.
 
 ## Page types
 
@@ -437,7 +463,7 @@ The bar shows whether the page is live and what its draft changes:
 
 Without a chosen strip the side panel shows the opbouw of the page: every strip in its order, with the name of its strip type, a few words of its content (the first field with text, else the titles of the items of a list, `StripType::summary()`) and its number of fields. Editors build the page freely from the strip types of the site:
 
-- "+ Strook toevoegen" at the end, or "+ Strook hiertussen" between two strips, opens the catalogue: every strip type with its `label()`, its `description()` and its number of fields, sorted by label, with a search field once the site has 10 types or more. One click places a new strip of that type with its defaults (`AddStrip`); the frame reloads with the new strip chosen and its fields open, and a note names the required fields that are still empty. Publishing waits for those.
+- "+ Strook toevoegen" at the end, or "+ Strook hiertussen" between two strips, opens the catalogue: every strip type with its `label()`, its `description()`, its number of fields and its picture (`preview()`), under a heading per category (`category()`) and by label within it, with a search field once the site has 10 types or more. The search finds a type by its name, its explanation or its category, whatever the capitals and accents, and says how many it found; from 20 types in 4 categories a row of the categories jumps to each. One click places a new strip of that type with its defaults (`AddStrip`); the frame reloads with the new strip chosen and its fields open, and a note names the required fields that are still empty. Publishing waits for those.
 - A strip moves by dragging its grip, by focusing the grip and pressing ↑ or ↓ (Enter drops it, Escape puts it back) or with the arrows next to its name once it is chosen (`MoveStrip`). The frame reloads with the strips in their new order.
 - "Strook verwijderen" under the fields of a chosen strip takes it off the page without asking (`RemoveStrip`). A notice at the top of the opbouw puts it back with "Ongedaan maken": the same strip with its content, in its place (`RestoreStrip`), so the bar counts nothing for it. What the editor typed in it is saved before it goes. The notices stay until the strip is put back, the draft is published or thrown away.
 - A hidden strip stays in the opbouw with "Verborgen"; "Bewerken" chooses it, also when it is not on the site.

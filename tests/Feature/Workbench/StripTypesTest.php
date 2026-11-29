@@ -8,7 +8,19 @@ use Made\CmsPackage\Content\Strips\StripTypes;
 it('ships valid example strip types in the workbench', function (): void {
     $catalogue = StripTypes::discover(__DIR__.'/../../../workbench/app/Cms/Strips', 'Workbench\App\Cms\Strips');
 
-    // In the order of their labels: Downloads, Fotogalerij, Hero, Kaarten.
+    // By category, then by label: Hero; Fotogalerij, Kaarten; and Downloads under "Overig".
     expect(array_map(static fn (StripType $type): string => $type->key(), $catalogue->all()))
-        ->toBe(['downloads', 'gallery', 'hero', 'cards']);
+        ->toBe(['hero', 'gallery', 'cards', 'downloads']);
+});
+
+it('ships a picture for every example strip type that names one', function (): void {
+    $catalogue = StripTypes::discover(__DIR__.'/../../../workbench/app/Cms/Strips', 'Workbench\App\Cms\Strips');
+
+    $previews = array_filter(array_map(static fn (StripType $type): ?string => $type->preview(), $catalogue->all()));
+
+    expect(array_values($previews))->toBe(['cms/strips/hero.webp', 'cms/strips/cards.webp']);
+
+    foreach ($previews as $preview) {
+        expect(getimagesize(__DIR__.'/../../../workbench/public/'.$preview))->toBeArray();
+    }
 });

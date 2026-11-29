@@ -664,7 +664,8 @@ final class ShowPageResponse
             $notices[] = self::shareNotice('let', $texts['cut_title'], implode(' ', array_filter([$cut, $croppable ? $texts['cut_crop'] : null, $texts['go_on']])));
         }
 
-        if ($share->own->alt === null) {
+        // A photo left without an alt text on purpose (decorative) is no task.
+        if ($share->own->alt === null && $share->file?->decorative !== true) {
             $notices[] = self::shareNotice(
                 'let',
                 $texts['alt_title'],
@@ -707,6 +708,7 @@ final class ShowPageResponse
             'meta' => $text('meta'),
             'alt_line' => $text('alt'),
             'no_alt_line' => $text('no_alt'),
+            'decorative_line' => $text('decorative'),
             'field' => $text('label'),
             'place' => $text('heading'),
             'hint' => $text('hint'),

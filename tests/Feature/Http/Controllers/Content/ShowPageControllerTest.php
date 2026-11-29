@@ -613,6 +613,17 @@ describe('the card "Hoe je link gedeeld wordt"', function (): void {
         'without an alt text' => [1200, 630, null, ['Alt-tekst ontbreekt. Vul die in Media in, dan geldt hij overal. Alt-tekst invullen →']],
     ]);
 
+    it('asks no alt text of a share image left without one on purpose', function (): void {
+        $media = Media::factory()->decorative()->create(['width' => 1200, 'height' => 630]);
+        $page = Page::factory()->withShareImage($media)->at('/over-ons')->create();
+
+        $html = pageScreen($page);
+
+        expect(shareNotices($html))->toBe([])
+            ->and($html)->toContain('data-slot="share-alt" data-alt="set"')
+            ->toContain('data-slot="share-alt-text">Alt: decoratief</span>');
+    });
+
     it('says why a file the page holds is not shared', function (): void {
         $media = Media::factory()->create(['mime' => 'image/svg+xml']);
         $page = Page::factory()->withShareImage($media)->at('/over-ons')->create();

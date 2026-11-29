@@ -66,6 +66,11 @@ function first(messages) {
     return Array.isArray(messages) && messages.length > 0 ? String(messages[0]) : null;
 }
 
+// An image without an alt text: the amber dot. One left without one on purpose (decorative) is no task.
+function missesAlt(file) {
+    return file.kind === 'image' && ! file.decorative && (file.alt ?? '') === '';
+}
+
 function format(text, values = {}) {
     return String(text ?? '').replace(/:([a-z_]+)/g, (match, key) => (key in values ? String(values[key]) : match));
 }
@@ -686,13 +691,13 @@ function browse(root) {
         }
 
         // In the picker the check of the choice takes the place of the dot; the library keeps it.
-        slot('tile-no-alt', tile).hidden = ((chosen || selected) && ! library) || file.kind !== 'image' || (file.alt ?? '') !== '';
+        slot('tile-no-alt', tile).hidden = ((chosen || selected) && ! library) || ! missesAlt(file);
     }
 
     function tileOf(file) {
         const tile = tileTemplate.content.firstElementChild.cloneNode(true);
         const thumb = slot('tile-thumb', tile);
-        const noAlt = file.kind === 'image' && (file.alt ?? '') === '';
+        const noAlt = missesAlt(file);
 
         tile.dataset.id = String(file.id);
         tile.dataset.kind = file.kind ?? 'image';
@@ -742,6 +747,12 @@ function browse(root) {
                 text.className = 'tegel-alt-tekst';
                 text.textContent = file.alt;
                 alt.append(text);
+            } else if (file.kind === 'image' && file.decorative) {
+                const word = document.createElement('span');
+
+                word.className = 'tegel-alt-leeg';
+                word.textContent = texts.alt_decorative ?? '';
+                alt.append(word);
             } else if (noAlt) {
                 const dot = document.createElement('span');
                 const word = document.createElement('span');
@@ -1967,11 +1978,13 @@ function pick(dialog) {
         const files = picked();
         const first = files[0] ?? null;
         const alt = first?.alt ?? '';
+        const decorative = mode === 'image' && first?.decorative === true;
 
         ui.name.textContent = files.length > 0 ? files.map((file) => file.name).join(', ') : texts.nothing;
-        ui.alt.textContent = files.length > 1 ? '' : (first ? (alt === '' ? said('no_alt') : format(said('alt'), { alt })) : said('nothing_hint'));
-        // Only a photo without an alt text gets the amber dot; a document without a description is no task.
-        ui.alt.dataset.alt = files.length === 1 && mode === 'image' ? (alt === '' ? 'missing' : 'set') : '';
+        ui.alt.textContent = files.length > 1 ? '' : (first ? (decorative ? texts.decorative : (alt === '' ? said('no_alt') : format(said('alt'), { alt }))) : said('nothing_hint'));
+        // Only a photo without an alt text gets the amber dot; a document without a description and a decorative
+        // photo are no task.
+        ui.alt.dataset.alt = files.length === 1 && mode === 'image' ? (alt === '' && ! decorative ? 'missing' : 'set') : '';
         ui.mini.dataset.kind = first?.kind ?? (mode === 'file' ? 'document' : mode);
         ui.thumb.hidden = ! first?.image;
 

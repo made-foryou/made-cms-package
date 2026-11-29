@@ -265,6 +265,7 @@ return [
             'tile' => ':name, :kind',
             'tile_no_alt' => ':name, :kind, nog geen alt-tekst',
             'alt_empty' => 'nog leeg',
+            'alt_decorative' => 'decoratief',
             'drop_one' => '1 bestand · :limits',
             'drop_many' => ':count bestanden · :limits',
             'drop_unknown' => ':limits',
@@ -274,6 +275,7 @@ return [
             'alt_placeholder_video' => 'Wat gebeurt er in de video',
             'alt_hint_image' => 'Geldt overal waar dit bestand staat.',
             'alt_hint_empty' => 'Nog leeg. Zonder alt-tekst mist Google en een schermlezer wat erop staat.',
+            'alt_hint_decorative' => 'Decoratief: schermlezers slaan hem over. Typ een alt-tekst om dat op te heffen.',
             'alt_hint_document' => 'Voor een document is dit de omschrijving bij de downloadlink.',
             'alt_hint_video' => 'Korte omschrijving van wat er in de video gebeurt.',
             'alt_changed' => 'Enter slaat ook op.',
@@ -357,6 +359,7 @@ return [
             'nothing_hint' => 'Klik op een afbeelding om hem te kiezen.',
             'alt' => 'Alt: :alt',
             'no_alt' => 'Nog geen alt-tekst — zet die in Media, dan geldt hij overal.',
+            'decorative' => 'Decoratief — schermlezers slaan hem over.',
             'use' => 'Deze gebruiken',
             'choose_first' => 'Kies eerst een afbeelding',
             // In a picker opened from an item of a list, which chooses several photos.

@@ -168,7 +168,8 @@ function share(form) {
             list.push(notice('let', texts.cut_title, words.filter(Boolean).join(' ')));
         }
 
-        if (! file.alt || file.alt.trim() === '') {
+        // A photo left without an alt text on purpose (decorative) is no task.
+        if ((! file.alt || file.alt.trim() === '') && ! file.decorative) {
             const media = config.media_url;
 
             list.push(notice(
@@ -208,8 +209,10 @@ function share(form) {
 
             ui.name.textContent = file.name + (file.extension ? '.' + file.extension : '');
             ui.meta.textContent = file.folder ? format(texts.meta, { meta: file.meta, folder: file.folder }) : (file.meta ?? '');
-            ui.alt.dataset.alt = alt === '' ? 'missing' : 'set';
-            ui.altText.textContent = alt === '' ? texts.no_alt_line : format(texts.alt_line, { alt });
+            const missing = alt === '' && ! file.decorative;
+
+            ui.alt.dataset.alt = missing ? 'missing' : 'set';
+            ui.altText.textContent = missing ? texts.no_alt_line : (alt === '' ? texts.decorative_line : format(texts.alt_line, { alt }));
 
             if (file.thumb && ui.thumb.getAttribute('src') !== file.thumb) {
                 ui.thumb.src = file.thumb;

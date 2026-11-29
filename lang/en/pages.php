@@ -391,6 +391,7 @@ return [
             'meta' => ':meta · from folder :folder',
             'alt' => 'Alt: :alt',
             'no_alt' => 'Alt: missing',
+            'decorative' => 'Alt: decorative',
             'pick' => 'Choose from media',
             'upload' => 'Upload',
             'crop' => 'Crop',

@@ -391,6 +391,7 @@ return [
             'meta' => ':meta · uit map :folder',
             'alt' => 'Alt: :alt',
             'no_alt' => 'Alt: ontbreekt',
+            'decorative' => 'Alt: decoratief',
             'pick' => 'Kiezen uit media',
             'upload' => 'Uploaden',
             'crop' => 'Bijsnijden',

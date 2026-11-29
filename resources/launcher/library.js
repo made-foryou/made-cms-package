@@ -158,12 +158,22 @@ function library(root) {
     // Longer than the server takes: said at once, and the choice stays until it is shorter.
     const tooLong = () => typed().length > (settings.alt_max ?? 255);
 
-    /** The hint under the alt text: what it is for this kind, or that an image still has none; an error in its place. */
+    // An image without an alt text: the amber dot. One left without one on purpose (decorative) is no task.
+    const missesAlt = (file) => (file.kind ?? 'image') === 'image' && ! file.decorative && (file.alt ?? '') === '';
+
+    /**
+     * The hint under the alt text: what it is for this kind, that an image still has none or is decorative (typing a
+     * text lifts that); an error in its place.
+     */
     function hint(error = null) {
         const kind = state.file?.kind ?? 'image';
-        const empty = kind === 'image' && stored() === '' && typed() === '';
+        const blank = kind === 'image' && stored() === '' && typed() === '';
+        const decorative = blank && state.file?.decorative === true;
+        const empty = blank && ! decorative;
 
-        ui.hint.textContent = error ?? (kind === 'image' ? (empty ? texts.alt_hint_empty : texts.alt_hint_image) : texts['alt_hint_' + kind]);
+        ui.hint.textContent = error ?? (kind === 'image'
+            ? (decorative ? texts.alt_hint_decorative : (empty ? texts.alt_hint_empty : texts.alt_hint_image))
+            : texts['alt_hint_' + kind]);
         ui.hint.classList.toggle('fout', error !== null);
         ui.hint.classList.toggle('leeg', error === null && empty);
         ui.alt.classList.toggle('fout', error !== null);
@@ -187,7 +197,7 @@ function library(root) {
      */
     function draw(file) {
         const kind = file.kind ?? 'image';
-        const noAlt = kind === 'image' && (file.alt ?? '') === '';
+        const noAlt = missesAlt(file);
         const thumb = file.thumb ?? null;
         const pending = saving.get(file.id) ?? null;
         const kept = pending === null && state.file?.id === file.id && changed() ? ui.alt.value : null;
@@ -912,7 +922,7 @@ function library(root) {
                 if (state.file?.id === file.id) {
                     state.file = saved;
                     ui.alt.value = saved.alt ?? '';
-                    ui.noAlt.hidden = ! (saved.kind === 'image' && (saved.alt ?? '') === '');
+                    ui.noAlt.hidden = ! missesAlt(saved);
                     hint();
                     moment('saved');
                 }

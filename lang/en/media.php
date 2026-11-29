@@ -265,6 +265,7 @@ return [
             'tile' => ':name, :kind',
             'tile_no_alt' => ':name, :kind, no alt text yet',
             'alt_empty' => 'still empty',
+            'alt_decorative' => 'decorative',
             'drop_one' => '1 file · :limits',
             'drop_many' => ':count files · :limits',
             'drop_unknown' => ':limits',
@@ -274,6 +275,7 @@ return [
             'alt_placeholder_video' => 'What happens in the video',
             'alt_hint_image' => 'Applies wherever this file is used.',
             'alt_hint_empty' => 'Still empty. Without an alt text Google and a screen reader miss what is on it.',
+            'alt_hint_decorative' => 'Decorative: screen readers pass it by. Type an alt text to lift that.',
             'alt_hint_document' => 'For a document this is the description of its download link.',
             'alt_hint_video' => 'A short description of what happens in the video.',
             'alt_changed' => 'Enter saves too.',
@@ -357,6 +359,7 @@ return [
             'nothing_hint' => 'Click an image to choose it.',
             'alt' => 'Alt: :alt',
             'no_alt' => 'No alt text yet — set it in Media and it applies everywhere.',
+            'decorative' => 'Decorative — screen readers pass it by.',
             'use' => 'Use this one',
             'choose_first' => 'Choose an image first',
             // In a picker opened from an item of a list, which chooses several photos.

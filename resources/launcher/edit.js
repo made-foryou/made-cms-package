@@ -500,9 +500,9 @@ function patch(node, type, value, emphasis = false) {
 
             return true;
         case 'link':
-            return setHref(node, value);
+            return setHref(node, value.href);
         case 'button':
-            return node.hasAttribute('href') && holdsText(node) && setText(node, value.text) && setHref(node, value.url);
+            return node.hasAttribute('href') && holdsText(node) && setText(node, value.text) && setHref(node, value.link.href);
         case 'heading':
             return node.localName === value.tag && write(node, value.text);
         case 'image':

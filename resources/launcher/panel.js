@@ -209,10 +209,13 @@ async function open(id) {
  * the next save.
  * ------------------------------------------------------------------------------------------------------------ */
 
-/* The addresses the validation of a link accepts (Link::URL_PATTERN), so the frame never gets one the site would not render. */
+/* The addresses the validation of a link accepts (LinkTarget::URL_PATTERN), so the frame never gets one the site would not render. */
 const ADDRESS = /^(?:https?:\/\/\S+|mailto:\S+|tel:\S+|\/(?![/\\])\S*|#\S*)$/i;
 
-/* A link renders as its address; a page only while it is published, as on the site. */
+/*
+ * A link renders as its address; a page only while it is published, as on the site. The panel gets and sends a link
+ * as a page or an address (ExpandLinks); a destination it got as {link} has a page that is gone for good.
+ */
 function linkUrl(value) {
     if (value?.page !== undefined && value?.page !== null) {
         const page = pageOf(value.page);
@@ -225,12 +228,16 @@ function linkUrl(value) {
 
 function rendered(field, value) {
     switch (field.type) {
-        case 'link':
-            return linkUrl(value);
-        case 'button': {
-            const url = linkUrl(value?.link);
+        case 'link': {
+            // As the site renders it, {href, target, rel}; the frame only changes the href, so how it opens waits for the server.
+            const href = linkUrl(value);
 
-            return typeof value?.text === 'string' && value.text !== '' && url !== null ? { text: value.text, url } : null;
+            return href === null ? null : { href };
+        }
+        case 'button': {
+            const href = linkUrl(value?.link);
+
+            return typeof value?.text === 'string' && value.text !== '' && href !== null ? { text: value.text, link: { href } } : null;
         }
         case 'heading':
             return typeof value?.text === 'string' && value.text !== '' ? { text: value.text, tag: value.tag ?? field.tag } : null;
@@ -1465,7 +1472,7 @@ function linkControl(element, input, value, set) {
 
     const describe = () => {
         const page = chosen?.page !== undefined && chosen?.page !== null ? pageOf(chosen.page) : null;
-        const gone = chosen?.page !== undefined && chosen?.page !== null && page === null;
+        const gone = (chosen?.page !== undefined && chosen?.page !== null && page === null) || (chosen?.link !== undefined && chosen?.link !== null);
 
         target.hidden = page === null && ! gone;
         target.classList.toggle('veld-fout', gone);

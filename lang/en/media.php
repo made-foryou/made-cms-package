@@ -21,6 +21,7 @@ return [
         'unreadable' => 'We cannot read this file. It may be damaged; save it again and try once more.',
         'alt_long' => 'An alt text may be at most :max characters.',
         'alt_text' => 'An alt text is plain text.',
+        'decorative' => 'Only an image can be decorative.',
         'file_missing' => 'Choose a file to upload.',
         'folder' => 'Choose the folder the file goes into.',
         'folder_gone' => 'This folder is gone. Reload the page and choose another folder.',

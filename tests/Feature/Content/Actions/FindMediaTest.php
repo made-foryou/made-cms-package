@@ -53,6 +53,18 @@ it('finds the files by id with the url of the media disk, never their place on t
     ));
 });
 
+it('tells which image is decorative, which renders with an empty alt whatever was stored', function (): void {
+    $decorative = Media::factory()->decorative()->create();
+    $described = Media::factory()->withAlt('Het eerste team')->create();
+    $files = FindMedia::run([$decorative->id, $described->id]);
+
+    expect($files->find($decorative->id)?->decorative)->toBeTrue()
+        ->and($files->find($decorative->id)?->image()['alt'])->toBe('')
+        ->and($files->find($described->id)?->decorative)->toBeFalse()
+        ->and($files->find($described->id)?->image()['alt'])->toBe('Het eerste team')
+        ->and((new MediaFile(1, MediaKind::Image, 'https://cdn.example.com/a.webp', null, 'a', 'image/webp', 1, 1, 1, 'Over', null, null, null, decorative: true))->image()['alt'])->toBe('');
+});
+
 it('tells the folder a file is in by its name and id, and none for a file outside folders', function (): void {
     $folder = MediaFolder::factory()->create(['name' => 'Teams']);
     $inside = Media::factory()->in($folder)->create();

@@ -38,11 +38,12 @@ final class MediaBuilder extends Builder
     }
 
     /**
-     * The images a visitor gets without a description: the amber dot of the library.
+     * The images a visitor gets without a description: the amber dot of the library. An image left without one on
+     * purpose (decorative) is no part of them.
      */
     public function withoutAlt(): self
     {
-        return $this->images()->whereNull('alt');
+        return $this->images()->whereNull('alt')->where('decorative', false);
     }
 
     /**

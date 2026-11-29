@@ -34,6 +34,8 @@ use Made\CmsPackage\Database\Factories\Content\MediaFactory;
  * @property int|null $original_width the upright width of the original of a photo that was scaled down
  * @property int|null $original_height the upright height of the original of a photo that was scaled down
  * @property string|null $alt the alt text of an image, the description of the download link of a document
+ * @property bool $decorative an image left without an alt text on purpose: it renders with an empty alt
+ * @property CarbonImmutable|null $described_at when the alt text was last given or the image made decorative
  * @property float|null $focal_x the point a crop keeps in view, from 0 (left) to 1 (right)
  * @property float|null $focal_y the point a crop keeps in view, from 0 (top) to 1 (bottom)
  * @property array<string, mixed>|null $crop how the photo was cut from its original (CropArea with scale_down); null for the whole original
@@ -72,6 +74,8 @@ class Media extends Model
         'original_width',
         'original_height',
         'alt',
+        'decorative',
+        'described_at',
         'focal_x',
         'focal_y',
         'crop',
@@ -80,6 +84,10 @@ class Media extends Model
         'uploaded_by',
         'replaced_by',
         'replaced_at',
+    ];
+
+    protected $attributes = [
+        'decorative' => false,
     ];
 
     /**
@@ -96,6 +104,8 @@ class Media extends Model
             'height' => 'integer',
             'original_width' => 'integer',
             'original_height' => 'integer',
+            'decorative' => 'boolean',
+            'described_at' => 'immutable_datetime',
             'focal_x' => 'float',
             'focal_y' => 'float',
             'crop' => 'array',

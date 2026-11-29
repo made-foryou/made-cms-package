@@ -53,6 +53,7 @@ it('lists the files as the upload field gets one, newest first, with the count i
         'folder' => 'Teams',
         'folder_id' => $folder->id,
         'alt' => 'Het eerste team',
+        'decorative' => false,
         'image' => [
             'url' => $url,
             'alt' => 'Het eerste team',

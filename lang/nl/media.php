@@ -21,6 +21,7 @@ return [
         'unreadable' => 'Dit bestand kunnen we niet lezen. Misschien is het beschadigd; sla het opnieuw op en probeer het nog eens.',
         'alt_long' => 'Een alt-tekst mag hoogstens :max tekens zijn.',
         'alt_text' => 'Een alt-tekst is gewone tekst.',
+        'decorative' => 'Alleen een afbeelding kan decoratief zijn.',
         'file_missing' => 'Kies een bestand om te uploaden.',
         'folder' => 'Kies de map waar het bestand in komt.',
         'folder_gone' => 'Deze map bestaat niet meer. Herlaad de pagina en kies een andere map.',

@@ -15,12 +15,13 @@ use Made\CmsPackage\Content\Enums\MediaKind;
  *
  * @phpstan-import-type RenderedImage from MediaFile
  *
- * @phpstan-type Details array{id: int, url: string, thumb: string|null, name: string, extension: string, meta: string, folder: string|null, folder_id: int|null, alt: string|null, image: RenderedImage|null, croppable: bool, kind: string}
+ * @phpstan-type Details array{id: int, url: string, thumb: string|null, name: string, extension: string, meta: string, folder: string|null, folder_id: int|null, alt: string|null, decorative: bool, image: RenderedImage|null, croppable: bool, kind: string}
  */
 final class MediaDetails
 {
     /**
-     * @return Details `image` is the file as the site renders it, for watching along; null for a document or a video;
+     * @return Details `decorative` an image left without an alt text on purpose; `image` is the file as the site renders
+     *                 it, for watching along; null for a document or a video;
      *                 `croppable` whether the editor can cut it from its original again; `kind` image, document or video
      */
     public static function of(MediaFile $file): array
@@ -39,6 +40,7 @@ final class MediaDetails
             'folder' => $file->folder,
             'folder_id' => $file->folderId,
             'alt' => $file->alt,
+            'decorative' => $file->decorative,
             'image' => $file->kind === MediaKind::Image ? $file->image() : null,
             'croppable' => $file->croppable,
             'kind' => $file->kind->value,

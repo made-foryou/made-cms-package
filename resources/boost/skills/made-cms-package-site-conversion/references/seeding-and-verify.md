@@ -29,9 +29,11 @@ PublishPage::run($page);
 
 - `AddStrip` adds a strip of a type at a position and returns it; `UpdateStrip` fills it. Pass `chooseLevels: true` so
   the heading levels of the design are stored, otherwise a heading keeps its default level.
-- Values are the stored form: a `Heading` is `{text, tag}` (or a plain text for the default level), a `Link` is
-  `{"url": "…"}` or `{"page": id}`, a `Button` is `{text, link}`, an `Image` or a `File` is the id of a media file, `Items` is a list
-  of items. A page link is better than a url for pages of the site, because it survives a changed path.
+- Values are the stored form: a `Heading` is `{text, tag}` (or a plain text for the default level), a `Link` is given as
+  `{"url": "…"}`, `{"page": id}`, `{"email": "…", "subject": "…"}` or `{"tel": "…"}` (the package makes it a destination,
+  `{"link": id}`), a `Button` is `{text, link}`, an `Image` or a `File` is the id of a media file, `Items` is a list
+  of items. A page link is better than a url for pages of the site, because it survives a changed path. A seeder that
+  writes strips without the Actions runs `RebuildLinks::run()` (or `php artisan made-cms:links`) afterwards.
 - Validation runs through `UpdateStrip` and `PublishPage`; a `ValidationException` names the field path. Fix the
   values, do not loosen the field.
 - Child pages: `CreatePage::run(new NewPage(title: 'Team', slug: null, parentId: $about->id))`.

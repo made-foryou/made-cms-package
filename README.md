@@ -53,7 +53,7 @@ php artisan migrate
 
 Do the same after every update of the package: a change of the database comes as a new migration, so the ones you ran stay as they are and `migrate` runs only what is new. Publishing skips every migration you have already, whatever date it got when you published it; `--force` overwrites one where it is, never as a copy under a new date.
 
-A site that already had pages before it got the table `cms_media_usages` runs `php artisan made-cms:media-usage` once after migrating, so the media library knows where its files are used (see [Where a file is used](#where-a-file-is-used)). A site that already had photos before the library made thumbnails runs `php artisan made-cms:media-thumbnails` once (see [Thumbnails](#thumbnails)), and a site that had photos before the library made narrower sizes runs `php artisan made-cms:media-variants` once (see [Narrower sizes](#narrower-sizes)).
+A site that already had pages before it got the table `cms_media_usages` runs `php artisan made-cms:media-usage` once after migrating, so the media library knows where its files are used (see [Where a file is used](#where-a-file-is-used)). A site that already had photos before the library made thumbnails runs `php artisan made-cms:media-thumbnails` once (see [Thumbnails](#thumbnails)), and a site that had photos before the library made narrower sizes runs `php artisan made-cms:media-variants` once (see [Narrower sizes](#narrower-sizes)). A site that had links before they were destinations runs `php artisan made-cms:links` once (see [Links](#links)).
 
 ### Scheduler
 
@@ -291,15 +291,15 @@ final class Hero extends StripType
 }
 ```
 
-`key()` is stored with every strip, so it never changes once content uses it, also not when you rename the class. It uses lowercase letters, digits and dashes. Optionally override `label()` (the name in the catalogue, by default the class name), `description()`, `view()` (the Blade view, by default `strips.{key}`) and `with(array $values)` (extra data to render with, such as the latest news). `with()` receives the rendered values: every field, links as urls. Its keys land next to the fields and override a field with the same name, never `id` or `type`.
+`key()` is stored with every strip, so it never changes once content uses it, also not when you rename the class. It uses lowercase letters, digits and dashes. Optionally override `label()` (the name in the catalogue, by default the class name), `description()`, `view()` (the Blade view, by default `strips.{key}`) and `with(array $values)` (extra data to render with, such as the latest news). `with()` receives the rendered values: every field, links as `{href, target, rel}`. Its keys land next to the fields and override a field with the same name, never `id` or `type`.
 
 | Field | Stored value | Rendered value | Notes |
 |---|---|---|---|
 | `Text::make('kop')` | string | string | One line, at most 255 characters. Print it escaped. With `->emphasis()` an editor marks words with asterisks; print it with `<x-made-cms::emphasis>`, see [Emphasis](#emphasis). |
 | `LongText::make('intro')` | string | string | Plain text over several lines. Print it escaped, e.g. `{!! nl2br(e($strip->intro)) !!}`. |
 | `RichText::make('tekst')` | HTML | HTML | Only `p`, `strong`, `em`, `ul`, `ol`, `li` and `a href` (http, https, mailto, tel, relative, but not `//`). Other markup keeps its text but loses its tags; scripts, styles and embeds disappear. Cleaned when it is stored and again when it is rendered, so print it unescaped. |
-| `Link::make('gaat_naar')` | `{"page": 12}` or `{"url": "…"}` | url or `null` | A page of the site, which keeps working when its path changes, or an address: `https://`, `mailto:`, `tel:`, `/path` or `#anchor`. A page renders as its current path, `null` when it is gone or not published; an address the validation would refuse, e.g. from a seeder, renders as `null` too. |
-| `Button::make('knop')` | `{"text": "…", "link": {…}}` | `{"text": "…", "url": "…"}` or `null` | A text and a link; `null` without a text or a url, so a view shows a button or nothing. |
+| `Link::make('gaat_naar')` | `{"link": 7}`, with `"new_tab"` and `"rel"` where the place differs from its destination | `{"href": "…", "target": "_blank" or null, "rel": "noopener nofollow" or null}` or `null` | A [destination](#links): a page of the site, which keeps working when its path changes, an address (`https://`, `/path` or `#anchor`), an email with its subject or a phone number. It takes `{"page": 12}`, `{"url": "…"}` (`mailto:` and `tel:` too), `{"email": "…", "subject": "…"}` or `{"tel": "…"}`, which the package makes a destination when the page is saved. A page renders as its current path, `null` when it is gone or not published; an address the validation would refuse, e.g. from a seeder, renders as `null` too. Print it with `<x-made-cms::link>`. |
+| `Button::make('knop')` | `{"text": "…", "link": {…}}` | `{"text": "…", "link": {"href": "…", "target": …, "rel": …}}` or `null` | A text and a link; `null` without a text or a link a visitor can open, so a view shows a button or nothing. |
 | `Heading::make('kop')` | `{"text": "…", "tag": "h2"}` | `{"text": "…", "tag": "h2"}` or `null` | A text (as a `Text`) with its level: `h1` to `h6`, or `span` for a text that is no heading for search engines. `->tag('h1')` gives the level of the design (`h2` by default), `->tags(['h1', 'h2', 'h3'])` limits the levels to choose from (all seven by default). A text stored before the field became a `Heading`, and a level no longer in `tags()`, count as the default level. `null` without a text. `->emphasis()` as for a `Text`. See [Headings](#headings). |
 | `Image::make('foto')` | the id of a file of the [media library](#media) | `{"url": "…", "alt": "…", "width": 1600, "height": 1067, "focal": {"x": 0.5, "y": 0.5}, "variants": [{"url": "…", "width": 480, "height": 320}], "srcset": "… 480w, … 1600w"}` or `null` | An image of the library, so a file changes everywhere it is used. The url comes from the media disk, never the place on the disk; `url` is the largest size, `variants` the narrower ones and `srcset` all of them for an `<img>` (`null` without narrower sizes); the alt text is the one of the file (an empty text without one); an svg has no `width` and `height`; without a focal point it is the centre. `null` without an image and when its file is gone or is no image, so the site shows its own fallback; saving or publishing the strip refuses such a file. No `default()`, also not in the default of a list: the id of a file differs per database. See [Images](#images). |
 | `File::make('bestand')` | the id of a file of the [media library](#media) | `{"url": "…", "name": "…", "extension": "pdf", "kind": "document", "mime": "application/pdf", "size": 1240000, "description": "…"}` or `null` | A document or a video of the library, for a strip such as "Downloads"; `->kinds(MediaKind::Document)` (or `Video`) takes one kind, both by default. The url is the lasting link of the file, which keeps leading to it after a new version or a new name; `size` is in bytes; `description` is the alt text of the file (`null` without one). `null` without a file and when its file is gone or of a kind the field does not take; saving or publishing the strip refuses such a file. No `default()`, as for an image. See [Files](#files). |
@@ -485,7 +485,7 @@ Choosing a strip shows its fields, built from its strip type, with the values of
 | `Text` | One line. With `->emphasis()`, a line below it says how to give a word emphasis: "Zet een woord tussen sterretjes voor nadruk, zoals \*handen\*." |
 | `LongText` | A text area. |
 | `RichText` | A text with a fixed toolbar: bold, italic, link and list. Pasted text arrives without its markup; the package cleans the HTML again when it stores it. |
-| `Link` | One input that suggests the pages of the site. A chosen page, or the exact address of a page, is stored as that page and follows it when its address changes; anything else is stored as an address. |
+| `Link` | One input that suggests the pages of the site. A chosen page, or the exact address of a page, is stored as that page and follows it when its address changes; anything else is stored as an address, an email (`mailto:`) or a phone number (`tel:`). |
 | `Button` | Its text and its link side by side. |
 | `Heading` | Its text, with its level next to its name. An editor who opens Meta-overzicht (the SEO specialist and the admin) chooses the level from the levels of the field, each with what it means; anyone else sees the level as a label, and saving keeps it for them. With `->emphasis()` the line about emphasis stands below its text, as for a `Text`. |
 | `Choice` | A select with the options in their order; "Geen keuze" when the field is not required. |
@@ -733,12 +733,12 @@ The site renders the strips itself, in its own stack; the package hands over the
 
 ```php
 [
-    ['id' => '9b1c…', 'type' => 'hero', 'label' => null, 'kop' => ['text' => 'Welkom', 'tag' => 'h1'], 'intro' => '<p>…</p>', 'foto' => ['url' => 'https://…/storage/media/01k9…/teamfoto.webp', 'alt' => 'Het eerste team', 'width' => 1600, 'height' => 1067, 'focal' => ['x' => 0.5, 'y' => 0.5], 'variants' => [['url' => 'https://…/storage/media/01k9…/480w.webp', 'width' => 480, 'height' => 320], /* 960, 1440 */], 'srcset' => 'https://…/480w.webp 480w, …, https://…/teamfoto.webp 1600w'], 'knoppen' => [['tekst' => 'Lid worden', 'gaat_naar' => '/lid-worden', 'stijl' => 'primary']]],
+    ['id' => '9b1c…', 'type' => 'hero', 'label' => null, 'kop' => ['text' => 'Welkom', 'tag' => 'h1'], 'intro' => '<p>…</p>', 'foto' => ['url' => 'https://…/storage/media/01k9…/teamfoto.webp', 'alt' => 'Het eerste team', 'width' => 1600, 'height' => 1067, 'focal' => ['x' => 0.5, 'y' => 0.5], 'variants' => [['url' => 'https://…/storage/media/01k9…/480w.webp', 'width' => 480, 'height' => 320], /* 960, 1440 */], 'srcset' => 'https://…/480w.webp 480w, …, https://…/teamfoto.webp 1600w'], 'knoppen' => [['tekst' => 'Lid worden', 'gaat_naar' => ['href' => '/lid-worden', 'target' => null, 'rel' => null], 'stijl' => 'primary']]],
     ['id' => '4f0a…', 'type' => 'cards', 'kop' => 'Trainingen', 'kaarten' => [/* … */], 'aantal' => 3],
 ]
 ```
 
-A link to a page is the path of its address in `cms_routes` (`/over-ons`), without the prefix of a surrounding route group: a site under `/nl` puts that in front itself.
+A link is `{href, target, rel}`: a link to a page has the path of its address in `cms_routes` (`/over-ons`) as its `href`, without the prefix of a surrounding route group (a site under `/nl` puts that in front itself); `target` is `_blank` for a link that opens in a new tab, else `null`, and `rel` holds "noopener" for a new tab and nofollow, sponsored or ugc, else `null` (see [Links](#links)).
 
 ### Blade
 
@@ -756,10 +756,12 @@ The component renders every strip with the view of its strip type, `strips.{key}
     <div data-cms-field="intro">{!! $strip->intro !!}</div>
 
     @foreach ($strip->knoppen as $knop)
-        <a href="{{ $knop['gaat_naar'] }}">{{ $knop['tekst'] }}</a>
+        <x-made-cms::link :link="$knop['gaat_naar']" class="knop">{{ $knop['tekst'] }}</x-made-cms::link>
     @endforeach
 </section>
 ```
+
+`<x-made-cms::link :link="…" field="gaat_naar">` prints a link as `<a href target rel>`, with `data-cms-field` for the edit shell and the attributes of the site, and nothing for a link a visitor cannot open (`null`), so a page never shows a "Lees meer" that goes nowhere; a view that wants the text anyway checks the link itself.
 
 The component looks up the view of every strip before it renders the first one. A missing view throws `MissingStripView`, which names the strip type, its class and the view it looked for.
 
@@ -891,6 +893,21 @@ Items::make('bestanden', [
 
 In the side panel the field is a media element of its own: "Kiezen uit media" opens the picker with only the kinds of the field, "Uploaden" takes one file of those kinds and asks its description. A file field reloads the frame after its strip is saved; nothing in it is patched.
 
+### Links
+
+A `Link` field and the link of a `Button` go to a destination: a page of the site, an address (`https://`, a path on the site or `#anchor`), an email with its subject or a phone number. Every destination is stored once, in `cms_links`, with its default for how it opens: an address on another site in a new tab, everything else in the same tab, without nofollow, sponsored or ugc. A place may differ from that default; the field then holds `new_tab` or `rel` next to the destination (`{"link": 7, "new_tab": false}`). An email with another subject is another destination.
+
+A field takes a destination as `{"page": 12}`, `{"url": "…"}` (an address with `mailto:` or `tel:` is an email or a phone number), `{"email": "…", "subject": "…"}` or `{"tel": "…"}`, each with `new_tab` and `rel` (a list of `nofollow`, `sponsored` and `ugc`). A seeder or an import writes them that way; every change of a page makes them a destination (`{"link": 7}`), and so does `php artisan made-cms:links` for every page at once. A path that is exactly the address of a page becomes a link to that page, so it follows the page when it moves. Until a page changed or the command ran, a link it holds renders as its destination would.
+
+A link renders as `{href, target, rel}`, or `null` for a page that is a draft or gone. Print it with the component, which adds `target` and `rel` only when the link has them:
+
+```blade
+<x-made-cms::link :link="$kaart['link']" field="link" class="kaart__meer">Lees meer</x-made-cms::link>
+{{-- <a href="https://www.nttb.nl" target="_blank" rel="noopener" data-cms-field="link" class="kaart__meer">Lees meer</a> --}}
+```
+
+`cms_link_usages` holds every place a destination is linked to: the page, the version (draft or published), the strip, the path of the field and the text the link has there (the text of a button, else the summary of its item or strip, else the label of the field). The package keeps it in step with every change of a page; `php artisan made-cms:links` builds it again from the strips of every page, deleted pages too. Run it once after the update that brought destinations, and after content was written without the CMS.
+
 ### The data-cms attributes
 
 - `data-cms-strip` with the id of the strip on the root element of every strip is required. It is the only dynamic value: the [edit shell](#edit-shell) finds the strip by it.
@@ -903,8 +920,8 @@ The edit shell patches the element with `data-cms-field` in the page as it is, s
 | `Text` | Holds only the text: no icon or other element next to it. With emphasis it holds the text and its `<em>` elements, as `<x-made-cms::emphasis>` prints them. |
 | `LongText` | Holds only the text. Print line breaks as `<br>` (`nl2br`) or keep them in the text (`white-space: pre-line`); the shell follows the form it finds. |
 | `RichText` | Prints the HTML unescaped: `{!! !!}`, `dangerouslySetInnerHTML`, `v-html`. |
-| `Link` | Has the address in its `href`. |
-| `Button` | Holds only the text and has the address in its `href`. |
+| `Link` | Has the address in its `href`, as `<x-made-cms::link>` prints it. |
+| `Button` | Holds only the text and has the address of its link in its `href`. |
 | `Heading` | Is the element of its level and holds only the text (with emphasis: and its `<em>` elements), as `<x-made-cms::heading>` prints it. An element of another level reloads the frame. |
 | `Image` | Is the `<img>` that shows it, not in a `<picture>`; the shell sets its `src` and `alt`, its `srcset` when the site prints one (the `srcset` of the new file, or its address alone when it has no narrower sizes; `sizes` stays the site's), and its `width` and `height` when the site prints them. Another element (a background) reloads the frame. |
 | `File` | Not patched: the frame reloads, since the view prints its name, size or description. |
@@ -920,7 +937,7 @@ The edit shell patches the element with `data-cms-field` in the page as it is, s
         <li>
             <h3 data-cms-field="titel">{{ $kaart['titel'] }}</h3>
             <p data-cms-field="tekst">{!! nl2br(e($kaart['tekst'])) !!}</p>
-            <a href="{{ $kaart['link'] }}" data-cms-field="link">Lees meer</a>
+            <x-made-cms::link :link="$kaart['link']" field="link">Lees meer</x-made-cms::link>
         </li>
     @endforeach
 </ul>
@@ -932,7 +949,7 @@ The edit shell patches the element with `data-cms-field` in the page as it is, s
     <li key={kaart.id}>
       <h3 data-cms-field="titel">{kaart.titel}</h3>
       <p data-cms-field="tekst" className="whitespace-pre-line">{kaart.tekst}</p>
-      <a href={kaart.link} data-cms-field="link">Lees meer</a>
+      {kaart.link && <a href={kaart.link.href} target={kaart.link.target ?? undefined} rel={kaart.link.rel ?? undefined} data-cms-field="link">Lees meer</a>}
     </li>
   ))}
 </ul>
@@ -943,7 +960,7 @@ The edit shell patches the element with `data-cms-field` in the page as it is, s
   <li v-for="kaart in strip.kaarten" :key="kaart.id">
     <h3 data-cms-field="titel">{{ kaart.titel }}</h3>
     <p data-cms-field="tekst" style="white-space: pre-line">{{ kaart.tekst }}</p>
-    <a :href="kaart.link" data-cms-field="link">Lees meer</a>
+    <a v-if="kaart.link" :href="kaart.link.href" :target="kaart.link.target" :rel="kaart.link.rel" data-cms-field="link">Lees meer</a>
   </li>
 </ul>
 ```

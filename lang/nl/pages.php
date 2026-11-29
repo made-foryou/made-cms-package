@@ -177,6 +177,7 @@ return [
                     'title' => '{1} Foto zonder alt-tekst|[2,*] :count foto’s zonder alt-tekst',
                     'meta' => '{1} :name. Google en een schermlezer weten niet wat erop staat.|[2,*] :name en :others andere. Google en een schermlezer weten niet wat erop staat.',
                     'action' => 'Vul in bij Media',
+                    'action_alt_texts' => 'Vul in bij Alt-teksten',
                     'short' => '{1} foto zonder alt-tekst|[2,*] :count foto’s zonder alt-tekst',
                     'unnamed' => 'Een foto op deze pagina',
                 ],
@@ -202,6 +203,7 @@ return [
             'no_alt' => 'geen alt-tekst',
             'alt' => '{1} Eén foto heeft nog geen alt-tekst (de amber stip). Vul je die in Media in, dan geldt hij overal.|[2,*] :count foto’s hebben nog geen alt-tekst (de amber stip). Vul je ze in Media in, dan gelden ze overal.',
             'alt_elsewhere' => '{1} Eén foto heeft nog geen alt-tekst (de amber stip). Wie Media beheert, vult hem in; dan geldt hij overal.|[2,*] :count foto’s hebben nog geen alt-tekst (de amber stip). Wie Media beheert, vult ze in; dan gelden ze overal.',
+            'alt_alt_texts' => '{1} Eén foto heeft nog geen alt-tekst (de amber stip). Vul je die in bij Alt-teksten, dan geldt hij overal.|[2,*] :count foto’s hebben nog geen alt-tekst (de amber stip). Vul je ze in bij Alt-teksten, dan gelden ze overal.',
             'alt_link' => '{1} Alt-tekst invullen|[2,*] Alt-teksten invullen',
         ],
         'summary' => [
@@ -414,6 +416,7 @@ return [
                 'alt_title' => 'Alt-tekst ontbreekt.',
                 'alt' => 'Vul die in Media in, dan geldt hij overal.',
                 'alt_crop' => 'Vul die in bij Bijsnijden, dan geldt hij overal.',
+                'alt_alt_texts' => 'Vul die in bij Alt-teksten, dan geldt hij overal.',
                 'alt_link' => 'Alt-tekst invullen',
                 'unusable_title' => 'Deze afbeelding wordt niet gedeeld.',
                 'failed_title' => 'Opslaan is niet gelukt.',

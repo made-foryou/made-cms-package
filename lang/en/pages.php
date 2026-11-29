@@ -177,6 +177,7 @@ return [
                     'title' => '{1} Photo without an alt text|[2,*] :count photos without an alt text',
                     'meta' => '{1} :name. Google and screen readers cannot tell what is on it.|[2,*] :name and :others more. Google and screen readers cannot tell what is on them.',
                     'action' => 'Fill it in at Media',
+                    'action_alt_texts' => 'Fill in at Alt texts',
                     'short' => '{1} photo without an alt text|[2,*] :count photos without an alt text',
                     'unnamed' => 'A photo on this page',
                 ],
@@ -202,6 +203,7 @@ return [
             'no_alt' => 'no alt text',
             'alt' => '{1} One photo has no alt text yet (the amber dot). Fill it in in Media and it holds everywhere.|[2,*] :count photos have no alt text yet (the amber dot). Fill them in in Media and they hold everywhere.',
             'alt_elsewhere' => '{1} One photo has no alt text yet (the amber dot). Whoever manages Media fills it in; then it holds everywhere.|[2,*] :count photos have no alt text yet (the amber dot). Whoever manages Media fills them in; then they hold everywhere.',
+            'alt_alt_texts' => '{1} One photo has no alt text yet (the amber dot). Fill it in at Alt texts and it holds everywhere.|[2,*] :count photos have no alt text yet (the amber dot). Fill them in at Alt texts and they hold everywhere.',
             'alt_link' => '{1} Fill in the alt text|[2,*] Fill in the alt texts',
         ],
         'summary' => [
@@ -414,6 +416,7 @@ return [
                 'alt_title' => 'The alt text is missing.',
                 'alt' => 'Fill it in in Media, then it holds everywhere.',
                 'alt_crop' => 'Fill it in when you crop, then it holds everywhere.',
+                'alt_alt_texts' => 'Fill it in at Alt texts and it holds everywhere.',
                 'alt_link' => 'Fill in the alt text',
                 'unusable_title' => 'This image is not shared.',
                 'failed_title' => 'Saving did not work.',

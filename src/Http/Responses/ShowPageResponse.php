@@ -46,6 +46,7 @@ use Made\CmsPackage\Http\Cms\MediaBrowser;
 use Made\CmsPackage\Http\Cms\MediaDetails;
 use Made\CmsPackage\Http\Cms\MediaLinks;
 use Made\CmsPackage\Http\Cms\Menu;
+use Made\CmsPackage\Http\Cms\MissingAltLinks;
 use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Cms\SiteAddress;
@@ -206,7 +207,7 @@ final class ShowPageResponse
                 'severity' => $item->severity->value,
                 'title' => $point($item, 'title'),
                 'meta' => $point($item, 'meta'),
-                'action' => $point($item, 'action'),
+                'action' => $point($item, $item->reason === AttentionReason::ImageWithoutAlt && MissingAltLinks::screen($screens) === Screen::AltTexts ? 'action_alt_texts' : 'action'),
                 'url' => AttentionActions::url($item, $page, $screens),
             ], $attention->items),
             'summary' => [
@@ -299,9 +300,13 @@ final class ShowPageResponse
             ], $media->files),
             'searchUrl' => $library ? MediaLinks::search($page->title) : null,
             'alt' => $missing === 0 ? null : [
-                'text' => $count($library ? 'alt' : 'alt_elsewhere'),
-                'link' => $library ? $count('alt_link') : null,
-                'url' => $library ? MediaLinks::missingAlt($missing, $media->withoutAlt[0]) : null,
+                'text' => $count(match (MissingAltLinks::screen($screens)) {
+                    Screen::AltTexts => 'alt_alt_texts',
+                    Screen::Media => 'alt',
+                    default => 'alt_elsewhere',
+                }),
+                'link' => MissingAltLinks::screen($screens) === null ? null : $count('alt_link'),
+                'url' => MissingAltLinks::url($screens, $missing, $media->withoutAlt[0]),
             ],
         ];
     }
@@ -582,7 +587,8 @@ final class ShowPageResponse
         $file = $share->file === null ? null : MediaDetails::of($share->file);
         $fit = $share->own === null ? null : MeasureShareImage::run($share->own->width, $share->own->height);
         $texts = self::shareTexts($locale);
-        $mediaUrl = $media ? Menu::url(Screen::Media) : null;
+        $altWhere = MissingAltLinks::screen($screens);
+        $altUrl = MissingAltLinks::pattern($screens);
 
         return [
             'url' => PageLinks::shareImage($page),
@@ -594,7 +600,7 @@ final class ShowPageResponse
             'title' => $meta->title,
             'description' => $meta->description,
             'indexable' => $meta->indexable,
-            'notices' => self::shareNotices($share, $file, $fit, $mediaUrl, $texts),
+            'notices' => self::shareNotices($share, $file, $fit, $altWhere, $altUrl, $texts),
             'saved' => $saved,
             'upload' => UploadField::image($folder, crop: true),
             'picker' => MediaBrowser::picker($folder),
@@ -605,7 +611,8 @@ final class ShowPageResponse
                 'file' => $file,
                 'refusal' => $share->refusal?->value,
                 'fallback' => $share->fallback?->url,
-                'media_url' => $mediaUrl,
+                'alt_where' => $altWhere?->value,
+                'alt_url' => $altUrl,
                 'fit' => [
                     'width' => MeasureShareImage::WIDTH,
                     'height' => MeasureShareImage::HEIGHT,
@@ -641,10 +648,12 @@ final class ShowPageResponse
      * or that there is none.
      *
      * @param  array<string, mixed>|null  $file
+     * @param  Screen|null  $altWhere  where the editor fills in an alt text (MissingAltLinks)
+     * @param  string|null  $altUrl  its address, with ":media" for the file
      * @param  array<string, string>  $texts
      * @return list<array{tone: string, title: string, text: string, link: array{text: string, href: string}|null}>
      */
-    private static function shareNotices(ShareImageDescription $share, ?array $file, ?ShareImageFit $fit, ?string $mediaUrl, array $texts): array
+    private static function shareNotices(ShareImageDescription $share, ?array $file, ?ShareImageFit $fit, ?Screen $altWhere, ?string $altUrl, array $texts): array
     {
         if ($share->refusal !== null) {
             return [self::shareNotice('let', $texts['unusable_title'], $texts['refusal_'.$share->refusal->value])];
@@ -669,8 +678,12 @@ final class ShowPageResponse
             $notices[] = self::shareNotice(
                 'let',
                 $texts['alt_title'],
-                $mediaUrl === null && $croppable ? $texts['alt_crop'] : $texts['alt'],
-                $mediaUrl === null ? null : ['text' => $texts['alt_link'], 'href' => $mediaUrl.'?file='.$share->file?->id],
+                match (true) {
+                    $altWhere === Screen::AltTexts => $texts['alt_alt_texts'],
+                    $altWhere === null && $croppable => $texts['alt_crop'],
+                    default => $texts['alt'],
+                },
+                $altUrl === null ? null : ['text' => $texts['alt_link'], 'href' => str_replace(':media', (string) $share->file?->id, $altUrl)],
             );
         }
 

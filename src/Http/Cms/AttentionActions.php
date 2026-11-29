@@ -17,8 +17,8 @@ use Made\CmsPackage\Content\Models\Page;
 final class AttentionActions
 {
     /**
-     * A photo without an alt text leads to Media, where its alt text holds everywhere: the one photo chosen, or the
-     * photos of the library without one when the page has more. More than one h1 leads to the overview Koppen of the
+     * A photo without an alt text leads where its alt text holds everywhere (MissingAltLinks): Alt-teksten with the
+     * first photo open, else Media with the one photo chosen or the photos without one. More than one h1 leads to the overview Koppen of the
      * edit shell, only for an editor who chooses the level of a heading (Meta-overzicht).
      *
      * @param  list<Screen>  $screens  the screens of the editor (ListScreens)
@@ -30,8 +30,8 @@ final class AttentionActions
             AttentionReason::PublicationOverdue => ['#made-cms-basis', null],
             AttentionReason::StaleDraft, AttentionReason::Empty, AttentionReason::PublicationFailed => [PageLinks::edit($page), Screen::Pages],
             AttentionReason::ImageWithoutAlt => [
-                MediaLinks::missingAlt((int) ($item->details['count'] ?? 0), (int) ($item->details['media'] ?? 0)),
-                Screen::Media,
+                MissingAltLinks::url($screens, (int) ($item->details['count'] ?? 0), (int) ($item->details['media'] ?? 0)),
+                null,
             ],
             AttentionReason::ManyH1 => [PageLinks::headings($page), Screen::MetaTags],
         };

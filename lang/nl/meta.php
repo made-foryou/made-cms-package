@@ -70,5 +70,8 @@ return [
         'text' => 'Titels blijven onder de :title tekens, omschrijvingen onder de :description. Maak je een nieuwe pagina of verander je een titel, dan zie je hem hier vanzelf weer terug.',
         'hint' => 'Wil je toch iets aanpassen? Klik een pagina in de lijst.',
         'next' => 'Wat je nu kunt doen',
+        'steps' => [
+            'alt_texts' => '{1} Eén afbeelding heeft er nog geen|[2,*] :count afbeeldingen hebben er nog geen',
+        ],
     ],
 ];

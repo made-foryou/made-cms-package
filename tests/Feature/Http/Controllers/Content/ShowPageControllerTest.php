@@ -476,7 +476,7 @@ describe('the card "Hoe hij ervoor staat"', function (): void {
             ->toContain('<a class="tekstlink klein" href="/made-cms/media?file='.$photo->id.'">Vul in bij Media</a>');
     });
 
-    it('counts the photos without an alt text and leads to them in Media only for an editor who opens it', function (Role $role, bool $linked): void {
+    it('counts the photos without an alt text and leads to Alt-teksten or Media, whichever the editor opens', function (Role $role, ?string $link): void {
         useStripTypes();
         Storage::fake('public', ['url' => 'https://cdn.example.com']);
         $this->actingAs(Editor::factory()->withRoles($role)->create(), 'made-cms');
@@ -491,11 +491,11 @@ describe('the card "Hoe hij ervoor staat"', function (): void {
         expect($html)
             ->toContain('<span class="aandacht-titel"><span class="sr-only">Binnenkort: </span>2 foto’s zonder alt-tekst</span>')
             ->toContain('<span class="punt-meta">teamfoto-merwestad-1.webp en 1 andere. Google en een schermlezer weten niet wat erop staat.</span>')
-            ->and(str_contains($html, '<a class="tekstlink klein" href="/made-cms/media?without_alt=1">Vul in bij Media</a>'))->toBe($linked);
+            ->and($link === null ? ! str_contains($html, 'Vul in bij') : str_contains($html, str_replace(':first', (string) $first->id, $link)))->toBeTrue();
     })->with([
-        'the content manager' => [Role::ContentManager, true],
-        'the owner' => [Role::Owner, false],
-        'the seo specialist' => [Role::SeoSpecialist, false],
+        'the content manager' => [Role::ContentManager, '<a class="tekstlink klein" href="/made-cms/media?without_alt=1">Vul in bij Media</a>'],
+        'the owner' => [Role::Owner, null],
+        'the seo specialist' => [Role::SeoSpecialist, '<a class="tekstlink klein" href="/made-cms/alt-texts?file=:first#made-cms-afwerken">Vul in bij Alt-teksten</a>'],
     ]);
 
     it('asks for one h1, naming the strips, with the way to the overview Koppen only for an editor who chooses levels', function (Role $role, bool $linked): void {
@@ -660,18 +660,20 @@ describe('the card "Hoe je link gedeeld wordt"', function (): void {
             ->toContain('name="share_image" value="'.$kept->id.'"');
     });
 
-    it('links to the media library and moves files in the crop step only for an editor who opens it', function (Role $role, bool $media): void {
+    it('leads a missing alt text to Alt-teksten or Media, and moves files in the crop step only for an editor who opens Media', function (Role $role, ?string $link, string $notice, bool $folder): void {
         $this->actingAs(Editor::factory()->withRoles($role)->create(), 'made-cms');
-        $page = Page::factory()->withShareImage(Media::factory()->create())->at('/over-ons')->create();
+        $media = Media::factory()->create(['width' => 1200, 'height' => 630]);
+        $page = Page::factory()->withShareImage($media)->at('/over-ons')->create();
 
         $html = pageScreen($page);
 
-        expect(['link' => str_contains($html, 'href="/made-cms/media?file='), 'crop' => str_contains(implode(' ', shareNotices($html)), 'Vul die in bij Bijsnijden, dan geldt hij overal.'), 'folder' => str_contains($html, 'data-slot="crop-folder"')])
-            ->toBe(['link' => $media, 'crop' => ! $media, 'folder' => $media]);
+        expect(shareNotices($html))->toBe(['Alt-tekst ontbreekt. '.$notice.($link === null ? '' : ' Alt-tekst invullen →')])
+            ->and($link === null || str_contains($html, 'href="'.str_replace(':media', (string) $media->id, $link).'"'))->toBeTrue()
+            ->and(str_contains($html, 'data-slot="crop-folder"'))->toBe($folder);
     })->with([
-        'the content manager' => [Role::ContentManager, true],
-        'the owner' => [Role::Owner, false],
-        'the seo specialist' => [Role::SeoSpecialist, false],
+        'the content manager' => [Role::ContentManager, '/made-cms/media?file=:media', 'Vul die in Media in, dan geldt hij overal.', true],
+        'the owner' => [Role::Owner, null, 'Vul die in bij Bijsnijden, dan geldt hij overal.', false],
+        'the seo specialist' => [Role::SeoSpecialist, '/made-cms/alt-texts?file=:media#made-cms-afwerken', 'Vul die in bij Alt-teksten, dan geldt hij overal.', false],
     ]);
 
     it('brings the picker, the crop step and their scripts along once', function (): void {
@@ -874,7 +876,7 @@ describe('the card "Bestanden op deze pagina"', function (): void {
             ->toContain('<p class="kaart-tekst">2 foto’s hebben nog geen alt-tekst (de amber stip). Vul je ze in Media in, dan gelden ze overal. <a class="tekstlink" href="/made-cms/media?without_alt=1">Alt-teksten invullen</a></p>');
     });
 
-    it('gives the ways to Media only to an editor who opens it', function (Role $role, bool $media): void {
+    it('gives the ways to Media only to an editor who opens it, and fills in an alt text where the editor can', function (Role $role, bool $media, string $alt): void {
         $this->actingAs(Editor::factory()->withRoles($role)->create(), 'made-cms');
         $photo = Media::factory()->create();
         $page = Page::factory()->published()->at('/teams')->withStrips([storedStrip('hero', ['foto' => $photo->id])])->create();
@@ -884,11 +886,11 @@ describe('the card "Bestanden op deze pagina"', function (): void {
 
         expect(['links' => str_contains($html, 'href="/made-cms/media'), 'tile' => str_contains($html, '<span class="paginabestand">')])
             ->toBe(['links' => $media, 'tile' => ! $media])
-            ->and(str_contains($html, 'Eén foto heeft nog geen alt-tekst (de amber stip). Wie Media beheert, vult hem in; dan geldt hij overal.'))->toBe(! $media);
+            ->and($html)->toContain(str_replace(':photo', (string) $photo->id, $alt));
     })->with([
-        'the content manager' => [Role::ContentManager, true],
-        'the owner' => [Role::Owner, false],
-        'the seo specialist' => [Role::SeoSpecialist, false],
+        'the content manager' => [Role::ContentManager, true, 'Vul je die in Media in, dan geldt hij overal. <a class="tekstlink" href="/made-cms/media?file=:photo">Alt-tekst invullen</a>'],
+        'the owner' => [Role::Owner, false, 'Eén foto heeft nog geen alt-tekst (de amber stip). Wie Media beheert, vult hem in; dan geldt hij overal.</p>'],
+        'the seo specialist' => [Role::SeoSpecialist, false, 'Vul je die in bij Alt-teksten, dan geldt hij overal. <a class="tekstlink" href="/made-cms/alt-texts?file=:photo#made-cms-afwerken">Alt-tekst invullen</a>'],
     ]);
 
     it('leaves out the share image, which has a card of its own', function (): void {

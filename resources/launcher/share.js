@@ -170,13 +170,15 @@ function share(form) {
 
         // A photo left without an alt text on purpose (decorative) is no task.
         if ((! file.alt || file.alt.trim() === '') && ! file.decorative) {
-            const media = config.media_url;
+            // Where the editor fills it in, as the server decides it (MissingAltLinks): Alt-teksten, Media or nowhere.
+            const where = config.alt_where ?? null;
+            const address = config.alt_url ?? null;
 
             list.push(notice(
                 'let',
                 texts.alt_title,
-                media === null && file.croppable ? texts.alt_crop : texts.alt,
-                media === null ? null : { text: texts.alt_link, href: media + '?file=' + file.id },
+                where === 'alt-texts' ? texts.alt_alt_texts : (where === null && file.croppable ? texts.alt_crop : texts.alt),
+                address === null ? null : { text: texts.alt_link, href: address.replace(':media', String(file.id)) },
             ));
         }
 

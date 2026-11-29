@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Http\Responses;
 use Illuminate\Http\Response;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Actions\CountImagesWithoutAlt;
 use Made\CmsPackage\Content\Actions\MeasureMeta;
 use Made\CmsPackage\Content\Data\MetaLength;
 use Made\CmsPackage\Content\Data\MetaOverview;
@@ -66,7 +67,7 @@ final class MetaTagsResponse
             'legend' => self::text('list.legend', self::limits()),
             'limits' => self::limits(),
             'panel' => $overview->panel === null ? null : self::panel($overview, $overview->panel),
-            'next' => self::nextSteps(),
+            'next' => self::nextSteps($screens),
             'saved' => $saved === null ? null : self::text('panel.saved', ['title' => $saved]),
         ], $overview->rows->tree);
     }
@@ -235,15 +236,27 @@ final class MetaTagsResponse
     }
 
     /**
-     * "Wat je nu kunt doen" on a finished screen: the other screens of Vindbaarheid with open points, each with its
-     * number. None has them yet; Alt-teksten (#95) and Redirects (#93) join here, so the block shows only once a line
-     * has a real number behind it.
+     * "Wat je nu kunt doen" on a finished screen: the other screens of Vindbaarheid the editor opens with open points,
+     * each with its number, so the block shows only once a line has a real number behind it. Alt-teksten joins with
+     * the images without one; Redirects (#93) joins here later.
      *
+     * @param  list<Screen>  $screens
      * @return list<array{label: string, text: string, url: string}>
      */
-    private static function nextSteps(): array
+    private static function nextSteps(array $screens): array
     {
-        return [];
+        $steps = [];
+        $images = in_array(Screen::AltTexts, $screens, true) ? CountImagesWithoutAlt::run() : 0;
+
+        if ($images > 0) {
+            $steps[] = [
+                'label' => Screen::AltTexts->label(),
+                'text' => self::choice('finished.steps.alt_texts', $images),
+                'url' => Menu::url(Screen::AltTexts),
+            ];
+        }
+
+        return $steps;
     }
 
     /**

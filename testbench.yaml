@@ -46,3 +46,6 @@ workbench:
     - from: storage
       to: workbench/storage
       reverse: true
+    # The pictures of the strip types in the catalogue live in the public folder of a site.
+    - from: workbench/public/cms
+      to: public/cms

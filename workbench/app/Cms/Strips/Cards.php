@@ -28,6 +28,16 @@ final class Cards extends StripType
         return 'Kaarten';
     }
 
+    public function category(): string
+    {
+        return 'Tekst en beeld';
+    }
+
+    public function preview(): string
+    {
+        return 'cms/strips/cards.webp';
+    }
+
     public function fields(): array
     {
         return [

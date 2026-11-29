@@ -49,6 +49,24 @@ abstract class StripType
     }
 
     /**
+     * The group the catalogue shows it in, as editors read it (e.g. "Kop van de pagina"); null puts it under "Overig".
+     * The site lists the order of its categories in made-cms-package.strips.categories.
+     */
+    public function category(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * A picture of the strip as the site shows it, for the catalogue: a path in the public folder of the site
+     * (e.g. "cms/strips/hero.webp", 1440 pixels wide). A file that is missing shows the type without a picture.
+     */
+    public function preview(): ?string
+    {
+        return null;
+    }
+
+    /**
      * The Blade view that renders the strip; null means the convention "strips.{key}".
      */
     public function view(): ?string

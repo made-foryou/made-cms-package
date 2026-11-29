@@ -20,12 +20,22 @@
 
 const SEARCH_FROM = 10;
 
+// The row that jumps to a category shows once the catalogue is long enough to need it (design 21.9).
+const JUMP_FROM = 20;
+const JUMP_GROUPS = 4;
+
+// A picture keeps its own shape up to 12:5: a taller strip is cut off at the bottom and its top stays in view.
+const PREVIEW_RATIO = 12 / 5;
+
 const shell = document.querySelector('[data-edit-shell]');
 const config = JSON.parse(document.querySelector('script[data-config]')?.textContent ?? '{}');
 const texts = config.texts?.structure ?? {};
 const shellTexts = config.texts ?? {};
 const types = config.types ?? [];
 const headingTexts = config.texts?.headings ?? {};
+
+// Without a category on any strip type the catalogue is one list, as it was before categories.
+const grouped = types.some((type) => type.category);
 
 const slot = (name, root = shell) => root?.querySelector('[data-slot="' + name + '"]');
 
@@ -49,7 +59,12 @@ const ui = {
     searchField: slot('catalogue-search-field'),
     search: slot('catalogue-search'),
     types: slot('catalogue-types'),
+    found: slot('catalogue-found'),
     none: slot('catalogue-none'),
+    noneText: slot('catalogue-none-text'),
+    noneTry: slot('catalogue-none-try'),
+    clear: slot('catalogue-clear'),
+    jump: slot('catalogue-jump'),
     cancel: slot('catalogue-cancel'),
     catalogueStatus: slot('catalogue-status'),
     back: slot('structure-back'),
@@ -85,6 +100,9 @@ let added = null;
 
 // Where a strip from the catalogue goes.
 let insertAt = 0;
+
+// The catalogue as it is built the first time it opens: a search only hides cards, so a picture never loads twice.
+let catalogue = null;
 
 // One change at a time: the answer of one holds the list the next one counts on.
 let busy = false;
@@ -666,29 +684,172 @@ function openCatalogue(position) {
     ui.place.textContent = format(texts.comes_after, { strip: after ?? texts.top, n: position + 1, m: strips.length + 1 });
     ui.searchField.hidden = types.length < SEARCH_FROM;
     ui.search.value = '';
+    catalogue ??= buildCatalogue();
     renderTypes();
     (ui.searchField.hidden ? ui.types.querySelector('button') : ui.search)?.focus();
 }
 
+/* A text as the search compares it: without capitals and accents, so "cafe" finds "Café". */
+function fold(text) {
+    return (text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+}
+
+/*
+ * The cards of the strip types in the order of the server, which puts them by category (design 21.1): a heading for
+ * every category, "Overig" for the types without one. The server decides the order; this only follows it.
+ */
+function buildCatalogue() {
+    const groups = [];
+
+    for (const type of types) {
+        const name = grouped ? (type.category ?? texts.other ?? '') : null;
+        let group = groups.at(-1);
+
+        if (! group || group.name !== name) {
+            group = typeGroup(name, groups.length);
+            groups.push(group);
+        }
+
+        const card = typeCard(type);
+
+        group.list?.append(card);
+        group.entries.push({ type, card });
+    }
+
+    ui.types.replaceChildren(...(grouped
+        ? groups.map((group) => group.element)
+        : groups.flatMap((group) => group.entries.map((entry) => entry.card))));
+
+    const jumps = grouped && types.length >= JUMP_FROM && groups.length >= JUMP_GROUPS;
+
+    ui.jump.replaceChildren(...(jumps ? groups.map((group) => {
+        const chip = template('type-jump');
+
+        chip.textContent = group.name;
+        chip.addEventListener('click', () => jumpTo(group));
+
+        return chip;
+    }) : []));
+
+    if (grouped) {
+        ui.search.placeholder = texts.search_categories ?? ui.search.placeholder;
+    }
+
+    return { groups, jumps };
+}
+
+function typeGroup(name, index) {
+    if (name === null) {
+        return { name, entries: [], element: null, heading: null, count: null, list: null };
+    }
+
+    const element = template('type-group');
+    const heading = slot('group-heading', element);
+
+    heading.id = 'soortgroep-' + index;
+    element.setAttribute('aria-labelledby', heading.id);
+    slot('group-name', element).textContent = name;
+
+    return { name, entries: [], element, heading, count: slot('group-count', element), list: slot('group-types', element) };
+}
+
+function typeCard(type) {
+    const card = template('type');
+    const description = slot('type-description', card);
+    const picture = slot('type-preview', card);
+
+    slot('type-name', card).textContent = type.label;
+    slot('type-fields', card).textContent = type.fields;
+    description.textContent = type.description ?? '';
+    description.hidden = ! type.description;
+
+    if (type.preview) {
+        showPreview(card, picture, type.preview);
+    } else {
+        picture.remove();
+    }
+
+    card.addEventListener('click', () => add(type));
+
+    return card;
+}
+
+/*
+ * The picture above the name (design 21.2): a flat tint in its shape while it loads, then the picture fades in. One
+ * that does not load leaves the card as it is without a picture (21.7), with no broken image or message.
+ */
+function showPreview(card, picture, preview) {
+    const image = picture.querySelector('img');
+    const settle = () => picture.classList.add('klaar');
+
+    card.classList.add('met-beeld');
+    picture.style.aspectRatio = String(Math.max(preview.width / preview.height, PREVIEW_RATIO));
+    image.width = preview.width;
+    image.height = preview.height;
+    image.addEventListener('load', settle, { once: true });
+    image.addEventListener('error', () => {
+        picture.remove();
+        card.classList.remove('met-beeld');
+    }, { once: true });
+    image.src = preview.url;
+
+    if (image.complete && image.naturalWidth > 0) {
+        settle();
+    }
+}
+
+/* Scrolls the heading of a category below the row that stays in view, and puts the focus there for Tab. */
+function jumpTo(group) {
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    group.heading.style.scrollMarginTop = (ui.jump.offsetHeight + 8) + 'px';
+    group.heading.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+    group.heading.focus({ preventScroll: true });
+}
+
+/*
+ * A search finds a type by its name, its explanation or its category (design 21.5): the headings stay, with what
+ * matches under them, and the line under the field says how many it found.
+ */
 function renderTypes() {
-    const query = ui.search.value.trim().toLocaleLowerCase();
-    const matching = types.filter((type) => query === ''
-        || type.label.toLocaleLowerCase().includes(query)
-        || (type.description ?? '').toLocaleLowerCase().includes(query));
+    const typed = ui.search.value.trim();
+    const query = fold(typed);
+    let found = 0;
 
-    ui.types.replaceChildren(...matching.map((type) => {
-        const card = template('type');
-        const description = slot('type-description', card);
+    for (const group of catalogue.groups) {
+        const named = query !== '' && group.name !== null && fold(group.name).includes(query);
+        let shown = 0;
 
-        slot('type-name', card).textContent = type.label;
-        slot('type-fields', card).textContent = type.fields;
-        description.textContent = type.description ?? '';
-        description.hidden = ! type.description;
-        card.addEventListener('click', () => add(type));
+        for (const { type, card } of group.entries) {
+            const matches = query === '' || named || [type.label, type.description].some((text) => fold(text).includes(query));
 
-        return card;
-    }));
-    ui.none.hidden = matching.length > 0;
+            card.hidden = ! matches;
+            shown += matches ? 1 : 0;
+        }
+
+        if (group.element) {
+            group.element.hidden = shown === 0;
+            group.count.textContent = String(shown);
+        }
+
+        found += shown;
+    }
+
+    // The typed text goes in last, so nothing in it is taken for a placeholder.
+    const said = (text) => format(format(text, { count: found }), { query: typed });
+
+    ui.jump.hidden = ! catalogue.jumps || query !== '';
+    ui.found.hidden = query === '' || found === 0;
+    ui.found.textContent = ui.found.hidden ? '' : said(found === 1 ? texts.found_one : texts.found_many);
+    ui.none.hidden = query === '' || found > 0;
+    ui.noneText.textContent = ui.none.hidden ? '' : said(texts.none);
+    ui.noneTry.textContent = ui.none.hidden ? '' : (grouped ? texts.none_try_categories : texts.none_try);
+}
+
+function clearSearch() {
+    ui.search.value = '';
+    renderTypes();
+    ui.search.focus();
 }
 
 function backToStructure() {
@@ -786,6 +947,7 @@ if (shell && ui.list && ui.catalogue) {
     ui.other.addEventListener('click', backToStructure);
     ui.cancel.addEventListener('click', backToStructure);
     ui.search.addEventListener('input', renderTypes);
+    ui.clear.addEventListener('click', clearSearch);
     ui.back.addEventListener('click', () => choose(null));
 
     for (const [button, step] of [[ui.up, -1], [ui.down, 1]]) {

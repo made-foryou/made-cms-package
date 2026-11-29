@@ -43,14 +43,21 @@ final class StripTypes
     private const string FIELD_KEY_PATTERN = '/^[a-z][a-z0-9_]*$/';
 
     /**
+     * A picture of a strip type: a path in the public folder of the site to a file whose size PHP reads, so not
+     * from the root, at an address or with a backslash.
+     */
+    private const string PREVIEW_PATTERN = '~^[^/\\\\:][^\\\\:]*\.(?:webp|png|jpe?g|gif|avif)\z~i';
+
+    /**
      * @var array<string, StripType>
      */
     private array $types = [];
 
     /**
      * @param  list<StripType>  $types
+     * @param  list<string>  $categories  the order of the categories the site lists; the others follow by name
      */
-    public function __construct(array $types)
+    public function __construct(array $types, array $categories = [])
     {
         foreach ($types as $type) {
             self::check($type);
@@ -64,7 +71,7 @@ final class StripTypes
             $this->types[$key] = $type;
         }
 
-        uasort($this->types, static fn (StripType $a, StripType $b): int => strnatcasecmp($a->label(), $b->label()) ?: strcmp($a->key(), $b->key()));
+        $this->sort($categories);
     }
 
     /**
@@ -72,19 +79,22 @@ final class StripTypes
      *
      * Class names follow the folder structure under the namespace (PSR-4). Abstract classes
      * and classes that are no strip type are skipped; a missing folder gives an empty catalogue.
+     *
+     * @param  list<string>  $categories  the order of the categories the site lists; the others follow by name
      */
-    public static function discover(string $path, string $namespace): self
+    public static function discover(string $path, string $namespace, array $categories = []): self
     {
         $container = Container::getInstance();
 
         return new self(array_map(
             static fn (string $class): StripType => $container->make($class),
             ClassesInFolder::find($path, $namespace, StripType::class),
-        ));
+        ), $categories);
     }
 
     /**
-     * Every strip type, sorted by label.
+     * Every strip type in the order of the catalogue: by category (the ones the site lists in its order, then the
+     * others by name, the types without one last), then by label.
      *
      * @return list<StripType>
      */
@@ -107,6 +117,21 @@ final class StripTypes
     }
 
     /**
+     * @param  list<string>  $categories
+     */
+    private function sort(array $categories): void
+    {
+        $listed = array_flip($categories);
+        $rank = static fn (?string $category): int => $category === null ? PHP_INT_MAX : ($listed[$category] ?? count($listed));
+
+        uasort($this->types, static fn (StripType $a, StripType $b): int => $rank($a->category()) <=> $rank($b->category())
+            ?: strnatcasecmp($a->category() ?? '', $b->category() ?? '')
+            ?: strcmp($a->category() ?? '', $b->category() ?? '')
+            ?: strnatcasecmp($a->label(), $b->label())
+            ?: strcmp($a->key(), $b->key()));
+    }
+
+    /**
      * @throws InvalidStripType
      */
     private static function check(StripType $type): void
@@ -115,7 +140,51 @@ final class StripTypes
             throw InvalidStripType::key($type::class, $type->key());
         }
 
+        self::checkCategory($type::class, $type->category());
+        self::checkPreview($type::class, $type->preview());
         self::checkFields($type::class, $type->fields(), inItems: false);
+    }
+
+    /**
+     * A category is a heading in the catalogue: a name on one line, without spaces at its edges, so a type never
+     * lands under a heading of its own that looks the same.
+     *
+     * @throws InvalidStripType
+     */
+    private static function checkCategory(string $type, ?string $category): void
+    {
+        if ($category === null) {
+            return;
+        }
+
+        if (trim($category) === '') {
+            throw InvalidStripType::emptyCategory($type);
+        }
+
+        if (preg_match('/\v/', $category) === 1) {
+            throw InvalidStripType::categoryLines($type);
+        }
+
+        if (trim($category) !== $category) {
+            throw InvalidStripType::categoryEdges($type, $category);
+        }
+    }
+
+    /**
+     * Only the form of the path: a file that is missing shows the type without a picture, so it never breaks the
+     * edit shell.
+     *
+     * @throws InvalidStripType
+     */
+    private static function checkPreview(string $type, ?string $preview): void
+    {
+        if ($preview === null) {
+            return;
+        }
+
+        if (preg_match(self::PREVIEW_PATTERN, $preview) !== 1 || in_array('..', explode('/', $preview), true)) {
+            throw InvalidStripType::preview($type, $preview);
+        }
     }
 
     /**

@@ -59,6 +59,67 @@ it('lists the strip types by label', function (): void {
         ->toBe(['Hero', 'Inline Strip Type', 'Kaarten']);
 });
 
+it('lists the strip types by category in the order of the site, the others by name, those without one last', function (): void {
+    $type = static fn (string $key, string $label, ?string $category = null): StripType => new InlineStripType($key, [Text::make('kop')], $label, $category);
+
+    $catalogue = new StripTypes([
+        $type('faq', 'Veelgestelde vragen', 'Tekst en beeld'),
+        $type('icons', 'Icons'),
+        $type('contact', 'Contact', 'Contact'),
+        $type('hero', 'Hero', 'Kop van de pagina'),
+        $type('cijfers', 'Cijfers', 'Tekst en beeld'),
+        $type('sponsors', 'Sponsors'),
+        $type('lid', 'Lid worden', 'Oproep'),
+        $type('agenda', 'Agenda', 'Actueel'),
+    ], categories: ['Kop van de pagina', 'Tekst en beeld', 'Oproep']);
+
+    expect(array_map(static fn (StripType $type): string => $type->key(), $catalogue->all()))
+        ->toBe(['hero', 'cijfers', 'faq', 'lid', 'agenda', 'contact', 'icons', 'sponsors']);
+});
+
+it('keeps the order of the site for the categories it lists and leaves out the ones no type has', function (): void {
+    $catalogue = StripTypes::discover(STRIP_FIXTURES.'/Valid', 'Made\CmsPackage\Tests\Fixtures\Strips\Valid', ['Kop van de pagina']);
+
+    expect(array_map(static fn (StripType $type): string => $type::class, $catalogue->all()))
+        ->toBe([Hero::class, Cards::class]);
+});
+
+it('refuses a category or a picture that breaks the rules', function (?string $category, ?string $preview, string $message): void {
+    expect(fn () => new StripTypes([new InlineStripType('hero', [Text::make('kop')], stripCategory: $category, stripPreview: $preview)]))
+        ->toThrow(InvalidStripType::class, $message);
+})->with([
+    'an empty category' => ['', null, 'has an empty category'],
+    'a category of spaces' => ['   ', null, 'has an empty category'],
+    'a category with a space at its end' => ['Oproep ', null, 'has the category [Oproep ] with spaces at its edges'],
+    'a category with a space at its start' => [' Oproep', null, 'has the category [ Oproep] with spaces at its edges'],
+    'a category on two lines' => ["Kop\nvan de pagina", null, 'has a category on more than one line'],
+    'a picture from the root' => [null, '/cms/strips/hero.webp', 'has the picture [/cms/strips/hero.webp]'],
+    'a picture above the public folder' => [null, '../hero.webp', 'has the picture [../hero.webp]'],
+    'a picture above the public folder further on' => [null, 'cms/../../hero.webp', 'has the picture [cms/../../hero.webp]'],
+    'a picture at an address' => [null, 'https://example.com/hero.webp', 'has the picture [https://example.com/hero.webp]'],
+    'a picture at another host' => [null, '//example.com/hero.webp', 'has the picture [//example.com/hero.webp]'],
+    'a picture with a backslash' => [null, 'cms\\strips\\hero.webp', 'has the picture [cms\\strips\\hero.webp]'],
+    'an svg' => [null, 'cms/strips/hero.svg', 'has the picture [cms/strips/hero.svg]'],
+    'a document' => [null, 'cms/strips/hero.pdf', 'has the picture [cms/strips/hero.pdf]'],
+    'a picture without an extension' => [null, 'cms/strips/hero', 'has the picture [cms/strips/hero]'],
+    'an empty picture' => [null, '', 'has the picture []'],
+]);
+
+it('accepts a picture in the public folder of the site', function (string $preview): void {
+    $catalogue = new StripTypes([new InlineStripType('hero', [Text::make('kop')], stripCategory: 'Kop van de pagina', stripPreview: $preview)]);
+
+    expect($catalogue->find('hero')->preview())->toBe($preview);
+})->with([
+    'webp' => 'cms/strips/hero.webp',
+    'png' => 'hero.png',
+    'jpg' => 'cms/strips/hero.jpg',
+    'jpeg' => 'cms/strips/hero.jpeg',
+    'gif' => 'cms/strips/hero.gif',
+    'avif' => 'cms/strips/hero.avif',
+    'capitals' => 'cms/strips/Hero.WEBP',
+    'dots in its name' => 'cms/strips/hero.v2.webp',
+]);
+
 it('refuses an unknown key', function (): void {
     expect(fn () => (new StripTypes([new Hero]))->find('quote'))
         ->toThrow(UnknownStripType::class, 'Strip type [quote] is not in the catalogue.');

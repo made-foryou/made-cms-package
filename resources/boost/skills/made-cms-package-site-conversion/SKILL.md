@@ -71,7 +71,10 @@ spacing, fixed button texts, form states), and how to label, hint, require and d
 ### 5. Write the strip classes
 
 One `final` class per type in the strips folder, extending `Made\CmsPackage\Content\Strips\StripType`, with a fixed
-lowercase `key()`, a `label()` and `description()` that tell an editor what it is for, and `fields()`. The catalogue
+lowercase `key()`, a `label()` and `description()` that tell an editor what it is for, and `fields()`. With more than
+a handful of types give each a `category()` (a group such as "Kop van de pagina", the order in config
+`strips.categories`) and a `preview()`: a screenshot of the strip as the site shows it, 1440 pixels wide, in the
+public folder of the site (`cms/strips/hero.webp`). The catalogue
 checks every definition when it is built, so run `app(\Made\CmsPackage\Content\Strips\StripTypes::class)->all()`
 (for example in tinker) after writing; a mistake throws and names the type.
 

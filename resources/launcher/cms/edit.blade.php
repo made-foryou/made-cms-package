@@ -130,8 +130,20 @@
                     <label for="opbouw-zoek">{{ $t('cms.edit.catalogue_search') }}</label>
                     <input type="search" id="opbouw-zoek" data-slot="catalogue-search" placeholder="{{ $t('cms.edit.catalogue_search_placeholder') }}" autocomplete="off">
                 </div>
+                {{-- What a search found, or that it found nothing: one live region, so both are read out. --}}
+                <div class="soortresultaat" role="status" data-slot="catalogue-result">
+                    <p class="veld-hint" data-slot="catalogue-found" hidden></p>
+                    <div class="melding let" data-slot="catalogue-none" hidden>
+                        <span class="bol let" aria-hidden="true"></span>
+                        <span class="melding-tekst soortmelding">
+                            <span><span data-slot="catalogue-none-text"></span> <span data-slot="catalogue-none-try"></span></span>
+                            <button type="button" class="tekstlink klein" data-slot="catalogue-clear">{{ $t('cms.edit.catalogue_clear') }}</button>
+                        </span>
+                    </div>
+                </div>
+                {{-- From 20 strip types in 4 categories: a row that jumps to a category (design 21.9). --}}
+                <div class="soortsprong" role="group" aria-label="{{ $t('cms.edit.catalogue_jump') }}" data-slot="catalogue-jump" hidden></div>
                 <div class="soorten" role="group" aria-label="{{ $t('cms.edit.catalogue_types') }}" data-slot="catalogue-types"></div>
-                <p class="veld-hint" data-slot="catalogue-none" hidden>{{ $t('cms.edit.catalogue_none') }}</p>
                 <p class="veld-hint">{{ $t('cms.edit.catalogue_hint') }}</p>
                 <button type="button" class="tekstlink klein opbouw-annuleren" data-slot="catalogue-cancel">{{ $t('cms.edit.catalogue_cancel') }}</button>
                 <p class="opbouw-status" role="status" data-slot="catalogue-status"></p>
@@ -529,11 +541,24 @@
         <div class="kopsignaal"><span class="bol" aria-hidden="true"></span><span class="kopsignaal-tekst"><span class="kopsignaal-titel" data-slot="headings-signal-title"></span><span class="veld-hint" data-slot="headings-signal-meta"></span></span><button type="button" class="tekstlink klein" data-slot="headings-signal-action" hidden></button></div>
     </template>
 @endif
+{{-- A strip type in the catalogue; its picture is a sign to recognise it by, the text of the button is its name. --}}
 <template data-part="type">
     <button type="button" class="soortkaart">
-        <span class="soortkaart-kop"><span class="soortkaart-naam" data-slot="type-name"></span><span class="veld-hint" data-slot="type-fields"></span></span>
-        <span class="veld-hint" data-slot="type-description"></span>
+        <span class="soortkaart-beeld" aria-hidden="true" data-slot="type-preview"><img alt="" loading="lazy" decoding="async"></span>
+        <span class="soortkaart-tekst">
+            <span class="soortkaart-kop"><span class="soortkaart-naam" data-slot="type-name"></span><span class="veld-hint" data-slot="type-fields"></span></span>
+            <span class="veld-hint" data-slot="type-description"></span>
+        </span>
     </button>
+</template>
+<template data-part="type-group">
+    <section class="soortgroep">
+        <h3 class="soortkop" tabindex="-1" data-slot="group-heading"><span data-slot="group-name"></span> <span class="soortkop-aantal" data-slot="group-count"></span></h3>
+        <div class="soorten" data-slot="group-types"></div>
+    </section>
+</template>
+<template data-part="type-jump">
+    <button type="button" class="soortchip"></button>
 </template>
 <script type="application/json" data-config>@json($config)</script>
 <script type="module" src="{{ $editScript }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>

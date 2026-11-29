@@ -16,6 +16,26 @@ final class InvalidStripType extends RuntimeException
         return new self("Strip type [{$type}] has an invalid key [{$key}]; use lowercase letters, digits and dashes.");
     }
 
+    public static function emptyCategory(string $type): self
+    {
+        return new self("Strip type [{$type}] has an empty category; return null to leave it under \"Overig\".");
+    }
+
+    public static function categoryLines(string $type): self
+    {
+        return new self("Strip type [{$type}] has a category on more than one line.");
+    }
+
+    public static function categoryEdges(string $type, string $category): self
+    {
+        return new self("Strip type [{$type}] has the category [{$category}] with spaces at its edges.");
+    }
+
+    public static function preview(string $type, string $preview): self
+    {
+        return new self("Strip type [{$type}] has the picture [{$preview}]; use a path in the public folder of the site to a webp, png, jpg, gif or avif file.");
+    }
+
     public static function fieldKey(string $type, string $field): self
     {
         return new self("Strip type [{$type}] has an invalid field key [{$field}]; use lowercase letters, digits and underscores.");

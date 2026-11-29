@@ -30,6 +30,7 @@ use Made\CmsPackage\Content\Events\PageVisibilityChanged;
 use Made\CmsPackage\Content\Listeners\RebuildSitemaps;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\PageTypes\PageTypes;
+use Made\CmsPackage\Content\Strips\StripType;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Http\Middleware\InjectLauncher;
 
@@ -51,6 +52,7 @@ it('merges the package config', function (): void {
         ->and(config('made-cms-package.launcher.except'))->toBe(['nova*', 'telescope*', 'horizon*', 'pulse*'])
         ->and(config('made-cms-package.strips.path'))->toBe(app_path('Cms/Strips'))
         ->and(config('made-cms-package.strips.namespace'))->toBe('App\\Cms\\Strips')
+        ->and(config('made-cms-package.strips.categories'))->toBe([])
         ->and(config('made-cms-package.page_types.path'))->toBe(app_path('Cms/PageTypes'))
         ->and(config('made-cms-package.page_types.namespace'))->toBe('App\\Cms\\PageTypes')
         ->and(config('made-cms-package.media.disk'))->toBe('public')
@@ -76,6 +78,19 @@ it('builds the strip type catalogue once from the configured folder', function (
         ->and($catalogue->has('cards'))->toBeTrue()
         ->and(app(StripTypes::class))->toBe($catalogue);
 });
+
+it('orders the categories of the catalogue as the site lists them, the others by name', function (array $categories, array $keys): void {
+    config([
+        'made-cms-package.strips.path' => __DIR__.'/../Fixtures/Strips/Categorised',
+        'made-cms-package.strips.namespace' => 'Made\\CmsPackage\\Tests\\Fixtures\\Strips\\Categorised',
+        'made-cms-package.strips.categories' => $categories,
+    ]);
+
+    expect(array_map(static fn (StripType $type): string => $type->key(), app(StripTypes::class)->all()))->toBe($keys);
+})->with([
+    'none listed' => [[], ['contact', 'intro']],
+    'listed' => [['Kop van de pagina', 'Contact'], ['intro', 'contact']],
+]);
 
 it('has an empty catalogue while the site has no strip types', function (): void {
     expect(app(StripTypes::class)->all())->toBe([]);

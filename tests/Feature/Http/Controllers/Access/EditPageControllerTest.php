@@ -9,10 +9,12 @@ use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Strips\Fields\Text;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
 use Made\CmsPackage\Tests\Fixtures\PageTypes\Valid\TeamPage;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
+use Made\CmsPackage\Tests\Fixtures\Strips\InlineStripType;
 use Made\CmsPackage\Tests\Fixtures\Strips\Valid\Hero;
 use Made\CmsPackage\Tests\Fixtures\Strips\Valid\Nested\Cards;
 
@@ -296,8 +298,8 @@ it('hands the opbouw the catalogue of strip types, sorted by name, and the addre
         ->assertSee(LauncherAssetController::url('structure.js'), false);
 
     expect($config['types'])->toBe([
-        ['key' => 'hero', 'label' => 'Hero', 'description' => null, 'fields' => '7 velden'],
-        ['key' => 'cards', 'label' => 'Kaarten', 'description' => 'Een rij kaarten met een titel.', 'fields' => '1 veld'],
+        ['key' => 'hero', 'label' => 'Hero', 'description' => null, 'fields' => '7 velden', 'category' => null, 'preview' => null],
+        ['key' => 'cards', 'label' => 'Kaarten', 'description' => 'Een rij kaarten met een titel.', 'fields' => '1 veld', 'category' => null, 'preview' => null],
     ])->and($config['urls']['strips'])->toBe('/made-cms/pages/'.$page->id.'/strips')
         ->and($config['counts'])->toBe('Nog geen stroken')
         ->and($config['page'])->toBe(['title' => 'Over ons'])
@@ -305,6 +307,44 @@ it('hands the opbouw the catalogue of strip types, sorted by name, and the addre
             'grip' => ':strip, plek :n van :m. Verplaatsen met pijltje omhoog of omlaag.',
             'removed' => ':strip is verwijderd.',
         ]);
+});
+
+it('hands the opbouw the category and the picture of every strip type, in the order of the catalogue', function (): void {
+    $public = usePublicFolder();
+    previewPicture($public, 'cms/strips/hero.webp', 1440, 600);
+    app()->instance(StripTypes::class, new StripTypes([
+        new InlineStripType('icons', [Text::make('kop')], 'Icons'),
+        new InlineStripType('cijfers', [Text::make('kop')], 'Cijfers', 'Tekst en beeld', 'cms/strips/ontbreekt.webp'),
+        new InlineStripType('hero', [Text::make('kop')], 'Hero', 'Kop van de pagina', 'cms/strips/hero.webp'),
+    ], ['Kop van de pagina', 'Tekst en beeld']));
+    $page = Page::factory()->at('/over-ons')->create();
+
+    $response = $this->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages/'.$page->id.'/edit');
+    $types = editShellConfig((string) $response->getContent())['types'];
+
+    expect(array_column($types, 'key'))->toBe(['hero', 'cijfers', 'icons'])
+        ->and(array_column($types, 'category'))->toBe(['Kop van de pagina', 'Tekst en beeld', null])
+        ->and($types[0]['preview'])->toMatchArray(['width' => 1440, 'height' => 600])
+        ->and($types[0]['preview']['url'] ?? '')->toContain('/cms/strips/hero.webp?v=')
+        ->and($types[1]['preview'])->toBeNull()
+        ->and($types[2]['preview'])->toBeNull();
+});
+
+it('hands the opbouw the texts of the catalogue for its categories and its search', function (): void {
+    $page = Page::factory()->at('/over-ons')->create();
+
+    $response = $this->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages/'.$page->id.'/edit');
+
+    expect(editShellConfig((string) $response->getContent())['texts']['structure'])->toMatchArray([
+        'other' => 'Overig',
+        'search_categories' => 'Zoek op naam of categorie',
+        'found_one' => ':count soort bij “:query”',
+        'found_many' => ':count soorten bij “:query”',
+        'none' => 'Geen strook gevonden voor “:query”.',
+        'none_try' => 'Probeer een andere naam.',
+        'none_try_categories' => 'Probeer een andere naam of een categorie.',
+    ]);
+    $response->assertSee('Wis de zoekterm')->assertSee('Spring naar een categorie')->assertDontSee('Geen soort strook gevonden.');
 });
 
 it('hands the opbouw only the strip types the type of the page allows', function (): void {

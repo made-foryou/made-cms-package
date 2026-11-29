@@ -21,6 +21,7 @@ use Made\CmsPackage\Http\Cms\MediaBrowser;
 use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Cms\SiteAddress;
+use Made\CmsPackage\Http\Cms\StripPreview;
 use Made\CmsPackage\Http\Cms\UploadField;
 use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
 use Made\CmsPackage\Http\Middleware\ResolvePage;
@@ -112,6 +113,8 @@ final class EditPageResponse
                     'label' => $type->label(),
                     'description' => $type->description(),
                     'fields' => trans_choice('made-cms-package::cms.edit.fields', count($type->fields()), [], $locale),
+                    'category' => $type->category(),
+                    'preview' => StripPreview::of($type->preview()),
                 ], $types),
                 'page' => ['title' => $page->title],
                 // The folder the picker opens in and the uploads of the panel go into, until the editor opens another.

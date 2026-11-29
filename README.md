@@ -184,7 +184,7 @@ AssignRoles::run(new RoleAssignment(by: $admin, editor: $editor, roles: [Role::C
 
 In the menu the screens sit in four groups, in this order: your site (pages), collections (news, media, messages), findability (meta tags, alt texts, links, redirects, sitemap, keywords) and management (users and roles, forms, backups, log, domain). `Screen::group()` gives the `ScreenGroup` of a screen.
 
-Every screen has its own route, `/made-cms/<screen>` (named `made-cms-package.screens.<screen>`, e.g. `/made-cms/redirects`). The pages screen, the media library, the Meta-overzicht and the screen Sitemap are built; the other screens show that they are coming until they are. The routes are guarded by the `EnsureScreenAccess` middleware: a guest is sent to the login page, an editor without a role for the screen gets a 403.
+Every screen has its own route, `/made-cms/<screen>` (named `made-cms-package.screens.<screen>`, e.g. `/made-cms/redirects`). The pages screen, the media library, the Meta-overzicht, Alt-teksten and the screen Sitemap are built; the other screens show that they are coming until they are. The routes are guarded by the `EnsureScreenAccess` middleware: a guest is sent to the login page, an editor without a role for the screen gets a 403.
 
 ```php
 use Made\CmsPackage\Http\Middleware\EnsureScreenAccess;
@@ -625,6 +625,24 @@ SuggestPageDescription::run($page)?->text;        // "We trainen op dinsdag en d
 
 The proposal takes the first whole sentences, up to 155 characters, of the first long text or rich text a visitor sees on the page (never the draft), and proposes nothing below 30 characters. It comes from sources (`Content\Suggestions\DescriptionSource`, listed in `DescriptionSources`), so a source of its own, such as an AI, can join later; a proposal that does not fit is passed by.
 
+## Alt-teksten
+
+Alt-teksten at `/made-cms/alt-texts` is where the SEO specialist (and the admin) works through the alt texts of the images, one by one. The images on the most pages come first, then by their first page in the order of the menu; the images on no page come last. Beside the photo it shows the pages it is on and the text around it on its first page; the panel holds the alt text with a meter against 125 characters (longer is amber, a screen reader reads it all; more than 255 is refused), a proposal from the name of the file, and "Deze afbeelding is decoratief" for a mood picture or a pattern. Saving holds on every page the image is on at once, the published ones too.
+
+The rounds are filters: "zonder alt-tekst", "met alleen de bestandsnaam" (an alt text that looks like the name of the file: no spaces, and the same slug as its name, such as `IMG_4821.jpg` for `img-4821`), and once nothing is left "met alt-tekst", "decoratief" and "Alle afbeeldingen" to look over. The address holds where the editor is (`?filter=missing&file=12&done=2`). A screen that misses an alt text sends the editor here for whoever opens Alt-teksten, else to Media.
+
+```php
+use Made\CmsPackage\Content\Actions\MarkImageDecorative;
+use Made\CmsPackage\Content\Actions\MeasureAltText;
+use Made\CmsPackage\Content\Actions\SuggestAltText;
+
+MeasureAltText::run($media);          // AltStanding::Missing, FileName, Described or Decorative
+SuggestAltText::run($media)?->text;   // "Teamfoto merwestad 1.", null for "img-4821"
+MarkImageDecorative::run($media);     // renders with alt="", counts nowhere as without an alt text
+```
+
+The proposal comes from sources (`Content\Suggestions\AltTextSource`, listed in `AltTextSources`): the package proposes the words of the file name without what a camera or a phone puts in it, and nothing for a name that says nothing. A source of its own, such as an AI, can join later.
+
 ## Sitemap and robots.txt
 
 `Route::madeCms()` serves the sitemap and robots.txt of the site as well, so there is nothing to set up. **Delete `public/sitemap.xml` and `public/robots.txt`**: the web server serves those files before Laravel, so robots would never read the ones of the CMS. `CheckPublicSiteFiles::run()` tells whether they are still there.
@@ -833,7 +851,7 @@ An `Image` field stores the id of a file of the [media library](#media) and rend
      :style="{ objectFit: 'cover', objectPosition: `${strip.foto.focal.x * 100}% ${strip.foto.focal.y * 100}%` }" data-cms-field="foto" />
 ```
 
-The alt text belongs to the file, so it is the same on every page; an empty one means the image has none yet. An svg has no `width` and `height` (`null`). With `data-cms-field` on the `<img>` the editor sees another image at once, its `srcset` too (the shell leaves `sizes` as the site printed it); a `<picture>` or a background reloads the frame instead. Use `variants` for markup of your own, such as the `<source>` of a `<picture>` or the loader of an image component.
+The alt text belongs to the file, so it is the same on every page; an empty one means the image has none yet, or that it is decorative (left without one on purpose in [Alt-teksten](#alt-teksten)), which a screen reader passes by. An svg has no `width` and `height` (`null`). With `data-cms-field` on the `<img>` the editor sees another image at once, its `srcset` too (the shell leaves `sizes` as the site printed it); a `<picture>` or a background reloads the frame instead. Use `variants` for markup of your own, such as the `<source>` of a `<picture>` or the loader of an image component.
 
 ### Files
 

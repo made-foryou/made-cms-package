@@ -207,11 +207,16 @@ return [
     | type that extends StripType. The catalogue finds every class in path and
     | its sub-folders; namespace is the namespace that path maps to (PSR-4).
     |
+    | A type may name its category(); the catalogue shows the categories in
+    | the order of categories, the others after them by name, and the types
+    | without one last under "Overig".
+    |
     */
 
     'strips' => [
         'path' => app_path('Cms/Strips'),
         'namespace' => 'App\\Cms\\Strips',
+        'categories' => [],
     ],
 
     /*

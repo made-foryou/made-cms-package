@@ -273,6 +273,7 @@ class CmsPackageServiceProvider extends ServiceProvider
             return StripTypes::discover(
                 $config->string('made-cms-package.strips.path'),
                 $config->string('made-cms-package.strips.namespace'),
+                array_values(array_filter((array) $config->get('made-cms-package.strips.categories', []), is_string(...))),
             );
         });
     }

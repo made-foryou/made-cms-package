@@ -35,11 +35,13 @@ function validHero(): array
     ];
 }
 
-it('falls back to a label from the class name and no description, view or extra data', function (): void {
+it('falls back to a label from the class name and no description, category, preview, view or extra data', function (): void {
     $hero = new Hero;
 
     expect($hero->label())->toBe('Hero')
         ->and($hero->description())->toBeNull()
+        ->and($hero->category())->toBeNull()
+        ->and($hero->preview())->toBeNull()
         ->and($hero->view())->toBeNull()
         ->and($hero->with(['kop' => 'Welkom']))->toBe([]);
 });
@@ -51,6 +53,13 @@ it('lets the site override its label, description, view and extra data', functio
         ->and($cards->description())->toBe('Een rij kaarten met een titel.')
         ->and($cards->view())->toBe('site.cards')
         ->and($cards->with(['kaarten' => [['titel' => 'Een'], ['titel' => 'Twee']]]))->toBe(['aantal' => 2]);
+});
+
+it('lets the site put it in a category of the catalogue and show a picture of it there', function (): void {
+    $type = new InlineStripType('hero', [Text::make('kop')], stripCategory: 'Kop van de pagina', stripPreview: 'cms/strips/hero.webp');
+
+    expect($type->category())->toBe('Kop van de pagina')
+        ->and($type->preview())->toBe('cms/strips/hero.webp');
 });
 
 it('collects the rules of all its fields by path', function (): void {

@@ -104,7 +104,8 @@ it('groups the strip types by category in the order of the site, the types witho
     ])->and($shell->script('() => '.catalogueNames()))->toBe([
         'Hero', 'Cijfers', 'Over ons', 'Teams', 'Veelgestelde vragen', 'Lid worden', 'Nieuwsbrief',
         'Contact', 'Locatie', 'Trainingstijden', 'Café', 'Icons', 'Sponsors',
-    ])->and($shell->script("() => document.querySelector('.soortgroep').getAttribute('aria-labelledby') === document.querySelector('.soortkop').id"))->toBeTrue();
+    ])->and($shell->script("() => document.querySelector('.soortgroep').getAttribute('aria-labelledby') === document.querySelector('.soortkop').id"))->toBeTrue()
+        ->and($shell->script("() => document.querySelector('.soortkop').textContent"))->toBe('Kop van de pagina 1');
 
     $shell->assertAttribute('[data-slot="catalogue-search"]', 'placeholder', 'Zoek op naam of categorie')
         ->assertNoJavaScriptErrors();

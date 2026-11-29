@@ -27,6 +27,16 @@ final class Hero extends StripType
         return 'Grote kop met een korte introductie en knoppen.';
     }
 
+    public function category(): string
+    {
+        return 'Kop van de pagina';
+    }
+
+    public function preview(): string
+    {
+        return 'cms/strips/hero.webp';
+    }
+
     public function fields(): array
     {
         return [

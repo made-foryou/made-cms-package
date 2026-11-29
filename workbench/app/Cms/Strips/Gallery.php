@@ -30,6 +30,11 @@ final class Gallery extends StripType
         return 'Foto’s uit Media naast elkaar, elk met een bijschrift.';
     }
 
+    public function category(): string
+    {
+        return 'Tekst en beeld';
+    }
+
     public function fields(): array
     {
         return [

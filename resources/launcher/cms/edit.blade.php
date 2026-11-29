@@ -553,7 +553,7 @@
 </template>
 <template data-part="type-group">
     <section class="soortgroep">
-        <h3 class="soortkop" tabindex="-1" data-slot="group-heading"><span data-slot="group-name"></span><span class="soortkop-aantal" data-slot="group-count"></span></h3>
+        <h3 class="soortkop" tabindex="-1" data-slot="group-heading"><span data-slot="group-name"></span> <span class="soortkop-aantal" data-slot="group-count"></span></h3>
         <div class="soorten" data-slot="group-types"></div>
     </section>
 </template>

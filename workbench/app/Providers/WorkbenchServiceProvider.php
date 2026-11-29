@@ -17,6 +17,7 @@ class WorkbenchServiceProvider extends ServiceProvider
         config([
             'made-cms-package.strips.path' => dirname(__DIR__).'/Cms/Strips',
             'made-cms-package.strips.namespace' => 'Workbench\App\Cms\Strips',
+            'made-cms-package.strips.categories' => ['Kop van de pagina', 'Tekst en beeld'],
             'made-cms-package.page_types.path' => dirname(__DIR__).'/Cms/PageTypes',
             'made-cms-package.page_types.namespace' => 'Workbench\App\Cms\PageTypes',
         ]);

@@ -46,6 +46,7 @@ it('stores a photo scaled down and answers with the file as the field shows it',
             'folder' => 'Teams',
             'folder_id' => $folder->id,
             'alt' => null,
+            'decorative' => false,
             'image' => [
                 'url' => Storage::disk('public')->url($media->path),
                 'alt' => '',

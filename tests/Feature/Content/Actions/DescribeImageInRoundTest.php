@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Illuminate\Validation\ValidationException;
 use Made\CmsPackage\Content\Actions\CountImagesWithoutAlt;
 use Made\CmsPackage\Content\Actions\DescribeImageInRound;
 use Made\CmsPackage\Content\Data\AltRoundStep;
 use Made\CmsPackage\Content\Data\ImageDescription;
 use Made\CmsPackage\Content\Enums\AltFilter;
+use Made\CmsPackage\Content\Exceptions\AltTextRefused;
 use Made\CmsPackage\Content\Models\Media;
 
 it('saves the alt text, puts the image in order and gives the next of the round', function (): void {
@@ -53,7 +53,7 @@ it('refuses a file that is no image, and a text too long for an alt text', funct
     try {
         DescribeImageInRound::run($make(), new ImageDescription($alt), AltFilter::Missing);
         $this->fail('The file was saved.');
-    } catch (ValidationException $exception) {
+    } catch (AltTextRefused $exception) {
         expect($exception->errors())->toBe(['alt' => [$error]]);
     }
 })->with([

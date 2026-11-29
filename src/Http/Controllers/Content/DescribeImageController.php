@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Http\Controllers\Content;
 
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Validation\ValidationException;
 use Made\CmsPackage\Content\Actions\DescribeImageInRound;
+use Made\CmsPackage\Content\Exceptions\AltTextRefused;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Http\Requests\Content\DescribeImageRequest;
 use Made\CmsPackage\Http\Responses\AltRedirect;
@@ -21,8 +21,8 @@ final class DescribeImageController
     {
         try {
             $step = DescribeImageInRound::run($media, $request->toData(), $request->filter());
-        } catch (ValidationException $refusal) {
-            $request->rejectWith('alt', (string) $refusal->validator->errors()->first());
+        } catch (AltTextRefused $refusal) {
+            $request->rejectWith('alt', $refusal->reason());
         }
 
         return AltRedirect::saved($media, $step, $request->done());

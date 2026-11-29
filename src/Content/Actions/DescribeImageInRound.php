@@ -10,6 +10,7 @@ use Made\CmsPackage\Content\Data\AltRoundStep;
 use Made\CmsPackage\Content\Data\ImageDescription;
 use Made\CmsPackage\Content\Enums\AltFilter;
 use Made\CmsPackage\Content\Enums\MediaKind;
+use Made\CmsPackage\Content\Exceptions\AltTextRefused;
 use Made\CmsPackage\Content\Models\Media;
 
 final class DescribeImageInRound
@@ -22,23 +23,25 @@ final class DescribeImageInRound
      * saving put a work image in order, and which image comes next. An image that still has only its file name stays
      * work, so the round never counts it as done. Without a round, the round is that of the image as it was.
      *
-     * @throws ValidationException keyed by "alt" for a file that is no image, or a text longer than an alt text holds
+     * @throws AltTextRefused for a file that is no image, or a text longer than an alt text holds
      */
     public function handle(Media $media, ImageDescription $description, ?AltFilter $filter = null): AltRoundStep
     {
         if ($media->kind !== MediaKind::Image) {
-            throw ValidationException::withMessages([
-                'alt' => (string) __('made-cms-package::media.errors.alt_image'),
-            ]);
+            throw AltTextRefused::because((string) __('made-cms-package::media.errors.alt_image'));
         }
 
         $before = MeasureAltText::run($media);
         $filter ??= AltFilter::of($before);
         $inRound = $filter->includes($before);
 
-        $description->decorative
-            ? MarkImageDecorative::run($media)
-            : UpdateAltText::run($media, $description->alt);
+        try {
+            $description->decorative
+                ? MarkImageDecorative::run($media)
+                : UpdateAltText::run($media, $description->alt);
+        } catch (ValidationException $refusal) {
+            throw AltTextRefused::because((string) $refusal->validator->errors()->first());
+        }
 
         return new AltRoundStep(
             filter: $filter,

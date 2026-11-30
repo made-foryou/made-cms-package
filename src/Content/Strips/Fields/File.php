@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Content\Strips\Fields;
 
+use Made\CmsPackage\Content\Data\LinkDestinations;
 use Made\CmsPackage\Content\Data\MediaFile;
 use Made\CmsPackage\Content\Data\MediaFiles;
 use Made\CmsPackage\Content\Enums\MediaKind;
@@ -81,7 +82,7 @@ final class File extends Field
     /**
      * @return RenderedFile|null
      */
-    public function render(mixed $value, ?MediaFiles $media = null): ?array
+    public function render(mixed $value, ?MediaFiles $media = null, ?LinkDestinations $links = null): ?array
     {
         $id = MediaChoice::id($value);
 

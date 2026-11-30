@@ -72,4 +72,29 @@ final readonly class Strip
     {
         return new self($id, $this->type, $this->visible, $this->values);
     }
+
+    /**
+     * The value at the path of a place ("foto", "kaarten.{id}.gaat_naar"): a field by its key, an item of a list by
+     * its id, or by its position when no item has that id (an item stored without one). It reads the places of a
+     * strip whose type left the catalogue, which no field can say any more.
+     */
+    public function valueAt(string $path): mixed
+    {
+        $value = $this->values;
+
+        foreach (explode('.', $path) as $segment) {
+            if (! is_array($value)) {
+                return null;
+            }
+
+            if (array_is_list($value)) {
+                $item = array_find($value, static fn (mixed $item): bool => is_array($item) && ($item['id'] ?? null) === $segment);
+                $value = $item ?? (ctype_digit($segment) ? $value[(int) $segment] ?? null : null);
+            } else {
+                $value = $value[$segment] ?? null;
+            }
+        }
+
+        return $value;
+    }
 }

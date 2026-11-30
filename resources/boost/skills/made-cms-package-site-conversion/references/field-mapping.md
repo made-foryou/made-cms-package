@@ -20,9 +20,9 @@ Read this when you decide the fields of a strip type. Field types live in
 | A heading | `Heading::make('kop')` | Stored as `{text, tag}`. Set `->tag()` to the level the design uses; see below. |
 | One sentence or a short blurb, no formatting | `Text` (one line) or `LongText` (several lines, plain) | `LongText` is printed escaped with `nl2br`. |
 | Text with bold, a list, two or more paragraphs, or an inline link | `RichText` | Only `p`, `strong`, `em`, `ul`, `ol`, `li` and `a href` survive. Use it for body copy, never for a title. |
-| One button or call to action | `Button::make('knop')` | Text and link together; renders as `{text, url}` or `null`. |
+| One button or call to action | `Button::make('knop')` | Text and link together; renders as `{text, link: {href, target, rel}}` or `null`. |
 | Two or more buttons | `Items::make('knoppen', [Button::make('knop')->required()])->max(2)` | A list of buttons; use `max()` to match the design. |
-| A whole card that links somewhere, with a fixed "Lees meer" | `Link::make('link')` | The words "Lees meer" are fixed design text and stay in the view. |
+| A whole card that links somewhere, with a fixed "Lees meer" | `Link::make('link')` | The words "Lees meer" are fixed design text and stay in the view; print it with `<x-made-cms::link>`. |
 | A photo, illustration or background photo | `Image::make('foto')` | Stores the id of a media file; the alt text belongs to the file. Never give it a `default()`. |
 | A download link to a pdf or another document, a video file | `File::make('bestand')->kinds(MediaKind::Document)` plus `Text::make('titel')` for the link text | Stores the id of a media file and renders the lasting link with its name, type, size and description. A list of downloads is `Items` of these two. Never give it a `default()`. |
 | An icon from a fixed icon set | `Choice::make('icoon', [...])` | Options map to the site's icon component. Editors pick, they do not upload. |

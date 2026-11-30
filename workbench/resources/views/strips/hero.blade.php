@@ -5,6 +5,7 @@
     heading have emphasis: the words between asterisks are an <em>.
     An image is {url, alt, width, height, focal, variants, srcset} or null; the focal point is the place
     object-position keeps in view, and the srcset offers a phone a narrower size, with sizes the site's own.
+    A button is {text, link} or null; <x-made-cms::link> prints the link with its target and rel.
 --}}
 <section data-cms-strip="{{ $strip->id }}">
     @if ($strip->label)
@@ -32,7 +33,7 @@
         <p data-cms-items="knoppen">
             @foreach ($strip->knoppen as $item)
                 @if ($item['knop'])
-                    <a href="{{ $item['knop']['url'] }}" data-cms-field="knop">{{ $item['knop']['text'] }}</a>
+                    <x-made-cms::link :link="$item['knop']['link']" field="knop">{{ $item['knop']['text'] }}</x-made-cms::link>
                 @endif
             @endforeach
         </p>

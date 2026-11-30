@@ -23,6 +23,12 @@ return [
         'published' => '{0} No planned pages published.|{1} 1 planned page published.|[2,*] :count planned pages published.',
         'refused' => '{0} No planned publications stopped.|{1} 1 planned publication stopped by a strip: that page asks for attention.|[2,*] :count planned publications stopped by a strip: those pages ask for attention.',
     ],
+    'links' => [
+        'rebuilt' => 'Went over the links of :pages: :converted, :places.',
+        'pages' => '{0} no pages|{1} 1 page|[2,*] :count pages',
+        'converted' => '{0} no pages converted|{1} 1 page converted|[2,*] :count pages converted',
+        'places' => '{0} no links|{1} 1 place with a link|[2,*] :count places with a link',
+    ],
     'media_usage' => [
         'rebuilt' => 'Rebuilt the usage of media from :pages: :places.',
         'pages' => '{0} no pages|{1} 1 page|[2,*] :count pages',

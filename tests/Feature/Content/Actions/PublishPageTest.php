@@ -30,7 +30,7 @@ function publishableHero(): array
 {
     return [
         'kop' => 'TTV Merwestad',
-        'knoppen' => [['tekst' => 'Lid worden', 'gaat_naar' => ['url' => '/lid-worden']]],
+        'knoppen' => [['tekst' => 'Lid worden', 'gaat_naar' => linkTo('/lid-worden')]],
     ];
 }
 

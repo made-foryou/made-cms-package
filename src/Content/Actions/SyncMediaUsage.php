@@ -144,36 +144,10 @@ final class SyncMediaUsage
                 continue;
             }
 
-            $files[$usage->field] = MediaChoice::id(self::valueAt($strip->values, $usage->field));
+            $files[$usage->field] = MediaChoice::id($strip->valueAt($usage->field));
         }
 
         return array_filter($files, static fn (?int $media): bool => $media !== null);
-    }
-
-    /**
-     * The value at the path of a place: a field by its key, an item of a list by its id, or by its position when no
-     * item has that id (an item stored without one).
-     *
-     * @param  array<string, mixed>  $values
-     */
-    private static function valueAt(array $values, string $path): mixed
-    {
-        $value = $values;
-
-        foreach (explode('.', $path) as $segment) {
-            if (! is_array($value)) {
-                return null;
-            }
-
-            if (array_is_list($value)) {
-                $item = array_find($value, static fn (mixed $item): bool => is_array($item) && ($item['id'] ?? null) === $segment);
-                $value = $item ?? (ctype_digit($segment) ? $value[(int) $segment] ?? null : null);
-            } else {
-                $value = $value[$segment] ?? null;
-            }
-        }
-
-        return $value;
     }
 
     /**

@@ -6,6 +6,7 @@ namespace Made\CmsPackage\Content\Actions;
 
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Content\Data\EditMode;
+use Made\CmsPackage\Content\Data\LinkPlace;
 use Made\CmsPackage\Content\Data\PageStrips;
 use Made\CmsPackage\Content\Data\RenderedStrip;
 use Made\CmsPackage\Content\Data\RenderedStrips;
@@ -28,7 +29,8 @@ final class RenderStrips
      * the page, but there is nothing left to render them with (ListShownStrips).
      *
      * The images of every strip come from the media library at once (FindMedia), as their url, alt text, size and
-     * focal point; an image whose file is gone or is no image renders as null.
+     * focal point; an image whose file is gone or is no image renders as null. The destinations of every link come at
+     * once too (FindLinks): a link to a page a visitor cannot open renders as null.
      *
      * @throws MediaDiskNotUsable when the page shows an image and the media disk gives no url a visitor can open
      */
@@ -37,16 +39,19 @@ final class RenderStrips
         $stored = $this->mode->active ? ($page->draft_strips ?? $page->strips) : $page->strips;
         $shown = ListShownStrips::run(PageStrips::fromArray($stored));
         $ids = [];
+        $links = [];
 
         foreach ($shown as $strip) {
             $ids = [...$ids, ...$strip->type->media($strip->strip->values)];
+            $links = [...$links, ...array_map(static fn (LinkPlace $place): array => $place->value, $strip->type->linkPlaces($strip->strip->values))];
         }
 
         $media = FindMedia::run(array_values(array_unique($ids)));
+        $destinations = FindLinks::run($links);
         $rendered = [];
 
         foreach ($shown as $strip) {
-            $rendered[] = new RenderedStrip($strip->strip->id, $strip->strip->type, $strip->type->render($strip->strip->values, $media));
+            $rendered[] = new RenderedStrip($strip->strip->id, $strip->strip->type, $strip->type->render($strip->strip->values, $media, $destinations));
         }
 
         return new RenderedStrips($rendered);

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Storage;
 use Made\CmsPackage\Content\Actions\DescribeStrip;
+use Made\CmsPackage\Content\Actions\ResolveLink;
+use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Exceptions\StripNotFound;
 use Made\CmsPackage\Content\Exceptions\UnknownStripType;
+use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\StripTypes;
@@ -120,4 +123,31 @@ it('gives no files for a strip without images, without asking for the media disk
     $page = Page::factory()->withDraft([storedStrip('hero', ['kop' => 'Zonder foto'], id: 'a')])->create();
 
     expect(DescribeStrip::run($page, 'a')->media->files)->toBe([]);
+});
+
+it('gives its links as the side panel sends them, with how they open there, and a link to a page that is gone as it is', function (): void {
+    config(['app.url' => 'https://ttvmerwestad.nl']);
+    $target = Page::factory()->at('/over-ons')->create();
+    $gone = Page::factory()->create();
+    $about = Link::factory()->toPage($target)->create();
+    $email = ResolveLink::run(LinkTarget::from(['email' => 'info@ttvmerwestad.nl', 'subject' => 'Lid worden']) ?? throw new LogicException);
+    $lost = Link::factory()->toPage($gone)->create();
+    $gone->forceDelete();
+    $page = Page::factory()->withDraft([storedStrip('hero', [
+        'actie' => ['text' => 'Over ons', 'link' => ['link' => $about->id, 'new_tab' => true]],
+        'knoppen' => [
+            ['id' => 'k1', 'tekst' => 'Mail', 'gaat_naar' => ['link' => $email?->id]],
+            ['id' => 'k2', 'tekst' => 'Weg', 'gaat_naar' => ['link' => $lost->id]],
+            ['id' => 'k3', 'tekst' => 'Oud', 'gaat_naar' => ['url' => '/oud']],
+        ],
+    ], id: 'a')])->create();
+
+    $values = DescribeStrip::run($page, 'a')->values;
+
+    expect($values['actie']['link'])->toBe(['page' => $target->id, 'new_tab' => true])
+        ->and(array_column($values['knoppen'], 'gaat_naar'))->toBe([
+            ['url' => 'mailto:info@ttvmerwestad.nl?subject=Lid%20worden'],
+            ['link' => $lost->id],
+            ['url' => '/oud'],
+        ]);
 });

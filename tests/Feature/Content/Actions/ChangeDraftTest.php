@@ -19,8 +19,11 @@ use Made\CmsPackage\Content\Actions\SetStripVisibility;
 use Made\CmsPackage\Content\Actions\UpdateStrip;
 use Made\CmsPackage\Content\Data\PageStrips;
 use Made\CmsPackage\Content\Data\Strip;
+use Made\CmsPackage\Content\Enums\UsageVersion;
 use Made\CmsPackage\Content\Events\DraftDiscarded;
 use Made\CmsPackage\Content\Events\StripRemoved;
+use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\LinkUsage;
 use Made\CmsPackage\Content\Models\Page;
 
 beforeEach(function (): void {
@@ -375,4 +378,48 @@ describe('who changed the page last', function (): void {
 
         expect(Page::query()->findOrFail($page->id)->updated_by)->toBeNull();
     });
+});
+
+it('makes the links of a page destinations when it changes, the published ones too, and keeps where they are', function (): void {
+    $target = Page::factory()->published()->at('/over-ons')->create();
+    $page = Page::factory()->published()
+        ->withStrips([storedStrip('hero', ['kop' => 'Live', 'actie' => ['text' => 'Over ons', 'link' => ['page' => $target->id]], 'knoppen' => [['id' => '0a3e5b9c-1d2f-4a6b-8c7d-9e0f1a2b3c4d', 'tekst' => 'Een', 'gaat_naar' => ['url' => '/een']]]], id: 'a')])
+        ->create();
+
+    UpdateStrip::run($page, 'a', ['kop' => 'Concept', 'knoppen' => [['id' => '0a3e5b9c-1d2f-4a6b-8c7d-9e0f1a2b3c4d', 'tekst' => 'Een', 'gaat_naar' => ['link' => Link::factory()->create()->id]]]], chooseLevels: true);
+
+    $link = Link::query()->where('page_id', $target->id)->sole();
+    $stored = Page::query()->findOrFail($page->id);
+
+    expect($stored->strips[0]['values']['actie']['link'])->toBe(['link' => $link->id])
+        ->and($stored->draft_strips[0]['values']['actie']['link'])->toBe(['link' => $link->id])
+        ->and(LinkUsage::query()->onPage($stored)->where('field', 'actie.link')->pluck('version')->map(static fn (UsageVersion $version): string => $version->value)->sort()->values()->all())->toBe(['draft', 'published']);
+});
+
+it('drops a draft that holds the links of the published version in their old form', function (): void {
+    $target = Page::factory()->published()->at('/over-ons')->create();
+    $link = Link::factory()->toPage($target)->create();
+    $page = Page::factory()->published()
+        ->withStrips([storedStrip('hero', ['kop' => 'Live', 'actie' => ['text' => 'Over ons', 'link' => ['link' => $link->id]], 'knoppen' => [['id' => '0a3e5b9c-1d2f-4a6b-8c7d-9e0f1a2b3c4d', 'tekst' => 'Een', 'gaat_naar' => ['url' => '/een']]]], id: 'a')])
+        ->withDraft([storedStrip('hero', ['kop' => 'Weg', 'actie' => ['text' => 'Over ons', 'link' => ['link' => $link->id]], 'knoppen' => [['id' => '0a3e5b9c-1d2f-4a6b-8c7d-9e0f1a2b3c4d', 'tekst' => 'Een', 'gaat_naar' => ['url' => '/een']]]], id: 'a')])
+        ->create();
+
+    UpdateStrip::run($page, 'a', ['kop' => 'Live', 'actie' => ['text' => 'Over ons', 'link' => ['page' => $target->id]]], chooseLevels: true);
+
+    expect(Page::query()->findOrFail($page->id)->draft_strips)->toBeNull();
+});
+
+it('moves neither the moment nor the editor of a change when it only makes links destinations', function (): void {
+    $editor = Editor::factory()->create();
+    $page = Page::factory()->published()
+        ->withStrips([storedStrip('hero', ['actie' => ['text' => 'Bond', 'link' => ['url' => 'https://www.nttb.nl']]], id: 'a')])
+        ->create(['updated_at' => '2026-11-20 10:30:00', 'updated_by' => null]);
+
+    ChangeDraft::run($page, static fn (): null => null, $editor->id);
+
+    $stored = Page::query()->findOrFail($page->id);
+
+    expect($stored->strips[0]['values']['actie']['link'])->toBe(['link' => Link::query()->sole()->id])
+        ->and($stored->updated_at->format('Y-m-d H:i:s'))->toBe('2026-11-20 10:30:00')
+        ->and($stored->updated_by)->toBeNull();
 });

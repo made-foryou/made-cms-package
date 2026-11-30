@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Content\Strips;
 
+use Closure;
 use Illuminate\Support\Str;
+use Made\CmsPackage\Content\Data\LinkDestinations;
+use Made\CmsPackage\Content\Data\LinkPlace;
 use Made\CmsPackage\Content\Data\MediaFiles;
 use Made\CmsPackage\Content\Strips\Fields\Field;
 use Made\CmsPackage\Content\Strips\Fields\Heading;
@@ -78,7 +81,7 @@ abstract class StripType
      * Extra data from the site to render the strip with, such as the latest news.
      * Its keys land next to the fields and override a field with the same name.
      *
-     * @param  array<string, mixed>  $values  the rendered values of the strip: every field, links as urls
+     * @param  array<string, mixed>  $values  the rendered values of the strip: every field, links as {href, target, rel}
      * @return array<string, mixed>
      */
     public function with(array $values): array
@@ -362,6 +365,46 @@ abstract class StripType
     }
 
     /**
+     * The links of the strip at the path of their place, in the order of its fields, each with the text it has there:
+     * a button its text, a link field the summary of its item, else the summary of the strip, else its label. Values
+     * of fields the type no longer has are left out.
+     *
+     * @param  array<string, mixed>  $values  stored values
+     * @return list<LinkPlace>
+     */
+    final public function linkPlaces(array $values): array
+    {
+        $summary = $this->summary($values);
+        $places = [];
+
+        foreach ($this->fields() as $field) {
+            $key = $field->getKey();
+            $places = [...$places, ...$field->linkPlaces($values[$key] ?? null, $key, $summary)];
+        }
+
+        return $places;
+    }
+
+    /**
+     * The values with every link given to the map (ResolveLinks), everything else as it is. Values of fields the type
+     * no longer has stay as they are.
+     *
+     * @param  array<string, mixed>  $values  stored values
+     * @param  Closure(array<mixed>): array<mixed>  $map
+     * @return array<string, mixed>
+     */
+    final public function mapLinks(array $values, Closure $map): array
+    {
+        foreach ($this->fields() as $field) {
+            if (array_key_exists($field->getKey(), $values)) {
+                $values[$field->getKey()] = $field->mapLinks($values[$field->getKey()], $map);
+            }
+        }
+
+        return $values;
+    }
+
+    /**
      * The labels that name a place of the strip, without the name of the strip: ["Achtergrondfoto"], or
      * ["Foto 3", "Afbeelding"] for a field in the third item of a list in these values. Null when the path is no place
      * of a field the type has (any more), or of an item the values hold.
@@ -406,20 +449,21 @@ abstract class StripType
 
     /**
      * The values as the site renders them: every field in the order of the definition,
-     * a missing one from its default, links as urls, images from the files of the library,
-     * and the extra data of with() on top.
+     * a missing one from its default, links as {href, target, rel} from their destinations, images from the files of
+     * the library, and the extra data of with() on top.
      *
      * @param  array<string, mixed>  $values  stored values
      * @param  MediaFiles|null  $media  the files the strip uses (FindMedia); without them an image renders as null
+     * @param  LinkDestinations|null  $links  the destinations its links go to (FindLinks); without them a link to one renders as null
      * @return array<string, mixed>
      */
-    final public function render(array $values, ?MediaFiles $media = null): array
+    final public function render(array $values, ?MediaFiles $media = null, ?LinkDestinations $links = null): array
     {
         $rendered = [];
 
         foreach ($this->fields() as $field) {
             $key = $field->getKey();
-            $rendered[$key] = $field->render(array_key_exists($key, $values) ? $values[$key] : $field->getDefault(), $media);
+            $rendered[$key] = $field->render(array_key_exists($key, $values) ? $values[$key] : $field->getDefault(), $media, $links);
         }
 
         return [...$rendered, ...$this->with($rendered)];

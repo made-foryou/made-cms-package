@@ -10,6 +10,7 @@ use Made\CmsPackage\Access\Actions\CreateEditor;
 use Made\CmsPackage\Access\Data\NewEditor;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Content\Actions\CreateMediaFolder;
+use Made\CmsPackage\Content\Actions\RebuildLinks;
 use Made\CmsPackage\Content\Actions\RebuildMediaUsage;
 use Made\CmsPackage\Content\Actions\ReplaceMedia;
 use Made\CmsPackage\Content\Actions\SetPageShareImage;
@@ -121,6 +122,7 @@ class DatabaseSeeder extends Seeder
 
         // The factories write the strips without the Actions, so the library learns from them where its photo is.
         RebuildMediaUsage::run();
+        RebuildLinks::run();
     }
 
     /**

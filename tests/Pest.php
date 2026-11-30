@@ -26,7 +26,10 @@ use Made\CmsPackage\Access\Enums\LoginMethod;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\CombinePageScans;
 use Made\CmsPackage\Content\Actions\RecognisePage;
+use Made\CmsPackage\Content\Actions\ResolveLink;
+use Made\CmsPackage\Content\Actions\ResolveLinks;
 use Made\CmsPackage\Content\Data\GeneratedStripTypes;
+use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Data\PageNode;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\RecognisedField;
@@ -167,6 +170,34 @@ function pageNode(
         draftStartedAt: $draftStartedAt,
         children: $children,
     );
+}
+
+/**
+ * A link to a destination as ChangeDraft stores it: {"link": id}, found or made by ResolveLink.
+ *
+ * @return array{link: int}
+ */
+function linkTo(string $url): array
+{
+    $link = ResolveLink::run(LinkTarget::from(['url' => $url]) ?? throw new LogicException("No destination: {$url}"));
+
+    return ['link' => $link?->id ?? throw new LogicException("No link: {$url}")];
+}
+
+/**
+ * Strips as ChangeDraft stores them: every link a destination (ResolveLinks).
+ *
+ * @param  array<mixed>  $strips
+ * @return array<mixed>
+ */
+function withDestinations(array $strips): array
+{
+    $page = new Page;
+    $page->strips = $strips;
+
+    ResolveLinks::run($page);
+
+    return $page->strips;
 }
 
 /**

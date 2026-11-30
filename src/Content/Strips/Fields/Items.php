@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Content\Strips\Fields;
 
+use Closure;
 use Illuminate\Support\Str;
+use Made\CmsPackage\Content\Data\LinkDestinations;
 use Made\CmsPackage\Content\Data\MediaFiles;
 
 /**
@@ -113,19 +115,10 @@ final class Items extends Field
             return null;
         }
 
-        $titles = [];
-
-        foreach ($value as $item) {
-            foreach (is_array($item) ? $this->fields : [] as $field) {
-                $title = $field->summary($item[$field->getKey()] ?? null);
-
-                if ($title !== null) {
-                    $titles[] = $title;
-
-                    break;
-                }
-            }
-        }
+        $titles = array_values(array_filter(array_map(
+            fn (mixed $item): ?string => is_array($item) ? $this->itemSummary($item) : null,
+            $value,
+        ), static fn (?string $title): bool => $title !== null));
 
         return $titles === [] ? null : implode(', ', $titles);
     }
@@ -282,7 +275,7 @@ final class Items extends Field
      *
      * @return list<array<string, mixed>>
      */
-    public function render(mixed $value, ?MediaFiles $media = null): array
+    public function render(mixed $value, ?MediaFiles $media = null, ?LinkDestinations $links = null): array
     {
         if (! is_array($value)) {
             return [];
@@ -299,7 +292,7 @@ final class Items extends Field
 
             foreach ($this->fields as $field) {
                 $key = $field->getKey();
-                $rendered[$key] = $field->render(array_key_exists($key, $item) ? $item[$key] : $field->getDefault(), $media);
+                $rendered[$key] = $field->render(array_key_exists($key, $item) ? $item[$key] : $field->getDefault(), $media, $links);
             }
 
             $items[] = $rendered;
@@ -351,6 +344,48 @@ final class Items extends Field
         }
 
         return $places;
+    }
+
+    /**
+     * The links of every item, in order, by the id of the item ("kaarten.{id}.gaat_naar"), with the summary of the item
+     * as the text of a link field in it, else the summary around the list.
+     */
+    public function linkPlaces(mixed $value, string $path, ?string $summary): array
+    {
+        $places = [];
+
+        foreach (is_array($value) ? $value : [] as $position => $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $segment = self::segment($item, $position);
+            $around = $this->itemSummary($item) ?? $summary;
+
+            foreach ($this->fields as $field) {
+                $key = $field->getKey();
+                $places = [...$places, ...$field->linkPlaces($item[$key] ?? null, "{$path}.{$segment}.{$key}", $around)];
+            }
+        }
+
+        return $places;
+    }
+
+    public function mapLinks(mixed $value, Closure $map): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        return array_map(function (mixed $item) use ($map): mixed {
+            foreach (is_array($item) ? $this->fields : [] as $field) {
+                if (array_key_exists($field->getKey(), $item)) {
+                    $item[$field->getKey()] = $field->mapLinks($item[$field->getKey()], $map);
+                }
+            }
+
+            return $item;
+        }, $value);
     }
 
     /**
@@ -429,6 +464,24 @@ final class Items extends Field
             }
 
             return null;
+        }
+
+        return null;
+    }
+
+    /**
+     * An item in a few words: the first field with text in it, in the order of the definition.
+     *
+     * @param  array<mixed>  $item
+     */
+    private function itemSummary(array $item): ?string
+    {
+        foreach ($this->fields as $field) {
+            $title = $field->summary($item[$field->getKey()] ?? null);
+
+            if ($title !== null) {
+                return $title;
+            }
         }
 
         return null;

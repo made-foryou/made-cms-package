@@ -79,7 +79,7 @@ it('patches the text and the address of a button in an item of a list', function
 
     expect($shell->script(waitUntil(savedAsDraft())))->toBeTrue()
         ->and($shell->script(valueAfter(frameReloaded(), 500)))->toBeFalse()
-        ->and(draftOf($this->page, 'hero')['values']['knoppen'][0]['knop'] ?? null)->toBe(['text' => 'Word lid', 'link' => ['url' => '/word-lid']]);
+        ->and(draftOf($this->page, 'hero')['values']['knoppen'][0]['knop'] ?? null)->toBe(['text' => 'Word lid', 'link' => linkTo('/word-lid')]);
 
     $shell->assertNoJavaScriptErrors();
 });

@@ -22,7 +22,7 @@ render; the view only has to print it in the right elements.
   `MissingStripView`.
 - React or Vue: pass `RenderStrips::run($page)->toArray()` as a prop and map `strip.type` to a component of your own.
   Keep one registry object from `key()` to component, and render nothing for an unknown type.
-- Rendered values are `{id, type, ...fields}`: a `Link` is a url or `null`, a `Button` is `{text, url}` or `null`, a
+- Rendered values are `{id, type, ...fields}`: a `Link` is `{href, target, rel}` or `null`, a `Button` is `{text, link: {href, target, rel}}` or `null`, a
   `Heading` is `{text, tag}` or `null`, an `Image` is `{url, alt, width, height, focal, variants, srcset}` or `null`
   (`srcset` the narrower sizes for the `<img>`, `null` when there are none), a `File` is
   `{url, name, extension, kind, mime, size, description}` or `null` (the url is the lasting link), `Items` is always a
@@ -48,8 +48,8 @@ element that holds exactly that value.
 | `Text` | Holds only the text: no icon or other element beside it. With `emphasis()` it holds the text and its `<em>`s, as `<x-made-cms::emphasis>` prints them. |
 | `LongText` | Holds only the text. Print line breaks with `nl2br(e(...))` or keep them with `white-space: pre-line`. |
 | `RichText` | Prints the HTML unescaped (`{!! !!}`, `dangerouslySetInnerHTML`, `v-html`). |
-| `Link` | An element with the address in `href`. |
-| `Button` | Holds only the text and has the address in `href`. Show it only when the rendered value is not `null`. |
+| `Link` | An element with the address in `href`; in Blade `<x-made-cms::link :link="$kaart['link']" field="link">Lees meer</x-made-cms::link>`, which adds `target` and `rel` and prints nothing for `null`. |
+| `Button` | Holds only the text and has the address of its link in `href` (`<x-made-cms::link :link="$knop['link']" field="knop">{{ $knop['text'] }}</x-made-cms::link>`). Show it only when the rendered value is not `null`. |
 | `Heading` | The element of its level, holding only the text. In Blade use `<x-made-cms::heading :heading="$strip->kop" field="kop" class="…" />`; in React or Vue use the tag from the value (`const Kop = strip.kop?.tag`, `<component :is="strip.kop.tag">`). |
 | `File` | The `<a>` with the url in its `href` and the link text (a `Text` of the item, else `description`, else `name`). Not patched: the frame reloads, which is fine. |
 | `Image` | The `<img>` that shows it, not inside `<picture>`; size an icon with css. Print `srcset` from the value when it is not `null`, with a `sizes` that says how wide the design shows the image (`(max-width: 720px) 100vw, 720px`); the shell sets the new `srcset` and leaves `sizes`. A background-image is not patched: the frame reloads, which is fine. Use `focal` as `object-position` with `object-fit: cover`. |
@@ -69,9 +69,7 @@ breaks it.
             <li>
                 <x-made-cms::heading :heading="$kaart['titel']" field="titel" class="kaart__titel" />
                 <p data-cms-field="tekst">{!! nl2br(e($kaart['tekst'])) !!}</p>
-                @if ($kaart['link'])
-                    <a href="{{ $kaart['link'] }}" data-cms-field="link">Lees meer</a>
-                @endif
+                <x-made-cms::link :link="$kaart['link']" field="link">Lees meer</x-made-cms::link>
             </li>
         @endforeach
     </ul>
@@ -88,7 +86,7 @@ export default function Kaarten({ strip }: { strip: KaartenStrip }) {
         {strip.kaarten.map((kaart) => (
           <li key={kaart.id}>
             <p data-cms-field="tekst" className="whitespace-pre-line">{kaart.tekst}</p>
-            {kaart.link && <a href={kaart.link} data-cms-field="link">Lees meer</a>}
+            {kaart.link && <a href={kaart.link.href} target={kaart.link.target ?? undefined} rel={kaart.link.rel ?? undefined} data-cms-field="link">Lees meer</a>}
           </li>
         ))}
       </ul>
@@ -98,7 +96,7 @@ export default function Kaarten({ strip }: { strip: KaartenStrip }) {
 ```
 
 Use the `id` of an item as the React or Vue key; the package keeps it the same when the list changes. In React,
-type the rendered values once in a `types.ts` (a `Strip`, a `CmsImage`, a `CmsButton`) so every component shares them.
+type the rendered values once in a `types.ts` (a `Strip`, a `CmsImage`, a `CmsLink`, a `CmsButton`) so every component shares them.
 
 For a field with `emphasis()` in React or Vue, split the text on `/\*([^\s*](?:[^*]*[^\s*])?)\*/` and print the parts at
 the odd places as `<em>`.

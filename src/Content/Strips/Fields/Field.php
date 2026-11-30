@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Content\Strips\Fields;
 
+use Closure;
 use Illuminate\Support\Str;
+use Made\CmsPackage\Content\Data\LinkDestinations;
+use Made\CmsPackage\Content\Data\LinkPlace;
 use Made\CmsPackage\Content\Data\MediaFiles;
 
 /**
@@ -161,8 +164,9 @@ abstract class Field
      * The value as the site renders it, from the stored value: what a view or a front-end component gets.
      *
      * @param  MediaFiles|null  $media  the files of the library the strip uses (FindMedia); an image renders as null without them
+     * @param  LinkDestinations|null  $links  the destinations of the links of the page (FindLinks); a link to one renders as null without them
      */
-    public function render(mixed $value, ?MediaFiles $media = null): mixed
+    public function render(mixed $value, ?MediaFiles $media = null, ?LinkDestinations $links = null): mixed
     {
         return $value;
     }
@@ -190,6 +194,32 @@ abstract class Field
     public function places(mixed $value, string $path): array
     {
         return [];
+    }
+
+    /**
+     * The links a stored value holds, each at the path of its place with the text it has there: a link its value at
+     * the path it gets, a button the link at ".link" with its text, a list the links of its items by the id of the item
+     * ("kaarten.{id}.gaat_naar"). Fields without a link hold none. It is the one place that says which values are
+     * links; the usage of links is built from it.
+     *
+     * @param  string  $path  the path of this field in the strip
+     * @param  string|null  $summary  the summary of the item or strip the field is in: the text of a link field there
+     * @return list<LinkPlace>
+     */
+    public function linkPlaces(mixed $value, string $path, ?string $summary): array
+    {
+        return [];
+    }
+
+    /**
+     * The stored value with every link it holds given to the map: what ResolveLinks makes of it. Fields without a
+     * link stay as they are, and so does everything around a link.
+     *
+     * @param  Closure(array<mixed>): array<mixed>  $map
+     */
+    public function mapLinks(mixed $value, Closure $map): mixed
+    {
+        return $value;
     }
 
     /**

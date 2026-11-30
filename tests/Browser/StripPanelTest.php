@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Storage;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaUsage;
 use Made\CmsPackage\Content\Models\Page;
@@ -62,7 +63,7 @@ it('opens an item of a list with a breadcrumb and saves it when the editor is do
 
     expect(draftOf($this->page, 'hero')['values']['knoppen'][0] ?? null)->toBe([
         'id' => KNOP_LID,
-        'knop' => ['text' => 'Word lid', 'link' => ['url' => '/lid-worden']],
+        'knop' => ['text' => 'Word lid', 'link' => linkTo('/lid-worden')],
     ]);
 
     $shell->assertNoJavaScriptErrors();
@@ -178,7 +179,7 @@ it('adds an item that links to a page of the site', function (): void {
     $kaarten = draftOf($this->page, 'cards')['values']['kaarten'] ?? [];
 
     expect($kaarten[1]['titel'] ?? null)->toBe(['text' => 'Over de club', 'tag' => 'h3'])
-        ->and($kaarten[1]['link'] ?? null)->toBe(['page' => $about->id])
+        ->and($kaarten[1]['link'] ?? null)->toBe(['link' => Link::query()->where('page_id', $about->id)->sole()->id])
         ->and($kaarten[1]['id'] ?? null)->toBeString();
 
     $shell->assertNoJavaScriptErrors();

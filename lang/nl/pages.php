@@ -301,6 +301,17 @@ return [
         'slug' => [
             'label' => 'Adres',
             'hint' => 'Het laatste stuk van het adres. De pagina’s hieronder verhuizen mee.',
+            'hint_published' => 'Het laatste stuk van het adres. Verander je dit, dan maken we vanzelf een redirect van het oude adres; de pagina’s hieronder verhuizen mee.',
+            'former' => 'Eerder :path. Dat adres stuurt nu door naar dit.',
+            'former_redirects' => 'Eerder :path. Dat adres stuurt nu door naar dit; je vindt het terug bij Redirects.',
+        ],
+        'moved' => [
+            'saved' => 'Opgeslagen.',
+            'forwarded' => ':from stuurt nu door naar :to, permanent.',
+            'under' => 'De pagina eronder stuurt ook door.|De :count pagina’s eronder sturen ook door.',
+            'links' => 'De link op je site wijst al naar het nieuwe adres; links van buitenaf en zoekmachines komen via de redirect goed terecht.|De :count links op je site wijzen al naar het nieuwe adres; links van buitenaf en zoekmachines komen via de redirect goed terecht.',
+            'outside' => 'Links van buitenaf en zoekmachines komen via de redirect goed terecht.',
+            'redirects' => 'Bekijk in Redirects',
         ],
         'parent' => [
             'label' => 'Ligt onder',

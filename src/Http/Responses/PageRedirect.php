@@ -6,7 +6,9 @@ namespace Made\CmsPackage\Http\Responses;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Made\CmsPackage\Content\Data\ForwardedAddress;
 use Made\CmsPackage\Content\Data\RestoredVersion;
+use Made\CmsPackage\Content\Data\UpdatedPage;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Http\Cms\Shell;
 
@@ -26,6 +28,9 @@ final class PageRedirect
 
     /** The flash that makes the page show once that it is ready, right after the wizard. */
     private const string CREATED = 'made-cms-package.page_created';
+
+    /** The flash that makes the card "De basis" say once that the address the page left sends its visitors on. */
+    private const string MOVED = 'made-cms-package.page_moved';
 
     /** The flash that makes the card "Hoe Google hem ziet" say once that it is saved. */
     private const string META_SAVED = 'made-cms-package.page_meta_saved';
@@ -49,10 +54,46 @@ final class PageRedirect
         return $request->hasSession() && $request->session()->get(self::CREATED) === $page->id;
     }
 
-    public static function saved(Page $page): RedirectResponse
+    /**
+     * Back to the page after its basics were saved. When a published page got another address, back to the card "De
+     * basis", which says once where the address it left sends its visitors now: the notice of the screen stands at
+     * the top, out of sight.
+     */
+    public static function saved(UpdatedPage $updated): RedirectResponse
     {
+        $page = $updated->page;
+        $own = array_values(array_filter($updated->forwarded, static fn (ForwardedAddress $address): bool => $address->pageId === $page->id));
+
+        if ($own === []) {
+            return redirect()->route('made-cms-package.pages.show', ['page' => $page->id])
+                ->with(Shell::NOTICE, ['text' => 'saved', 'title' => $page->title]);
+        }
+
         return redirect()->route('made-cms-package.pages.show', ['page' => $page->id])
-            ->with(Shell::NOTICE, ['text' => 'saved', 'title' => $page->title]);
+            ->withFragment(self::BASICS)
+            ->with(self::MOVED, [
+                'page' => $page->id,
+                'from' => $own[0]->from->value,
+                'to' => $own[0]->to->value,
+                'under' => count($updated->forwarded) - 1,
+            ]);
+    }
+
+    /**
+     * The address the page left and where it is now, with the number of pages under it that left one too, when its
+     * basics moved it right before; null otherwise.
+     *
+     * @return array{from: string, to: string, under: int}|null
+     */
+    public static function justMoved(Request $request, Page $page): ?array
+    {
+        $moved = $request->hasSession() ? $request->session()->get(self::MOVED) : null;
+
+        if (! is_array($moved) || ($moved['page'] ?? null) !== $page->id || ! is_string($moved['from'] ?? null) || ! is_string($moved['to'] ?? null) || ! is_int($moved['under'] ?? null)) {
+            return null;
+        }
+
+        return ['from' => $moved['from'], 'to' => $moved['to'], 'under' => $moved['under']];
     }
 
     /**

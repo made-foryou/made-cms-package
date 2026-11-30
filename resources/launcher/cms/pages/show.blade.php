@@ -46,13 +46,19 @@
                     <h2 id="made-cms-basis">{{ $t('pages.show.basics.heading') }}</h2>
                     <span class="sectienoot">{{ $t('pages.show.basics.caption') }}</span>
                 </div>
+                @if ($basics['moved'] !== null)
+                    <div class="melding" role="status">
+                        <span class="bol goed" aria-hidden="true"></span>
+                        <span class="melding-tekst"><strong>{{ $basics['moved']['saved'] }}</strong> {{ $basics['moved']['text'] }}@if ($basics['moved']['redirectsUrl'] !== null) <a class="tekstlink" href="{{ $basics['moved']['redirectsUrl'] }}">{{ $basics['moved']['redirects'] }}</a>@endif</span>
+                    </div>
+                @endif
                 <form class="formulier" method="post" action="{{ $updateUrl }}">
                     @csrf
                     @method('PUT')
                     <div class="velden">
                         @include('made-cms-package-launcher::cms.pages.partials.field', ['name' => 'title', 'label' => $t('pages.show.title.label'), 'value' => $page['title'], 'hint' => $t('pages.show.title.hint'), 'required' => true])
                         @unless ($page['home'])
-                            @include('made-cms-package-launcher::cms.pages.partials.field', ['name' => 'slug', 'label' => $t('pages.show.slug.label'), 'value' => $page['slug'], 'hint' => $t('pages.show.slug.hint')])
+                            @include('made-cms-package-launcher::cms.pages.partials.field', ['name' => 'slug', 'label' => $t('pages.show.slug.label'), 'value' => $page['slug'], 'hint' => $basics['slugHint']])
                             <div @class(['veld', 'fout' => $errors->has('parent_id')])>
                                 <label for="made-cms-parent_id">{{ $t('pages.show.parent.label') }}</label>
                                 <select id="made-cms-parent_id" name="parent_id" aria-describedby="made-cms-parent_id-hint{{ $errors->has('parent_id') ? ' made-cms-parent_id-fout' : '' }}"@error('parent_id') aria-invalid="true"@enderror>

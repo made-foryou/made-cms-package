@@ -9,7 +9,9 @@ use Illuminate\Http\Response;
 use Made\CmsPackage\Access\Actions\ListScreens;
 use Made\CmsPackage\Access\Actions\NameEditors;
 use Made\CmsPackage\Content\Actions\DescribePageMeta;
+use Made\CmsPackage\Content\Actions\DescribePageRemoval;
 use Made\CmsPackage\Content\Actions\DescribeShareImage;
+use Made\CmsPackage\Content\Actions\FindFormerAddress;
 use Made\CmsPackage\Content\Actions\FindMediaFolder;
 use Made\CmsPackage\Content\Actions\ListEditableStrips;
 use Made\CmsPackage\Content\Actions\ListPageAttention;
@@ -63,6 +65,9 @@ final class ShowPageController
             history: $history,
             restored: PageRedirect::justRestoredVersion($request, $page),
             names: NameEditors::run([...$summary->editors(), ...$history->editors()]),
+            removal: DescribePageRemoval::run($page, $pages),
+            formerAddress: FindFormerAddress::run($page),
+            moved: PageRedirect::justMoved($request, $page),
         );
     }
 }

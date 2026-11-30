@@ -301,6 +301,17 @@ return [
         'slug' => [
             'label' => 'Address',
             'hint' => 'The last part of the address. The pages below move along.',
+            'hint_published' => 'The last part of the address. Change it and we make a redirect from the old address; the pages below move along.',
+            'former' => 'Formerly :path. That address now sends its visitors here.',
+            'former_redirects' => 'Formerly :path. That address now sends its visitors here; you find it under Redirects.',
+        ],
+        'moved' => [
+            'saved' => 'Saved.',
+            'forwarded' => ':from now sends its visitors on to :to, permanently.',
+            'under' => 'The page below forwards too.|The :count pages below forward too.',
+            'links' => 'The link on your site already goes to the new address; links from elsewhere and search engines arrive through the redirect.|The :count links on your site already go to the new address; links from elsewhere and search engines arrive through the redirect.',
+            'outside' => 'Links from elsewhere and search engines arrive through the redirect.',
+            'redirects' => 'View in Redirects',
         ],
         'parent' => [
             'label' => 'Lives under',

@@ -10,10 +10,12 @@ use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\SyncMediaUsage;
 use Made\CmsPackage\Content\Data\Strip;
 use Made\CmsPackage\Content\Data\VersionChanges;
+use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\PageVersion;
+use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Content\Strips\Fields\Heading;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\InlineStripType;
@@ -986,4 +988,24 @@ it('lists the versions of the home page too', function (): void {
     PageVersion::factory()->for($home)->create();
 
     expect(pageScreen($home))->toContain('Wat er eerder gebeurde')->toContain('Versie 1 · ');
+});
+
+it('says in the hint of the address that changing it leaves a redirect, for a page that was published', function (): void {
+    $published = Page::factory()->published()->at('/teams')->create(['slug' => 'teams']);
+    $draft = Page::factory()->at('/jeugd')->create(['slug' => 'jeugd']);
+
+    expect(pageScreen($published))->toContain('Verander je dit, dan maken we vanzelf een redirect van het oude adres; de pagina’s hieronder verhuizen mee.')
+        ->and(pageScreen($draft))->toContain('Het laatste stuk van het adres. De pagina’s hieronder verhuizen mee.');
+});
+
+it('names the address a page left in the hint while it sends its visitors on, with Redirects for whoever opens it', function (): void {
+    $page = Page::factory()->published()->at('/teams')->create(['slug' => 'teams']);
+    Redirect::factory()->at('/teams-overzicht')->toPage($page)->origin(RedirectOrigin::Moved)->create();
+
+    expect(pageScreen($page))->toContain('Eerder /teams-overzicht. Dat adres stuurt nu door naar dit.')
+        ->not->toContain('je vindt het terug bij Redirects');
+
+    $this->actingAs(Editor::factory()->withRoles(Role::SeoSpecialist)->create(), 'made-cms');
+
+    expect(pageScreen($page))->toContain('Eerder /teams-overzicht. Dat adres stuurt nu door naar dit; je vindt het terug bij Redirects.');
 });

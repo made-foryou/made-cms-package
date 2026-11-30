@@ -22,6 +22,7 @@ use Made\CmsPackage\Content\Data\PageMedia;
 use Made\CmsPackage\Content\Data\PageMeta;
 use Made\CmsPackage\Content\Data\PageNode;
 use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Data\PageRemoval;
 use Made\CmsPackage\Content\Data\PageSummary;
 use Made\CmsPackage\Content\Data\PageTree;
 use Made\CmsPackage\Content\Data\RestoredVersion;
@@ -78,6 +79,9 @@ final class ShowPageResponse
      * @param  PageHistory  $history  the versions of the page (ListPageVersions), for "Wat er eerder gebeurde"
      * @param  RestoredVersion|null  $restored  what putting a version back did right before
      * @param  array<int, string>  $names  the names of the editors the summary and the versions name, by id (NameEditors)
+     * @param  PageRemoval  $removal  what removing the page asks (DescribePageRemoval), with what points at it
+     * @param  PagePath|null  $formerAddress  the newest address the page left that sends its visitors to it (FindFormerAddress)
+     * @param  array{from: string, to: string, under: int}|null  $moved  where the basics moved the page right before
      */
     public static function make(
         Editor $editor,
@@ -97,6 +101,9 @@ final class ShowPageResponse
         PageHistory $history,
         ?RestoredVersion $restored,
         array $names,
+        PageRemoval $removal,
+        ?PagePath $formerAddress,
+        ?array $moved,
     ): Response {
         $node = $pages->find($page->id);
         $path = $page->route?->path;
@@ -139,6 +146,7 @@ final class ShowPageResponse
             'menuPlace' => self::menuPlace($pages, $pages->menuPlaceOf($page->id)),
             'schedule' => self::schedule($page),
             'keepDays' => (int) config('made-cms-package.pages.keep_deleted_days', 30),
+            'basics' => self::basics($page, $screens, $removal, $formerAddress, $moved),
             'meta' => self::meta($page, $screens, $meta, $fallbackTitle, $metaSaved),
             'share' => self::share($page, $screens, $meta, $share, $folder, $shareSaved),
             'attention' => self::attention($page, $screens, $attention, $summary->media),
@@ -147,6 +155,49 @@ final class ShowPageResponse
             'files' => self::files($page, $screens, $summary->media),
             'versions' => self::versions($page, $history, $restored, $names),
         ], $pages, $page);
+    }
+
+    /**
+     * The hint under the address in "De basis" and, right after the basics moved a published page, the notice of where
+     * the address it left sends its visitors now: the address the page left that still does so, or that changing it
+     * leaves a redirect for a page that was published. Redirects is named and linked only for an editor who opens it.
+     *
+     * @param  list<Screen>  $screens
+     * @param  array{from: string, to: string, under: int}|null  $moved
+     * @return array{slugHint: string, moved: array{saved: string, text: string, redirectsUrl: string|null, redirects: string}|null}
+     */
+    private static function basics(Page $page, array $screens, PageRemoval $removal, ?PagePath $formerAddress, ?array $moved): array
+    {
+        $locale = Locale::launcher();
+        $text = static fn (string $key, array $replace = []): string => (string) __('made-cms-package::pages.show.'.$key, $replace, $locale);
+        $redirectsUrl = in_array(Screen::Redirects, $screens, true) ? Menu::url(Screen::Redirects) : null;
+
+        $slugHint = match (true) {
+            $formerAddress !== null => $text($redirectsUrl === null ? 'slug.former' : 'slug.former_redirects', ['path' => $formerAddress->value]),
+            $page->status === PageStatus::Published => $text('slug.hint_published'),
+            default => $text('slug.hint'),
+        };
+
+        if ($moved === null) {
+            return ['slugHint' => $slugHint, 'moved' => null];
+        }
+
+        $links = $removal->references->links;
+        $sentences = [
+            $text('moved.forwarded', ['from' => $moved['from'], 'to' => $moved['to']]),
+            ...($moved['under'] > 0 ? [trans_choice('made-cms-package::pages.show.moved.under', $moved['under'], [], $locale)] : []),
+            $links > 0 ? trans_choice('made-cms-package::pages.show.moved.links', $links, [], $locale) : $text('moved.outside'),
+        ];
+
+        return [
+            'slugHint' => $slugHint,
+            'moved' => [
+                'saved' => $text('moved.saved'),
+                'text' => implode(' ', $sentences),
+                'redirectsUrl' => $redirectsUrl,
+                'redirects' => $text('moved.redirects'),
+            ],
+        ];
     }
 
     /**

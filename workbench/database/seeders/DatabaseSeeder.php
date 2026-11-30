@@ -17,9 +17,11 @@ use Made\CmsPackage\Content\Actions\RebuildMediaUsage;
 use Made\CmsPackage\Content\Actions\ReplaceMedia;
 use Made\CmsPackage\Content\Actions\SetPageShareImage;
 use Made\CmsPackage\Content\Actions\UpdateAltText;
+use Made\CmsPackage\Content\Actions\UpdatePage;
 use Made\CmsPackage\Content\Actions\UploadMedia;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Data\NewRedirect;
+use Made\CmsPackage\Content\Data\PageChanges;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\UploadedMedia;
 use Made\CmsPackage\Content\Enums\RedirectType;
@@ -117,10 +119,11 @@ class DatabaseSeeder extends Seeder
         ])->create(['title' => 'Foto’s', 'slug' => 'fotos']);
 
         // Downloads: a document from the library, with the link text of the strip or else the description of the file.
-        Page::factory()->published()->atPosition(4)->at('/downloads')->withStrips([
+        // It lived at "/bestanden" first: renaming it left a redirect there (issue #94), which its address names.
+        $downloads = Page::factory()->published()->atPosition(4)->at('/bestanden')->withStrips([
             $this->strip('hero', ['kop' => 'Downloads']),
             $this->strip('downloads', ['kop' => 'Voor de competitie', 'bestanden' => [['bestand' => $schedule->id, 'titel' => null]]]),
-        ])->create(['title' => 'Downloads', 'slug' => 'downloads']);
+        ])->create(['title' => 'Downloads', 'slug' => 'bestanden']);
 
         // A hidden page: its address serves it, with noindex, but the menu and the sitemap leave it out.
         Page::factory()->published()->hidden()->atPosition(5)->at('/privacy')->withStrips([
@@ -139,6 +142,8 @@ class DatabaseSeeder extends Seeder
         Redirect::factory()->at('/zomeractie')->toUrl('https://www.nttb.nl')->temporary(now()->subMonths(3)->toDateString())->create();
         Redirect::factory()->at('/lid-oud')->toPage($about)->create();
         Redirect::factory()->at('/inschrijven')->toUrl('/lid-oud')->create();
+
+        UpdatePage::run($downloads, new PageChanges(title: 'Downloads', slug: 'downloads', parentId: null, inMenu: true, editorId: $this->editor));
     }
 
     /**

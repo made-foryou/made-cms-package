@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Http\Middleware\ResolvePage;
 use Made\CmsPackage\Tests\Fixtures\Http\ShowPage;
 
@@ -124,6 +125,19 @@ it('serves pages under the prefix of the surrounding group', function (): void {
     $this->get('nl/Over-Ons')->assertStatus(301)->assertRedirect('/nl/over-ons');
     requestAsTyped('/nl/over-ons/')->assertStatus(301)->assertRedirect('/nl/over-ons');
     $this->get('over-ons')->assertNotFound();
+});
+
+it('sends a visitor on to a page under the prefix of the surrounding group, and to an address as typed', function (): void {
+    $page = Page::factory()->published()->at('/over-ons')->create();
+    Redirect::factory()->at('/over')->toPage($page)->create();
+    Redirect::factory()->at('/nieuws-oud')->toUrl('/nieuws')->create();
+
+    Route::middleware('web')->prefix('nl')->group(function (): void {
+        Route::madeCms(static fn (Page $page): string => 'NL: '.$page->title);
+    });
+
+    $this->get('nl/over')->assertStatus(301)->assertRedirect('/nl/over-ons');
+    $this->get('nl/nieuws-oud')->assertStatus(301)->assertRedirect('/nieuws');
 });
 
 it('calls an invokable responder class', function (): void {

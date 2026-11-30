@@ -10,6 +10,7 @@ use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\AddressHit;
 use Made\CmsPackage\Content\Models\NotFoundPath;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Content\Models\Sitemap;
 
 beforeEach(function (): void {
@@ -120,6 +121,38 @@ it('counts the page once its address is the one of the page, not the redirect to
     $this->withHeaders(['User-Agent' => googlebot()])->get('over-ons')->assertOk();
 
     expect(counted())->toBe(['- /over-ons page googlebot 1']);
+});
+
+it('counts a visitor a redirect sent on, and when it was last used', function (): void {
+    $page = Page::factory()->published()->at('/over-ons')->create();
+    $redirect = Redirect::factory()->at('/over')->toPage($page)->create();
+    servePages();
+
+    $this->withHeaders(['User-Agent' => aBrowser()])->get('over')->assertRedirect('/over-ons');
+
+    expect(counted())->toBe(['- /over redirected direct 1'])
+        ->and($redirect->refresh()->last_used_at?->toDateTimeString())->toBe('2026-11-28 10:00:00');
+});
+
+it('counts a redirect past its last day as a dead door, which it does not use', function (): void {
+    $redirect = Redirect::factory()->at('/zomeractie')->toUrl('https://www.nttb.nl')->temporary('2026-08-31')->create();
+    servePages();
+
+    $this->withHeaders(['User-Agent' => aBrowser()])->get('zomeractie')->assertNotFound();
+
+    expect(counted())->toBe(['- /zomeractie not_found direct 1'])
+        ->and($redirect->refresh()->last_used_at)->toBeNull();
+});
+
+it('counts nothing for an editor a redirect sends on in the edit mode', function (): void {
+    $page = Page::factory()->published()->at('/over-ons')->create();
+    $redirect = Redirect::factory()->at('/over')->toPage($page)->create();
+    servePages();
+
+    $this->actingAs(Editor::factory()->create(), 'made-cms')->get('over?made-cms=edit')->assertRedirect('/over-ons?made-cms=edit');
+
+    expect(counted())->toBe([])
+        ->and($redirect->refresh()->last_used_at)->toBeNull();
 });
 
 it('counts an address within its route group', function (): void {

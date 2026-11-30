@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Http\Middleware;
 
 use Closure;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route as RouteMatch;
 use Illuminate\Routing\UrlGenerator;
@@ -13,6 +14,7 @@ use Made\CmsPackage\Access\Data\ScreenVisit;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Content\Actions\FindPage;
 use Made\CmsPackage\Content\Actions\FindPublishedPage;
+use Made\CmsPackage\Content\Actions\FindRedirect;
 use Made\CmsPackage\Content\Data\EditMode;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\ServedAddress;
@@ -20,6 +22,7 @@ use Made\CmsPackage\Content\Enums\HitOutcome;
 use Made\CmsPackage\Content\Exceptions\InvalidPagePath;
 use Made\CmsPackage\Http\Launcher\Visitor;
 use Made\CmsPackage\Http\Routing\AddressHits;
+use Made\CmsPackage\Http\Routing\RedirectLocation;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -29,15 +32,16 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * A GET or HEAD for another form of the address of a page ("/Over-Ons", "/over-ons/", "//over-ons") gets a 301 to the
  * canonical address, through this route so the prefix of its group stays, with the query string. An address without
- * a page stays a 404, and so does an address with a control character or that is no UTF-8, without a lookup.
+ * a page sends a GET or HEAD on when a redirect works there (FindRedirect, RedirectLocation), else it is a 404, and so
+ * is an address with a control character or that is no UTF-8, without a lookup.
  *
  * With `?made-cms=edit` an editor who opens the pages screen gets the edit mode, for the frame of the CMS: the page
  * whatever its status, its working copy through RenderStrips, and a response that is never stored, may be framed by
  * the same origin and is not indexed. `?made-cms=preview` gives the same outside the frame, for "Voorvertoning" in a
  * tab of its own. For anyone else the parameter changes nothing: a draft stays a 404.
  *
- * It counts the address (AddressHits): a 404 as a dead door, a page for a crawler; never the redirect to the canonical
- * address, an address that can be none, or an editor in the edit mode or the preview.
+ * It counts the address (AddressHits): a 404 as a dead door, a redirect as used, a page for a crawler; never the
+ * redirect to the canonical address, an address that can be none, or an editor in the edit mode or the preview.
  */
 final class ResolvePage
 {
@@ -82,6 +86,12 @@ final class ResolvePage
         $page = $editing ? FindPage::run($path) : FindPublishedPage::run($path);
 
         if ($page === null) {
+            $redirect = $this->redirect($request, $route, $path, $editing);
+
+            if ($redirect !== null) {
+                return $redirect;
+            }
+
             AddressHits::count($request, HitOutcome::NotFound, $path, $editing);
 
             abort(404);
@@ -132,6 +142,31 @@ final class ResolvePage
             [...$route->parameters(), self::PARAMETER => ltrim($path->value, '/')],
             false,
         );
+    }
+
+    /**
+     * The answer of a redirect at the address, for a GET or a HEAD: to its page through this route, so the prefix of
+     * its group stays, or to its address as typed. Never stored for long, so a redirect that changed or went works at
+     * once; never at all in the edit mode. Null when no redirect works there or it would send the visitor back here.
+     */
+    private function redirect(Request $request, RouteMatch $route, PagePath $path, bool $editing): ?RedirectResponse
+    {
+        $answer = $request->isMethodCacheable() ? FindRedirect::run($path) : null;
+
+        if ($answer === null) {
+            return null;
+        }
+
+        $destination = $answer->page === null ? (string) $answer->url : $this->canonicalPath($route, $answer->page);
+        $location = RedirectLocation::of($request, $destination, $answer->onSite);
+
+        if ($location === null) {
+            return null;
+        }
+
+        AddressHits::redirected($request, $path, $answer->redirectId, $editing);
+
+        return redirect()->to($location, $answer->status)->header('Cache-Control', $editing ? 'no-store, private' : 'no-cache, private');
     }
 
     private function editing(Request $request): bool

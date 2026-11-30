@@ -56,6 +56,7 @@ use Made\CmsPackage\Content\Events\PageUpdated;
 use Made\CmsPackage\Content\Events\PageVisibilityChanged;
 use Made\CmsPackage\Content\Listeners\RebuildSitemaps;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Content\PageTypes\PageTypes;
 use Made\CmsPackage\Content\Sitemap\PageSitemapSource;
 use Made\CmsPackage\Content\Strips\StripTypes;
@@ -132,7 +133,7 @@ class CmsPackageServiceProvider extends ServiceProvider
 
         // A short alias instead of the class name in cms_routes, so moving the model never breaks an address.
         // Added to the host's map; requiring a map for every model is the host's call.
-        Relation::morphMap(['cms_page' => Page::class]);
+        Relation::morphMap(['cms_page' => Page::class, 'cms_redirect' => Redirect::class]);
 
         // Unconditional, because the kernel only resolves for HTTP requests. Appending to the kernel group
         // (instead of the router) survives every later sync of the middleware groups to the router.

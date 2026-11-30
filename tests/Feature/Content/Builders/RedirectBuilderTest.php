@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+use Carbon\CarbonImmutable;
+use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\Redirect;
+
+it('finds the redirect at an address, never a page there', function (): void {
+    Page::factory()->at('/over-ons')->create();
+    $redirect = Redirect::factory()->at('/over')->create();
+
+    expect(Redirect::query()->atPath(PagePath::fromString('/Over/'))->sole()->is($redirect))->toBeTrue()
+        ->and(Redirect::query()->atPath(PagePath::fromString('/over-ons'))->exists())->toBeFalse();
+});
+
+it('works through the whole of its last day, and not the day after', function (): void {
+    $permanent = Redirect::factory()->create();
+    $untilEnd = Redirect::factory()->temporary('2026-08-31')->create();
+    $withoutEnd = Redirect::factory()->temporary()->create();
+
+    expect(Redirect::query()->active(CarbonImmutable::parse('2026-08-31 23:59:59'))->orderBy('id')->get()->modelKeys())
+        ->toBe([$permanent->id, $untilEnd->id, $withoutEnd->id])
+        ->and(Redirect::query()->active(CarbonImmutable::parse('2026-09-01 00:00:00'))->orderBy('id')->get()->modelKeys())
+        ->toBe([$permanent->id, $withoutEnd->id]);
+});
+
+it('knows the redirects nobody used since a moment', function (): void {
+    $never = Redirect::factory()->create();
+    $yesterday = Redirect::factory()->create(['last_used_at' => '2026-11-29 23:59:00']);
+    Redirect::factory()->create(['last_used_at' => '2026-11-30 00:00:00']);
+
+    expect(Redirect::query()->notUsedSince(CarbonImmutable::parse('2026-11-30 00:00:00'))->orderBy('id')->get()->modelKeys())
+        ->toBe([$never->id, $yesterday->id]);
+});

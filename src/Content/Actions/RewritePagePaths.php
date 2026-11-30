@@ -17,14 +17,19 @@ final class RewritePagePaths
      * Gives a page a new address and the pages under it the addresses that follow from it.
      *
      * It works out every address before it writes one, so an address that does not fit writes nothing. The caller
-     * checks that the new address is free and runs this in its transaction. The tree is consistent (every address is
-     * that of its parent plus its slug), so no address in between clashes with another page.
+     * checks that no page has the new address and runs this in its transaction. The tree is consistent (every address
+     * is that of its parent plus its slug), so no address in between clashes with another page. A redirect at any of
+     * the new addresses gives way: a page wins an address.
      *
      * @throws PagePathTooLong when the address of the page or of a page under it is longer than PagePath::MAX_LENGTH
      */
     public function handle(Page $page, PagePath $path): void
     {
-        foreach ($this->addresses($page, $path) as [$each, $address]) {
+        $addresses = $this->addresses($page, $path);
+
+        RemoveRedirectsAt::run(array_map(static fn (array $address): PagePath => $address[1], $addresses));
+
+        foreach ($addresses as [$each, $address]) {
             $each->route()->updateOrCreate([], ['path' => $address->value]);
             $each->unsetRelation('route');
         }

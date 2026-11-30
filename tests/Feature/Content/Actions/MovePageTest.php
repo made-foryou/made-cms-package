@@ -14,6 +14,7 @@ use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\ParentPageDeleted;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Content\Models\Route;
 
 /**
@@ -41,6 +42,15 @@ it('moves a page under another parent and rewrites its address', function (): vo
 
     expect($team->refresh()->parent_id)->toBe($club->id)
         ->and($team->route?->path)->toBe('/vereniging/team');
+});
+
+it('takes the address of a redirect when it moves there', function (): void {
+    $club = Page::factory()->at('/club')->create(['slug' => 'club']);
+    $team = Page::factory()->at('/team')->create(['slug' => 'team']);
+    Redirect::factory()->at('/club/team')->toUrl('https://www.nttb.nl')->create();
+
+    expect(MovePage::run($team, $club->id)->route?->path)->toBe('/club/team')
+        ->and(Redirect::query()->count())->toBe(0);
 });
 
 it('rewrites the addresses of every page under it', function (): void {

@@ -20,6 +20,14 @@ final class RedirectBuilder extends Builder
     }
 
     /**
+     * @param  list<PagePath>  $paths
+     */
+    public function atPaths(array $paths): self
+    {
+        return $this->whereHas('route', static fn (Builder $route): Builder => $route->whereIn('path', array_map(static fn (PagePath $path): string => $path->value, $paths)));
+    }
+
+    /**
      * The redirects that send their visitors on at a moment: without an end, or not past their last day.
      */
     public function active(CarbonImmutable $moment): self

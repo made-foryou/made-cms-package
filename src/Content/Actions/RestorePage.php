@@ -54,9 +54,11 @@ final class RestorePage
                     throw PageNotDeleted::for($page);
                 }
 
-                if (Route::query()->atPath($path)->exists()) {
+                if (Route::query()->ofPages()->atPath($path)->exists()) {
                     throw PagePathTaken::at($path);
                 }
+
+                RemoveRedirectsAt::run([$path]);
 
                 $last = Page::query()->childrenOf($parent)->max('position');
 

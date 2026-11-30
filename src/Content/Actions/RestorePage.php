@@ -8,12 +8,15 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Data\RestoredPage;
+use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Events\PageRestored;
 use Made\CmsPackage\Content\Exceptions\PageNotDeleted;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\ParentPageDeleted;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Content\Models\Route;
 
 final class RestorePage
@@ -22,14 +25,16 @@ final class RestorePage
 
     /**
      * Brings a deleted page back at the address of its parent and its slug, last among its siblings. The pages under
-     * it stay deleted until they are restored themselves.
+     * it stay deleted until they are restored themselves. A redirect at that address goes: a page wins an address. When
+     * that is the redirect its removal left, the result names the page it sent visitors to: the links and redirects
+     * that went there when it was removed stay there.
      *
      * @throws PageNotDeleted
      * @throws ParentPageDeleted
      * @throws PagePathTooLong
      * @throws PagePathTaken
      */
-    public function handle(Page $page, ?int $editorId = null): Page
+    public function handle(Page $page, ?int $editorId = null): RestoredPage
     {
         if (! $page->trashed()) {
             throw PageNotDeleted::for($page);
@@ -48,7 +53,7 @@ final class RestorePage
         }
 
         try {
-            DB::transaction(function () use ($page, $parent, $path, $editorId): void {
+            $formerDestination = DB::transaction(function () use ($page, $parent, $path, $editorId): ?Page {
                 // Another request may have restored it since it was read: the row lock makes the second one wait.
                 if (! Page::query()->withTrashed()->whereKey($page->id)->lockForUpdate()->firstOrFail()->trashed()) {
                     throw PageNotDeleted::for($page);
@@ -57,6 +62,8 @@ final class RestorePage
                 if (Route::query()->ofPages()->atPath($path)->exists()) {
                     throw PagePathTaken::at($path);
                 }
+
+                $formerDestination = Redirect::query()->atPath($path)->ofOrigin(RedirectOrigin::Deleted)->with('link.page')->first()?->link?->page;
 
                 RemoveRedirectsAt::run([$path]);
 
@@ -67,6 +74,8 @@ final class RestorePage
                 $page->updated_by = $editorId;
                 $page->restore();
                 $page->route()->create(['path' => $path->value]);
+
+                return $formerDestination;
             });
         } catch (UniqueConstraintViolationException) {
             // Another request stored a page at the address after the check: the unique index of cms_routes is the
@@ -76,6 +85,6 @@ final class RestorePage
 
         PageRestored::dispatch($page->load('route'), $path);
 
-        return $page;
+        return new RestoredPage($page, $formerDestination);
     }
 }

@@ -10,6 +10,8 @@ use Made\CmsPackage\Content\Actions\MovePage;
 use Made\CmsPackage\Content\Actions\RestorePage;
 use Made\CmsPackage\Content\Actions\UpdatePage;
 use Made\CmsPackage\Content\Data\PageChanges;
+use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Data\RestoredPage;
 use Made\CmsPackage\Content\Events\PageRestored;
 use Made\CmsPackage\Content\Exceptions\PageNotDeleted;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
@@ -29,7 +31,7 @@ it('restores a deleted page at the address of its parent and its slug', function
     $about = Page::factory()->at('/over-ons')->create(['slug' => 'over-ons']);
     $team = deletedPage(Page::factory()->under($about)->at('/over-ons/team')->create(['slug' => 'team']));
 
-    $restored = RestorePage::run($team);
+    $restored = RestorePage::run($team)->page;
 
     expect($restored->trashed())->toBeFalse()
         ->and($restored->route?->path)->toBe('/over-ons/team')
@@ -41,14 +43,32 @@ it('takes its address back from a redirect', function (): void {
     DeletePage::run($page);
     Redirect::factory()->at('/over-ons')->toUrl('/contact')->create();
 
-    expect(RestorePage::run($page)->route?->path)->toBe('/over-ons')
+    expect(RestorePage::run($page)->page->route?->path)->toBe('/over-ons')
         ->and(Redirect::query()->count())->toBe(0);
+});
+
+it('takes back the redirect left when it was removed, and says where that sent its visitors', function (): void {
+    $home = Page::factory()->published()->at('/')->create(['slug' => 'home']);
+    $page = Page::factory()->published()->at('/locatie')->create(['slug' => 'locatie']);
+    DeletePage::run($page, $home->id);
+
+    $restored = RestorePage::run(Page::query()->withTrashed()->findOrFail($page->id));
+
+    expect($restored->page->route?->path)->toBe('/locatie')
+        ->and($restored->formerDestination?->is($home))->toBeTrue()
+        ->and(Redirect::query()->atPath(PagePath::fromString('/locatie'))->exists())->toBeFalse();
+});
+
+it('names no former destination when no redirect of its removal stood at its address', function (): void {
+    $page = deletedPage(Page::factory()->published()->at('/locatie')->create(['slug' => 'locatie']));
+
+    expect(RestorePage::run($page)->formerDestination)->toBeNull();
 });
 
 it('restores a page at the top', function (): void {
     $page = deletedPage(Page::factory()->at('/over-ons')->create(['slug' => 'over-ons']));
 
-    expect(RestorePage::run($page)->route?->path)->toBe('/over-ons');
+    expect(RestorePage::run($page)->page->route?->path)->toBe('/over-ons');
 });
 
 it('puts the restored page last among its siblings', function (): void {
@@ -56,7 +76,7 @@ it('puts the restored page last among its siblings', function (): void {
     Page::factory()->atPosition(0)->at('/b')->create(['slug' => 'b']);
     Page::factory()->atPosition(1)->at('/c')->create(['slug' => 'c']);
 
-    expect(RestorePage::run($page)->position)->toBe(2);
+    expect(RestorePage::run($page)->page->position)->toBe(2);
 });
 
 it('follows a parent that changed its address meanwhile', function (): void {
@@ -65,13 +85,13 @@ it('follows a parent that changed its address meanwhile', function (): void {
 
     UpdatePage::run($about, new PageChanges(title: 'Vereniging', slug: 'vereniging', parentId: null, inMenu: true));
 
-    expect(RestorePage::run($team)->route?->path)->toBe('/vereniging/team');
+    expect(RestorePage::run($team)->page->route?->path)->toBe('/vereniging/team');
 });
 
 it('refuses a page that is not deleted', function (): void {
     $page = Page::factory()->at('/over-ons')->create();
 
-    expect(fn (): Page => RestorePage::run($page))->toThrow(PageNotDeleted::class);
+    expect(fn (): RestoredPage => RestorePage::run($page))->toThrow(PageNotDeleted::class);
 });
 
 it('refuses a page whose parent is deleted', function (): void {
@@ -79,7 +99,7 @@ it('refuses a page whose parent is deleted', function (): void {
     $team = deletedPage(Page::factory()->under($about)->at('/over-ons/team')->create(['slug' => 'team']));
     DeletePage::run($about);
 
-    expect(fn (): Page => RestorePage::run($team))->toThrow(ParentPageDeleted::class);
+    expect(fn (): RestoredPage => RestorePage::run($team))->toThrow(ParentPageDeleted::class);
 
     expect(Page::query()->withTrashed()->findOrFail($team->id)->trashed())->toBeTrue();
 });
@@ -88,7 +108,7 @@ it('refuses an address another page took meanwhile', function (): void {
     $page = deletedPage(Page::factory()->at('/over-ons')->create(['slug' => 'over-ons']));
     Page::factory()->at('/over-ons')->create(['slug' => 'over-ons']);
 
-    expect(fn (): Page => RestorePage::run($page))->toThrow(PagePathTaken::class);
+    expect(fn (): RestoredPage => RestorePage::run($page))->toThrow(PagePathTaken::class);
 
     expect(Page::query()->withTrashed()->findOrFail($page->id)->trashed())->toBeTrue();
 });
@@ -120,7 +140,7 @@ it('refuses an address that got too long meanwhile and leaves the page deleted',
     // The parent moves to 242 characters, so the page would be 256.
     MovePage::run($parent, $above->id);
 
-    expect(fn (): Page => RestorePage::run($page))->toThrow(PagePathTooLong::class);
+    expect(fn (): RestoredPage => RestorePage::run($page))->toThrow(PagePathTooLong::class);
 
     expect(Page::query()->withTrashed()->findOrFail($page->id)->trashed())->toBeTrue();
 });
@@ -130,7 +150,7 @@ it('refuses an address another request stores at the same moment, as a taken add
     $page = deletedPage(Page::factory()->at('/over-ons')->create(['slug' => 'over-ons']));
     claimAddressFirst();
 
-    expect(fn (): Page => RestorePage::run($page))->toThrow(PagePathTaken::class, 'There is already a page at [/over-ons].');
+    expect(fn (): RestoredPage => RestorePage::run($page))->toThrow(PagePathTaken::class, 'There is already a page at [/over-ons].');
 
     expect(Page::query()->withTrashed()->findOrFail($page->id)->trashed())->toBeTrue();
     Event::assertNotDispatched(PageRestored::class);
@@ -149,7 +169,7 @@ it('refuses a page another request restored at the same moment', function (): vo
         }
     });
 
-    expect(fn (): Page => RestorePage::run($page))->toThrow(PageNotDeleted::class);
+    expect(fn (): RestoredPage => RestorePage::run($page))->toThrow(PageNotDeleted::class);
 
     expect(Page::query()->with('route')->findOrFail($page->id)->route?->path)->toBe('/over-ons');
     Event::assertNotDispatched(PageRestored::class);

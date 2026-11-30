@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Content\Builders;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Redirect;
 
@@ -34,6 +35,11 @@ final class RedirectBuilder extends Builder
     public function pointingAt(Link $link): self
     {
         return $this->where('link_id', $link->id);
+    }
+
+    public function ofOrigin(RedirectOrigin $origin): self
+    {
+        return $this->where('origin', $origin);
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
 use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Redirect;
 
@@ -42,4 +43,11 @@ it('finds the redirects that send their visitors to a destination', function ():
     Redirect::factory()->create();
 
     expect(Redirect::query()->pointingAt($first->link)->orderBy('id')->get()->modelKeys())->toBe([$first->id, $second->id]);
+});
+
+it('finds the redirects by how they came about', function (): void {
+    Redirect::factory()->create();
+    $moved = Redirect::factory()->origin(RedirectOrigin::Moved)->create();
+
+    expect(Redirect::query()->ofOrigin(RedirectOrigin::Moved)->get()->modelKeys())->toBe([$moved->id]);
 });

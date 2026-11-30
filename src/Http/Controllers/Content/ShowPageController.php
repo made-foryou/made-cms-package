@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Http\Controllers\Content;
 
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Made\CmsPackage\Access\Actions\ListScreens;
 use Made\CmsPackage\Access\Actions\NameEditors;
@@ -23,6 +22,7 @@ use Made\CmsPackage\Content\Actions\SummarizePage;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\PageTypes\PageTypes;
 use Made\CmsPackage\Http\Launcher\Visitor;
+use Made\CmsPackage\Http\Requests\Content\ShowPageRequest;
 use Made\CmsPackage\Http\Responses\PageCreatedResponse;
 use Made\CmsPackage\Http\Responses\PageRedirect;
 use Made\CmsPackage\Http\Responses\ShowPageResponse;
@@ -34,7 +34,7 @@ use Made\CmsPackage\Http\Session\MediaFolderMemory;
  */
 final class ShowPageController
 {
-    public function __invoke(Request $request, Page $page, PageTypes $types): Response
+    public function __invoke(ShowPageRequest $request, Page $page, PageTypes $types): Response
     {
         $editor = Visitor::requireEditor($request);
         $screens = ListScreens::run($editor);
@@ -68,6 +68,8 @@ final class ShowPageController
             removal: DescribePageRemoval::run($page, $pages),
             formerAddress: FindFormerAddress::run($page),
             moved: PageRedirect::justMoved($request, $page),
+            removalStep: $request->removalStep(),
+            removalChoice: $request->removalChoice(),
         );
     }
 }

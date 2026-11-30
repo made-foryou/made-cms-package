@@ -7,10 +7,12 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Actions\SyncLinkUsage;
 use Made\CmsPackage\Content\Actions\SyncMediaUsage;
 use Made\CmsPackage\Content\Data\Strip;
 use Made\CmsPackage\Content\Data\VersionChanges;
 use Made\CmsPackage\Content\Enums\RedirectOrigin;
+use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
@@ -225,17 +227,131 @@ it('lists the pages under it and links to a new one below it', function (): void
         ->toContain('href="/made-cms/pages/'.$team->id.'"');
 });
 
-it('only offers to delete a page without pages under it', function (): void {
+it('keeps a page with pages under it from going, and says how many', function (): void {
     $about = Page::factory()->at('/over-ons')->create(['title' => 'Over ons']);
-    $team = Page::factory()->under($about)->at('/over-ons/team')->create(['title' => 'Team']);
+    Page::factory()->under($about)->at('/over-ons/team')->create(['title' => 'Team']);
 
     expect(pageScreen($about))
-        ->toContain('Onder Over ons liggen nog pagina’s.')
+        ->toContain('Verwijderen kan nog niet: er hangt een pagina onder. Haal die eerst weg of hang hem ergens anders onder.')
+        ->toContain('<button type="button" class="knop stil" disabled>Verwijderen</button>')
         ->not->toContain('<input type="hidden" name="_method" value="DELETE">');
 
-    expect(pageScreen($team))
-        ->toContain('Ja, verwijder Team')
-        ->toContain('<input type="hidden" name="_method" value="DELETE">');
+    expect((string) $this->get('made-cms/pages/'.$about->id.'?delete=confirm')->getContent())->not->toContain('weghaaldialoog');
+});
+
+it('removes a page that was never published and that nothing points at with one confirmation', function (): void {
+    $page = Page::factory()->at('/jeugd')->create(['title' => 'Jeugd']);
+
+    expect(pageScreen($page))
+        ->toContain('Deze pagina is nooit gepubliceerd en niets wijst ernaar. Verwijderen kan direct; hij blijft 30 dagen terug te halen.')
+        ->toContain('href="/made-cms/pages/'.$page->id.'?delete=confirm#made-cms-weghalen-dialoog"')
+        ->not->toContain('weghaaldialoog');
+
+    expect((string) $this->get('made-cms/pages/'.$page->id.'?delete=confirm')->getContent())
+        ->toContain('<dialog class="weghaaldialoog" id="made-cms-weghalen-dialoog" aria-labelledby="made-cms-weghalen-kop" data-dialog')
+        ->toContain('>Jeugd weghalen<')
+        ->toContain('Jeugd weghalen?')
+        ->toContain('Deze pagina is nooit gepubliceerd en niets wijst ernaar. Er hoeft dus niets doorgestuurd te worden.')
+        ->toContain('Jeugd verdwijnt uit Pagina’s. Hij stond nog niet in het menu of de sitemap.')
+        ->toContain('30 dagen terug te halen, daarna is hij echt weg.')
+        ->toContain('<input type="hidden" name="destination" value="">')
+        ->toContain('Ja, weghalen')
+        ->toContain('Nee, laten staan')
+        ->not->toContain('>Terug<');
+});
+
+/**
+ * Locatie under Home, linked to from Contact and sent to by one redirect.
+ *
+ * @return array{Page, Page, Page}
+ */
+function locationWithReferences(): array
+{
+    useStripTypes();
+    $home = Page::factory()->published()->atPosition(0)->at('/')->create(['title' => 'Home', 'slug' => 'home']);
+    $location = Page::factory()->published()->under($home)->at('/locatie')->create(['title' => 'Locatie', 'slug' => 'locatie']);
+    $link = Link::factory()->toPage($location)->create();
+    $contact = Page::factory()->published()->atPosition(1)->at('/contact')
+        ->withStrips([storedStrip('hero', ['actie' => ['text' => 'Route', 'link' => ['link' => $link->id]]], id: 'a')])
+        ->create(['title' => 'Contact', 'slug' => 'contact']);
+    SyncLinkUsage::run($contact);
+    Redirect::factory()->at('/locatie-oud')->create(['link_id' => $link->id]);
+
+    return [$home, $location, $contact];
+}
+
+it('asks where the visitors of a page that something points at go, proposing the page above it', function (): void {
+    [$home, $location, $contact] = locationWithReferences();
+
+    expect(pageScreen($location))
+        ->toContain('Verwijderen kan, maar 1 pagina en 1 redirect wijzen hierheen. We vragen dan waar bezoekers heen moeten en maken die redirect voor je aan. De pagina blijft 30 dagen terug te halen.')
+        ->toContain('href="/made-cms/pages/'.$location->id.'?delete=ask#made-cms-weghalen-dialoog"');
+
+    expect((string) $this->get('made-cms/pages/'.$location->id.'?delete=ask')->getContent())
+        ->toContain('Locatie weghalen · stap 1 van 2')
+        ->toContain('Waar moeten bezoekers heen?')
+        ->toContain('1 pagina en 1 redirect wijzen naar /locatie. Wie dat adres straks nog gebruikt, sturen we door naar de plek die je hier kiest. De links op je eigen site passen we meteen aan.')
+        ->toContain('<input type="radio" name="to" value="'.$home->id.'" checked autofocus>')
+        ->toContain('Home, de pagina erboven')
+        ->toContain('Een andere pagina')
+        ->toContain('<option value="'.$contact->id.'">Contact · /contact</option>')
+        ->not->toContain('<option value="'.$location->id.'"')
+        ->toContain('Niet doorsturen')
+        ->toContain('<input type="hidden" name="delete" value="confirm">')
+        ->toContain('Toch niet');
+});
+
+it('asks where the visitors of a published page go, also when nothing on the site points at it', function (): void {
+    $page = Page::factory()->published()->at('/locatie')->create(['title' => 'Locatie', 'slug' => 'locatie']);
+
+    expect(pageScreen($page))->toContain('Verwijderen kan. We vragen dan waar bezoekers van /locatie heen moeten en maken die redirect voor je aan. De pagina blijft 30 dagen terug te halen.');
+
+    expect((string) $this->get('made-cms/pages/'.$page->id.'?delete=ask')->getContent())
+        ->toContain('Niets op je site wijst naar /locatie, maar bezoekers en zoekmachines kunnen het adres nog kennen.')
+        ->toContain('<input type="radio" name="to" value="none" checked autofocus>');
+});
+
+it('says what removing a page does with the destination chosen', function (): void {
+    [$home, $location] = locationWithReferences();
+
+    expect((string) $this->get('made-cms/pages/'.$location->id.'?delete=confirm&to='.$home->id)->getContent())
+        ->toContain('Locatie weghalen · stap 2 van 2')
+        ->toContain('Locatie weghalen?')
+        ->toContain('Het oude adres blijft werken: wie er straks nog komt, gaat naar Home.')
+        ->toContain('/locatie stuurt permanent door naar / (301).')
+        ->toContain('De redirect naar Locatie volgt mee.')
+        ->toContain('De link op Contact passen we aan naar Home.')
+        ->toContain('De pagina verdwijnt uit menu en sitemap. 30 dagen terug te halen, daarna is hij echt weg.')
+        ->toContain('<input type="hidden" name="destination" value="'.$home->id.'">')
+        ->toContain('href="/made-cms/pages/'.$location->id.'?delete=ask&amp;to='.$home->id.'#made-cms-weghalen-dialoog"');
+});
+
+it('takes another page chosen in the list as the destination', function (): void {
+    [, $location, $contact] = locationWithReferences();
+
+    expect((string) $this->get('made-cms/pages/'.$location->id.'?delete=confirm&to=other&page='.$contact->id)->getContent())
+        ->toContain('Het oude adres blijft werken: wie er straks nog komt, gaat naar Contact.')
+        ->toContain('<input type="hidden" name="destination" value="'.$contact->id.'">');
+});
+
+it('says what removing a page does without a destination', function (): void {
+    [, $location] = locationWithReferences();
+
+    expect((string) $this->get('made-cms/pages/'.$location->id.'?delete=confirm&to=none')->getContent())
+        ->toContain('Je stuurt niet door: wie het oude adres gebruikt, krijgt een dichte deur.')
+        ->toContain('/locatie wordt een dichte deur.')
+        ->toContain('De redirect naar Locatie wijst dan naar een pagina die weg is.')
+        ->toContain('De link op Contact toont dan niets meer.')
+        ->toContain('<input type="hidden" name="destination" value="">');
+});
+
+it('asks again for a destination it does not offer, and shows nothing for a step it does not know', function (): void {
+    [, $location] = locationWithReferences();
+
+    expect((string) $this->get('made-cms/pages/'.$location->id.'?delete=confirm&to='.$location->id)->getContent())
+        ->toContain('Waar moeten bezoekers heen?');
+
+    expect((string) $this->get('made-cms/pages/'.$location->id.'?delete=weg')->getContent())->not->toContain('weghaaldialoog');
 });
 
 it('offers to hide a page next to deleting it, also when it cannot be deleted', function (): void {
@@ -952,7 +1068,7 @@ it('asks before a version takes the place of the draft', function (): void {
     PageVersion::factory()->for($page)->number(2)->create();
 
     expect(pageScreen($page))
-        ->toContain('<details class="bevestig">')
+        ->toContain('<details class="bevestig versie-terug">')
         ->toContain('Je concept gaat weg: wat nog niet live staat, ben je kwijt.')
         ->toContain('<button type="submit" class="knop">Ja, zet versie 1 terug</button>');
 });

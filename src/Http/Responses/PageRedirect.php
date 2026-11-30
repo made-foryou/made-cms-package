@@ -4,13 +4,19 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Http\Responses;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Made\CmsPackage\Content\Data\ForwardedAddress;
+use Made\CmsPackage\Content\Data\RemovedPage;
+use Made\CmsPackage\Content\Data\RestoredPage;
 use Made\CmsPackage\Content\Data\RestoredVersion;
 use Made\CmsPackage\Content\Data\UpdatedPage;
+use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\Shell;
+use Made\CmsPackage\Support\Locale;
 
 /**
  * Where the pages screen goes after a change, with the notice the next page shows.
@@ -173,15 +179,42 @@ final class PageRedirect
             ->with(Shell::NOTICE, ['text' => 'duplicated', 'title' => $copy->title, 'origin' => $origin->title]);
     }
 
-    public static function deleted(Page $page): RedirectResponse
+    /**
+     * To the pages screen, with a notice that says where the visitors of the page go now and until when it can be
+     * restored, with the way back.
+     */
+    public static function deleted(RemovedPage $removed): RedirectResponse
     {
+        $page = $removed->page;
+        $keepDays = (int) config('made-cms-package.pages.keep_deleted_days', 30);
+        $until = CarbonImmutable::parse($page->deleted_at ?? now())->addDays($keepDays);
+
         return redirect()->route('made-cms-package.screens.pages')
-            ->with(Shell::NOTICE, ['text' => 'deleted', 'title' => $page->title, 'restore' => $page->id]);
+            ->with(Shell::NOTICE, [
+                'text' => match (true) {
+                    $removed->forwarded => 'deleted_forwarded',
+                    $removed->destination !== null => 'deleted_moved',
+                    $removed->path !== null && $page->status === PageStatus::Published => 'deleted_dead',
+                    default => 'deleted',
+                },
+                'title' => $page->title,
+                'path' => $removed->path?->value,
+                'destination' => $removed->destination?->title,
+                'until' => Day::long($until, Locale::launcher()),
+                'restore' => $page->id,
+            ]);
     }
 
-    public static function restored(Page $page): RedirectResponse
+    /**
+     * To the pages screen, with a notice that names the page the links went to when it was removed: they stay there.
+     */
+    public static function restored(RestoredPage $restored): RedirectResponse
     {
         return redirect()->route('made-cms-package.screens.pages')
-            ->with(Shell::NOTICE, ['text' => 'restored', 'title' => $page->title]);
+            ->with(Shell::NOTICE, [
+                'text' => $restored->formerDestination === null ? 'restored' : 'restored_forwarded',
+                'title' => $restored->page->title,
+                'destination' => $restored->formerDestination?->title,
+            ]);
     }
 }

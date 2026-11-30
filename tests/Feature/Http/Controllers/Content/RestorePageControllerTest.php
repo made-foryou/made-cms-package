@@ -25,6 +25,16 @@ it('restores the page and its address', function (): void {
         ->assertDontSee('Verwijderde pagina’s');
 });
 
+it('says that the links that went to the destination when it was removed stay there', function (): void {
+    $home = Page::factory()->published()->at('/')->create(['title' => 'Home', 'slug' => 'home']);
+    $page = Page::factory()->published()->at('/locatie')->create(['title' => 'Locatie', 'slug' => 'locatie']);
+    DeletePage::run($page, $home->id);
+
+    $this->post('made-cms/pages/'.$page->id.'/restore');
+
+    $this->get('made-cms/pages')->assertSee('Locatie is teruggezet. Links die bij het weghalen naar Home gingen, wijzen daar nog.');
+});
+
 it('refuses a page whose parent is deleted and says why', function (): void {
     $about = Page::factory()->at('/over-ons')->create(['slug' => 'over-ons']);
     $team = Page::factory()->under($about)->at('/over-ons/team')->create(['slug' => 'team']);

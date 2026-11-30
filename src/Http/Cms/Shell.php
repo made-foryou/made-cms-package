@@ -110,10 +110,14 @@ final class Shell
         }
 
         $restore = $notice['restore'] ?? null;
-        $origin = $notice['origin'] ?? null;
+        $replace = array_filter(
+            array_diff_key($notice, ['text' => true, 'restore' => true]),
+            static fn (mixed $value, mixed $key): bool => is_string($key) && is_string($value),
+            ARRAY_FILTER_USE_BOTH,
+        );
 
         return [
-            'text' => (string) __('made-cms-package::pages.notices.'.$notice['text'], ['title' => $notice['title'], 'origin' => is_string($origin) ? $origin : '']),
+            'text' => (string) __('made-cms-package::pages.notices.'.$notice['text'], $replace),
             'restoreUrl' => is_int($restore) ? PageLinks::restore($restore) : null,
         ];
     }

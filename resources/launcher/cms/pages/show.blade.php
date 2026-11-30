@@ -167,11 +167,7 @@
                     @if ($page['hidden'])
                         <p class="kaart-tekst">{{ $t('pages.show.delete.hidden_text', ['title' => $page['title']]) }}</p>
                     @endif
-                    @if ($children !== [])
-                        <p class="kaart-tekst">{{ $t('pages.show.delete.blocked', ['title' => $page['title']]) }}</p>
-                    @else
-                        <p class="kaart-tekst">{{ $t('pages.show.delete.text', ['title' => $page['title'], 'days' => $keepDays]) }}</p>
-                    @endif
+                    <p class="kaart-tekst">{{ $removal['text'] }}</p>
                     @unless ($page['hidden'])
                         <p class="kaart-tekst">{{ $t('pages.show.delete.hide_text', ['title' => $page['title']]) }}</p>
                     @endunless
@@ -182,19 +178,15 @@
                             <input type="hidden" name="visible" value="{{ $page['hidden'] ? 1 : 0 }}">
                             <button type="submit" class="knop stil">{{ $t($page['hidden'] ? 'pages.show.delete.show' : 'pages.show.delete.hide') }}</button>
                         </form>
-                        @if ($children !== [])
+                        @if ($removal['blocked'])
                             <button type="button" class="knop stil" disabled>{{ $t('pages.show.delete.button') }}</button>
                         @else
-                            <details class="bevestig">
-                                <summary class="knop stil">{{ $t('pages.show.delete.button') }}</summary>
-                                <form method="post" action="{{ $destroyUrl }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="knop gevaar">{{ $t('pages.show.delete.confirm', ['title' => $page['title']]) }}</button>
-                                </form>
-                            </details>
+                            <a class="knop stil" href="{{ $removal['openUrl'] }}">{{ $t('pages.show.delete.button') }}</a>
                         @endif
                     </div>
+                    @if ($removal['dialog'] !== null)
+                        @include('made-cms-package-launcher::cms.pages.partials.delete', ['dialog' => $removal['dialog']])
+                    @endif
                 </section>
             @endunless
         </div>

@@ -16,6 +16,7 @@ use Made\CmsPackage\Content\Exceptions\ParentPageDeleted;
 use Made\CmsPackage\Content\Exceptions\ParentPageNotFound;
 use Made\CmsPackage\Content\Exceptions\UnknownPageType;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Content\Models\Route;
 
 it('creates an empty draft at the top with its address', function (): void {
@@ -31,6 +32,23 @@ it('creates an empty draft at the top with its address', function (): void {
         ->and($stored->parent_id)->toBeNull()
         ->and($stored->in_menu)->toBeTrue()
         ->and($stored->route?->path)->toBe('/jeugd');
+});
+
+it('takes the address of a redirect, which gives way with its address', function (): void {
+    Redirect::factory()->at('/jeugd')->toUrl('https://www.nttb.nl')->create();
+
+    $page = CreatePage::run(new NewPage(title: 'Jeugd', slug: null, parentId: null));
+
+    expect($page->route?->path)->toBe('/jeugd')
+        ->and(Redirect::query()->count())->toBe(0)
+        ->and(Route::query()->ofRedirects()->count())->toBe(0);
+});
+
+it('refuses the address a redirect takes at the same moment, and stores nothing', function (): void {
+    claimAddressFirst('cms_redirect');
+
+    expect(fn (): Page => CreatePage::run(new NewPage(title: 'Jeugd', slug: null, parentId: null)))->toThrow(PagePathTaken::class)
+        ->and(Page::query()->count())->toBe(0);
 });
 
 it('creates a page under a parent at the address of the parent and its slug', function (): void {

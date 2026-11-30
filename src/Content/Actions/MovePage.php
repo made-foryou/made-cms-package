@@ -65,7 +65,7 @@ final class MovePage
             DB::transaction(function () use ($page, $parent, $position, $others, $sameParent, $from, $to, $editorId): void {
                 CheckPageParent::run($page, $parent);
 
-                if ($to != $from && Route::query()->atPath($to)->exists()) {
+                if ($to != $from && Route::query()->ofPages()->atPath($to)->exists()) {
                     throw PagePathTaken::at($to);
                 }
 

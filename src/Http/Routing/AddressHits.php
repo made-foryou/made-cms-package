@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Http\Routing;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Made\CmsPackage\Content\Actions\RecordAddressHit;
+use Made\CmsPackage\Content\Actions\RecordRedirectUse;
 use Made\CmsPackage\Content\Data\AddressVisit;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\VisitClues;
@@ -39,5 +40,15 @@ final class AddressHits
         );
 
         defer(static fn (): bool => RecordAddressHit::run($visit), always: true);
+    }
+
+    /**
+     * A visit a redirect sent on: counted as such, and noted on the redirect as its last use.
+     */
+    public static function redirected(Request $request, PagePath $path, int $redirectId, bool $editing = false): void
+    {
+        self::count($request, HitOutcome::Redirected, $path, $editing);
+
+        defer(static fn (): bool => RecordRedirectUse::run($redirectId, $editing), always: true);
     }
 }

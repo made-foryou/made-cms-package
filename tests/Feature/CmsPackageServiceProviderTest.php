@@ -29,6 +29,7 @@ use Made\CmsPackage\Content\Events\PageUpdated;
 use Made\CmsPackage\Content\Events\PageVisibilityChanged;
 use Made\CmsPackage\Content\Listeners\RebuildSitemaps;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Content\PageTypes\PageTypes;
 use Made\CmsPackage\Content\Strips\StripType;
 use Made\CmsPackage\Content\Strips\StripTypes;
@@ -271,7 +272,7 @@ it('ships every translation in Dutch and English', function (string $file): void
     $english = require __DIR__."/../../lang/en/{$file}.php";
 
     expect(array_keys(Arr::dot($english)))->toBe(array_keys(Arr::dot($dutch)));
-})->with(['pages', 'launcher', 'console', 'mail', 'strips', 'scan', 'media', 'cms', 'sitemap', 'meta']);
+})->with(['pages', 'launcher', 'console', 'mail', 'strips', 'scan', 'media', 'cms', 'sitemap', 'meta', 'redirects']);
 
 it('registers the view namespace', function (): void {
     expect(app('view')->getFinder()->getHints())->toHaveKey('made-cms-package');
@@ -295,11 +296,13 @@ it('registers the publish tags promised in the README', function (string $tag): 
 
 it('ships the migrations for every context', function (string $table): void {
     expect(Schema::hasTable($table))->toBeTrue();
-})->with(['cms_editors', 'cms_login_codes', 'cms_pages', 'cms_routes', 'cms_media_folders', 'cms_media', 'cms_media_usages', 'cms_sitemaps', 'cms_page_versions', 'cms_address_hits', 'cms_not_found_paths', 'cms_robots_rules']);
+})->with(['cms_editors', 'cms_login_codes', 'cms_pages', 'cms_routes', 'cms_media_folders', 'cms_media', 'cms_media_usages', 'cms_sitemaps', 'cms_page_versions', 'cms_address_hits', 'cms_not_found_paths', 'cms_robots_rules', 'cms_links', 'cms_link_usages', 'cms_redirects']);
 
-it('maps the page model to a morph alias without forcing a map on the host', function (): void {
+it('maps the models with an address to a morph alias without forcing a map on the host', function (): void {
     expect(Relation::getMorphedModel('cms_page'))->toBe(Page::class)
         ->and((new Page)->getMorphClass())->toBe('cms_page')
+        ->and(Relation::getMorphedModel('cms_redirect'))->toBe(Redirect::class)
+        ->and((new Redirect)->getMorphClass())->toBe('cms_redirect')
         ->and(Relation::requiresMorphMap())->toBeFalse();
 });
 

@@ -18,6 +18,7 @@ use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaUsage;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Content\Models\Route;
 
 beforeEach(function (): void {
@@ -86,6 +87,14 @@ it('numbers the address of a copy when that address is taken', function (): void
     expect(DuplicatePage::run($team)->route?->path)->toBe('/team-kopie')
         ->and(DuplicatePage::run($team)->route?->path)->toBe('/team-kopie-2')
         ->and(DuplicatePage::run($team)->route?->path)->toBe('/team-kopie-3');
+});
+
+it('never takes the address of a redirect, which it passes by', function (): void {
+    $team = Page::factory()->at('/team')->create(['title' => 'Team', 'slug' => 'team']);
+    Redirect::factory()->at('/team-kopie')->toUrl('https://www.nttb.nl')->create();
+
+    expect(DuplicatePage::run($team)->route?->path)->toBe('/team-kopie-2')
+        ->and(Redirect::query()->count())->toBe(1);
 });
 
 it('takes the address a deleted page left', function (): void {

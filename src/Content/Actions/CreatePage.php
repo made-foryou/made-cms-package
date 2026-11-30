@@ -58,9 +58,11 @@ final class CreatePage
 
         try {
             $page = DB::transaction(function () use ($new, $parent, $slug, $path, $strips): Page {
-                if (Route::query()->atPath($path)->exists()) {
+                if (Route::query()->ofPages()->atPath($path)->exists()) {
                     throw PagePathTaken::at($path);
                 }
+
+                RemoveRedirectsAt::run([$path]);
 
                 $last = Page::query()->childrenOf($parent)->max('position');
 

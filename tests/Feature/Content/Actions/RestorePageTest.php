@@ -16,6 +16,7 @@ use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\ParentPageDeleted;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\Redirect;
 
 function deletedPage(Page $page): Page
 {
@@ -33,6 +34,15 @@ it('restores a deleted page at the address of its parent and its slug', function
     expect($restored->trashed())->toBeFalse()
         ->and($restored->route?->path)->toBe('/over-ons/team')
         ->and(Page::query()->find($team->id))->not->toBeNull();
+});
+
+it('takes its address back from a redirect', function (): void {
+    $page = Page::factory()->published()->at('/over-ons')->create(['slug' => 'over-ons']);
+    DeletePage::run($page);
+    Redirect::factory()->at('/over-ons')->toUrl('/contact')->create();
+
+    expect(RestorePage::run($page)->route?->path)->toBe('/over-ons')
+        ->and(Redirect::query()->count())->toBe(0);
 });
 
 it('restores a page at the top', function (): void {

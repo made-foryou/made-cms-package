@@ -90,7 +90,7 @@ final class UpdatePage
                         CheckPageParent::run($page, $parent);
                     }
 
-                    if ($to != $from && Route::query()->atPath($to)->exists()) {
+                    if ($to != $from && Route::query()->ofPages()->atPath($to)->exists()) {
                         throw PagePathTaken::at($to);
                     }
 

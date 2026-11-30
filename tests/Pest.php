@@ -212,12 +212,13 @@ function missingId(): int
 /**
  * Lets another request take an address at the same moment: right before this request writes the address of a page
  * (a route it creates or updates), a row appears at that address, after any check that it was free. It happens once.
+ * The row is a page, or with "cms_redirect" a redirect.
  */
-function claimAddressFirst(): void
+function claimAddressFirst(string $routable = 'cms_page'): void
 {
     $claimed = false;
 
-    $claim = static function (PageRoute $route) use (&$claimed): void {
+    $claim = static function (PageRoute $route) use (&$claimed, $routable): void {
         if ($claimed) {
             return;
         }
@@ -225,7 +226,7 @@ function claimAddressFirst(): void
         $claimed = true;
         DB::table('cms_routes')->insert([
             'path' => $route->path,
-            'routable_type' => 'cms_page',
+            'routable_type' => $routable,
             'routable_id' => missingId(),
             'created_at' => now(),
             'updated_at' => now(),

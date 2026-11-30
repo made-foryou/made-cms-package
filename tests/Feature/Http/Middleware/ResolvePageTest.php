@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Middleware\ValidatePathEncoding;
 use Illuminate\Http\Request;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\RenderStrips;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Http\Middleware\ResolvePage;
 
 beforeEach(function (): void {
@@ -295,4 +297,88 @@ it('leaves the edit mode behind after a redirect', function (): void {
 
     $this->get('kop/Over-Ons?made-cms=edit')->assertStatus(301);
     $this->get('kop/over-ons')->assertSeeText('Kop: Live');
+});
+
+it('sends a visitor on from the address of a redirect to its page, for good', function (): void {
+    $page = Page::factory()->published()->at('/over-ons')->create();
+    Redirect::factory()->at('/over')->toPage($page)->create();
+
+    $this->get('over')->assertStatus(301)->assertRedirect('/over-ons')->assertHeader('Cache-Control', 'no-cache, private');
+});
+
+it('sends a visitor on for a while to an address as typed', function (): void {
+    Redirect::factory()->at('/nttb')->toUrl('https://www.nttb.nl/competitie')->temporary('2026-12-31')->create();
+    $this->travelTo(CarbonImmutable::parse('2026-12-31 23:00:00'));
+
+    $this->get('nttb')->assertStatus(302)->assertRedirect('https://www.nttb.nl/competitie');
+});
+
+it('sends a visitor to the page through the route they came in by', function (): void {
+    $page = Page::factory()->published()->at('/over-ons')->create();
+    Redirect::factory()->at('/over')->toPage($page)->create();
+
+    $this->get('anders/over')->assertStatus(301)->assertRedirect('/anders/over-ons');
+});
+
+it('takes the query string of the visitor along, where the destination holds none of its keys', function (string $to, string $visit, string $location): void {
+    Redirect::factory()->at('/oud')->toUrl($to)->create();
+
+    $this->get($visit)->assertRedirect($location);
+})->with([
+    'no query' => ['https://www.nttb.nl/a', 'oud', 'https://www.nttb.nl/a'],
+    'the query of the visitor' => ['https://www.nttb.nl/a', 'oud?x=1&y=2', 'https://www.nttb.nl/a?x=1&y=2'],
+    'a query of its own' => ['https://www.nttb.nl/a?bron=poster', 'oud?bron=mail&x=1', 'https://www.nttb.nl/a?bron=poster&x=1'],
+    'an anchor' => ['https://www.nttb.nl/a#uitslagen', 'oud?x=1', 'https://www.nttb.nl/a?x=1#uitslagen'],
+    'a path of the site' => ['/nieuws?jaar=2026', 'oud?x=1', '/nieuws?jaar=2026&x=1'],
+]);
+
+it('sends a head request on, and leaves a post alone', function (): void {
+    $page = Page::factory()->published()->at('/over-ons')->create();
+    Redirect::factory()->at('/over')->toPage($page)->create();
+
+    $this->head('over')->assertStatus(301)->assertRedirect('/over-ons');
+    $this->post('verzoek/over')->assertNotFound();
+});
+
+it('sends another form of the address on in one step', function (): void {
+    $page = Page::factory()->published()->at('/over-ons')->create();
+    Redirect::factory()->at('/over')->toPage($page)->create();
+
+    requestAsTyped('/Over/')->assertStatus(301)->assertRedirect('/over-ons');
+});
+
+it('answers 404 for a redirect past its last day or whose page a visitor cannot open', function (Closure $redirect): void {
+    $redirect();
+    $this->travelTo(CarbonImmutable::parse('2026-09-01 00:00:00'));
+
+    $this->get('oud')->assertNotFound();
+})->with([
+    'past its last day' => [fn () => Redirect::factory()->at('/oud')->toUrl('https://www.nttb.nl')->temporary('2026-08-31')->create()],
+    'a draft' => [fn () => Redirect::factory()->at('/oud')->toPage(Page::factory()->at('/concept')->create())->create()],
+    'a page in the bin' => [function (): void {
+        $page = Page::factory()->published()->at('/weg')->create();
+        Redirect::factory()->at('/oud')->toPage($page)->create();
+        $page->delete();
+    }],
+    'a page gone for good' => [function (): void {
+        $page = Page::factory()->published()->at('/weg')->create();
+        Redirect::factory()->at('/oud')->toPage($page)->create();
+        $page->forceDelete();
+    }],
+]);
+
+it('answers 404 instead of sending a visitor back to the address they asked for', function (): void {
+    Redirect::factory()->at('/oud')->toUrl('/Oud?x=1')->create();
+
+    $this->get('oud')->assertNotFound();
+});
+
+it('sends an editor on in the edit mode, with the parameter only to an address of the site', function (): void {
+    $page = Page::factory()->published()->at('/over-ons')->create();
+    Redirect::factory()->at('/over')->toPage($page)->create();
+    Redirect::factory()->at('/nttb')->toUrl('https://www.nttb.nl')->create();
+    $this->actingAs(Editor::factory()->create(), 'made-cms');
+
+    $this->get('over?made-cms=edit')->assertStatus(301)->assertRedirect('/over-ons?made-cms=edit')->assertHeader('Cache-Control', 'no-store, private');
+    $this->get('nttb?made-cms=preview&x=1')->assertRedirect('https://www.nttb.nl?x=1');
 });

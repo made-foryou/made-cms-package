@@ -118,6 +118,27 @@ final readonly class LinkTarget
         return $this->kind === LinkKind::Page ? ['page' => (int) $this->pageId] : ['url' => (string) $this->href()];
     }
 
+    /**
+     * The address on this site as from its root ("/teams?jaar=2026#jeugd"): a path, or an http(s) address on the host
+     * of the site, with or without www. Null for an address elsewhere, an anchor and any other kind.
+     */
+    public function onSite(): ?string
+    {
+        if ($this->kind !== LinkKind::Address || $this->url === null) {
+            return null;
+        }
+
+        if (str_starts_with($this->url, '/')) {
+            return $this->url;
+        }
+
+        if (self::hostOf($this->url) !== mb_strtolower(Site::host()) || preg_match('~^https?://[^/?#]*(.*)$~i', $this->url, $match) !== 1) {
+            return null;
+        }
+
+        return str_starts_with($match[1], '/') ? $match[1] : '/'.$match[1];
+    }
+
     private static function fromPage(mixed $page): ?self
     {
         return is_int($page) || (is_string($page) && ctype_digit($page)) ? self::page((int) $page) : null;
@@ -182,8 +203,18 @@ final readonly class LinkTarget
      */
     private static function isElsewhere(string $url): bool
     {
+        $host = self::hostOf($url);
+
+        return $host !== null && $host !== mb_strtolower(Site::host());
+    }
+
+    /**
+     * The host of an http(s) address in small letters and without www, null for any other address.
+     */
+    private static function hostOf(string $url): ?string
+    {
         $host = preg_match('~^https?://~i', $url) === 1 ? parse_url($url, PHP_URL_HOST) : null;
 
-        return is_string($host) && mb_strtolower((string) preg_replace('/^www\./i', '', $host)) !== mb_strtolower(Site::host());
+        return is_string($host) ? mb_strtolower((string) preg_replace('/^www\./i', '', $host)) : null;
     }
 }

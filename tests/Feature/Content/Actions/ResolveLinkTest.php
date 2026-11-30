@@ -58,6 +58,33 @@ it('makes a path that is the address of a page a link to that page, so it follow
         ->and(resolveLink(['url' => '/lid-worden#kosten'])?->kind)->toBe(LinkKind::Address);
 });
 
+it('makes a full address of the site that is the address of a page a link to that page', function (): void {
+    $page = Page::factory()->at('/lid-worden')->create();
+
+    expect(resolveLink(['url' => 'https://ttvmerwestad.nl/lid-worden'])?->page_id)->toBe($page->id)
+        ->and(resolveLink(['url' => 'http://www.TTVmerwestad.nl/Lid-Worden/'])?->page_id)->toBe($page->id)
+        ->and(Link::query()->count())->toBe(1);
+});
+
+it('keeps a full address of the site as typed when it is no page or holds a query or an anchor', function (string $url): void {
+    Page::factory()->at('/lid-worden')->create();
+
+    expect(resolveLink(['url' => $url])?->url)->toBe($url);
+})->with([
+    'no page' => 'https://ttvmerwestad.nl/oud-adres',
+    'a query' => 'https://ttvmerwestad.nl/lid-worden?bron=poster',
+    'an anchor' => 'https://ttvmerwestad.nl/lid-worden#kosten',
+    'another site' => 'https://andere-club.nl/lid-worden',
+]);
+
+it('reads an encoded path as the page it names, and leaves a path it cannot read as typed', function (): void {
+    $page = Page::factory()->at('/café')->create();
+
+    expect(resolveLink(['url' => '/caf%C3%A9'])?->page_id)->toBe($page->id)
+        ->and(resolveLink(['url' => "/oud\x01"])?->kind)->toBe(LinkKind::Address)
+        ->and(resolveLink(['url' => '/%FF'])?->kind)->toBe(LinkKind::Address);
+});
+
 it('links to a page in the bin, which works again once it is back, but to no page that is gone', function (): void {
     $trashed = Page::factory()->create();
     $trashed->delete();

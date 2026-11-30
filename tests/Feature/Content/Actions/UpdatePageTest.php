@@ -22,6 +22,8 @@ use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\PublicationMomentPassed;
 use Made\CmsPackage\Content\Exceptions\UnknownPageType;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\Redirect;
+use Made\CmsPackage\Content\Models\Route;
 use Made\CmsPackage\Tests\Fixtures\PageTypes\InlinePageType;
 
 it('changes the title and the menu flag without touching the address', function (): void {
@@ -43,6 +45,30 @@ it('changes the slug and rewrites the addresses of the page and the pages under 
     expect($about->refresh()->slug)->toBe('vereniging')
         ->and($about->route?->path)->toBe('/vereniging')
         ->and($team->refresh()->route?->path)->toBe('/vereniging/team');
+});
+
+it('takes the addresses of redirects for the page and the pages under it', function (): void {
+    $teams = Page::factory()->at('/teams')->create(['slug' => 'teams']);
+    $youth = Page::factory()->under($teams)->at('/teams/jeugd')->create(['slug' => 'jeugd']);
+    Page::factory()->under($youth)->at('/teams/jeugd/onder-12')->create(['slug' => 'onder-12']);
+    Redirect::factory()->at('/clubs')->toUrl('https://www.nttb.nl')->create();
+    Redirect::factory()->at('/clubs/jeugd/onder-12')->toUrl('https://www.nttb.nl/jeugd')->create();
+    $elsewhere = Redirect::factory()->at('/teams-oud')->toPage($teams)->create();
+
+    UpdatePage::run($teams, new PageChanges(title: 'Clubs', slug: 'clubs', parentId: null, inMenu: true));
+
+    expect(Route::query()->ofPages()->orderBy('path')->pluck('path')->all())->toBe(['/clubs', '/clubs/jeugd', '/clubs/jeugd/onder-12'])
+        ->and(Redirect::query()->get()->modelKeys())->toBe([$elsewhere->id]);
+});
+
+it('leaves the redirects alone when an address under the page would be too long', function (): void {
+    $top = Page::factory()->at('/a')->create(['slug' => 'a']);
+    $middle = Page::factory()->under($top)->at('/a/'.str_repeat('b', 120))->create(['slug' => str_repeat('b', 120)]);
+    Page::factory()->under($middle)->at('/a/'.str_repeat('b', 120).'/'.str_repeat('c', 120))->create(['slug' => str_repeat('c', 120)]);
+    Redirect::factory()->at('/aaaaaaaaaaaaaa')->toUrl('https://www.nttb.nl')->create();
+
+    expect(fn (): Page => UpdatePage::run($top, new PageChanges(title: 'A', slug: 'aaaaaaaaaaaaaa', parentId: null, inMenu: true)))->toThrow(PagePathTooLong::class)
+        ->and(Redirect::query()->count())->toBe(1);
 });
 
 it('moves the page under another parent, last among its new siblings', function (): void {

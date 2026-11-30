@@ -7,10 +7,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\UpdatePage;
+use Made\CmsPackage\Content\Data\ForwardedAddress;
 use Made\CmsPackage\Content\Data\PageChanges;
+use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\PageTypeChoice;
 use Made\CmsPackage\Content\Data\ScheduleChoice;
+use Made\CmsPackage\Content\Data\UpdatedPage;
 use Made\CmsPackage\Content\Enums\PageStatus;
+use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Events\PageUpdated;
 use Made\CmsPackage\Content\Events\PageVisibilityChanged;
 use Made\CmsPackage\Content\Events\PublicationScheduled;
@@ -61,13 +65,66 @@ it('takes the addresses of redirects for the page and the pages under it', funct
         ->and(Redirect::query()->get()->modelKeys())->toBe([$elsewhere->id]);
 });
 
+it('leaves a redirect at the addresses the page and the pages under it left, by the editor who changed it', function (): void {
+    $editor = Editor::factory()->create();
+    $teams = Page::factory()->published()->at('/teams-overzicht')->create(['slug' => 'teams-overzicht']);
+    $first = Page::factory()->published()->under($teams)->at('/teams-overzicht/merwestad-1')->create(['slug' => 'merwestad-1']);
+
+    $updated = UpdatePage::run($teams, new PageChanges(title: 'Teams', slug: 'teams', parentId: null, inMenu: true, editorId: $editor->id));
+
+    expect($updated->page->is($teams))->toBeTrue()
+        ->and($updated->forwarded)->toEqual([
+            new ForwardedAddress($teams->id, PagePath::fromString('/teams-overzicht'), PagePath::fromString('/teams')),
+            new ForwardedAddress($first->id, PagePath::fromString('/teams-overzicht/merwestad-1'), PagePath::fromString('/teams/merwestad-1')),
+        ])
+        ->and(Redirect::query()->atPath(PagePath::fromString('/teams-overzicht'))->first()?->origin)->toBe(RedirectOrigin::Moved)
+        ->and(Redirect::query()->atPath(PagePath::fromString('/teams-overzicht'))->first()?->created_by)->toBe($editor->id);
+});
+
+it('leaves a redirect when the page moves under another parent', function (): void {
+    $about = Page::factory()->atPosition(0)->at('/over-ons')->create(['slug' => 'over-ons']);
+    $club = Page::factory()->atPosition(1)->at('/vereniging')->create(['slug' => 'vereniging']);
+    $team = Page::factory()->published()->under($about)->at('/over-ons/team')->create(['slug' => 'team']);
+
+    UpdatePage::run($team, new PageChanges(title: 'Team', slug: 'team', parentId: $club->id, inMenu: true));
+
+    expect(Redirect::query()->atPath(PagePath::fromString('/over-ons/team'))->with('link')->first()?->link?->page_id)->toBe($team->id);
+});
+
+it('leaves no redirect when the address stays', function (): void {
+    $page = Page::factory()->published()->at('/over-ons')->create(['title' => 'Over ons', 'slug' => 'over-ons']);
+
+    $updated = UpdatePage::run($page, new PageChanges(title: 'Wie we zijn', slug: 'over-ons', parentId: null, inMenu: false));
+
+    expect($updated->forwarded)->toBe([])
+        ->and(Redirect::query()->count())->toBe(0);
+});
+
+it('takes the redirect back when the page returns to an address it left, and forwards the one it leaves', function (): void {
+    $page = Page::factory()->published()->at('/teams-overzicht')->create(['slug' => 'teams-overzicht']);
+
+    UpdatePage::run($page, new PageChanges(title: 'Teams', slug: 'teams', parentId: null, inMenu: true));
+    UpdatePage::run($page->refresh(), new PageChanges(title: 'Teams', slug: 'teams-overzicht', parentId: null, inMenu: true));
+
+    expect($page->refresh()->route?->path)->toBe('/teams-overzicht')
+        ->and(Redirect::query()->with('route')->get()->map(static fn (Redirect $redirect): ?string => $redirect->route?->path)->all())->toBe(['/teams']);
+});
+
+it('leaves no redirect behind when the new address is taken', function (): void {
+    Page::factory()->at('/contact')->create(['slug' => 'contact']);
+    $page = Page::factory()->published()->at('/over-ons')->create(['slug' => 'over-ons']);
+
+    expect(fn (): UpdatedPage => UpdatePage::run($page, new PageChanges(title: 'Contact', slug: 'contact', parentId: null, inMenu: true)))->toThrow(PagePathTaken::class)
+        ->and(Redirect::query()->count())->toBe(0);
+});
+
 it('leaves the redirects alone when an address under the page would be too long', function (): void {
     $top = Page::factory()->at('/a')->create(['slug' => 'a']);
     $middle = Page::factory()->under($top)->at('/a/'.str_repeat('b', 120))->create(['slug' => str_repeat('b', 120)]);
     Page::factory()->under($middle)->at('/a/'.str_repeat('b', 120).'/'.str_repeat('c', 120))->create(['slug' => str_repeat('c', 120)]);
     Redirect::factory()->at('/aaaaaaaaaaaaaa')->toUrl('https://www.nttb.nl')->create();
 
-    expect(fn (): Page => UpdatePage::run($top, new PageChanges(title: 'A', slug: 'aaaaaaaaaaaaaa', parentId: null, inMenu: true)))->toThrow(PagePathTooLong::class)
+    expect(fn (): UpdatedPage => UpdatePage::run($top, new PageChanges(title: 'A', slug: 'aaaaaaaaaaaaaa', parentId: null, inMenu: true)))->toThrow(PagePathTooLong::class)
         ->and(Redirect::query()->count())->toBe(1);
 });
 
@@ -104,7 +161,7 @@ it('derives the slug from the title when the slug is cleared', function (): void
 it('refuses a slug with nothing left', function (): void {
     $page = Page::factory()->at('/oud')->create(['slug' => 'oud']);
 
-    expect(fn (): Page => UpdatePage::run($page, new PageChanges(title: '???', slug: null, parentId: null, inMenu: true)))
+    expect(fn (): UpdatedPage => UpdatePage::run($page, new PageChanges(title: '???', slug: null, parentId: null, inMenu: true)))
         ->toThrow(InvalidPageSlug::class);
 });
 
@@ -112,7 +169,7 @@ it('refuses a slug whose address is taken and changes nothing', function (): voi
     Page::factory()->at('/contact')->create(['slug' => 'contact']);
     $page = Page::factory()->at('/oud')->create(['title' => 'Oud', 'slug' => 'oud']);
 
-    expect(fn (): Page => UpdatePage::run($page, new PageChanges(title: 'Nieuw', slug: 'contact', parentId: null, inMenu: true)))
+    expect(fn (): UpdatedPage => UpdatePage::run($page, new PageChanges(title: 'Nieuw', slug: 'contact', parentId: null, inMenu: true)))
         ->toThrow(PagePathTaken::class);
 
     expect($page->refresh()->title)->toBe('Oud')
@@ -133,14 +190,14 @@ it('refuses a parent under the page itself', function (): void {
     $about = Page::factory()->at('/over-ons')->create(['slug' => 'over-ons']);
     $team = Page::factory()->under($about)->at('/over-ons/team')->create(['slug' => 'team']);
 
-    expect(fn (): Page => UpdatePage::run($about, new PageChanges(title: 'Over ons', slug: 'over-ons', parentId: $team->id, inMenu: true)))
+    expect(fn (): UpdatedPage => UpdatePage::run($about, new PageChanges(title: 'Over ons', slug: 'over-ons', parentId: $team->id, inMenu: true)))
         ->toThrow(CircularPageMove::class);
 });
 
 it('keeps the address of the home page', function (): void {
     $home = Page::factory()->at('/')->create(['slug' => 'home']);
 
-    expect(fn (): Page => UpdatePage::run($home, new PageChanges(title: 'Home', slug: 'start', parentId: null, inMenu: true)))
+    expect(fn (): UpdatedPage => UpdatePage::run($home, new PageChanges(title: 'Home', slug: 'start', parentId: null, inMenu: true)))
         ->toThrow(HomePageProtected::class);
 });
 
@@ -222,7 +279,7 @@ it('keeps whether visitors see the page when the changes leave it out', function
 it('changes nothing of the home page when it is asked to hide it', function (): void {
     $home = Page::factory()->at('/')->create(['title' => 'Home', 'slug' => 'home']);
 
-    expect(fn (): Page => UpdatePage::run($home, new PageChanges(title: 'Welkom', slug: 'home', parentId: null, inMenu: true, hidden: true)))
+    expect(fn (): UpdatedPage => UpdatePage::run($home, new PageChanges(title: 'Welkom', slug: 'home', parentId: null, inMenu: true, hidden: true)))
         ->toThrow(HomePageProtected::class);
     expect($home->refresh()->title)->toBe('Home')
         ->and($home->hidden)->toBeFalse();
@@ -235,7 +292,7 @@ it('refuses a slug that makes the address of a page under it too long and change
     $grandchild = Page::factory()->under($child)->at('/'.str_repeat('p', 10).'/'.str_repeat('c', 120).'/'.str_repeat('g', 120))->create(['slug' => str_repeat('g', 120)]);
 
     // The grandchild is 253 characters now; a slug of 13 makes it 256.
-    expect(fn (): Page => UpdatePage::run($page, new PageChanges(title: 'Langer', slug: str_repeat('p', 13), parentId: null, inMenu: true)))
+    expect(fn (): UpdatedPage => UpdatePage::run($page, new PageChanges(title: 'Langer', slug: str_repeat('p', 13), parentId: null, inMenu: true)))
         ->toThrow(PagePathTooLong::class);
 
     $stored = Page::query()->with('route')->findOrFail($page->id);
@@ -253,7 +310,7 @@ it('refuses an address another request stores at the same moment, as a taken add
     $page = Page::factory()->at('/over-ons')->create(['title' => 'Over ons', 'slug' => 'over-ons']);
     claimAddressFirst();
 
-    expect(fn (): Page => UpdatePage::run($page, new PageChanges(title: 'Vereniging', slug: 'vereniging', parentId: null, inMenu: true)))
+    expect(fn (): UpdatedPage => UpdatePage::run($page, new PageChanges(title: 'Vereniging', slug: 'vereniging', parentId: null, inMenu: true)))
         ->toThrow(PagePathTaken::class, 'There is already a page at [/vereniging].');
 
     $stored = Page::query()->with('route')->findOrFail($page->id);
@@ -276,7 +333,7 @@ it('refuses a parent that went under the page at the same moment', function (): 
         }
     });
 
-    expect(fn (): Page => UpdatePage::run($a, new PageChanges(title: 'A', slug: 'a', parentId: $b->id, inMenu: true)))
+    expect(fn (): UpdatedPage => UpdatePage::run($a, new PageChanges(title: 'A', slug: 'a', parentId: $b->id, inMenu: true)))
         ->toThrow(CircularPageMove::class);
 
     expect(Page::query()->findOrFail($a->id)->parent_id)->toBeNull();
@@ -359,7 +416,7 @@ it('refuses a type the site does not define and changes nothing', function (): v
     usePageTypes();
     $page = Page::factory()->at('/teams')->create(['title' => 'Teams', 'slug' => 'teams']);
 
-    expect(fn (): Page => UpdatePage::run($page, new PageChanges(title: 'Onze teams', slug: 'teams', parentId: null, inMenu: true, type: new PageTypeChoice('contact'))))
+    expect(fn (): UpdatedPage => UpdatePage::run($page, new PageChanges(title: 'Onze teams', slug: 'teams', parentId: null, inMenu: true, type: new PageTypeChoice('contact'))))
         ->toThrow(UnknownPageType::class);
 
     expect(Page::query()->findOrFail($page->id))
@@ -413,7 +470,7 @@ it('keeps the planned publication when the changes leave it out', function (): v
 it('refuses a moment that passed and changes nothing', function (): void {
     $page = Page::factory()->at('/teams')->create(['title' => 'Teams', 'slug' => 'teams']);
 
-    expect(fn (): Page => UpdatePage::run($page, new PageChanges(title: 'Onze teams', slug: 'teams', parentId: null, inMenu: true,
+    expect(fn (): UpdatedPage => UpdatePage::run($page, new PageChanges(title: 'Onze teams', slug: 'teams', parentId: null, inMenu: true,
         schedule: new ScheduleChoice(now()->subHour()->toImmutable()))))->toThrow(PublicationMomentPassed::class);
     expect($page->refresh()->title)->toBe('Teams')
         ->and($page->publish_at)->toBeNull();

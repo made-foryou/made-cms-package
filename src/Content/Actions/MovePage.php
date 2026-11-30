@@ -25,7 +25,8 @@ final class MovePage
 
     /**
      * Puts a page under a parent at a place among its siblings; the pages under it move along and every address
-     * follows. The siblings it leaves and joins close up.
+     * follows, an address a published page left sending its visitors on (RewritePagePaths). The siblings it leaves and
+     * joins close up.
      *
      * @param  int|null  $parentId  null for the top of the site
      * @param  int|null  $position  0 for the first place; null for the last
@@ -81,7 +82,7 @@ final class MovePage
                 RenumberPages::run(array_values(array_filter($leaving, static fn (int $id): bool => $id !== $page->id)));
 
                 if ($to != $from) {
-                    RewritePagePaths::run($page, $to);
+                    RewritePagePaths::run($page, $to, $editorId);
                 }
             });
         } catch (UniqueConstraintViolationException) {

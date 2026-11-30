@@ -6,20 +6,27 @@ use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use LogicException;
 use Made\CmsPackage\Access\Actions\CreateEditor;
 use Made\CmsPackage\Access\Data\NewEditor;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Content\Actions\CreateMediaFolder;
+use Made\CmsPackage\Content\Actions\CreateRedirect;
 use Made\CmsPackage\Content\Actions\RebuildLinks;
 use Made\CmsPackage\Content\Actions\RebuildMediaUsage;
 use Made\CmsPackage\Content\Actions\ReplaceMedia;
 use Made\CmsPackage\Content\Actions\SetPageShareImage;
 use Made\CmsPackage\Content\Actions\UpdateAltText;
 use Made\CmsPackage\Content\Actions\UploadMedia;
+use Made\CmsPackage\Content\Data\LinkTarget;
+use Made\CmsPackage\Content\Data\NewRedirect;
+use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\UploadedMedia;
+use Made\CmsPackage\Content\Enums\RedirectType;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\Redirect;
 use Workbench\Database\Factories\UserFactory;
 
 class DatabaseSeeder extends Seeder
@@ -123,6 +130,15 @@ class DatabaseSeeder extends Seeder
         // The factories write the strips without the Actions, so the library learns from them where its photo is.
         RebuildMediaUsage::run();
         RebuildLinks::run();
+
+        // Redirects (issue #91): "/over" sends on to Over ons for good and "/nttb" to the NTTB until next month.
+        // "/zomeractie" ended three months ago and answers 404; "/inschrijven" is a chain through "/lid-oud". The
+        // Actions refuse the last two, so the factory writes them.
+        CreateRedirect::run(new NewRedirect(PagePath::fromString('/over'), LinkTarget::page($about->id)));
+        CreateRedirect::run(new NewRedirect(PagePath::fromString('/nttb'), LinkTarget::from(['url' => 'https://www.nttb.nl']) ?? throw new LogicException('No address.'), RedirectType::Temporary, now()->addMonth()->toImmutable()));
+        Redirect::factory()->at('/zomeractie')->toUrl('https://www.nttb.nl')->temporary(now()->subMonths(3)->toDateString())->create();
+        Redirect::factory()->at('/lid-oud')->toPage($about)->create();
+        Redirect::factory()->at('/inschrijven')->toUrl('/lid-oud')->create();
     }
 
     /**

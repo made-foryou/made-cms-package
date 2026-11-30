@@ -100,7 +100,7 @@ Use this skill when a Laravel application needs to integrate the Made Cms Packag
 ### 8. Serve the pages
 
 - serve the CMS pages with one line as the **last** line of `routes/web.php`: `Route::madeCms(fn (Page $page) => view('page', ['page' => $page]))` (Blade), `Route::madeCms(fn (Page $page) => Inertia::render('Page', ['meta' => DescribePageMeta::run($page)->toArray(), 'strips' => RenderStrips::run($page)->toArray()]))` (Inertia), or `Route::madeCms(ShowPage::class)` with an invokable class
-- the macro catches every `GET` address no route above it claims, looks up the published page there and hands it to the responder; no page or a page that is not published answers 404; routes of the site above it win
+- the macro catches every `GET` address no route above it claims, looks up the published page there and hands it to the responder; without a page a redirect there sends the visitor on (301 or 302, to its page under the group prefix or to its address, with the query string), else it answers 404, also for a page that is not published; routes of the site above it win
 - it takes the prefix and middleware of a surrounding group, returns the route without a name (chain `->name()` or `->middleware()`), can be used more than once and works with `route:cache`
 - every page has one address: a `GET` or `HEAD` for another form (`/Over-Ons`, `/over-ons/`, `//over-ons`) gets a `301` to the lowercase address without a trailing slash, under the group prefix and with the query string; link to `$page->route->path`, never to a form of your own
 - the edit mode: the CMS loads a page in an iframe on the same origin with `?made-cms=edit`; for a logged-in editor the responder gets the page whatever its status and `RenderStrips`/`<x-made-cms::strips>` render the draft, sent with `no-store`, `X-Frame-Options: SAMEORIGIN` and `noindex` and without the launcher; the responder needs no code for it, but must cope with a draft page (`published_at` can be `null`)
@@ -128,6 +128,7 @@ Use this skill when a Laravel application needs to integrate the Made Cms Packag
 - a page link is the path in `cms_routes` without the prefix of a route group; a site under `/nl` adds that itself
 - print a link with `<x-made-cms::link :link="$kaart['link']" field="link">Lees meer</x-made-cms::link>` (`<a href target rel>`, nothing for `null`); in React or Vue read `link.href`, `link.target` and `link.rel`
 - every link is a destination in `cms_links` with a default (an address on another site opens in a new tab), and `cms_link_usages` knows every place; after content was written without the CMS, or on a site that had links before destinations, run `php artisan made-cms:links`
+- make a redirect for an address of the former site or a short link with `CreateRedirect::run(new NewRedirect(PagePath::fromString('/oud'), LinkTarget::page($page->id)))` (or `LinkTarget::from(['url' => …])`, `RedirectType::Temporary` with `endsOn`); it refuses an address that is a page or a redirect and a loop with `RedirectRefused`, and a page that later takes the address wins; a full address of the site itself (`https://site/over-ons`) is the page there, in a redirect and in a link field
 
 ### 8b. Sitemap and robots.txt
 

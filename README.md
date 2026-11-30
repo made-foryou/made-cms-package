@@ -416,7 +416,7 @@ The macro registers a `GET` route for every address that no route above it claim
 - The route parameter is called `path`. Call the parameter of your responder anything else (`$page`), or implicit route binding looks the page up by id and answers 404.
 - A `POST` to an address without a route answers 405 instead of 404, like any catch-all route.
 - Before the pages it serves `sitemap.xml` of its group and, in a group without a prefix, `robots.txt`; see [Sitemap and robots.txt](#sitemap-and-robotstxt).
-- Every page has one address. A `GET` or `HEAD` for another form of it (`/Over-Ons`, `/over-ons/`, `//over-ons`) answers a `301` to the canonical address `/over-ons`, under the prefix of the group (`/nl/over-ons`) and with the query string. An address without a page answers 404, not a redirect. Laravel's `.htaccess` already redirected a trailing slash on Apache; now nginx and Herd do the same. `/index.php/over-ons` is left to the web server.
+- Every page has one address. A `GET` or `HEAD` for another form of it (`/Over-Ons`, `/over-ons/`, `//over-ons`) answers a `301` to the canonical address `/over-ons`, under the prefix of the group (`/nl/over-ons`) and with the query string. An address without a page answers 404, unless a [redirect](#redirects) stands there. Laravel's `.htaccess` already redirected a trailing slash on Apache; now nginx and Herd do the same. `/index.php/over-ons` is left to the web server.
 
 The address of a page is in `$page->route->path`. Addresses live in their own table (`cms_routes`), unique across the site; a page that is not published keeps its address. An address is lowercase, without a trailing slash: `/Over-Ons/` redirects to `/over-ons`. Store a path through `PagePath::fromString($path)->value`, so it matches what visitors ask for. Find the page a visitor sees with `FindPublishedPage::run(PagePath::fromString('/over-ons'))`, or query with `Page::query()->published()->atPath(PagePath::fromString('/over-ons'))`. `FindPage::run($path)` finds the page at an address whatever its status. `PagePath::fromString()` refuses an address with a control character (a NUL byte) or bytes that are no UTF-8 with `InvalidPagePath`; `Route::madeCms()` answers it with a 404 without looking it up.
 
@@ -703,9 +703,36 @@ ListSitemapRows::run('')->rows[0]->standing;                        // SitemapSt
 UpdatePageMeta::run($page, PageMetaChanges::sitemap(false, $editorId)); // only the switch; the texts stay
 ```
 
+## Redirects
+
+A redirect is an address of the site that sends its visitors on: its row in `cms_routes` is the redirect (`Content\Models\Redirect`, morph alias `cms_redirect`), so an address is never a page and a redirect at once. It goes to a destination of [Links](#links), a page or an address, so a redirect to a page follows the page when it moves. The screen Redirects comes later (#93); until then the Actions make them.
+
+```php
+use Made\CmsPackage\Content\Actions\CreateRedirect;
+use Made\CmsPackage\Content\Data\LinkTarget;
+use Made\CmsPackage\Content\Data\NewRedirect;
+use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Enums\RedirectType;
+
+CreateRedirect::run(new NewRedirect(PagePath::fromString('/inschrijven'), LinkTarget::page($page->id)));
+CreateRedirect::run(new NewRedirect(
+    PagePath::fromString('/zomeractie'),
+    LinkTarget::from(['url' => 'https://www.nttb.nl']),
+    RedirectType::Temporary,
+    endsOn: CarbonImmutable::parse('2026-08-31'),   // up to and including this day, in the timezone of the app
+));
+```
+
+- **Answering.** `Route::madeCms()` serves a page first. Without one, a `GET` or `HEAD` at the address of a redirect gets a `301` (permanent) or `302` (temporary) to its page, through the route the visitor came in by (so `/nl/oud` goes to `/nl/nieuw`), or to its address as typed. The query string of the visitor goes along; a key the destination holds itself keeps the value of the destination. The answer is sent with `Cache-Control: no-cache, private`, so a redirect you change or remove works at once.
+- **A 404 instead.** A temporary redirect past its last day, one whose page a visitor cannot open (a draft, in the bin or gone) and one that would send the visitor back to the address they asked for answer 404. A temporary redirect past its last day stays until an editor extends it (`ExtendRedirect`), makes it permanent (`MakeRedirectPermanent`) or removes it (`DeleteRedirect`).
+- **Counting.** Every use counts as `redirected` in the [address hits](#address-hits) and moves `last_used_at`, at most once a day. An editor in the edit mode is sent on too, without counting.
+- **A page wins.** Creating, renaming, moving and restoring a page takes away a redirect at its new address, and at the new addresses of the pages under it. A copy of a page passes a redirect by.
+- **Refusals.** `CheckRedirect` refuses with `RedirectRefused` (a `ValidationException` keyed `from`, `to` or `ends_on`, the texts in `redirects.php`) an address that is a page, another redirect or too long, a destination that is the address itself, makes a loop, is an email, a phone number, an anchor or a page that is gone, and a last day that passed.
+- **Chains.** A destination on the site that sends its visitors on itself becomes the end of it at once, so a new redirect makes no chain. `TraceRedirect::run($redirect->link)` follows one (it stops at a temporary redirect and at the prefix of a route group); `FlattenRedirect::run($redirect)` points a redirect straight at the end and leaves the others. `AddressOnSite::of('/nl/oud?x=1', app(SitePrefixes::class))` reads an address of the site as the path within its route group.
+
 ## Address hits
 
-The CMS counts the visits of the addresses `Route::madeCms()` answers, so the SEO screens can say what happens on them without Google's data: an address without a page (a dead door, with the 404 a visitor got), `sitemap.xml` and `robots.txt`, and a page fetched by a crawler. Views of pages by people are not counted.
+The CMS counts the visits of the addresses `Route::madeCms()` answers, so the SEO screens can say what happens on them without Google's data: an address without a page (a dead door, with the 404 a visitor got), `sitemap.xml` and `robots.txt`, a redirect that sent a visitor on, and a page fetched by a crawler. Views of pages by people are not counted.
 
 **What is kept, for the privacy statement of the site:** counts per address, day, outcome and source, nothing else. No ip address, no user agent, no cookie and no moment of a single visit. The user agent and the referrer only decide the source of a visit (Google, another search engine, a link on the site with the address of that page, a link elsewhere, direct, Googlebot or another bot) and are never stored. Next to the counts the CMS keeps the addresses without a page that visitors tried, with when they were first and last seen and whether an editor ignored them.
 
@@ -897,7 +924,7 @@ In the side panel the field is a media element of its own: "Kiezen uit media" op
 
 A `Link` field and the link of a `Button` go to a destination: a page of the site, an address (`https://`, a path on the site or `#anchor`), an email with its subject or a phone number. Every destination is stored once, in `cms_links`, with its default for how it opens: an address on another site in a new tab, everything else in the same tab, without nofollow, sponsored or ugc. A place may differ from that default; the field then holds `new_tab` or `rel` next to the destination (`{"link": 7, "new_tab": false}`). An email with another subject is another destination.
 
-A field takes a destination as `{"page": 12}`, `{"url": "…"}` (an address with `mailto:` or `tel:` is an email or a phone number), `{"email": "…", "subject": "…"}` or `{"tel": "…"}`, each with `new_tab` and `rel` (a list of `nofollow`, `sponsored` and `ugc`). A seeder or an import writes them that way; every change of a page makes them a destination (`{"link": 7}`), and so does `php artisan made-cms:links` for every page at once. A path that is exactly the address of a page becomes a link to that page, so it follows the page when it moves. Until a page changed or the command ran, a link it holds renders as its destination would.
+A field takes a destination as `{"page": 12}`, `{"url": "…"}` (an address with `mailto:` or `tel:` is an email or a phone number), `{"email": "…", "subject": "…"}` or `{"tel": "…"}`, each with `new_tab` and `rel` (a list of `nofollow`, `sponsored` and `ugc`). A seeder or an import writes them that way; every change of a page makes them a destination (`{"link": 7}`), and so does `php artisan made-cms:links` for every page at once. A path that is exactly the address of a page becomes a link to that page, so it follows the page when it moves; so does a full address of the site itself (`https://ttvmerwestad.nl/over-ons`, on the host of `app.url`, with or without `www.`). One with a query or an anchor stays as typed. Until a page changed or the command ran, a link it holds renders as its destination would.
 
 A link renders as `{href, target, rel}`, or `null` for a page that is a draft or gone. Print it with the component, which adds `target` and `rel` only when the link has them:
 

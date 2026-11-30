@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Content\Builders;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Redirect;
 
 /**
@@ -25,6 +26,14 @@ final class RedirectBuilder extends Builder
     public function atPaths(array $paths): self
     {
         return $this->whereHas('route', static fn (Builder $route): Builder => $route->whereIn('path', array_map(static fn (PagePath $path): string => $path->value, $paths)));
+    }
+
+    /**
+     * The redirects that send their visitors to a destination.
+     */
+    public function pointingAt(Link $link): self
+    {
+        return $this->where('link_id', $link->id);
     }
 
     /**

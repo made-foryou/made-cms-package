@@ -34,3 +34,12 @@ it('knows the redirects nobody used since a moment', function (): void {
     expect(Redirect::query()->notUsedSince(CarbonImmutable::parse('2026-11-30 00:00:00'))->orderBy('id')->get()->modelKeys())
         ->toBe([$never->id, $yesterday->id]);
 });
+
+it('finds the redirects that send their visitors to a destination', function (): void {
+    $page = Page::factory()->published()->at('/locatie')->create();
+    $first = Redirect::factory()->toPage($page)->create();
+    $second = Redirect::factory()->toPage($page)->create();
+    Redirect::factory()->create();
+
+    expect(Redirect::query()->pointingAt($first->link)->orderBy('id')->get()->modelKeys())->toBe([$first->id, $second->id]);
+});

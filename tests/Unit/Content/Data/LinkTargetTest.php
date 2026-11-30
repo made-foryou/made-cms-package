@@ -60,6 +60,21 @@ it('opens an address on another site in a new tab, and everything else in the sa
     'a phone number' => [['tel' => '0786130000'], false],
 ]);
 
+it('reads an address on this site from its root', function (array $value, ?string $onSite): void {
+    expect(LinkTarget::from($value)?->onSite())->toBe($onSite);
+})->with([
+    'a path' => [['url' => '/teams?jaar=2026#jeugd'], '/teams?jaar=2026#jeugd'],
+    'this site' => [['url' => 'https://ttvmerwestad.nl/teams'], '/teams'],
+    'this site with www and capitals' => [['url' => 'HTTP://WWW.TTVmerwestad.nl/Teams'], '/Teams'],
+    'the home page of this site' => [['url' => 'https://ttvmerwestad.nl'], '/'],
+    'a query at the root of this site' => [['url' => 'https://ttvmerwestad.nl?x=1'], '/?x=1'],
+    'another site' => [['url' => 'https://www.nttb.nl/teams'], null],
+    'a site whose name ends like this one' => [['url' => 'https://nietttvmerwestad.nl/teams'], null],
+    'an anchor' => [['url' => '#jeugd'], null],
+    'a page' => [['page' => 3], null],
+    'an email' => [['email' => 'info@ttvmerwestad.nl'], null],
+]);
+
 it('keys a destination by what it is, so the same one is found again', function (): void {
     $key = LinkTarget::from(['url' => 'mailto:info@ttvmerwestad.nl?subject=Lid%20worden'])?->key();
 

@@ -9,6 +9,7 @@ use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Enums\LinkKind;
 use Made\CmsPackage\Content\Enums\LinkRel;
+use Made\CmsPackage\Content\Exceptions\InvalidPagePath;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Page;
 
@@ -18,8 +19,9 @@ final class ResolveLink
 
     /**
      * The destination of a link, stored once: found by its key, else made with the default of its kind. A path that is
-     * the address of a page becomes a link to that page, so it follows the page when it moves; a page in the bin is a
-     * destination too, which works again once the page is back. Null for a page that is gone for good.
+     * the address of a page, also typed as a full address of the site, becomes a link to that page, so it follows the
+     * page when it moves; a page in the bin is a destination too, which works again once the page is back. Null for a
+     * page that is gone for good.
      *
      * Two saves at the same moment store it once: the insert leaves a row with the same key alone, so a transaction
      * around it never breaks off (PostgreSQL), and the read finds whichever row was first.
@@ -55,17 +57,24 @@ final class ResolveLink
     }
 
     /**
-     * The page whose address is exactly this path on the site, without a query or an anchor.
+     * The page whose address is exactly this address on the site, typed as a path or in full, without a query or an
+     * anchor. An address it cannot read as a path stays as typed.
      */
     private function pageAt(LinkTarget $target): ?LinkTarget
     {
-        $url = (string) $target->url;
+        $address = $target->onSite();
 
-        if ($target->kind !== LinkKind::Address || preg_match('~^/[^?#]*$~', $url) !== 1) {
+        if ($address === null || preg_match('~^/[^?#]*$~', $address) !== 1) {
             return null;
         }
 
-        $page = Page::query()->atPath(PagePath::fromString($url))->value('id');
+        try {
+            $path = PagePath::fromString(rawurldecode($address));
+        } catch (InvalidPagePath) {
+            return null;
+        }
+
+        $page = Page::query()->atPath($path)->value('id');
 
         return is_numeric($page) ? LinkTarget::page((int) $page) : null;
     }

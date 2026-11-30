@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
 use Made\CmsPackage\Content\Actions\FindRedirect;
+use Made\CmsPackage\Content\Actions\MovePage;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\RedirectAnswer;
 use Made\CmsPackage\Content\Models\Page;
@@ -54,4 +55,14 @@ it('answers nothing without a redirect, at a page, or for a page a visitor canno
         ->and(redirectAt('/over-ons'))->toBeNull()
         ->and(redirectAt('/concept-oud'))->toBeNull()
         ->and(redirectAt('/weg-oud'))->toBeNull();
+});
+
+it('follows the page it goes to when that page moves', function (): void {
+    $club = Page::factory()->published()->at('/club')->create(['slug' => 'club']);
+    $team = Page::factory()->published()->at('/team')->create(['slug' => 'team']);
+    Redirect::factory()->at('/ploeg')->toPage($team)->create();
+
+    MovePage::run($team, $club->id);
+
+    expect(redirectAt('/ploeg')?->page?->value)->toBe('/club/team');
 });

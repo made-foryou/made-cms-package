@@ -25,39 +25,43 @@ final class CheckRedirect
      * long, a page (a redirect would make it unreachable) or another redirect. The destination is a page or an address,
      * made a destination of Links (ResolveLink); when that is an address of the site where a permanent redirect stands,
      * it is the end of that redirect, so no chain arises (TraceRedirect). It may not lead back to the address, and a
-     * temporary redirect may not end before today. A redirect that is being changed may keep its own address.
+     * temporary redirect may not end before today. A redirect that is being changed may keep its own address and its last
+     * day.
      *
      * @throws RedirectRefused
      */
     public function handle(PagePath $from, LinkTarget $to, RedirectType $type, ?CarbonImmutable $endsOn, ?Redirect $changing = null): Link
     {
         if (! $from->fits()) {
-            throw RedirectRefused::from(self::text('too_long', ['max' => (string) PagePath::MAX_LENGTH]));
+            throw RedirectRefused::from('too_long', ['max' => (string) PagePath::MAX_LENGTH]);
         }
 
         $there = Route::query()->atPath($from)->first();
 
         if ($there !== null && $there->routable_type === (new Page)->getMorphClass()) {
-            throw RedirectRefused::from(self::text('page', ['path' => $from->value]));
+            throw RedirectRefused::from('page', ['path' => $from->value]);
         }
 
         if ($there !== null && ($changing === null || ! $there->routable?->is($changing))) {
-            throw RedirectRefused::from(self::text('redirect', ['path' => $from->value, 'to' => self::describe($there->routable instanceof Redirect ? $there->routable->link : null)]));
+            throw RedirectRefused::from('redirect', ['path' => $from->value, 'to' => self::describe($there->routable instanceof Redirect ? $there->routable->link : null)]);
         }
 
         if (! in_array($to->kind, [LinkKind::Page, LinkKind::Address], true) || str_starts_with((string) $to->url, '#')) {
-            throw RedirectRefused::to(self::text('target'));
+            throw RedirectRefused::to('target');
         }
 
-        $link = ResolveLink::run($to) ?? throw RedirectRefused::to(self::text('page_gone'));
+        $link = ResolveLink::run($to) ?? throw RedirectRefused::to('page_gone');
         $trace = TraceRedirect::run($link, $from);
 
         if ($trace->loops) {
-            throw RedirectRefused::to($trace->hops === [] ? self::text('same') : self::text('loop', ['to' => $trace->hops[0]->value, 'from' => $from->value]));
+            throw RedirectRefused::looping($trace, $from);
         }
 
-        if ($type === RedirectType::Temporary && $endsOn !== null && $endsOn->toDateString() < now()->toDateString()) {
-            throw RedirectRefused::endsOn(self::text('past'));
+        $day = $endsOn?->toDateString();
+
+        // A redirect that is being changed keeps the last day it had, also once it passed.
+        if ($type === RedirectType::Temporary && $day !== null && $day < now()->toDateString() && $day !== $changing?->ends_on?->toDateString()) {
+            throw RedirectRefused::endsOn('past');
         }
 
         return $trace->end;
@@ -73,13 +77,5 @@ final class CheckRedirect
             LinkKind::Address => (string) $link->url,
             default => '',
         };
-    }
-
-    /**
-     * @param  array<string, string>  $replace
-     */
-    private static function text(string $key, array $replace = []): string
-    {
-        return (string) __('made-cms-package::redirects.refused.'.$key, $replace);
     }
 }

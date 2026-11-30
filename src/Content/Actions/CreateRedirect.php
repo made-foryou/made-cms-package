@@ -48,7 +48,7 @@ final class CreateRedirect
             // was, else it was a page, the one other writer of an address.
             CheckRedirect::run($new->from, $new->to, $new->type, $endsOn);
 
-            throw RedirectRefused::from((string) __('made-cms-package::redirects.refused.page', ['path' => $new->from->value]));
+            throw RedirectRefused::from('page', ['path' => $new->from->value]);
         }
 
         RedirectCreated::dispatch($redirect);

@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Http\Controllers\Content;
 use Illuminate\Http\Response;
 use Made\CmsPackage\Access\Actions\ListScreens;
 use Made\CmsPackage\Access\Actions\NameEditors;
+use Made\CmsPackage\Content\Actions\DescribePageLinks;
 use Made\CmsPackage\Content\Actions\DescribePageMeta;
 use Made\CmsPackage\Content\Actions\DescribePageRemoval;
 use Made\CmsPackage\Content\Actions\DescribeShareImage;
@@ -30,7 +31,8 @@ use Made\CmsPackage\Http\Session\MediaFolderMemory;
 
 /**
  * One page: what it asks for attention, its basics, what is on it, how Google sees it, how a shared link shows it, the
- * pages under it, its versions, removing it and the page in short. Right after the wizard: that it is ready.
+ * pages under it, its files, its links from and to it, its versions, removing it and the page in short. The links read
+ * after the attention, which loads the places of the links of the page already. Right after the wizard: that it is ready.
  */
 final class ShowPageController
 {
@@ -66,6 +68,7 @@ final class ShowPageController
             restored: PageRedirect::justRestoredVersion($request, $page),
             names: NameEditors::run([...$summary->editors(), ...$history->editors()]),
             removal: DescribePageRemoval::run($page, $pages),
+            links: DescribePageLinks::run($page),
             formerAddress: FindFormerAddress::run($page),
             moved: PageRedirect::justMoved($request, $page),
             removalStep: $request->removalStep(),

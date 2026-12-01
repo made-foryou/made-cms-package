@@ -15,6 +15,8 @@ final class CheckLinks
 {
     use AsAction;
 
+    public const string DEFAULT_AT = '03:10';
+
     public const int DEFAULT_TIMEOUT = 10;
 
     public const int MAX_TIMEOUT = 60;
@@ -63,6 +65,16 @@ final class CheckLinks
             cannotCheck: $counts[LinkCheckStatus::CannotCheck->value],
             failing: $failing,
         );
+    }
+
+    /**
+     * The time of the night the check runs (`links.check.at`, "H:i" in the timezone of the app), else DEFAULT_AT.
+     */
+    public static function at(): string
+    {
+        $at = config('made-cms-package.links.check.at');
+
+        return is_string($at) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $at) === 1 ? $at : self::DEFAULT_AT;
     }
 
     /**

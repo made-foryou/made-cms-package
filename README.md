@@ -57,7 +57,7 @@ A site that already had pages before it got the table `cms_media_usages` runs `p
 
 ### Scheduler
 
-The package puts its own commands in the scheduler of the site: `made-cms:publish-scheduled` every minute, which puts a planned publication live within the minute of its moment, and `made-cms:prune` every day, which removes deleted pages, older versions and old counts of addresses for good. They only run when the host runs Laravel's scheduler every minute:
+The package puts its own commands in the scheduler of the site: `made-cms:publish-scheduled` every minute, which puts a planned publication live within the minute of its moment, `made-cms:prune` every day, which removes deleted pages, older versions and old counts of addresses for good, and `made-cms:links:check` every night at 03:10, which checks whether the addresses the site links to still work (see [Checking links](#checking-links)). They only run when the host runs Laravel's scheduler every minute:
 
 ```bash
 * * * * * cd /path-to-your-site && php artisan schedule:run >> /dev/null 2>&1
@@ -956,6 +956,29 @@ A link renders as `{href, target, rel}`, or `null` for a page that is a draft or
 ```
 
 `cms_link_usages` holds every place a destination is linked to: the page, the version (draft or published), the strip, the path of the field and the text the link has there (the text of a button, else the summary of its item or strip, else the label of the field). The package keeps it in step with every change of a page; `php artisan made-cms:links` builds it again from the strips of every page, deleted pages too. Run it once after the update that brought destinations, and after content was written without the CMS.
+
+### Checking links
+
+Every night `php artisan made-cms:links:check` asks every address the site uses whether it still works: an address a place on a page links to (in the published version or the draft, not of a page in the bin) or a redirect sends its visitors to. It asks a few at a time (`links.check.concurrency`, 5), waits at most `links.check.timeout` seconds (10) for each, asks the headers first and the address itself when a server does not answer those alone, follows up to 10 redirects and reads no more than the status. The same address is asked once, however many places have it. Its requests say who asks: `Mozilla/5.0 (compatible; MadeCmsLinkBot/1.0; +https://your-site/)`; the counts of the CMS leave them out.
+
+- **Works:** the address answers with the page.
+- **Broken:** a visitor does not get the page: 404, 410, a domain that does not exist, a server error, no answer in time, a refused connection, an invalid certificate or a redirect without end. An address on another site is broken after the second check in a row, so a night with an outage elsewhere breaks nothing. An address on the site itself (a path, or the address of the site) is asked at `app.url` like any other, as a visitor would get it: a 404, a 410 or a redirect without end break it at once, a server error after the second night; when the site does not answer itself at all, it cannot be checked.
+- **Cannot check:** the site refuses the check (401, 403, 429 or another 4xx), but a visitor may get in. The check never asks an address on the server itself or a private network (`localhost`, `127.0.0.1`, `10.x`, `192.168.x`, `169.254.x`), also not at the end of a redirect, unless it is the site itself, so a link an editor types cannot make the server look around its own network; a host name that only resolves to such an address is not caught.
+
+A page, an email and a phone number need no request: a link to a page is broken once the page is in the bin or gone for good (a draft is not: the site leaves the link out until the page goes live and then shows it by itself), an email and a phone number always work. An anchor is not asked. `LinkStanding::of()` is the one rule for all of them; a page that asks for attention says "Eén link is gebroken".
+
+```php
+'links' => [
+    'check' => [
+        'enabled' => filter_var(env('MADE_CMS_LINK_CHECK', true), FILTER_VALIDATE_BOOL), // the nightly check
+        'at' => '03:10', // in the timezone of the app
+        'timeout' => 10,
+        'concurrency' => 5,
+    ],
+],
+```
+
+`enabled` leaves the nightly check out; the command still checks when it is run by hand. `CheckLink::run($link)` checks one destination at once.
 
 ### The data-cms attributes
 

@@ -200,6 +200,31 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Links
+    |--------------------------------------------------------------------------
+    |
+    | Every night at check.at (in the timezone of the app) the package checks
+    | whether the addresses the site links to still work: the command
+    | made-cms:links:check in the host's scheduler. It asks concurrency
+    | addresses at a time and waits timeout seconds for each. An address on
+    | another site is broken after the second failed night in a row.
+    |
+    | Set enabled to false (MADE_CMS_LINK_CHECK=false) to leave the nightly
+    | check out; the command still checks when it is run by hand.
+    |
+    */
+
+    'links' => [
+        'check' => [
+            'enabled' => filter_var(env('MADE_CMS_LINK_CHECK', true), FILTER_VALIDATE_BOOL),
+            'at' => '03:10',
+            'timeout' => 10,
+            'concurrency' => 5,
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Strips
     |--------------------------------------------------------------------------
     |

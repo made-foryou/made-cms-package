@@ -59,6 +59,7 @@ it('leaves a permanent redirect at the old address of every published page, each
 
         expect($redirect?->type)->toBe(RedirectType::Permanent)
             ->and($redirect?->origin)->toBe(RedirectOrigin::Moved)
+            ->and($redirect?->from_page_id)->toBe($page->id)
             ->and($redirect?->created_by)->toBe($editor->id)
             ->and($redirect?->link?->page_id)->toBe($page->id);
     }

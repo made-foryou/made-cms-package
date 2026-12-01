@@ -155,6 +155,7 @@ it('leaves a redirect at the address it frees to the page chosen, by the editor 
     $redirect = Redirect::query()->atPath(PagePath::fromString('/locatie'))->with('link')->sole();
 
     expect($redirect->origin)->toBe(RedirectOrigin::Deleted)
+        ->and($redirect->from_page_id)->toBe($page->id)
         ->and($redirect->created_by)->toBe($editor->id)
         ->and($redirect->link?->page_id)->toBe($home->id)
         ->and($removed->forwarded)->toBeTrue()

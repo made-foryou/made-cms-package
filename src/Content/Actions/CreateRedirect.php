@@ -35,6 +35,7 @@ final class CreateRedirect
                     'link_id' => $link->id,
                     'type' => $new->type,
                     'origin' => $new->origin,
+                    'from_page_id' => $new->fromPageId,
                     'ends_on' => $endsOn?->toDateString(),
                     'created_by' => $new->editorId,
                 ]);

@@ -17,8 +17,9 @@ final class FindFormerAddress
     use AsAction;
 
     /**
-     * The newest address a page left that still sends its visitors to it (a redirect with origin moved); null when
-     * there is none.
+     * The newest address a page left that still sends its visitors to it (a redirect with origin moved from that page);
+     * null when there is none. A redirect that came along to this page when another page was removed is no address it
+     * left, and an address it left that sends its visitors elsewhere now is none either.
      */
     public function handle(Page $page): ?PagePath
     {
@@ -28,7 +29,7 @@ final class FindFormerAddress
             return null;
         }
 
-        $path = Redirect::query()->pointingAt($link)->ofOrigin(RedirectOrigin::Moved)->with('route')->orderByDesc('id')->first()?->route?->path;
+        $path = Redirect::query()->fromPage($page)->pointingAt($link)->ofOrigin(RedirectOrigin::Moved)->with('route')->orderByDesc('id')->first()?->route?->path;
 
         return $path === null ? null : PagePath::fromString($path);
     }

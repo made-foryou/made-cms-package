@@ -23,8 +23,9 @@ it('creates the table of the redirects and takes it away again', function (): vo
     expect(Schema::hasTable('cms_redirects'))->toBeFalse();
 
     redirectsMigration()->up();
+    (require __DIR__.'/../../../database/migrations/2026_12_01_000000_add_from_page_id_to_cms_redirects_table.php')->up();
 
-    expect(Schema::hasColumns('cms_redirects', $columns))->toBeTrue();
+    expect(Schema::hasColumns('cms_redirects', [...$columns, 'from_page_id']))->toBeTrue();
 });
 
 it('never deletes a destination a redirect goes to', function (): void {

@@ -51,3 +51,12 @@ it('finds the redirects by how they came about', function (): void {
 
     expect(Redirect::query()->ofOrigin(RedirectOrigin::Moved)->get()->modelKeys())->toBe([$moved->id]);
 });
+
+it('finds the redirects at an address a page had', function (): void {
+    $page = Page::factory()->create();
+    $own = Redirect::factory()->fromPage($page)->create();
+    Redirect::factory()->fromPage(Page::factory()->create())->create();
+    Redirect::factory()->create();
+
+    expect(Redirect::query()->fromPage($page)->get()->modelKeys())->toBe([$own->id]);
+});

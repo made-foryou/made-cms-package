@@ -1116,7 +1116,7 @@ it('says in the hint of the address that changing it leaves a redirect, for a pa
 
 it('names the address a page left in the hint while it sends its visitors on, with Redirects for whoever opens it', function (): void {
     $page = Page::factory()->published()->at('/teams')->create(['slug' => 'teams']);
-    Redirect::factory()->at('/teams-overzicht')->toPage($page)->origin(RedirectOrigin::Moved)->create();
+    Redirect::factory()->at('/teams-overzicht')->toPage($page)->fromPage($page)->origin(RedirectOrigin::Moved)->create();
 
     expect(pageScreen($page))->toContain('Eerder /teams-overzicht. Dat adres stuurt nu door naar dit.')
         ->not->toContain('je vindt het terug bij Redirects');

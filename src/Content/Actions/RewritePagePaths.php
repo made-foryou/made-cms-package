@@ -54,7 +54,7 @@ final class RewritePagePaths
         }
 
         foreach ($forwarded as $address) {
-            CreateRedirect::run(new NewRedirect($address->from, LinkTarget::page($address->pageId), origin: RedirectOrigin::Moved, editorId: $editorId));
+            CreateRedirect::run(new NewRedirect($address->from, LinkTarget::page($address->pageId), origin: RedirectOrigin::Moved, editorId: $editorId, fromPageId: $address->pageId));
         }
 
         return $forwarded;

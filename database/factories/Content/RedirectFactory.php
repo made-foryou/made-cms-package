@@ -92,6 +92,14 @@ final class RedirectFactory extends Factory
     }
 
     /**
+     * The page whose address it was, the page that moved away from it or was removed.
+     */
+    public function fromPage(Page $page): self
+    {
+        return $this->state(fn (): array => ['from_page_id' => $page->id]);
+    }
+
+    /**
      * @param  Closure(): Link  $create
      */
     private static function destination(LinkTarget $target, Closure $create): int

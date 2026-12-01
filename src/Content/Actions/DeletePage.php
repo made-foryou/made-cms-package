@@ -105,7 +105,7 @@ final class DeletePage
 
             $forwarded = $address !== null && $stored->status === PageStatus::Published;
             $redirect = $forwarded
-                ? CreateRedirect::run(new NewRedirect($address, LinkTarget::page($destination->id), origin: RedirectOrigin::Deleted, editorId: $editorId))
+                ? CreateRedirect::run(new NewRedirect($address, LinkTarget::page($destination->id), origin: RedirectOrigin::Deleted, editorId: $editorId, fromPageId: $page->id))
                 : null;
 
             $to = $redirect->link ?? ResolveLink::run(LinkTarget::page($destination->id)) ?? throw RemovalDestinationRefused::for($page, $destination->id);

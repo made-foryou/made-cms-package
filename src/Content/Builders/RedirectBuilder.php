@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Redirect;
 
 /**
@@ -35,6 +36,14 @@ final class RedirectBuilder extends Builder
     public function pointingAt(Link $link): self
     {
         return $this->where('link_id', $link->id);
+    }
+
+    /**
+     * The redirects at an address a page had: it moved away from it or was removed.
+     */
+    public function fromPage(Page $page): self
+    {
+        return $this->where('from_page_id', $page->id);
     }
 
     public function ofOrigin(RedirectOrigin $origin): self

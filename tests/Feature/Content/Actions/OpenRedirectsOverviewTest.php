@@ -19,6 +19,8 @@ use Made\CmsPackage\Content\Data\ReferringPage;
 use Made\CmsPackage\Content\Data\SitePrefixes;
 use Made\CmsPackage\Content\Enums\AttentionSeverity;
 use Made\CmsPackage\Content\Enums\HitOutcome;
+use Made\CmsPackage\Content\Enums\LinkCheckStatus;
+use Made\CmsPackage\Content\Enums\LinkProblem;
 use Made\CmsPackage\Content\Enums\RedirectFilter;
 use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Enums\RedirectStanding;
@@ -169,6 +171,21 @@ it('shows only the chains, the redirects that do not work, or the redirects with
     'chains' => [RedirectFilter::Chains, ['/inschrijven']],
     'not working' => [RedirectFilter::Broken, ['/heen', '/jeugd-oud', '/naar-weg', '/terug', '/zomeractie']],
 ]);
+
+it('counts a redirect to an address the check found broken as one that does not work', function (): void {
+    $forum = Link::factory()->checked(LinkCheckStatus::Broken, LinkProblem::Dns, failures: 2)
+        ->create(['url' => 'https://oud-forum.example', 'target_key' => LinkTarget::from(['url' => 'https://oud-forum.example'])?->key()]);
+    Redirect::factory()->at('/forum')->create(['link_id' => $forum->id]);
+    Redirect::factory()->at('/facebook')->create(['link_id' => Link::factory()->checked(LinkCheckStatus::CannotCheck, LinkProblem::Refused, status: 403)->create()->id]);
+
+    $overview = openRedirects(RedirectFilter::Broken);
+    $row = redirectRowAt('/forum', $overview);
+
+    expect($row->standing)->toBe(RedirectStanding::Broken)
+        ->and([$row->end->check, $row->end->problem])->toBe([LinkCheckStatus::Broken, LinkProblem::Dns])
+        ->and($overview->brokenCount)->toBe(6)
+        ->and(redirectRowAt('/facebook')->standing)->toBe(RedirectStanding::Works);
+});
 
 it('gives way to the dead doors when a filter finds nothing', function (): void {
     Redirect::query()->whereRelation('route', 'path', '/inschrijven')->delete();

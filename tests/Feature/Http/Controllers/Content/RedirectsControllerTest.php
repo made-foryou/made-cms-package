@@ -10,6 +10,8 @@ use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\DeletePage;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Enums\HitOutcome;
+use Made\CmsPackage\Content\Enums\LinkCheckStatus;
+use Made\CmsPackage\Content\Enums\LinkProblem;
 use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Enums\VisitSource;
 use Made\CmsPackage\Content\Models\AddressHit;
@@ -211,6 +213,19 @@ it('opens a chain with its hops now and after fixing it, and its form when asked
     expect(redirectsScreen('?redirect='.$site['chain']->id.'&edit=1'))
         ->toContain('Deze redirect gaat via /lid-worden-oud. Herstellen laat hem direct naar /lid-worden wijzen.')
         ->toContain('name="from" value="/inschrijven"');
+});
+
+it('says of a redirect to an address the check found broken why visitors do not get there', function (): void {
+    redirectsScreenSite();
+    $forum = Link::factory()->checked(LinkCheckStatus::Broken, LinkProblem::Dns, failures: 2)
+        ->create(['url' => 'https://oud-forum.example', 'target_key' => LinkTarget::from(['url' => 'https://oud-forum.example'])?->key()]);
+    $redirect = Redirect::factory()->at('/forum')->create(['link_id' => $forum->id]);
+
+    expect(redirectsScreen('?filter=broken'))
+        ->toContain('Het domein van https://oud-forum.example bestaat niet meer: bezoekers komen er niet terecht.');
+
+    expect(redirectsScreen('?redirect='.$redirect->id.'&edit=1'))
+        ->toContain('<span class="pil let-op">Werkt niet</span>');
 });
 
 it('opens a redirect to change with its use, who made it, and the choices of one past its last day', function (): void {

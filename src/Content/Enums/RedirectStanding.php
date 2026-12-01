@@ -33,11 +33,15 @@ enum RedirectStanding: string
     /** It ends at a page that is gone for good. */
     case Gone = 'gone';
 
+    /** It ends at an address the check of the links found broken (CheckLinks): visitors do not get the page. */
+    case Broken = 'broken';
+
     /**
      * The one rule for the standing of a redirect, in the order a visitor meets it: a redirect past its last day does
      * nothing (FindRedirect), a loop never lands, an end that does not open is a dead door (the rule of FindLinks: a
-     * page while it is published, an address always), and only then a chain. An address of the site without a page or
-     * a redirect is no dead door here: the site itself may serve it.
+     * page while it is published, an address always), an address the check found broken does not land either, and
+     * only then a chain. Whether an address works is what its last check found (LinkStanding): one never checked, or
+     * one that refuses the check, counts as working.
      *
      * @param  bool  $active  whether it works today (RedirectBuilder::active())
      */
@@ -49,6 +53,7 @@ enum RedirectStanding: string
             $end->inBin() => self::InBin,
             $end->gone() => self::Gone,
             ! $end->opens() => self::Draft,
+            $end->broken() => self::Broken,
             $trace->hops !== [] => self::Chain,
             default => self::Works,
         };

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Content\Builders;
 
 use Illuminate\Database\Eloquent\Builder;
+use Made\CmsPackage\Content\Enums\LinkKind;
 use Made\CmsPackage\Content\Models\Link;
 
 /**
@@ -18,5 +19,10 @@ final class LinkBuilder extends Builder
     public function withKey(string $key): self
     {
         return $this->where('target_key', $key);
+    }
+
+    public function ofKind(LinkKind $kind): self
+    {
+        return $this->where('kind', $kind);
     }
 }

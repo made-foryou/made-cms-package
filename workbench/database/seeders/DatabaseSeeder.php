@@ -196,6 +196,9 @@ class DatabaseSeeder extends Seeder
         NotFoundPath::factory()->at('/xmlrpc.php')->seen(now()->subDays(40)->toImmutable(), now()->subDays(2)->toImmutable())->ignoredAt(now()->subDays(10)->toImmutable())->create();
         AddressHit::factory()->at('/xmlrpc.php')->outcome(HitOutcome::NotFound)->daysAgo(2)->from(VisitSource::Bot, '')->hits(7)->create();
         AddressHit::factory()->at('/over')->outcome(HitOutcome::Redirected)->daysAgo(3)->from(VisitSource::Google, '')->hits(12)->create();
+
+        // Googlebot fetched Over ons three days ago: its card of Google says so under "Staat in de sitemap" (issue #96).
+        AddressHit::factory()->at('/over-ons')->outcome(HitOutcome::Page)->daysAgo(3)->from(VisitSource::Googlebot, '')->hits(1)->create();
     }
 
     /**

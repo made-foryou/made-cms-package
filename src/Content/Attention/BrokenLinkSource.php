@@ -8,10 +8,10 @@ use Made\CmsPackage\Content\Actions\ListEditableStrips;
 use Made\CmsPackage\Content\Actions\ListWorkingCopyLinks;
 use Made\CmsPackage\Content\Data\AttentionContext;
 use Made\CmsPackage\Content\Data\AttentionItem;
+use Made\CmsPackage\Content\Data\BrokenLink;
 use Made\CmsPackage\Content\Enums\AttentionReason;
 use Made\CmsPackage\Content\Enums\AttentionSeverity;
 use Made\CmsPackage\Content\Enums\LinkStanding;
-use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Page;
 
 /**
@@ -29,7 +29,7 @@ final readonly class BrokenLinkSource implements AttentionSource
         foreach (ListWorkingCopyLinks::run($page, $page->linkPlaces) as $place) {
             $link = $place->link;
 
-            if ($link !== null && self::standing($link)->isBroken()) {
+            if ($link !== null && LinkStanding::ofLink($link)->isBroken()) {
                 $broken[] = [$place, $link];
             }
         }
@@ -39,26 +39,14 @@ final readonly class BrokenLinkSource implements AttentionSource
         }
 
         [$place, $link] = $broken[0];
-        $standing = self::standing($link);
+        $first = BrokenLink::of($link);
 
         return [new AttentionItem(AttentionReason::BrokenLink, AttentionSeverity::High, [
             'count' => count($broken),
-            'target' => match ($standing) {
-                LinkStanding::InBin => (string) $link->page?->title,
-                LinkStanding::Gone => '',
-                default => (string) $link->url,
-            },
-            'problem' => $standing === LinkStanding::Broken ? ($link->check_reason->value ?? $standing->value) : $standing->value,
+            'target' => $first->target,
+            'problem' => $first->problem,
             'strip' => $place->strip_id,
         ], self::names($page, array_map(static fn (array $pair): string => $pair[0]->strip_id, $broken)))];
-    }
-
-    /**
-     * Whether a visitor reaches a destination loaded with its page (in the bin too).
-     */
-    private static function standing(Link $link): LinkStanding
-    {
-        return LinkStanding::of($link->kind, $link->check_status, $link->page?->status, $link->page?->trashed() ?? false);
     }
 
     /**

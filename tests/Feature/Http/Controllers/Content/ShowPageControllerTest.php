@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Made\CmsPackage\Access\Enums\Role;
@@ -12,9 +14,12 @@ use Made\CmsPackage\Content\Actions\SyncMediaUsage;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Data\Strip;
 use Made\CmsPackage\Content\Data\VersionChanges;
+use Made\CmsPackage\Content\Enums\HitOutcome;
 use Made\CmsPackage\Content\Enums\LinkCheckStatus;
 use Made\CmsPackage\Content\Enums\LinkProblem;
 use Made\CmsPackage\Content\Enums\RedirectOrigin;
+use Made\CmsPackage\Content\Enums\VisitSource;
+use Made\CmsPackage\Content\Models\AddressHit;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\LinkUsage;
 use Made\CmsPackage\Content\Models\Media;
@@ -1168,4 +1173,139 @@ it('names the address a page left in the hint while it sends its visitors on, wi
     $this->actingAs(Editor::factory()->withRoles(Role::SeoSpecialist)->create(), 'made-cms');
 
     expect(pageScreen($page))->toContain('Eerder /teams-overzicht. Dat adres stuurt nu door naar dit; je vindt het terug bij Redirects.');
+});
+
+describe('the card of the links from and to the page', function (): void {
+    beforeEach(function (): void {
+        useStripTypes();
+        $this->travelTo(CarbonImmutable::parse('2026-12-02 10:00:00'));
+    });
+
+    /**
+     * Onze teams of design 15.2: a hero "Competitie" (strip c) with links to two pages of the site, twice to the NTTB,
+     * once to Dordrecht Sport and once to an address of the site that is gone.
+     */
+    function teamsWithLinks(): Page
+    {
+        $page = Page::factory()->published()->withMeta('Onze teams', 'Alle teams.')->at('/teams')
+            ->withStrips([storedStrip('hero', ['kop' => 'Competitie'], id: 'c')])
+            ->create(['title' => 'Onze teams']);
+        $address = static fn (string $url, ?LinkCheckStatus $check = null): Link => ($check === null ? Link::factory() : Link::factory()->checked($check, LinkProblem::NotFound, failures: 1))
+            ->create(['url' => $url, 'target_key' => LinkTarget::from(['url' => $url])?->key()]);
+        $links = [
+            Link::factory()->toPage(Page::factory()->published()->create())->create(),
+            Link::factory()->toPage(Page::factory()->published()->create())->create(),
+            $nttb = $address('https://www.nttb.example/competitie'),
+            $nttb,
+            $address('https://dordrechtsport.example'),
+            $address('/competitie-2024', LinkCheckStatus::Broken),
+        ];
+
+        foreach ($links as $index => $link) {
+            LinkUsage::factory()->create(['page_id' => $page->id, 'link_id' => $link->id, 'strip_id' => 'c', 'field' => 'knoppen.k'.$index.'.link']);
+        }
+
+        return $page;
+    }
+
+    it('counts the links to the site, elsewhere with their domains, and the broken ones with the first, as design 15.2', function (): void {
+        expect(pageScreen(teamsWithLinks()))
+            ->toContain('<h2 id="made-cms-links-kop">Links van en naar deze pagina</h2>')
+            ->toContain('<li class="linkcijfer"><span class="linkcijfer-getal">2</span> <span class="linkcijfer-tekst">links naar andere pagina’s van je site</span></li>')
+            ->toContain('<li class="linkcijfer"><span class="linkcijfer-getal">3</span> <span class="linkcijfer-tekst">links naar buiten · nttb.example, dordrechtsport.example</span></li>')
+            ->toContain('<li class="linkcijfer alarm"><span class="linkcijfer-getal">1</span> <span class="linkcijfer-tekst">gebroken · /competitie-2024 bestaat niet meer</span></li>')
+            ->not->toContain('Bekijk in Links');
+    });
+
+    it('says which pages link here and which redirect sends its visitors here, with its use in 30 days', function (): void {
+        $page = teamsWithLinks();
+        $home = Page::factory()->published()->at('/')->withStrips([storedStrip('hero', id: 'h')])->create(['title' => 'Home', 'slug' => '']);
+        LinkUsage::factory()->create(['page_id' => $home->id, 'link_id' => Link::factory()->toPage($page)->create()->id, 'strip_id' => 'h']);
+        Redirect::factory()->at('/teams-overzicht')->toPage($page)->create();
+        AddressHit::factory()->at('/teams-overzicht')->outcome(HitOutcome::Redirected)->daysAgo(3)->from(VisitSource::Google, '')->hits(2)->create();
+
+        expect(pageScreen($page))
+            ->toContain('<h3 class="veldlabel">Hier komen bezoekers vandaan</h3>')
+            ->toContain('<p class="kaart-tekst">1 pagina van je site linkt hierheen (Home). Eén redirect wijst hierheen: /teams-overzicht → /teams, 2 keer gebruikt in 30 dagen.</p>');
+    });
+
+    it('sums the use of more redirects and names their addresses', function (): void {
+        $page = teamsWithLinks();
+        Redirect::factory()->at('/teams-overzicht')->toPage($page)->create();
+        Redirect::factory()->at('/elftallen')->toPage($page)->create();
+        AddressHit::factory()->at('/elftallen')->outcome(HitOutcome::Redirected)->daysAgo(1)->from(VisitSource::Direct, '')->hits(5)->create();
+
+        expect(pageScreen($page))
+            ->toContain('<p class="kaart-tekst">2 redirects wijzen hierheen (/elftallen en /teams-overzicht), samen 5 keer gebruikt in 30 dagen.</p>');
+    });
+
+    it('says the page holds no links yet and nothing points here', function (): void {
+        $page = Page::factory()->published()->withMeta('Jeugd', 'De jeugd.')->at('/jeugd')->withStrips([storedStrip('hero', id: 'h')])->create();
+
+        expect(pageScreen($page))
+            ->toContain('<p class="kaart-tekst">Er staan nog geen links op deze pagina.</p>')
+            ->toContain('<p class="kaart-tekst">Geen pagina en geen redirect wijst hierheen.</p>')
+            ->not->toContain('class="linkcijfers"');
+    });
+
+    it('leads to Links only for an editor who opens it', function (Role $role, bool $linked): void {
+        $this->actingAs(Editor::factory()->withRoles($role)->create(), 'made-cms');
+
+        expect(str_contains(pageScreen(teamsWithLinks()), '<a class="tekstlink klein" href="/made-cms/links">Bekijk in Links <span aria-hidden="true">→</span></a>'))->toBe($linked);
+    })->with([
+        'the seo specialist' => [Role::SeoSpecialist, true],
+        'the admin' => [Role::Admin, true],
+        'the owner' => [Role::Owner, false],
+    ]);
+
+    it('asks the database the same, however many links the page holds', function (): void {
+        $page = teamsWithLinks();
+        Redirect::factory()->at('/teams-overzicht')->toPage($page)->create();
+        $queries = 0;
+        DB::listen(function (QueryExecuted $query) use (&$queries): void {
+            $queries++;
+        });
+        $count = function () use (&$queries, $page): int {
+            $queries = 0;
+            pageScreen($page);
+
+            return $queries;
+        };
+
+        $few = $count();
+
+        foreach (range(1, 12) as $index) {
+            LinkUsage::factory()->create(['page_id' => $page->id, 'strip_id' => 'c', 'field' => 'extra.'.$index]);
+        }
+
+        expect($count())->toBe($few);
+    });
+});
+
+describe('the line of Google under the sitemap switch', function (): void {
+    beforeEach(function (): void {
+        $this->travelTo(CarbonImmutable::parse('2026-12-02 10:00:00'));
+    });
+
+    it('says when Google last fetched the page', function (int $daysAgo, string $when): void {
+        $page = Page::factory()->published()->at('/teams')->create();
+        AddressHit::factory()->at('/teams')->outcome(HitOutcome::Page)->daysAgo($daysAgo)->from(VisitSource::Googlebot, '')->hits(1)->create();
+
+        expect(pageScreen($page))
+            ->toContain('<span class="veld-hint" id="made-cms-in_sitemap-noot">Laatst door Google bekeken: '.$when.'.</span>')
+            ->toContain('aria-describedby="made-cms-in_sitemap-hint made-cms-in_sitemap-noot"')
+            ->toContain('<span class="veld-hint" id="made-cms-in_sitemap-hint">');
+    })->with([
+        'days ago' => [3, '3 dagen geleden'],
+        'yesterday' => [1, 'gisteren'],
+        'today' => [0, 'vandaag'],
+    ]);
+
+    it('says nothing of Google while it never fetched the page', function (): void {
+        $page = Page::factory()->published()->at('/teams')->create();
+        AddressHit::factory()->at('/teams')->outcome(HitOutcome::Page)->daysAgo(1)->from(VisitSource::Bot, '')->hits(1)->create();
+
+        expect(pageScreen($page))->not->toContain('made-cms-in_sitemap-noot')
+            ->toContain('aria-describedby="made-cms-in_sitemap-hint"');
+    });
 });

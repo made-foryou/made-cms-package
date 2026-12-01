@@ -13,15 +13,18 @@ use Made\CmsPackage\Content\Actions\MeasureShareImage;
 use Made\CmsPackage\Content\Data\AttentionItem;
 use Made\CmsPackage\Content\Data\EditableStrip;
 use Made\CmsPackage\Content\Data\EditableStrips;
+use Made\CmsPackage\Content\Data\IncomingRedirect;
 use Made\CmsPackage\Content\Data\MediaFile;
 use Made\CmsPackage\Content\Data\MenuPlace;
 use Made\CmsPackage\Content\Data\MetaLength;
 use Made\CmsPackage\Content\Data\PageAttention;
 use Made\CmsPackage\Content\Data\PageHistory;
+use Made\CmsPackage\Content\Data\PageLinkOverview;
 use Made\CmsPackage\Content\Data\PageMedia;
 use Made\CmsPackage\Content\Data\PageMeta;
 use Made\CmsPackage\Content\Data\PageNode;
 use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Data\PageReferences;
 use Made\CmsPackage\Content\Data\PageRemoval;
 use Made\CmsPackage\Content\Data\PageSummary;
 use Made\CmsPackage\Content\Data\PageTree;
@@ -73,11 +76,15 @@ final class ShowPageResponse
     /** The card "Weghalen", where closing the dialog goes back to. */
     public const string REMOVE_CARD = 'made-cms-weghalen';
 
+    /** The domains "links naar buiten" names before "en n andere". */
+    private const int LINK_DOMAINS = 3;
+
     /**
      * @param  list<Screen>  $screens  the screens of the editor, in menu order (ListScreens)
      * @param  PageTree  $pages  every page of the site
      * @param  PageTree  $parents  the pages this page may lie under
      * @param  PageMeta  $meta  what the head of the page tells Google now (DescribePageMeta)
+     * @param  CarbonImmutable|null  $googleSeen  the last day Googlebot fetched the page (FindGooglebotVisit)
      * @param  string  $fallbackTitle  the title in Google while the page has none of its own (MakeFallbackTitle)
      * @param  bool  $metaSaved  the card "Hoe Google hem ziet" was saved right before
      * @param  ShareImageDescription  $share  the image a shared link to the page shows now (DescribeShareImage)
@@ -90,6 +97,7 @@ final class ShowPageResponse
      * @param  RestoredVersion|null  $restored  what putting a version back did right before
      * @param  array<int, string>  $names  the names of the editors the summary and the versions name, by id (NameEditors)
      * @param  PageRemoval  $removal  what removing the page asks (DescribePageRemoval), with what points at it
+     * @param  PageLinkOverview  $links  the links on the page and the redirects to it (DescribePageLinks)
      * @param  PagePath|null  $formerAddress  the newest address the page left that sends its visitors to it (FindFormerAddress)
      * @param  array{from: string, to: string, under: int}|null  $moved  where the basics moved the page right before
      * @param  string|null  $removalStep  the step of removing the page that is open (ShowPageRequest); null for none
@@ -102,6 +110,7 @@ final class ShowPageResponse
         PageTree $pages,
         PageTree $parents,
         PageMeta $meta,
+        ?CarbonImmutable $googleSeen,
         string $fallbackTitle,
         bool $metaSaved,
         ShareImageDescription $share,
@@ -114,6 +123,7 @@ final class ShowPageResponse
         ?RestoredVersion $restored,
         array $names,
         PageRemoval $removal,
+        PageLinkOverview $links,
         ?PagePath $formerAddress,
         ?array $moved,
         ?string $removalStep = null,
@@ -162,12 +172,13 @@ final class ShowPageResponse
             'keepDays' => (int) config('made-cms-package.pages.keep_deleted_days', 30),
             'basics' => self::basics($page, $screens, $removal, $formerAddress, $moved),
             'removal' => self::removal($page, $removal, $removalStep, $removalChoice),
-            'meta' => self::meta($page, $screens, $meta, $fallbackTitle, $metaSaved),
+            'meta' => self::meta($page, $screens, $meta, $fallbackTitle, $metaSaved, $googleSeen),
             'share' => self::share($page, $screens, $meta, $share, $folder, $shareSaved),
             'attention' => self::attention($page, $screens, $attention, $summary->media),
             'strips' => self::strips($page, $summary->strips),
             'summary' => self::summary($pages, $types, $summary, $names),
             'files' => self::files($page, $screens, $summary->media),
+            'links' => self::links($page, $screens, $links, $removal->references),
             'versions' => self::versions($page, $history, $restored, $names),
         ], $pages, $page);
     }
@@ -528,6 +539,71 @@ final class ShowPageResponse
     }
 
     /**
+     * The card "Links van en naar deze pagina" (design 15.2, issue #96): the links on the working copy to the site,
+     * elsewhere with their domains and broken with the first; under "Hier komen bezoekers vandaan" the pages that link
+     * here (the count of "Weghalen") and the redirects to the page with their use in the window of Redirects. Only an
+     * editor who opens Links gets the way there.
+     *
+     * @param  list<Screen>  $screens
+     * @return array{
+     *     counts: list<array{number: int, text: string, alarm: bool}>,
+     *     incoming: string,
+     *     url: string|null,
+     * }
+     */
+    private static function links(Page $page, array $screens, PageLinkOverview $links, PageReferences $references): array
+    {
+        $locale = Locale::launcher();
+        $text = static fn (string $key, array $replace = []): string => (string) __('made-cms-package::pages.show.links.'.$key, $replace, $locale);
+        $choice = static fn (string $key, int $count, array $replace = []): string => trans_choice('made-cms-package::pages.show.links.'.$key, $count, $replace, $locale);
+
+        $domains = array_slice($links->domains, 0, self::LINK_DOMAINS);
+        $otherDomains = count($links->domains) - count($domains);
+        $elsewhere = $choice('elsewhere', $links->elsewhere);
+
+        if ($domains !== []) {
+            $elsewhere .= ' · '.implode(', ', $domains).($otherDomains > 0 ? ' '.trans_choice('made-cms-package::pages.show.list.more', $otherDomains, [], $locale) : '');
+        }
+
+        $broken = $text('broken');
+
+        if ($links->firstBroken !== null) {
+            $broken .= ' · '.__('made-cms-package::links.problems.'.$links->firstBroken->problem, ['target' => $links->firstBroken->target], $locale);
+        }
+
+        $incoming = [];
+
+        if ($references->pages !== []) {
+            $incoming[] = $choice('pages', count($references->pages), [
+                'names' => self::listing(array_map(static fn (ReferringPage $referring): string => $referring->title, $references->pages), $locale),
+            ]);
+        }
+
+        if (count($links->redirects) === 1) {
+            $incoming[] = $text('redirect', [
+                'from' => $links->redirects[0]->from->value,
+                'to' => (string) $page->route?->path,
+                'uses' => $choice('uses', $links->uses()),
+            ]);
+        } elseif ($links->redirects !== []) {
+            $incoming[] = $choice('redirects', count($links->redirects), [
+                'paths' => self::listing(array_map(static fn (IncomingRedirect $redirect): string => $redirect->from->value, $links->redirects), $locale),
+                'uses' => $choice('uses_together', $links->uses()),
+            ]);
+        }
+
+        return [
+            'counts' => $links->hasLinks() ? [
+                ['number' => $links->site, 'text' => $choice('site', $links->site), 'alarm' => false],
+                ['number' => $links->elsewhere, 'text' => $elsewhere, 'alarm' => false],
+                ['number' => $links->broken, 'text' => $broken, 'alarm' => $links->broken > 0],
+            ] : [],
+            'incoming' => $incoming === [] ? $text('nothing') : implode(' ', $incoming),
+            'url' => in_array(Screen::Links, $screens, true) ? Menu::url(Screen::Links) : null,
+        ];
+    }
+
+    /**
      * The card "Bestanden op deze pagina" (design 15.2): the files on the working copy small, in the order of the page,
      * an amber dot on a photo without an alt text and a line about those. Only an editor who opens Media gets the
      * ways there: a file opens chosen, "Open in Media" searches the library for the name of the page.
@@ -794,10 +870,10 @@ final class ShowPageResponse
      * @param  list<Screen>  $screens
      * @return array<string, mixed>
      */
-    private static function meta(Page $page, array $screens, PageMeta $meta, string $fallbackTitle, bool $saved): array
+    private static function meta(Page $page, array $screens, PageMeta $meta, string $fallbackTitle, bool $saved, ?CarbonImmutable $googleSeen): array
     {
         $locale = Locale::launcher();
-        $text = static fn (string $key): string => (string) __('made-cms-package::pages.show.meta.'.$key, [], $locale);
+        $text = static fn (string $key, array $replace = []): string => (string) __('made-cms-package::pages.show.meta.'.$key, $replace, $locale);
 
         return [
             'title' => $page->meta_title,
@@ -807,6 +883,7 @@ final class ShowPageResponse
             'inSitemap' => $page->in_sitemap,
             'indexable' => $page->indexable,
             'hidden' => $page->hidden,
+            'googleSeen' => $googleSeen === null ? null : $text('in_sitemap.seen', ['when' => Day::ago($googleSeen, $locale)]),
             'address' => GoogleResult::address($meta->canonical),
             'titleCount' => self::counter(MeasureMeta::run(MetaField::Title, $meta->title), fallback: $page->meta_title === null),
             'descriptionCount' => self::counter(MeasureMeta::run(MetaField::Description, $meta->description), fallback: false),

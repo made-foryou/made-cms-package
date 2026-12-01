@@ -139,6 +139,15 @@ final readonly class LinkTarget
         return str_starts_with($match[1], '/') ? $match[1] : '/'.$match[1];
     }
 
+    /**
+     * The domain of an address on the web, in small letters and without www ("nttb.nl"); null for a path, an anchor and
+     * any other kind.
+     */
+    public function host(): ?string
+    {
+        return $this->kind === LinkKind::Address && $this->url !== null ? self::hostOf($this->url) : null;
+    }
+
     private static function fromPage(mixed $page): ?self
     {
         return is_int($page) || (is_string($page) && ctype_digit($page)) ? self::page((int) $page) : null;

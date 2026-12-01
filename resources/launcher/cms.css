@@ -1741,6 +1741,58 @@ a.paginabestand:hover .paginabestand-naam {
 /* The versions of a page: a dot (green for the one visitors see), what changed and when, and the way back for an older
    one. Asking first opens below the version, across the row. */
 
+/* The card "Links van en naar deze pagina" (design 15.2): three numbers side by side, the broken one red, and what
+   points here under a line. On a phone the numbers stack. */
+.linkcijfers {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.linkcijfer {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.linkcijfer-getal {
+    font: 700 26px/1.1 var(--font-kop);
+}
+
+.linkcijfer.alarm .linkcijfer-getal {
+    color: var(--made-alarm);
+}
+
+.linkcijfer-tekst {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--made-inhoud-zwak);
+    overflow-wrap: anywhere;
+}
+
+.linkherkomst {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 14px;
+    border-top: 1px solid var(--made-rand);
+}
+
+.linkherkomst h3 {
+    margin: 0;
+    font-size: 14px;
+}
+
+@media (max-width: 560px) {
+    .linkcijfers {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 .versies {
     display: flex;
     flex-direction: column;

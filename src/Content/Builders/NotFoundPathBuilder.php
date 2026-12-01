@@ -22,21 +22,30 @@ final class NotFoundPathBuilder extends Builder
 
     /**
      * The dead doors of the list: seen since the moment, not ignored, and without a page at the address (in any
-     * status) or, later, a redirect. An address leaves it as soon as it gets one, and comes back with its history
-     * when it loses it again.
+     * status) or a redirect. An address leaves it as soon as it gets one, and comes back with its history when it
+     * loses it again.
      */
     public function listed(CarbonImmutable $since): self
     {
-        $route = new Route;
-
         return $this->notIgnored()
             ->where('last_seen_at', '>=', $since)
-            ->whereNotExists(
-                Route::query()
-                    ->select($route->qualifyColumn('id'))
-                    ->whereColumn($route->qualifyColumn('path'), $this->qualifyColumn('path'))
-                    ->toBase(),
-            );
+            ->withoutRoute();
+    }
+
+    /**
+     * The addresses without a row in cms_routes: no page (in any status) and no redirect is there, also not one past
+     * its last day. Decided when it is read, so an address comes back with its history once it loses its row.
+     */
+    public function withoutRoute(): self
+    {
+        $route = new Route;
+
+        return $this->whereNotExists(
+            Route::query()
+                ->select($route->qualifyColumn('id'))
+                ->whereColumn($route->qualifyColumn('path'), $this->qualifyColumn('path'))
+                ->toBase(),
+        );
     }
 
     public function ignored(): self

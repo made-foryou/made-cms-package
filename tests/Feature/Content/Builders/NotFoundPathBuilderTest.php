@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
+use Made\CmsPackage\Content\Actions\DeleteRedirect;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Models\NotFoundPath;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\Redirect;
 
 beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-28 10:00:00'));
@@ -74,4 +76,26 @@ it('finds the addresses no one asked for since a moment, and those that are not 
 
     expect(NotFoundPath::query()->lastSeenBefore(CarbonImmutable::parse('2026-08-30 00:00:00'))->orderBy('path')->pluck('path')->all())->toBe(['/oud', '/oud-genegeerd'])
         ->and(NotFoundPath::query()->notIgnored()->orderBy('path')->pluck('path')->all())->toBe(['/oud', '/recent']);
+});
+
+it('leaves an address out of the list once a redirect has it, also one past its last day, and lists it again once the redirect goes', function (): void {
+    NotFoundPath::factory()->at('/zomeractie')->create();
+    NotFoundPath::factory()->at('/inschrijven')->create();
+    $expired = Redirect::factory()->at('/zomeractie')->temporary('2026-08-31')->create();
+    Redirect::factory()->at('/inschrijven')->create();
+
+    expect(listedPaths(CarbonImmutable::today()->subDays(30)))->toBe([]);
+
+    DeleteRedirect::run($expired);
+
+    expect(listedPaths(CarbonImmutable::today()->subDays(30)))->toBe(['/zomeractie']);
+});
+
+it('finds the ignored addresses that still have no page or redirect', function (): void {
+    NotFoundPath::factory()->at('/wp-admin')->ignoredAt(CarbonImmutable::parse('2026-10-02 10:00:00'))->create();
+    NotFoundPath::factory()->at('/oude-actie')->ignoredAt(CarbonImmutable::parse('2026-10-02 10:00:00'))->create();
+    NotFoundPath::factory()->at('/lid-worden-oud')->create();
+    Redirect::factory()->at('/oude-actie')->create();
+
+    expect(NotFoundPath::query()->ignored()->withoutRoute()->pluck('path')->all())->toBe(['/wp-admin']);
 });

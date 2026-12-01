@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Carbon\CarbonImmutable;
 use Made\CmsPackage\Content\Actions\RateNotFoundPath;
 use Made\CmsPackage\Content\Data\NotFoundTally;
 use Made\CmsPackage\Content\Data\PagePath;
@@ -23,3 +24,7 @@ it('weighs a dead door by whether Google knows it and how often people try it', 
     'an address bots look for' => ['/wp-admin', ['bot' => 31], AttentionSeverity::Low],
     'an address bots look for, whoever comes' => ['/wp-login.php', ['google' => 2, 'direct' => 12], AttentionSeverity::Low],
 ]);
+
+it('starts its window of 30 days at the start of the 29th day before today', function (): void {
+    expect(RateNotFoundPath::since(CarbonImmutable::parse('2026-11-28 10:00:00'))->toDateTimeString())->toBe('2026-10-30 00:00:00');
+});

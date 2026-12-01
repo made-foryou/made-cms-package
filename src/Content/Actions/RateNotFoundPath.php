@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Content\Actions;
 
+use Carbon\CarbonImmutable;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Content\Data\NotFoundTally;
 use Made\CmsPackage\Content\Enums\AttentionSeverity;
@@ -27,6 +28,15 @@ final class RateNotFoundPath
      * The visits of people from which an address weighs high, also without Google.
      */
     public const int HIGH_FROM = 10;
+
+    /**
+     * The start of the window of a tally at a moment: the start of the day WINDOW_DAYS - 1 days before it, so the
+     * window holds today and the days before it. The one place it begins, for the list and its count.
+     */
+    public static function since(CarbonImmutable $now): CarbonImmutable
+    {
+        return $now->startOfDay()->subDays(self::WINDOW_DAYS - 1);
+    }
 
     public function handle(NotFoundTally $tally): AttentionSeverity
     {

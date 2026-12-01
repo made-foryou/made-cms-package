@@ -2,9 +2,13 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\DB;
 use Made\CmsPackage\Content\Actions\TraceRedirect;
 use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Data\RedirectsByPath;
+use Made\CmsPackage\Content\Data\RedirectTrace;
 use Made\CmsPackage\Content\Data\SitePrefixes;
+use Made\CmsPackage\Content\Enums\RedirectType;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Redirect;
@@ -58,4 +62,27 @@ it('stops after the most steps it takes', function (): void {
 
     expect($hops)->toHaveCount(TraceRedirect::MAX_HOPS)
         ->and($loops)->toBeFalse();
+});
+
+it('follows the redirects it is handed without reading them again', function (): void {
+    $page = Page::factory()->published()->at('/lid-worden')->create();
+    Redirect::factory()->at('/lid-worden-oud')->toPage($page)->create();
+    Redirect::factory()->at('/aanmelden')->toUrl('https://ttvmerwestad.nl/lid-worden-oud')->create();
+    Redirect::factory()->at('/actie')->toUrl('/lid-worden-oud')->temporary()->create();
+    Redirect::factory()->at('/inschrijven')->toUrl('/Aanmelden?bron=poster')->create();
+    Redirect::factory()->at('/heen')->toUrl('/terug')->create();
+    Redirect::factory()->at('/terug')->toUrl('/heen')->create();
+    $known = RedirectsByPath::of(Redirect::query()->with(['route', 'link'])->get());
+    $starts = [$known->at(PagePath::fromString('/inschrijven')), $known->at(PagePath::fromString('/heen'))];
+
+    DB::enableQueryLog();
+
+    $traces = array_map(static fn (?Redirect $redirect): RedirectTrace => TraceRedirect::run($redirect?->link ?? throw new LogicException('No destination.'), PagePath::fromString((string) $redirect->route?->path), $known), $starts);
+
+    expect(DB::getQueryLog())->toBe([])
+        ->and($traces[0]->hops)->toEqual([PagePath::fromString('/aanmelden'), PagePath::fromString('/lid-worden-oud')])
+        ->and($traces[0]->end->page_id)->toBe($page->id)
+        ->and($traces[1]->loops)->toBeTrue()
+        ->and($known->at(PagePath::fromString('/Actie/'))?->type)->toBe(RedirectType::Temporary)
+        ->and($known->at(PagePath::fromString('/nergens')))->toBeNull();
 });

@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Content\Actions;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Content\Data\AddressOnSite;
 use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Data\RedirectsByPath;
 use Made\CmsPackage\Content\Data\RedirectTrace;
 use Made\CmsPackage\Content\Data\SitePrefixes;
 use Made\CmsPackage\Content\Enums\LinkKind;
@@ -31,8 +32,11 @@ final class TraceRedirect
      * such address (a page, an address elsewhere, a path without a redirect), at a temporary redirect, which may end,
      * at an address under the prefix of a route group, whose language would get lost on the way, at an address it
      * passed or started from (a loop), and after MAX_HOPS. It only reads.
+     *
+     * @param  RedirectsByPath|null  $known  the redirects of the site read already, for a list of them; a write reads
+     *                                       them under its own lock and passes none
      */
-    public function handle(Link $start, ?PagePath $from = null): RedirectTrace
+    public function handle(Link $start, ?PagePath $from = null, ?RedirectsByPath $known = null): RedirectTrace
     {
         $link = $start;
         $hops = [];
@@ -49,7 +53,7 @@ final class TraceRedirect
                 return new RedirectTrace($hops, $link, true);
             }
 
-            $next = Redirect::query()->atPath($address->path)->with('link')->first();
+            $next = $known === null ? Redirect::query()->atPath($address->path)->with('link')->first() : $known->at($address->path);
 
             if ($next?->link === null || $next->type !== RedirectType::Permanent) {
                 break;

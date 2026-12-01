@@ -3,9 +3,12 @@
 declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Event;
 use Made\CmsPackage\Content\Actions\ExtendRedirect;
 use Made\CmsPackage\Content\Actions\MakeRedirectPermanent;
 use Made\CmsPackage\Content\Enums\RedirectType;
+use Made\CmsPackage\Content\Events\RedirectUpdated;
+use Made\CmsPackage\Content\Exceptions\RedirectRefused;
 use Made\CmsPackage\Content\Models\Redirect;
 
 beforeEach(function (): void {
@@ -35,4 +38,23 @@ it('makes a temporary redirect permanent, without an end', function (): void {
 
     expect($permanent->type)->toBe(RedirectType::Permanent)
         ->and($permanent->ends_on)->toBeNull();
+});
+
+it('refuses to make a temporary redirect permanent when that makes a loop, and changes nothing', function (): void {
+    $temporary = Redirect::factory()->at('/a')->toUrl('/b')->temporary('2026-12-31')->create();
+    Redirect::factory()->at('/b')->toUrl('/a')->create();
+    Event::fake([RedirectUpdated::class]);
+
+    expect(fn (): Redirect => MakeRedirectPermanent::run($temporary))->toThrow(RedirectRefused::class)
+        ->and($temporary->refresh()->type)->toBe(RedirectType::Temporary)
+        ->and($temporary->ends_on?->toDateString())->toBe('2026-12-31');
+
+    Event::assertNotDispatched(RedirectUpdated::class);
+});
+
+it('makes a temporary redirect permanent when its destination sends visitors on without coming back', function (): void {
+    $temporary = Redirect::factory()->at('/a')->toUrl('/b')->temporary()->create();
+    Redirect::factory()->at('/b')->toUrl('/c')->create();
+
+    expect(MakeRedirectPermanent::run($temporary)->refresh()->type)->toBe(RedirectType::Permanent);
 });

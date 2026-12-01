@@ -31,6 +31,16 @@ final class AddressHitBuilder extends Builder
     /**
      * The counts of every address in the route group with this prefix ("" at the root).
      */
+    /**
+     * The counts of several addresses, in every route group.
+     *
+     * @param  list<PagePath>  $paths
+     */
+    public function atPaths(array $paths): self
+    {
+        return $this->whereIn('path', array_map(static fn (PagePath $path): string => $path->value, $paths));
+    }
+
     public function inGroup(string $prefix): self
     {
         return $this->where('prefix', $prefix);
@@ -108,6 +118,27 @@ final class AddressHitBuilder extends Builder
     }
 
     /**
+     * The visits per address and per source, in every route group and on every day together, by the path and then the
+     * value of the source.
+     *
+     * @return array<string, array<string, int>>
+     */
+    public function hitsPerPathAndSource(): array
+    {
+        return $this->hitsPerPathAnd('source');
+    }
+
+    /**
+     * The visits per address and per day (Y-m-d), in every route group together, by the path and then the day.
+     *
+     * @return array<string, array<string, int>>
+     */
+    public function hitsPerPathAndDay(): array
+    {
+        return $this->hitsPerPathAnd('day');
+    }
+
+    /**
      * The last day with a count, or null when nothing was counted.
      */
     public function lastDay(): ?CarbonImmutable
@@ -125,6 +156,28 @@ final class AddressHitBuilder extends Builder
         $day = $this->clone()->reorder()->toBase()->min('day');
 
         return is_string($day) ? CarbonImmutable::parse($day)->startOfDay() : null;
+    }
+
+    /**
+     * @return array<string, array<string, int>>
+     */
+    private function hitsPerPathAnd(string $column): array
+    {
+        $hits = [];
+        $rows = $this->clone()->reorder()->toBase()
+            ->select(['path', $column])
+            ->selectRaw('sum(hits) as aggregate')
+            ->groupBy('path', $column)
+            ->orderBy('path')
+            ->orderBy($column)
+            ->get();
+
+        foreach ($rows as $row) {
+            $key = (string) $row->{$column};
+            $hits[(string) $row->path][$column === 'day' ? substr($key, 0, 10) : $key] = (int) $row->aggregate;
+        }
+
+        return $hits;
     }
 
     /**

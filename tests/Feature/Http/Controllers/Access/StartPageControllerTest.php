@@ -79,6 +79,7 @@ it('shows the menu of the editor’s roles', function (array $roles, array $menu
     'webmaster' => [[Role::Webmaster], [
         'Je site' => ['Alle pagina’s'],
         'Verzamelingen' => ['Nieuws', 'Media', 'Berichten'],
+        'Vindbaarheid' => ['Redirects'],
         'Beheer' => ['Gebruikers en rollen', 'Formulieren', 'Back-ups', 'Logboek', 'Domein en certificaat'],
     ]],
     'owner' => [[Role::Owner], [

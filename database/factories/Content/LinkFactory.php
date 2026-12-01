@@ -6,7 +6,9 @@ namespace Made\CmsPackage\Database\Factories\Content;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Made\CmsPackage\Content\Data\LinkTarget;
+use Made\CmsPackage\Content\Enums\LinkCheckStatus;
 use Made\CmsPackage\Content\Enums\LinkKind;
+use Made\CmsPackage\Content\Enums\LinkProblem;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Page;
 
@@ -42,6 +44,20 @@ final class LinkFactory extends Factory
             'page_id' => $page->id,
             'url' => null,
             'new_tab' => false,
+        ]);
+    }
+
+    /**
+     * An address as a check left it.
+     */
+    public function checked(LinkCheckStatus $check, ?LinkProblem $problem = null, ?int $status = null, int $failures = 0): self
+    {
+        return $this->state(fn (): array => [
+            'check_status' => $check,
+            'check_reason' => $problem,
+            'http_status' => $status,
+            'check_failures' => $failures,
+            'checked_at' => now(),
         ]);
     }
 }

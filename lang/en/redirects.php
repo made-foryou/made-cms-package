@@ -78,6 +78,7 @@ return [
             'draft' => ':title is still a draft: visitors find a dead door until you publish it.',
             'in_bin' => ':title is in the bin: visitors find a dead door.',
             'gone' => 'The page no longer exists: visitors find a dead door.',
+            'broken' => ':Problem: visitors do not get there.',
             'origin' => [
                 'moved' => 'Automatically, after moving on :day',
                 'deleted' => 'After removing :title on :day',
@@ -178,6 +179,7 @@ return [
                 'draft' => 'Draft',
                 'in_bin' => 'Bin',
                 'gone' => 'Not working',
+                'broken' => 'Not working',
             ],
         ],
         'chain' => [

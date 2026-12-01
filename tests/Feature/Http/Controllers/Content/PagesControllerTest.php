@@ -10,6 +10,10 @@ use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\DeletePage;
 use Made\CmsPackage\Content\Actions\SyncMediaUsage;
+use Made\CmsPackage\Content\Enums\LinkCheckStatus;
+use Made\CmsPackage\Content\Enums\LinkProblem;
+use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\LinkUsage;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\Fields\Heading;
@@ -195,6 +199,20 @@ describe('the row of a page', function (): void {
 
         expect(pagesScreen())->toContain('<span class="sr-only">Vraagt aandacht: </span>titel dubbel</span>')
             ->toContain('<span class="standkaart-sub">titel dubbel</span>');
+    });
+
+    it('says on the row that a link is broken', function (): void {
+        useStripTypes();
+        $page = Page::factory()->published()->withStrips([storedStrip('hero', ['kop' => 'Competitie'], id: 'c')])
+            ->withMeta('Onze teams', 'Alle teams.')->at('/teams')->create(['title' => 'Onze teams']);
+        LinkUsage::factory()->create([
+            'page_id' => $page->id,
+            'strip_id' => 'c',
+            'link_id' => Link::factory()->checked(LinkCheckStatus::Broken, LinkProblem::NotFound, status: 404, failures: 2)->create()->id,
+        ]);
+
+        expect(pagesScreen())->toContain('<span class="sr-only">Vraagt aandacht: </span>1 gebroken link</span>')
+            ->toContain('<span class="standkaart-sub">gebroken links</span>');
     });
 
     it('says on the row how many times the strips give an h1', function (): void {

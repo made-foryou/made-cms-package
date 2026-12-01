@@ -61,6 +61,14 @@ it('points more than one h1 at the overview Koppen of the edit shell for an edit
         ->toBe('/made-cms/pages/'.$page->id.'/edit?view=headings');
 });
 
+it('points a broken link at Links for an editor who opens it, else at its strip in the edit shell', function (): void {
+    $page = Page::factory()->create();
+    $item = attentionItem(AttentionReason::BrokenLink, ['count' => 1, 'target' => '/competitie-2024', 'problem' => 'not_found', 'strip' => 'c']);
+
+    expect(AttentionActions::url($item, $page, [Screen::Pages, Screen::Links]))->toBe('/made-cms/links')
+        ->and(AttentionActions::url($item, $page, [Screen::Pages]))->toBe('/made-cms/pages/'.$page->id.'/edit?strip=c');
+});
+
 it('gives no way to a screen the editor does not open', function (AttentionReason $reason, array $screens): void {
     $page = Page::factory()->create();
 
@@ -71,4 +79,5 @@ it('gives no way to a screen the editor does not open', function (AttentionReaso
     [AttentionReason::PublicationFailed, [Screen::MetaTags, Screen::Media]],
     [AttentionReason::ImageWithoutAlt, [Screen::Pages, Screen::MetaTags]],
     [AttentionReason::ManyH1, [Screen::Pages, Screen::Media]],
+    [AttentionReason::BrokenLink, [Screen::MetaTags, Screen::Media]],
 ]);

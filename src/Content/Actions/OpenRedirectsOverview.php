@@ -163,7 +163,7 @@ final class OpenRedirectsOverview
     private function destination(Link $link, array $pages, array $bin): RedirectDestination
     {
         if ($link->kind !== LinkKind::Page) {
-            return new RedirectDestination($link->kind, url: $link->url);
+            return new RedirectDestination($link->kind, url: $link->url, check: $link->check_status, problem: $link->check_reason);
         }
 
         $id = (int) $link->page_id;

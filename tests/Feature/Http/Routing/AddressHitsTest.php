@@ -12,6 +12,7 @@ use Made\CmsPackage\Content\Models\NotFoundPath;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Content\Models\Sitemap;
+use Made\CmsPackage\Support\HttpProbe;
 
 beforeEach(function (): void {
     config(['app.url' => 'https://ttvmerwestad.nl', 'made-cms-package.sitemap.robots' => []]);
@@ -152,6 +153,20 @@ it('counts nothing for an editor a redirect sends on in the edit mode', function
     $this->actingAs(Editor::factory()->create(), 'made-cms')->get('over?made-cms=edit')->assertRedirect('/over-ons?made-cms=edit');
 
     expect(counted())->toBe([])
+        ->and($redirect->refresh()->last_used_at)->toBeNull();
+});
+
+it('counts nothing for the check of the links: no dead door, no visit, no use of a redirect', function (): void {
+    Page::factory()->published()->at('/teams')->create();
+    $redirect = Redirect::factory()->at('/over')->toPage(Page::factory()->published()->at('/over-ons')->create())->create();
+    servePages();
+
+    $this->withHeaders(['User-Agent' => HttpProbe::userAgent()])->get('competitie-2024')->assertNotFound();
+    $this->withHeaders(['User-Agent' => HttpProbe::userAgent()])->get('over')->assertRedirect('/over-ons');
+    $this->withHeaders(['User-Agent' => HttpProbe::userAgent()])->get('teams')->assertOk();
+
+    expect(counted())->toBe([])
+        ->and(NotFoundPath::query()->count())->toBe(0)
         ->and($redirect->refresh()->last_used_at)->toBeNull();
 });
 

@@ -9,10 +9,14 @@ use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\SyncLinkUsage;
 use Made\CmsPackage\Content\Actions\SyncMediaUsage;
+use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Data\Strip;
 use Made\CmsPackage\Content\Data\VersionChanges;
+use Made\CmsPackage\Content\Enums\LinkCheckStatus;
+use Made\CmsPackage\Content\Enums\LinkProblem;
 use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\LinkUsage;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
@@ -615,6 +619,46 @@ describe('the card "Hoe hij ervoor staat"', function (): void {
         'the owner' => [Role::Owner, null],
         'the seo specialist' => [Role::SeoSpecialist, '<a class="tekstlink klein" href="/made-cms/alt-texts?file=:first#made-cms-afwerken">Vul in bij Alt-teksten</a>'],
     ]);
+
+    it('says a link on the page is broken, which, why and where, with the way to Links or else its strip', function (Role $role, ?string $link): void {
+        useStripTypes();
+        $this->actingAs(Editor::factory()->withRoles($role)->create(), 'made-cms');
+        $page = Page::factory()->published()->withMeta('Onze teams', 'Alle teams.')->at('/teams')
+            ->withStrips([storedStrip('hero', ['kop' => 'Competitie'], id: 'c')])
+            ->create();
+        LinkUsage::factory()->create([
+            'page_id' => $page->id,
+            'strip_id' => 'c',
+            'link_id' => Link::factory()->checked(LinkCheckStatus::Broken, LinkProblem::NotFound, status: 404, failures: 1)
+                ->create(['url' => '/competitie-2024', 'target_key' => LinkTarget::from(['url' => '/competitie-2024'])?->key()])->id,
+        ]);
+
+        $html = pageScreen($page);
+
+        expect($html)
+            ->toContain('<span class="aandacht-stip high" aria-hidden="true"></span>')
+            ->toContain('<span class="aandacht-titel"><span class="sr-only">Met voorrang: </span>Eén link is gebroken</span>')
+            ->toContain('<span class="punt-meta">/competitie-2024 bestaat niet meer, in de strook Competitie.</span>')
+            ->and($link === null ? ! str_contains($html, 'Bekijk in Links') && ! str_contains($html, 'Bewerk de strook') : str_contains($html, str_replace(':page', (string) $page->id, $link)))->toBeTrue();
+    })->with([
+        'the seo specialist' => [Role::SeoSpecialist, '<a class="tekstlink klein" href="/made-cms/links">Bekijk in Links</a>'],
+        'the owner' => [Role::Owner, '<a class="tekstlink klein" href="/made-cms/pages/:page/edit?strip=c">Bewerk de strook</a>'],
+    ]);
+
+    it('says how many links are broken and in which strips', function (): void {
+        useStripTypes();
+        $page = Page::factory()->published()->withMeta('Onze teams', 'Alle teams.')->at('/teams')
+            ->withStrips([storedStrip('hero', ['kop' => 'Competitie'], id: 'c'), storedStrip('hero', ['kop' => 'Teams'], id: 't')])
+            ->create();
+        $forum = Link::factory()->checked(LinkCheckStatus::Broken, LinkProblem::Dns, failures: 2)
+            ->create(['url' => 'https://oud-forum.example', 'target_key' => LinkTarget::from(['url' => 'https://oud-forum.example'])?->key()]);
+        LinkUsage::factory()->create(['page_id' => $page->id, 'strip_id' => 'c', 'link_id' => $forum->id]);
+        LinkUsage::factory()->create(['page_id' => $page->id, 'strip_id' => 't', 'link_id' => Link::factory()->toPage(Page::factory()->trashed()->create(['title' => 'Jeugd']))->create()->id]);
+
+        expect(pageScreen($page))
+            ->toContain('<span class="sr-only">Met voorrang: </span>2 links zijn gebroken</span>')
+            ->toContain('<span class="punt-meta">Het domein van https://oud-forum.example bestaat niet meer, en 1 andere, in de stroken Competitie en Teams.</span>');
+    });
 
     it('asks for one h1, naming the strips, with the way to the overview Koppen only for an editor who chooses levels', function (Role $role, bool $linked): void {
         app()->instance(StripTypes::class, new StripTypes([

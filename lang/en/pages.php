@@ -67,6 +67,7 @@ return [
                 'meta_title_shared' => 'duplicate title',
                 'image_without_alt' => 'photos without an alt text',
                 'many_h1' => 'more than one H1',
+                'broken_link' => 'broken links',
                 'empty' => 'still empty',
             ],
         ],
@@ -186,6 +187,14 @@ return [
                     'meta' => 'In :names. One per page is enough; make the others an H2.',
                     'action' => 'See the headings on the site',
                     'short' => ':count times an H1',
+                ],
+                'broken_link' => [
+                    'title' => '{1} One link is broken|[2,*] :count links are broken',
+                    'meta' => '{1} :Problem, :place.|[2,*] :Problem, and :others more, :place.',
+                    'place' => '{1} in the strip :names|[2,*] in the strips :names',
+                    'action' => 'See it in Links',
+                    'action_edit' => 'Edit the strip',
+                    'short' => '{1} 1 broken link|[2,*] :count broken links',
                 ],
                 'empty' => [
                     'title' => 'Still empty',

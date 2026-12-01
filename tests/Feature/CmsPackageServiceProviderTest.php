@@ -64,7 +64,8 @@ it('merges the package config', function (): void {
         ->and(config('made-cms-package.media.image.driver'))->toBe('gd')
         ->and(config('made-cms-package.media.image.max_width'))->toBe(1920)
         ->and(config('made-cms-package.media.image.format'))->toBe('webp')
-        ->and(config('made-cms-package.media.image.quality'))->toBe(82);
+        ->and(config('made-cms-package.media.image.quality'))->toBe(82)
+        ->and(config('made-cms-package.links.check'))->toBe(['enabled' => true, 'at' => '03:10', 'timeout' => 10, 'concurrency' => 5]);
 });
 
 it('builds the strip type catalogue once from the configured folder', function (): void {
@@ -179,6 +180,53 @@ it('registers the command that publishes the planned pages and runs it every min
     expect(Artisan::all())->toHaveKey('made-cms:publish-scheduled')
         ->and($events)->toHaveCount(1)
         ->and($events->first()?->expression)->toBe('* * * * *');
+});
+
+/**
+ * The scheduled runs of a command of the package, from a scheduler built again with the config of the test.
+ *
+ * @return list<Event>
+ */
+function scheduledRuns(string $command): array
+{
+    app()->forgetInstance(Schedule::class);
+
+    return array_values(array_filter(
+        app(Schedule::class)->events(),
+        fn (Event $event): bool => str_ends_with((string) $event->command, $command),
+    ));
+}
+
+it('registers the command that checks the links and runs it every night without overlapping', function (): void {
+    $runs = scheduledRuns('made-cms:links:check');
+
+    expect(Artisan::all())->toHaveKey('made-cms:links:check')
+        ->and($runs)->toHaveCount(1)
+        ->and($runs[0]->expression ?? null)->toBe('10 3 * * *')
+        ->and($runs[0]->withoutOverlapping ?? null)->toBeTrue();
+});
+
+it('checks the links at the time config says', function (): void {
+    config(['made-cms-package.links.check.at' => '04:30']);
+
+    expect(scheduledRuns('made-cms:links:check')[0]->expression ?? null)->toBe('30 4 * * *');
+});
+
+it('checks the links at ten past three when config says a time it cannot read', function (mixed $at): void {
+    config(['made-cms-package.links.check.at' => $at]);
+
+    expect(scheduledRuns('made-cms:links:check')[0]->expression ?? null)->toBe('10 3 * * *');
+})->with([
+    'no time' => ['vannacht'],
+    'an hour too many' => ['24:00'],
+    'nothing' => [null],
+]);
+
+it('leaves the nightly check of the links out when config switches it off', function (): void {
+    config(['made-cms-package.links.check.enabled' => false]);
+
+    expect(scheduledRuns('made-cms:links:check'))->toBe([])
+        ->and(Artisan::all())->toHaveKey('made-cms:links:check');
 });
 
 it('registers the command that builds the sitemaps again', function (): void {

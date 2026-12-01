@@ -22,6 +22,7 @@ use Made\CmsPackage\Access\Data\LoginStart;
 use Made\CmsPackage\Access\Events\LoginCodeIssued;
 use Made\CmsPackage\Access\Listeners\SendLoginCode;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Console\Commands\CheckLinksCommand;
 use Made\CmsPackage\Console\Commands\CreateEditorCommand;
 use Made\CmsPackage\Console\Commands\LinksCommand;
 use Made\CmsPackage\Console\Commands\MediaThumbnailsCommand;
@@ -30,6 +31,8 @@ use Made\CmsPackage\Console\Commands\MediaVariantsCommand;
 use Made\CmsPackage\Console\Commands\PrunePagesCommand;
 use Made\CmsPackage\Console\Commands\PublishScheduledPagesCommand;
 use Made\CmsPackage\Console\Commands\SitemapCommand;
+use Made\CmsPackage\Content\Actions\CheckLinks;
+use Made\CmsPackage\Content\Attention\BrokenLinkSource;
 use Made\CmsPackage\Content\Attention\EmptyPageSource;
 use Made\CmsPackage\Content\Attention\ImageWithoutAltSource;
 use Made\CmsPackage\Content\Attention\ManyH1Source;
@@ -167,14 +170,20 @@ class CmsPackageServiceProvider extends ServiceProvider
             MediaThumbnailsCommand::class,
             MediaVariantsCommand::class,
             LinksCommand::class,
+            CheckLinksCommand::class,
         ]);
 
         // With the host's scheduler: deleted pages can be restored for a while and go for good after that, and a
         // planned publication goes live within the minute of its moment. Publishing every minute needs no lock against
         // overlapping runs: a page is published with its row locked and only while it is still planned at that moment.
+        // The links are checked every night, never twice at once: a round waits on the sites it asks.
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('made-cms:prune')->daily();
             $schedule->command('made-cms:publish-scheduled')->everyMinute();
+
+            if (config('made-cms-package.links.check.enabled', true) !== false) {
+                $schedule->command('made-cms:links:check')->dailyAt(CheckLinks::at())->withoutOverlapping();
+            }
         });
 
         $this->publishes([
@@ -244,7 +253,7 @@ class CmsPackageServiceProvider extends ServiceProvider
     }
 
     /**
-     * Where the attention points of a page come from, in this order (links add a source of their own later).
+     * Where the attention points of a page come from, in this order.
      */
     private function registerAttention(): void
     {
@@ -258,6 +267,7 @@ class CmsPackageServiceProvider extends ServiceProvider
             new MetaTitleSharedSource,
             new ImageWithoutAltSource,
             new ManyH1Source,
+            new BrokenLinkSource,
             new EmptyPageSource,
         ]));
     }

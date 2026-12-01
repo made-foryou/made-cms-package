@@ -78,6 +78,7 @@ return [
             'draft' => ':title is nog een concept: bezoekers vinden een dichte deur tot je hem publiceert.',
             'in_bin' => ':title ligt in de prullenbak: bezoekers vinden een dichte deur.',
             'gone' => 'De pagina bestaat niet meer: bezoekers vinden een dichte deur.',
+            'broken' => ':Problem: bezoekers komen er niet terecht.',
             'origin' => [
                 'moved' => 'Automatisch, na verhuizen op :day',
                 'deleted' => 'Na verwijderen van :title op :day',
@@ -178,6 +179,7 @@ return [
                 'draft' => 'Concept',
                 'in_bin' => 'Prullenbak',
                 'gone' => 'Werkt niet',
+                'broken' => 'Werkt niet',
             ],
         ],
         'chain' => [

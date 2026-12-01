@@ -156,6 +156,9 @@ final class RedirectsResponse
             RedirectStanding::Loops => self::text('redirects.loops', ['hops' => self::path([$row->from, ...$row->hops, $row->from])]),
             RedirectStanding::InBin => self::text('redirects.in_bin', ['title' => $row->end->deleted->title ?? '']),
             RedirectStanding::Gone => self::text('redirects.gone'),
+            RedirectStanding::Broken => self::text('redirects.broken', [
+                'problem' => (string) __('made-cms-package::links.problems.'.($row->end->problem->value ?? 'broken'), ['target' => (string) $row->end->url], Locale::launcher()),
+            ]),
             RedirectStanding::Draft => self::text('redirects.draft', ['title' => $row->end->page->title ?? '']),
             RedirectStanding::Chain => self::text('redirects.chain', ['hops' => self::path([$row->from, ...$row->hops]).' → '.$end, 'end' => $end]),
             RedirectStanding::Works => implode(' · ', array_filter([
@@ -171,7 +174,7 @@ final class RedirectsResponse
     private static function tone(RedirectRow $row): ?string
     {
         return match ($row->standing) {
-            RedirectStanding::Loops, RedirectStanding::InBin, RedirectStanding::Gone => 'alarm',
+            RedirectStanding::Loops, RedirectStanding::InBin, RedirectStanding::Gone, RedirectStanding::Broken => 'alarm',
             RedirectStanding::Expired, RedirectStanding::Draft, RedirectStanding::Chain => 'let',
             RedirectStanding::Works => $row->idle ? 'let' : null,
         };
@@ -348,7 +351,7 @@ final class RedirectsResponse
                 ? self::text('form.created', ['day' => self::day($row->createdAt)])
                 : self::text('form.created_by', ['day' => self::day($row->createdAt), 'name' => $creator]),
             'origin' => self::origin($row),
-            'warning' => in_array($row->standing, [RedirectStanding::Loops, RedirectStanding::InBin, RedirectStanding::Gone, RedirectStanding::Draft], true)
+            'warning' => in_array($row->standing, [RedirectStanding::Loops, RedirectStanding::InBin, RedirectStanding::Gone, RedirectStanding::Draft, RedirectStanding::Broken], true)
                 ? ['text' => self::rowMeta($row), 'tone' => self::tone($row)]
                 : null,
             'expired' => $row->standing === RedirectStanding::Expired ? [

@@ -29,6 +29,11 @@ return [
         'converted' => '{0} geen pagina’s omgezet|{1} 1 pagina omgezet|[2,*] :count pagina’s omgezet',
         'places' => '{0} geen links|{1} 1 plek met een link|[2,*] :count plekken met een link',
     ],
+    'links_check' => [
+        'checked' => ':addresses nagelopen. Werkt: :works · Gebroken: :broken · Niet te controleren: :cannot_check · Eén keer mislukt: :failing.',
+        'addresses' => '{1} 1 adres|[2,*] :count adressen',
+        'nothing' => 'Geen adressen nagelopen: de site linkt naar geen enkel adres.',
+    ],
     'media_usage' => [
         'rebuilt' => 'Gebruik van media opnieuw opgebouwd uit :pages: :places.',
         'pages' => '{0} geen pagina’s|{1} 1 pagina|[2,*] :count pagina’s',

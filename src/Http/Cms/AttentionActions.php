@@ -19,7 +19,8 @@ final class AttentionActions
     /**
      * A photo without an alt text leads where its alt text holds everywhere (MissingAltLinks): Alt-teksten with the
      * first photo open, else Media with the one photo chosen or the photos without one. More than one h1 leads to the overview Koppen of the
-     * edit shell, only for an editor who chooses the level of a heading (Meta-overzicht).
+     * edit shell, only for an editor who chooses the level of a heading (Meta-overzicht). A broken link leads where it
+     * is mended (BrokenLinkLinks): Links, else the strip that holds the first.
      *
      * @param  list<Screen>  $screens  the screens of the editor (ListScreens)
      */
@@ -34,6 +35,10 @@ final class AttentionActions
                 null,
             ],
             AttentionReason::ManyH1 => [PageLinks::headings($page), Screen::MetaTags],
+            AttentionReason::BrokenLink => [
+                BrokenLinkLinks::url($screens, $page, isset($item->details['strip']) ? (string) $item->details['strip'] : null),
+                null,
+            ],
         };
 
         return $screen === null || in_array($screen, $screens, true) ? $url : null;

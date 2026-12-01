@@ -104,7 +104,7 @@ it('reads the other pages google shows once, however many there are', function (
     }
 
     $page = Page::factory()->published()->at('/contact')->create();
-    $page->load('route', 'usagesWithoutAlt');
+    $page->load('route', 'usagesWithoutAlt', 'linkPlaces');
 
     DB::enableQueryLog();
     ListPageAttention::run($page);

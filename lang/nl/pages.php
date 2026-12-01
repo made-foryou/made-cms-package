@@ -67,6 +67,7 @@ return [
                 'meta_title_shared' => 'titel dubbel',
                 'image_without_alt' => 'foto’s zonder alt-tekst',
                 'many_h1' => 'meer dan één H1',
+                'broken_link' => 'gebroken links',
                 'empty' => 'nog leeg',
             ],
         ],
@@ -186,6 +187,14 @@ return [
                     'meta' => 'In :names. Eén per pagina is genoeg; maak de andere een H2.',
                     'action' => 'Bekijk de koppen op de site',
                     'short' => ':count keer een H1',
+                ],
+                'broken_link' => [
+                    'title' => '{1} Eén link is gebroken|[2,*] :count links zijn gebroken',
+                    'meta' => '{1} :Problem, :place.|[2,*] :Problem, en :others andere, :place.',
+                    'place' => '{1} in de strook :names|[2,*] in de stroken :names',
+                    'action' => 'Bekijk in Links',
+                    'action_edit' => 'Bewerk de strook',
+                    'short' => '{1} 1 gebroken link|[2,*] :count gebroken links',
                 ],
                 'empty' => [
                     'title' => 'Nog leeg',

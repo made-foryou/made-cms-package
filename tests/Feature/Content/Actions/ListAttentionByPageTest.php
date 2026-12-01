@@ -7,6 +7,8 @@ use Made\CmsPackage\Content\Actions\ListAttentionByPage;
 use Made\CmsPackage\Content\Actions\SyncMediaUsage;
 use Made\CmsPackage\Content\Data\AttentionItem;
 use Made\CmsPackage\Content\Enums\AttentionReason;
+use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\LinkUsage;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\Fields\Heading;
@@ -72,7 +74,7 @@ it('flags every page that shares its title in Google with another, but not a noi
         ->and($reasons($intern))->toBe([]);
 });
 
-it('reads the pages, their addresses and their photos without an alt text once, however many pages there are', function (int $count): void {
+it('reads the pages, their addresses, their photos without an alt text and their links once, however many pages there are', function (int $count): void {
     app()->instance(StripTypes::class, new StripTypes([new Hero, new InlineStripType('kop', [Heading::make('kop')->tag('h1')], 'Kop')]));
 
     // Published, shown in Google and without a title of their own: the title Google gets needs the address. Their
@@ -82,12 +84,19 @@ it('reads the pages, their addresses and their photos without an alt text once, 
             ->withStrips([storedStrip('hero', ['foto' => Media::factory()->create()->id]), storedStrip('kop', ['kop' => 'Een']), storedStrip('kop', ['kop' => 'Twee'])])
             ->create();
         SyncMediaUsage::run($page);
+        LinkUsage::factory()->create([
+            'page_id' => $page->id,
+            'link_id' => Link::factory()->toPage(Page::factory()->create(['deleted_at' => now()]))->create()->id,
+            'strip_id' => $page->strips[0]['id'],
+        ]);
     }
 
     DB::enableQueryLog();
     $attention = ListAttentionByPage::run();
 
-    expect(DB::getQueryLog())->toHaveCount(3)
+    // The pages, their addresses, the places of their files without an alt text, the places of their links, the
+    // destinations of those and the pages of those destinations, in the bin too.
+    expect(DB::getQueryLog())->toHaveCount(6)
         ->and($attention->flagged())->toBe($count)
-        ->and($attention->reasons())->toContain(AttentionReason::ImageWithoutAlt, AttentionReason::ManyH1);
+        ->and($attention->reasons())->toContain(AttentionReason::ImageWithoutAlt, AttentionReason::ManyH1, AttentionReason::BrokenLink);
 })->with([3, 30]);

@@ -29,6 +29,11 @@ return [
         'converted' => '{0} no pages converted|{1} 1 page converted|[2,*] :count pages converted',
         'places' => '{0} no links|{1} 1 place with a link|[2,*] :count places with a link',
     ],
+    'links_check' => [
+        'checked' => ':addresses checked. Works: :works · Broken: :broken · Cannot check: :cannot_check · Failed once: :failing.',
+        'addresses' => '{1} 1 address|[2,*] :count addresses',
+        'nothing' => 'No addresses checked: the site links to no address.',
+    ],
     'media_usage' => [
         'rebuilt' => 'Rebuilt the usage of media from :pages: :places.',
         'pages' => '{0} no pages|{1} 1 page|[2,*] :count pages',

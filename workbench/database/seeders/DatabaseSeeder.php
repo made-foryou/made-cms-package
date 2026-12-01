@@ -14,7 +14,9 @@ use Made\CmsPackage\Content\Actions\CreateMediaFolder;
 use Made\CmsPackage\Content\Actions\CreateRedirect;
 use Made\CmsPackage\Content\Actions\RebuildLinks;
 use Made\CmsPackage\Content\Actions\RebuildMediaUsage;
+use Made\CmsPackage\Content\Actions\RecordLinkCheck;
 use Made\CmsPackage\Content\Actions\ReplaceMedia;
+use Made\CmsPackage\Content\Actions\ResolveLink;
 use Made\CmsPackage\Content\Actions\SetPageShareImage;
 use Made\CmsPackage\Content\Actions\UpdateAltText;
 use Made\CmsPackage\Content\Actions\UpdatePage;
@@ -33,6 +35,7 @@ use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\NotFoundPath;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Redirect;
+use Made\CmsPackage\Support\HttpAnswer;
 use Workbench\Database\Factories\UserFactory;
 
 class DatabaseSeeder extends Seeder
@@ -135,6 +138,21 @@ class DatabaseSeeder extends Seeder
             $this->strip('hero', ['kop' => 'Privacy']),
         ])->create(['title' => 'Privacy', 'slug' => 'privacy']);
 
+        // Competitie links to an address of the site that is gone and to a former site whose domain no longer exists
+        // (issue #81): it asks for attention, "Eén link is gebroken" (see checkedLinks()).
+        Page::factory()->published()->atPosition(6)->at('/competitie')->withStrips([
+            $this->strip('hero', ['kop' => 'Competitie']),
+            $this->strip('cards', [
+                'kop' => 'Uitslagen en standen',
+                'kolommen' => '2',
+                'kaarten' => [
+                    ['titel' => 'Uitslagen 2024', 'tekst' => 'Het seizoen van vorig jaar.', 'link' => ['url' => '/competitie-2024']],
+                    ['titel' => 'Het oude forum', 'tekst' => null, 'link' => ['url' => 'https://uitslagen.invalid/2024']],
+                    ['titel' => 'Standen bij de NTTB', 'tekst' => null, 'link' => ['url' => 'https://www.nttb.nl']],
+                ],
+            ]),
+        ])->create(['title' => 'Competitie', 'slug' => 'competitie', 'meta_description' => 'De uitslagen en standen van onze teams.']);
+
         // The factories write the strips without the Actions, so the library learns from them where its photo is.
         RebuildMediaUsage::run();
         RebuildLinks::run();
@@ -151,6 +169,7 @@ class DatabaseSeeder extends Seeder
         UpdatePage::run($downloads, new PageChanges(title: 'Downloads', slug: 'downloads', parentId: null, inMenu: true, editorId: $this->editor));
 
         $this->deadDoors();
+        $this->checkedLinks();
     }
 
     /**
@@ -177,6 +196,32 @@ class DatabaseSeeder extends Seeder
         NotFoundPath::factory()->at('/xmlrpc.php')->seen(now()->subDays(40)->toImmutable(), now()->subDays(2)->toImmutable())->ignoredAt(now()->subDays(10)->toImmutable())->create();
         AddressHit::factory()->at('/xmlrpc.php')->outcome(HitOutcome::NotFound)->daysAgo(2)->from(VisitSource::Bot, '')->hits(7)->create();
         AddressHit::factory()->at('/over')->outcome(HitOutcome::Redirected)->daysAgo(3)->from(VisitSource::Google, '')->hits(12)->create();
+    }
+
+    /**
+     * What the check of the links found last night at 03:10 (issue #81), noted as it would be so the workbench needs no
+     * network: the address of the site that is gone (broken at once), the former site whose domain no longer exists
+     * (broken after the second night), the NTTB that refuses the check, and the source code that works. The redirect
+     * "/uitslagen-2024" sends its visitors to the former site, so Redirects shows it under "werken niet".
+     * `php artisan made-cms:links:check` asks them for real.
+     */
+    private function checkedLinks(): void
+    {
+        CreateRedirect::run(new NewRedirect(PagePath::fromString('/uitslagen-2024'), LinkTarget::from(['url' => 'https://uitslagen.invalid/2024']) ?? throw new LogicException('No address.')));
+
+        $at = now()->setTime(3, 10)->toImmutable();
+        $found = static function (string $url, HttpAnswer ...$answers) use ($at): void {
+            $link = ResolveLink::run(LinkTarget::from(['url' => $url]) ?? throw new LogicException('No address.')) ?? throw new LogicException('No destination.');
+
+            foreach ($answers as $answer) {
+                RecordLinkCheck::run($link, $answer, $at);
+            }
+        };
+
+        $found('/competitie-2024', new HttpAnswer(status: 404, milliseconds: 38));
+        $found('https://uitslagen.invalid/2024', new HttpAnswer(failure: HttpAnswer::DNS), new HttpAnswer(failure: HttpAnswer::DNS));
+        $found('https://www.nttb.nl', new HttpAnswer(status: 403, milliseconds: 212));
+        $found('https://github.com/made-foryou/made-cms-package', new HttpAnswer(status: 200, milliseconds: 412));
     }
 
     /**

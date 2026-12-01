@@ -29,9 +29,6 @@ final class AddressHitBuilder extends Builder
     }
 
     /**
-     * The counts of every address in the route group with this prefix ("" at the root).
-     */
-    /**
      * The counts of several addresses, in every route group.
      *
      * @param  list<PagePath>  $paths
@@ -41,6 +38,9 @@ final class AddressHitBuilder extends Builder
         return $this->whereIn('path', array_map(static fn (PagePath $path): string => $path->value, $paths));
     }
 
+    /**
+     * The counts of every address in the route group with this prefix ("" at the root).
+     */
     public function inGroup(string $prefix): self
     {
         return $this->where('prefix', $prefix);

@@ -197,7 +197,9 @@ it('opens the dead door or redirect asked for, the new form, or nothing when not
         ->and(openRedirects(new: true)->new)->toBeTrue()
         ->and(openRedirects(door: 999_999)->door?->door->path->value)->toBe('/contact.html')
         ->and(openRedirects(redirect: 999_999)->redirect)->toBeNull()
-        ->and(openRedirects(RedirectFilter::Chains)->redirect?->from->value)->toBe('/inschrijven');
+        ->and(openRedirects(RedirectFilter::Chains)->redirect?->from->value)->toBe('/inschrijven')
+        ->and(openRedirects(RedirectFilter::Redirects)->redirect?->from->value)->toBe('/heen')
+        ->and(openRedirects(RedirectFilter::Redirects)->door)->toBeNull();
 
     NotFoundPath::query()->delete();
 

@@ -44,8 +44,8 @@ final class OpenRedirectsOverview
      * number of dead doors and redirects: the dead doors of the window of RateNotFoundPath (the urgent, then the most
      * visited first, each with its proposal), the ignored addresses, every redirect with how it stands
      * (RedirectStanding, traced in memory), the counts and the panel. The panel opens the redirect or dead door asked
-     * for, else, unless a new redirect is asked, the first dead door the filter shows, or the first redirect of the
-     * filters of work (chains, not working). A filter that counts nothing gives way to the dead doors.
+     * for, else, unless a new redirect is asked, the first dead door, or, when the filter shows only redirects, the
+     * first redirect it shows. A filter that counts nothing gives way to the dead doors.
      */
     public function handle(RedirectSearch $search): RedirectsOverview
     {
@@ -77,7 +77,7 @@ final class OpenRedirectsOverview
         $redirect = $this->find($rows, $search->redirectId);
         $door = $redirect === null && ! $search->new ? $this->door($doors, $shownDoors, $search->doorId) : null;
 
-        if ($redirect === null && $door === null && ! $search->new && in_array($filter, [RedirectFilter::Chains, RedirectFilter::Broken], true)) {
+        if ($redirect === null && $door === null && ! $search->new && $filter !== RedirectFilter::Doors) {
             $redirect = $shown[0] ?? null;
         }
 

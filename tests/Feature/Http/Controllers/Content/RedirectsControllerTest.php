@@ -189,6 +189,15 @@ it('offers the filters with their counts and shows only the chains or the redire
     expect(redirectsScreen('?filter=broken'))->toContain('/zomeractie <span')->not->toContain('/trainingen <span');
 });
 
+it('opens the first redirect when only the redirects show, and never says there are no dead doors', function (): void {
+    redirectsScreenSite();
+
+    expect(redirectsScreen('?filter=redirects'))
+        ->not->toContain('Bezoekers die een dichte deur vonden')
+        ->not->toContain('Geen dichte deuren in de afgelopen 30 dagen')
+        ->toContain('Twee sprongen waar één genoeg is');
+});
+
 it('opens a chain with its hops now and after fixing it, and its form when asked', function (): void {
     $site = redirectsScreenSite();
 

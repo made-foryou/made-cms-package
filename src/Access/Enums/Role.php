@@ -25,7 +25,7 @@ enum Role: string
         return match ($this) {
             self::Admin => Screen::cases(),
             self::Webmaster => [
-                Screen::Pages, Screen::News, Screen::Media, Screen::Messages,
+                Screen::Pages, Screen::News, Screen::Media, Screen::Messages, Screen::Redirects,
                 Screen::Editors, Screen::Forms, Screen::Backups, Screen::Log, Screen::Domain,
             ],
             self::ContentManager => [Screen::Pages, Screen::News, Screen::Media, Screen::Messages],

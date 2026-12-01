@@ -25,9 +25,9 @@ final class LinkUsageBuilder extends Builder
     /**
      * The places of a destination, on every page and in both versions.
      */
-    public function ofLink(Link $link): self
+    public function ofLink(Link $link, Link ...$others): self
     {
-        return $this->where('link_id', $link->id);
+        return $this->whereIn('link_id', array_map(static fn (Link $each): int => $each->id, [$link, ...$others]));
     }
 
     /**

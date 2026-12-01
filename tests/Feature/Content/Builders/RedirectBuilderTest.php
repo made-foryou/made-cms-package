@@ -60,3 +60,21 @@ it('finds the redirects at an address a page had', function (): void {
 
     expect(Redirect::query()->fromPage($page)->get()->modelKeys())->toBe([$own->id]);
 });
+
+it('knows the redirects nobody used for a year: used before, or never and made before', function (): void {
+    $usedLongAgo = Redirect::factory()->create(['created_at' => '2024-03-01 10:00:00', 'last_used_at' => '2025-11-29 10:00:00']);
+    $neverAndOld = Redirect::factory()->create(['created_at' => '2025-11-29 10:00:00']);
+    Redirect::factory()->create(['created_at' => '2025-12-01 10:00:00']);
+    Redirect::factory()->create(['created_at' => '2024-03-01 10:00:00', 'last_used_at' => '2026-11-20 10:00:00']);
+
+    expect(Redirect::query()->idleSince(CarbonImmutable::parse('2025-11-30 10:00:00'))->orderBy('id')->get()->modelKeys())
+        ->toBe([$usedLongAgo->id, $neverAndOld->id]);
+});
+
+it('finds the redirects that send their visitors to any of several destinations', function (): void {
+    $first = Redirect::factory()->toUrl('/lid-worden-oud')->create();
+    $second = Redirect::factory()->toUrl('https://ttvmerwestad.nl/lid-worden-oud')->create();
+    Redirect::factory()->create();
+
+    expect(Redirect::query()->pointingAt($first->link, $second->link)->orderBy('id')->get()->modelKeys())->toBe([$first->id, $second->id]);
+});

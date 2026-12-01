@@ -402,6 +402,34 @@ for (const form of document.querySelectorAll('form[data-autosave]')) {
     form.addEventListener('change', () => form.requestSubmit());
 }
 
+// "Of kies:" beside a field (Redirects, design 9.5): a choice fills the field it names. Without a script the choices
+// stay hidden and the field is typed.
+for (const group of document.querySelectorAll('[data-fill-group]')) {
+    const choices = [...group.querySelectorAll('[data-fill]')];
+    const field = choices.length > 0 ? document.getElementById(choices[0].dataset.fill) : null;
+
+    if (!field) {
+        continue;
+    }
+
+    const press = () => {
+        for (const choice of choices) {
+            choice.setAttribute('aria-pressed', String(choice.dataset.value === field.value));
+        }
+    };
+
+    for (const choice of choices) {
+        choice.addEventListener('click', () => {
+            field.value = choice.dataset.value;
+            press();
+            field.focus();
+        });
+    }
+
+    field.addEventListener('input', press);
+    group.hidden = false;
+}
+
 // The switch that was just saved gets the focus back, where the screen came back to. Only after the load: going to the
 // fragment of the address takes the focus to the page, which is also why a browser leaves autofocus out there.
 const refocus = document.querySelector('[data-refocus]');

@@ -31,11 +31,11 @@ final class RedirectBuilder extends Builder
     }
 
     /**
-     * The redirects that send their visitors to a destination.
+     * The redirects that send their visitors to a destination, or to any of several.
      */
-    public function pointingAt(Link $link): self
+    public function pointingAt(Link $link, Link ...$others): self
     {
-        return $this->where('link_id', $link->id);
+        return $this->whereIn('link_id', array_map(static fn (Link $each): int => $each->id, [$link, ...$others]));
     }
 
     /**
@@ -59,6 +59,17 @@ final class RedirectBuilder extends Builder
         return $this->where(fn (self $query): self => $query
             ->whereNull('ends_on')
             ->orWhereDate('ends_on', '>=', $moment->toDateString()));
+    }
+
+    /**
+     * The redirects nobody used since a moment: used before it, or never used and made before it. A redirect made
+     * after the moment had no chance yet ("Redirects die een jaar niet gebruikt zijn", design 9.5).
+     */
+    public function idleSince(CarbonImmutable $moment): self
+    {
+        return $this->where(fn (self $query): self => $query
+            ->where('last_used_at', '<', $moment)
+            ->orWhere(fn (self $never): self => $never->whereNull('last_used_at')->where('created_at', '<', $moment)));
     }
 
     /**

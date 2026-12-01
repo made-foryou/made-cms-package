@@ -32,8 +32,8 @@ it('sends a guest to the login page', function (): void {
 
 it('tells the editor that the screen is still coming', function (): void {
     $this->actingAs(Editor::factory()->withRoles(Role::SeoSpecialist)->create(), 'made-cms')
-        ->get('made-cms/redirects')
-        ->assertSee('<title>Redirects · TTV Merwestad</title>', false)
+        ->get('made-cms/links')
+        ->assertSee('<title>Links · TTV Merwestad</title>', false)
         ->assertSee('Vindbaarheid')
         ->assertSee('Dit onderdeel van het CMS wordt nog gebouwd.')
         ->assertSee('href="/made-cms/start"', false);
@@ -41,9 +41,9 @@ it('tells the editor that the screen is still coming', function (): void {
 
 it('marks the screen as the current menu item', function (): void {
     $response = $this->actingAs(Editor::factory()->withRoles(Role::SeoSpecialist)->create(), 'made-cms')
-        ->get('made-cms/redirects');
+        ->get('made-cms/links');
 
-    $response->assertSee('href="/made-cms/redirects" aria-current="page"', false);
+    $response->assertSee('href="/made-cms/links" aria-current="page"', false);
 
     expect(substr_count((string) $response->getContent(), 'aria-current="page"'))->toBe(1);
 });

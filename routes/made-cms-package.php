@@ -30,13 +30,19 @@ use Made\CmsPackage\Http\Controllers\Content\DeleteMediaController;
 use Made\CmsPackage\Http\Controllers\Content\DeleteMediaFolderController;
 use Made\CmsPackage\Http\Controllers\Content\DeletePageController;
 use Made\CmsPackage\Http\Controllers\Content\DescribeImageController;
+use Made\CmsPackage\Http\Controllers\Content\DestroyRedirectController;
 use Made\CmsPackage\Http\Controllers\Content\DestroyRobotsRuleController;
 use Made\CmsPackage\Http\Controllers\Content\DiscardDraftController;
 use Made\CmsPackage\Http\Controllers\Content\DownloadMediaController;
 use Made\CmsPackage\Http\Controllers\Content\DuplicatePageController;
+use Made\CmsPackage\Http\Controllers\Content\ExtendRedirectController;
+use Made\CmsPackage\Http\Controllers\Content\FlattenRedirectController;
+use Made\CmsPackage\Http\Controllers\Content\ForwardNotFoundPathController;
 use Made\CmsPackage\Http\Controllers\Content\GenerateStripTypesController;
+use Made\CmsPackage\Http\Controllers\Content\IgnoreNotFoundPathController;
 use Made\CmsPackage\Http\Controllers\Content\ListMediaController;
 use Made\CmsPackage\Http\Controllers\Content\ListMediaFoldersController;
+use Made\CmsPackage\Http\Controllers\Content\MakeRedirectPermanentController;
 use Made\CmsPackage\Http\Controllers\Content\MediaLibraryController;
 use Made\CmsPackage\Http\Controllers\Content\MediaLinkController;
 use Made\CmsPackage\Http\Controllers\Content\MetaTagsController;
@@ -49,12 +55,14 @@ use Made\CmsPackage\Http\Controllers\Content\PagesController;
 use Made\CmsPackage\Http\Controllers\Content\PublishPageController;
 use Made\CmsPackage\Http\Controllers\Content\PublishPageNowController;
 use Made\CmsPackage\Http\Controllers\Content\RebuildSitemapController;
+use Made\CmsPackage\Http\Controllers\Content\RedirectsController;
 use Made\CmsPackage\Http\Controllers\Content\RememberMediaFolderController;
 use Made\CmsPackage\Http\Controllers\Content\RemoveStripController;
 use Made\CmsPackage\Http\Controllers\Content\RenameMediaController;
 use Made\CmsPackage\Http\Controllers\Content\RenameMediaFolderController;
 use Made\CmsPackage\Http\Controllers\Content\ReplaceMediaController;
 use Made\CmsPackage\Http\Controllers\Content\RestoreMediaVersionController;
+use Made\CmsPackage\Http\Controllers\Content\RestoreNotFoundPathController;
 use Made\CmsPackage\Http\Controllers\Content\RestorePageController;
 use Made\CmsPackage\Http\Controllers\Content\RestorePageVersionController;
 use Made\CmsPackage\Http\Controllers\Content\RestoreStripController;
@@ -67,6 +75,7 @@ use Made\CmsPackage\Http\Controllers\Content\ShowStripController;
 use Made\CmsPackage\Http\Controllers\Content\ShowStripsController;
 use Made\CmsPackage\Http\Controllers\Content\SitemapScreenController;
 use Made\CmsPackage\Http\Controllers\Content\StorePageController;
+use Made\CmsPackage\Http\Controllers\Content\StoreRedirectController;
 use Made\CmsPackage\Http\Controllers\Content\StoreRobotsRuleController;
 use Made\CmsPackage\Http\Controllers\Content\StripVisibilityController;
 use Made\CmsPackage\Http\Controllers\Content\UpdateAltTextController;
@@ -75,6 +84,7 @@ use Made\CmsPackage\Http\Controllers\Content\UpdatePageController;
 use Made\CmsPackage\Http\Controllers\Content\UpdatePageMetaController;
 use Made\CmsPackage\Http\Controllers\Content\UpdatePageShareImageController;
 use Made\CmsPackage\Http\Controllers\Content\UpdatePageVisibilityController;
+use Made\CmsPackage\Http\Controllers\Content\UpdateRedirectController;
 use Made\CmsPackage\Http\Controllers\Content\UpdateSitemapPageController;
 use Made\CmsPackage\Http\Controllers\Content\UpdateStripController;
 use Made\CmsPackage\Http\Controllers\Content\UploadMediaController;
@@ -130,7 +140,7 @@ Route::prefix($prefix)
             // Every screen opens at its own address; until a screen is built, it shows that it is coming. A built screen
             // leaves the loop and keeps the name screens.<screen>, which the menu links to.
             foreach (Screen::cases() as $screen) {
-                if (in_array($screen, [Screen::Pages, Screen::Media, Screen::MetaTags, Screen::AltTexts, Screen::Sitemap], true)) {
+                if (in_array($screen, [Screen::Pages, Screen::Media, Screen::MetaTags, Screen::AltTexts, Screen::Redirects, Screen::Sitemap], true)) {
                     continue;
                 }
 
@@ -152,6 +162,21 @@ Route::prefix($prefix)
             Route::middleware(EnsureScreenAccess::using(Screen::AltTexts))->group(function (): void {
                 Route::get('alt-texts', AltTextsController::class)->name('screens.alt-texts');
                 Route::put('alt-texts/{media}', DescribeImageController::class)->whereNumber('media')->name('alt-texts.update');
+            });
+
+            // Redirects: the addresses where visitors found a dead door, each sent on or ignored, and the redirects of the
+            // site, made, changed, extended, fixed and removed. Plain forms that come back at the panel beside the list.
+            Route::middleware(EnsureScreenAccess::using(Screen::Redirects))->group(function (): void {
+                Route::get('redirects', RedirectsController::class)->name('screens.redirects');
+                Route::post('redirects', StoreRedirectController::class)->name('redirects.store');
+                Route::put('redirects/{redirect}', UpdateRedirectController::class)->whereNumber('redirect')->name('redirects.update');
+                Route::delete('redirects/{redirect}', DestroyRedirectController::class)->whereNumber('redirect')->name('redirects.destroy');
+                Route::post('redirects/{redirect}/extend', ExtendRedirectController::class)->whereNumber('redirect')->name('redirects.extend');
+                Route::post('redirects/{redirect}/permanent', MakeRedirectPermanentController::class)->whereNumber('redirect')->name('redirects.permanent');
+                Route::post('redirects/{redirect}/flatten', FlattenRedirectController::class)->whereNumber('redirect')->name('redirects.flatten');
+                Route::post('redirects/doors/{door}/forward', ForwardNotFoundPathController::class)->whereNumber('door')->name('redirects.doors.forward');
+                Route::post('redirects/doors/{door}/ignore', IgnoreNotFoundPathController::class)->whereNumber('door')->name('redirects.doors.ignore');
+                Route::post('redirects/doors/{door}/restore', RestoreNotFoundPathController::class)->whereNumber('door')->name('redirects.doors.restore');
             });
 
             // The screen of the sitemap: what Google gets and why a page is in it or not. The switch of a page, making the

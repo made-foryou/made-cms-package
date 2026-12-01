@@ -72,6 +72,7 @@ return [
         'next' => 'What you can do now',
         'steps' => [
             'alt_texts' => '{1} One image has none yet|[2,*] :count images have none yet',
+            'redirects' => '{1} One address where visitors found a dead door|[2,*] :count addresses where visitors found a dead door',
         ],
     ],
 ];

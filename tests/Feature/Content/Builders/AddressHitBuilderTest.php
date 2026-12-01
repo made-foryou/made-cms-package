@@ -165,3 +165,28 @@ it('reads the counts of one route group', function (): void {
     expect(AddressHit::query()->inGroup('')->totalHits())->toBe(7)
         ->and(AddressHit::query()->inGroup('nl')->totalHits())->toBe(9);
 });
+
+it('says per address how often each source came, over every route group and day', function (): void {
+    AddressHit::factory()->at('/lid-worden-oud')->outcome(HitOutcome::NotFound)->daysAgo(2)->from(VisitSource::Google)->hits(5)->create();
+    AddressHit::factory()->at('/lid-worden-oud', 'nl')->outcome(HitOutcome::NotFound)->daysAgo(3)->from(VisitSource::Google)->hits(4)->create();
+    AddressHit::factory()->at('/lid-worden-oud')->outcome(HitOutcome::NotFound)->daysAgo(1)->from(VisitSource::Bot)->hits(2)->create();
+    AddressHit::factory()->at('/lid-worden-oud')->outcome(HitOutcome::NotFound)->daysAgo(1)->from(VisitSource::SearchEngine)->hits(1)->create();
+    AddressHit::factory()->at('/wp-admin')->outcome(HitOutcome::NotFound)->daysAgo(1)->from(VisitSource::Bot)->hits(31)->create();
+    AddressHit::factory()->at('/zomeractie')->outcome(HitOutcome::Redirected)->daysAgo(1)->from(VisitSource::Direct)->hits(8)->create();
+
+    expect(AddressHit::query()->outcome(HitOutcome::NotFound)->hitsPerPathAndSource())->toBe([
+        '/lid-worden-oud' => ['bot' => 2, 'google' => 9, 'search_engine' => 1],
+        '/wp-admin' => ['bot' => 31],
+    ]);
+});
+
+it('says per address how often it was asked for each day, for the addresses asked', function (): void {
+    AddressHit::factory()->at('/wp-admin')->outcome(HitOutcome::NotFound)->daysAgo(2)->from(VisitSource::Bot)->hits(5)->create();
+    AddressHit::factory()->at('/wp-admin', 'nl')->outcome(HitOutcome::NotFound)->daysAgo(2)->from(VisitSource::Google)->hits(1)->create();
+    AddressHit::factory()->at('/wp-admin')->outcome(HitOutcome::NotFound)->daysAgo(1)->from(VisitSource::Bot)->hits(3)->create();
+    AddressHit::factory()->at('/.env')->outcome(HitOutcome::NotFound)->daysAgo(1)->from(VisitSource::Bot)->hits(7)->create();
+
+    expect(AddressHit::query()->atPaths([PagePath::fromString('/wp-admin')])->hitsPerPathAndDay())->toBe([
+        '/wp-admin' => ['2026-11-26' => 6, '2026-11-27' => 3],
+    ]);
+});

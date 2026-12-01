@@ -11,7 +11,7 @@ Dit bestand laat zien welke rol welk scherm van het CMS opent, waarom, en wat al
 | Rol (code) | Naam in het CMS | Wat de rol doet | Startpagina in het design |
 |---|---|---|---|
 | `Admin` | Admin | Toegang tot alles in het CMS, ook tot onderdelen die later worden toegevoegd. | 7.5 Meerdere rollen |
-| `Webmaster` | Beheerder | Houdt de site draaiende: gebruikers en rollen, formulieren, back-ups, logboek en domein. | 7.3 Beheerder / webmaster |
+| `Webmaster` | Beheerder | Houdt de site draaiende: gebruikers en rollen, redirects, formulieren, back-ups, logboek en domein. | 7.3 Beheerder / webmaster |
 | `ContentManager` | Contentbeheerder | Schrijft en publiceert pagina's en nieuws, en beheert de media en berichten. | 7.1 Contentbeheerder |
 | `SeoSpecialist` | SEO-specialist | Zorgt dat de site gevonden wordt: meta's, alt-teksten, links, redirects, sitemap en zoekwoorden. | 7.2 SEO-specialist |
 | `Owner` | Eigenaar | Houdt overzicht: pagina's, nieuws en de berichten van bezoekers. | 7.4 Eigenaar |
@@ -34,7 +34,7 @@ De namen en omschrijvingen komen uit `lang/nl/roles.php`. Een redacteur kan meer
 | Meta-overzicht (`meta-tags`) | ✓ |  |  | ✓ |  | Vindbaarheid | gebouwd (#88); het kopniveau in de bewerkschil: gebouwd (#126) |
 | Alt-teksten (`alt-texts`) | ✓ |  |  | ✓ |  | Vindbaarheid | #87 (#95) |
 | Links (`links`) | ✓ | ○ |  | ✓ |  | Vindbaarheid | #75 (#82); Beheerder ○ in #82 |
-| Redirects (`redirects`) | ✓ | ○ |  | ✓ |  | Vindbaarheid | #87 (#93); Beheerder ○ in #93 |
+| Redirects (`redirects`) | ✓ | ✓ |  | ✓ |  | Vindbaarheid | gebouwd (#93) |
 | Sitemap (`sitemap`) | ✓ |  |  | ✓ |  | Vindbaarheid | gebouwd (#90, robots-regels #97) |
 | Zoekwoorden (`keywords`) | ✓ |  |  | ✓ |  | Vindbaarheid | nog geen epic ("Google en statistieken") |
 | Gebruikers en rollen (`editors`) | ✓ | ✓ |  |  |  | Beheer | #101 (#104) |
@@ -44,7 +44,7 @@ De namen en omschrijvingen komen uit `lang/nl/roles.php`. Een redacteur kan meer
 | Domein en certificaat (`domain`) | ✓ | ✓ |  |  |  | Beheer | nog geen epic |
 <!-- matrix:end -->
 
-Pagina's, Media, het Meta-overzicht, Alt-teksten en Sitemap zijn gebouwd. Elk ander scherm heeft al een route (`made-cms/<scherm>`) met de juiste toegang, maar toont nog "komt eraan" (`UpcomingScreenController`).
+Pagina's, Media, het Meta-overzicht, Alt-teksten, Redirects en Sitemap zijn gebouwd. Elk ander scherm heeft al een route (`made-cms/<scherm>`) met de juiste toegang, maar toont nog "komt eraan" (`UpcomingScreenController`).
 
 ## Altijd open
 
@@ -98,7 +98,7 @@ Sommige handelingen hebben geen eigen scherm. Ze vallen onder het scherm waar ze
 
 - **7.3 Beheerder / webmaster:**
   - Het menu toont geen Vindbaarheid. De chips, "Snel naar" en de aandachtspunten noemen wel Redirects en gebroken links ("Herstellen").
-  - Besloten: de Beheerder krijgt Links en Redirects. Het menu volgt `Role::screens()`, dus de groep Vindbaarheid verschijnt met die twee schermen.
+  - Besloten: de Beheerder krijgt Links en Redirects. Het menu volgt `Role::screens()`, dus de groep Vindbaarheid verschijnt met die schermen. Redirects is gebouwd (#93); Links volgt met #82.
 - **7.1 Contentbeheerder** ("Menu aanpassen", "Menu's") en **7.4 Eigenaar** ("Openingstijden aanpassen", "Vraag MADE om hulp"): daar is nog geen scherm voor. Dit hoort bij menu's en globale inhoud, en daar is nog geen epic voor.
 
 ## Besluiten

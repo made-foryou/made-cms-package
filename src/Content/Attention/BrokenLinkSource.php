@@ -8,6 +8,7 @@ use Made\CmsPackage\Content\Actions\ListEditableStrips;
 use Made\CmsPackage\Content\Actions\ListWorkingCopyLinks;
 use Made\CmsPackage\Content\Data\AttentionContext;
 use Made\CmsPackage\Content\Data\AttentionItem;
+use Made\CmsPackage\Content\Data\BrokenLink;
 use Made\CmsPackage\Content\Enums\AttentionReason;
 use Made\CmsPackage\Content\Enums\AttentionSeverity;
 use Made\CmsPackage\Content\Enums\LinkStanding;
@@ -38,16 +39,12 @@ final readonly class BrokenLinkSource implements AttentionSource
         }
 
         [$place, $link] = $broken[0];
-        $standing = LinkStanding::ofLink($link);
+        $first = BrokenLink::of($link);
 
         return [new AttentionItem(AttentionReason::BrokenLink, AttentionSeverity::High, [
             'count' => count($broken),
-            'target' => match ($standing) {
-                LinkStanding::InBin => (string) $link->page?->title,
-                LinkStanding::Gone => '',
-                default => (string) $link->url,
-            },
-            'problem' => $standing === LinkStanding::Broken ? ($link->check_reason->value ?? $standing->value) : $standing->value,
+            'target' => $first->target,
+            'problem' => $first->problem,
             'strip' => $place->strip_id,
         ], self::names($page, array_map(static fn (array $pair): string => $pair[0]->strip_id, $broken)))];
     }

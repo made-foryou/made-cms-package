@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Content\Builders;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\LinkUsage;
 use Made\CmsPackage\Content\Models\Page;
@@ -28,6 +29,17 @@ final class LinkUsageBuilder extends Builder
     public function ofLink(Link $link, Link ...$others): self
     {
         return $this->whereIn('link_id', array_map(static fn (Link $each): int => $each->id, [$link, ...$others]));
+    }
+
+    /**
+     * With the destination of every place and the page of that, also a page in the bin, so whether a visitor reaches
+     * it can be told without another query (LinkStanding).
+     */
+    public function withDestinations(): self
+    {
+        return $this->with(['link.page' => static function (BelongsTo $page): void {
+            $page->withTrashed();
+        }]);
     }
 
     /**

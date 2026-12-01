@@ -19,6 +19,7 @@ enum AttentionReason: string
     case MetaTitleShared = 'meta_title_shared';
     case ImageWithoutAlt = 'image_without_alt';
     case ManyH1 = 'many_h1';
+    case BrokenLink = 'broken_link';
     case Empty = 'empty';
 
     /**

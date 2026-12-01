@@ -41,6 +41,7 @@ use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\PageTypes\PageType;
 use Made\CmsPackage\Content\PageTypes\PageTypes;
 use Made\CmsPackage\Http\Cms\AttentionActions;
+use Made\CmsPackage\Http\Cms\BrokenLinkLinks;
 use Made\CmsPackage\Http\Cms\CropStep;
 use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\GoogleResult;
@@ -451,7 +452,11 @@ final class ShowPageResponse
                 'severity' => $item->severity->value,
                 'title' => $point($item, 'title'),
                 'meta' => $point($item, 'meta'),
-                'action' => $point($item, $item->reason === AttentionReason::ImageWithoutAlt && MissingAltLinks::screen($screens) === Screen::AltTexts ? 'action_alt_texts' : 'action'),
+                'action' => $point($item, match (true) {
+                    $item->reason === AttentionReason::ImageWithoutAlt && MissingAltLinks::screen($screens) === Screen::AltTexts => 'action_alt_texts',
+                    $item->reason === AttentionReason::BrokenLink && BrokenLinkLinks::screen($screens) === Screen::Pages => 'action_edit',
+                    default => 'action',
+                }),
                 'url' => AttentionActions::url($item, $page, $screens),
             ], $attention->items),
             'summary' => [
@@ -470,14 +475,23 @@ final class ShowPageResponse
 
     /**
      * The facts the words of an attention point need: its details, the names it is about in a sentence (the strips of
-     * more than one h1), and for photos without an alt text the name of the one the page shows first and how many
-     * others there are.
+     * more than one h1), for photos without an alt text the name of the one the page shows first and how many others
+     * there are, and for broken links why the first is broken and in which strips they are.
      *
      * @return array<string, int|string>
      */
     private static function attentionFacts(AttentionItem $item, PageMedia $media, string $locale): array
     {
         $facts = $item->names === [] ? $item->details : [...$item->details, 'names' => self::listing($item->names, $locale)];
+
+        if ($item->reason === AttentionReason::BrokenLink) {
+            return [
+                ...$facts,
+                'problem' => (string) __('made-cms-package::links.problems.'.($item->details['problem'] ?? 'broken'), ['target' => $item->details['target'] ?? ''], $locale),
+                'place' => trans_choice('made-cms-package::pages.show.attention.reasons.broken_link.place', count($item->names), ['names' => self::listing($item->names, $locale)], $locale),
+                'others' => (int) ($item->details['count'] ?? 1) - 1,
+            ];
+        }
 
         if ($item->reason !== AttentionReason::ImageWithoutAlt) {
             return $facts;

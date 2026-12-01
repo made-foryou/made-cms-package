@@ -50,6 +50,8 @@ use Made\CmsPackage\Database\Factories\Content\PageFactory;
  * @property-read Collection<int, PageVersion> $versions
  * @property-read Collection<int, MediaUsage> $mediaUsages
  * @property-read Collection<int, MediaUsage> $usagesWithoutAlt
+ * @property-read Collection<int, LinkUsage> $linkUsages
+ * @property-read Collection<int, LinkUsage> $linkPlaces
  * @property CarbonImmutable|null $created_at
  * @property int|null $created_by the editor who created the page (CreatePage); null when that is not known
  * @property CarbonImmutable|null $updated_at
@@ -176,6 +178,27 @@ class Page extends Model
     public function usagesWithoutAlt(): HasMany
     {
         return $this->mediaUsages()->withoutAlt();
+    }
+
+    /**
+     * The places of links on the page, in every version (SyncLinkUsage).
+     *
+     * @return HasMany<LinkUsage, $this>
+     */
+    public function linkUsages(): HasMany
+    {
+        return $this->hasMany(LinkUsage::class, 'page_id');
+    }
+
+    /**
+     * The places of links on the page with their destinations and the pages of those, in the bin too: what a list of
+     * pages loads at once for a broken link (LinkStanding).
+     *
+     * @return HasMany<LinkUsage, $this>
+     */
+    public function linkPlaces(): HasMany
+    {
+        return $this->linkUsages()->withDestinations();
     }
 
     /**

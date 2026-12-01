@@ -44,6 +44,7 @@ use Made\CmsPackage\Content\Data\AltTextSources;
 use Made\CmsPackage\Content\Data\AttentionSources;
 use Made\CmsPackage\Content\Data\DescriptionSources;
 use Made\CmsPackage\Content\Data\EditMode;
+use Made\CmsPackage\Content\Data\RedirectTargetSources;
 use Made\CmsPackage\Content\Data\ServedAddress;
 use Made\CmsPackage\Content\Data\SitemapSources;
 use Made\CmsPackage\Content\Data\SitePrefixes;
@@ -60,7 +61,11 @@ use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Content\PageTypes\PageTypes;
 use Made\CmsPackage\Content\Sitemap\PageSitemapSource;
 use Made\CmsPackage\Content\Strips\StripTypes;
+use Made\CmsPackage\Content\Suggestions\AboveRedirectTargetSource;
+use Made\CmsPackage\Content\Suggestions\BotPathRedirectTargetSource;
 use Made\CmsPackage\Content\Suggestions\FileNameAltTextSource;
+use Made\CmsPackage\Content\Suggestions\FormerAddressRedirectTargetSource;
+use Made\CmsPackage\Content\Suggestions\NameRedirectTargetSource;
 use Made\CmsPackage\Content\Suggestions\PageTextDescriptionSource;
 use Made\CmsPackage\Http\Cookies\EditorDevice;
 use Made\CmsPackage\Http\Middleware\InjectLauncher;
@@ -258,8 +263,9 @@ class CmsPackageServiceProvider extends ServiceProvider
     }
 
     /**
-     * Where a proposed description in Google (SuggestPageDescription) and a proposed alt text (SuggestAltText) come
-     * from: the text of the page and the name of the file now, an AI later (#98).
+     * Where a proposed description in Google (SuggestPageDescription), a proposed alt text (SuggestAltText) and a
+     * proposed destination of a dead door (SuggestRedirectTarget) come from: the text of the page, the name of the file
+     * and the history and names of the site now, an AI later (#98). The order is the order they are asked in.
      */
     private function registerSuggestions(): void
     {
@@ -269,6 +275,13 @@ class CmsPackageServiceProvider extends ServiceProvider
 
         $this->app->bind(AltTextSources::class, static fn (): AltTextSources => new AltTextSources([
             new FileNameAltTextSource,
+        ]));
+
+        $this->app->bind(RedirectTargetSources::class, static fn (): RedirectTargetSources => new RedirectTargetSources([
+            new FormerAddressRedirectTargetSource,
+            new BotPathRedirectTargetSource,
+            new NameRedirectTargetSource,
+            new AboveRedirectTargetSource,
         ]));
     }
 

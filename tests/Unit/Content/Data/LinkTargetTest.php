@@ -83,3 +83,15 @@ it('keys a destination by what it is, so the same one is found again', function 
         ->not->toBe(LinkTarget::from(['email' => 'info@ttvmerwestad.nl'])?->key())
         ->and(LinkTarget::from(['page' => 3])?->key())->not->toBe(LinkTarget::from(['url' => '/3'])?->key());
 });
+
+it('gives the domain of an address on the web, without www', function (array $value, ?string $host): void {
+    expect(LinkTarget::from($value)?->host())->toBe($host);
+})->with([
+    'another site' => [['url' => 'https://www.NTTB.nl/competitie'], 'nttb.nl'],
+    'a sub domain' => [['url' => 'https://uitslagen.dordrechtsport.nl'], 'uitslagen.dordrechtsport.nl'],
+    'this site' => [['url' => 'https://ttvmerwestad.nl/teams'], 'ttvmerwestad.nl'],
+    'a path' => [['url' => '/teams'], null],
+    'an anchor' => [['url' => '#jeugd'], null],
+    'a page' => [['page' => 3], null],
+    'an email' => [['email' => 'info@ttvmerwestad.nl'], null],
+]);

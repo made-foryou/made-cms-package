@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Content\Enums;
 
+use Made\CmsPackage\Content\Models\Link;
+
 /**
  * Whether a visitor reaches the destination of a link, and else why not: the one rule the attention point, the screen
  * Redirects and later the screen Links (#82) and the card of a page (#96) read. A page is judged as it is now (the rule
@@ -54,6 +56,15 @@ enum LinkStanding: string
             },
             LinkKind::Email, LinkKind::Phone => self::Works,
         };
+    }
+
+    /**
+     * The standing of a destination loaded with its page, also one in the bin (LinkUsageBuilder::withDestinations());
+     * loaded without the bin, a page there reads as gone, which is broken all the same.
+     */
+    public static function ofLink(Link $link): self
+    {
+        return self::of($link->kind, $link->check_status, $link->page?->status, $link->page?->trashed() ?? false);
     }
 
     /**

@@ -6,6 +6,8 @@ use Made\CmsPackage\Content\Enums\LinkCheckStatus;
 use Made\CmsPackage\Content\Enums\LinkKind;
 use Made\CmsPackage\Content\Enums\LinkStanding;
 use Made\CmsPackage\Content\Enums\PageStatus;
+use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\Page;
 
 it('judges a page as a visitor finds it', function (?PageStatus $page, bool $inBin, LinkStanding $standing): void {
     expect(LinkStanding::of(LinkKind::Page, null, $page, $inBin))->toBe($standing);
@@ -42,3 +44,20 @@ it('counts only what a visitor cannot reach and nothing brings back as broken', 
         'gone' => true,
     ]);
 });
+
+it('judges a link loaded with its page, also one in the bin', function (Closure $link, LinkStanding $standing): void {
+    expect(LinkStanding::ofLink($link()))->toBe($standing);
+})->with([
+    'a published page' => [fn (): Link => linkToPageIn(PageStatus::Published), LinkStanding::Works],
+    'a draft' => [fn (): Link => linkToPageIn(PageStatus::Draft), LinkStanding::Draft],
+    'a page in the bin' => [fn (): Link => linkToPageIn(PageStatus::Published, inBin: true), LinkStanding::InBin],
+    'a page gone for good' => [fn (): Link => (new Link)->forceFill(['kind' => LinkKind::Page])->setRelation('page', null), LinkStanding::Gone],
+    'a broken address' => [fn (): Link => (new Link)->forceFill(['kind' => LinkKind::Address, 'url' => 'https://oud-forum.example', 'check_status' => LinkCheckStatus::Broken]), LinkStanding::Broken],
+]);
+
+function linkToPageIn(PageStatus $status, bool $inBin = false): Link
+{
+    $page = (new Page)->forceFill(['status' => $status, 'deleted_at' => $inBin ? now() : null]);
+
+    return (new Link)->forceFill(['kind' => LinkKind::Page])->setRelation('page', $page);
+}

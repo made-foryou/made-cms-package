@@ -9328,3 +9328,424 @@ a.sitemaprij-elders {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/*
+ * Redirects (design 9.5, 17.6–17.9b, 17.15): the dead doors and the redirects on the left, the panel of what is open on
+ * the right. Amber is still to do, red is broken (note 17b).
+ */
+.redirectkolommen {
+    margin-bottom: 40px;
+}
+
+.redirectlijsten {
+    display: flex;
+    flex: 1 1 440px;
+    flex-direction: column;
+    gap: 34px;
+    min-width: 0;
+}
+
+.redirectsectie {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.redirectsectie h2 {
+    margin: 0;
+    font: 600 21px/1.3 var(--font-kop);
+    color: var(--made-inhoud);
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.redirectsectie h3 {
+    margin: 0;
+    font: 600 16px/1.3 var(--font-kop);
+    color: var(--made-inhoud);
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.redirectsectie .klein,
+.redirectpaneel .klein {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--made-inhoud-zwak);
+}
+
+.deurrij-bol {
+    flex-shrink: 0;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--made-inhoud-subtiel);
+}
+
+.deurrij-bol.alarm {
+    background: var(--made-alarm);
+}
+
+.deurrij-bol.let {
+    background: var(--made-amber);
+}
+
+.deurrij-pad,
+.redirectrij-pad,
+.redirectpaneel-pad,
+.ketting-pad,
+.deurrij-doel {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    overflow-wrap: anywhere;
+}
+
+.deurrij-pad,
+.redirectrij-pad {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.deurrij-voorstel {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    max-width: 45%;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--made-inhoud-subtiel);
+    text-align: right;
+}
+
+.deurrij-doel {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--made-inhoud);
+}
+
+.redirectleeg {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 18px;
+    border: 1.5px dashed var(--made-rand-sterk);
+    border-radius: var(--made-radius-s);
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--made-inhoud-zwak);
+}
+
+.redirectleeg strong,
+.redirectleeg-kop {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: var(--made-inhoud);
+}
+
+.redirectleeg .bol,
+.redirectgebruik .bol,
+.redirectklaar .bol,
+.redirectrij-herkomst .bol {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--made-inhoud-subtiel);
+}
+
+.redirectleeg .bol.goed,
+.redirectgebruik .bol.goed,
+.redirectklaar .bol.goed {
+    background: var(--made-status);
+}
+
+.redirectgebruik .bol.let {
+    background: var(--made-amber);
+}
+
+.redirectgenegeerd {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.redirectgenegeerd-lijst,
+.redirectrijen {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.redirectgenegeerd-rij {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    border: 1.5px solid var(--made-rand);
+    border-radius: var(--made-radius-s);
+}
+
+.redirectgenegeerd-rij form {
+    flex-shrink: 0;
+}
+
+.redirectrij {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border: 1.5px solid var(--made-rand);
+    border-radius: var(--made-radius-s);
+    background: var(--made-oppervlak-verhoogd);
+}
+
+.redirectrij.open {
+    border-color: var(--made-amber);
+    box-shadow: inset 3px 0 0 var(--made-amber);
+}
+
+.redirectrij-meta {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--made-inhoud-zwak);
+}
+
+.redirectrij-meta.let {
+    color: var(--made-link);
+}
+
+.redirectrij-meta.alarm {
+    color: var(--made-alarm);
+}
+
+.redirectrij-herkomst {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--made-inhoud-subtiel);
+}
+
+.redirectrij .actie {
+    padding: 8px 11px;
+    font-size: 13px;
+}
+
+.redirectpaneel {
+    display: flex;
+    flex-direction: column;
+}
+
+.redirectpaneel-pad {
+    font-size: 22px;
+}
+
+.redirectpaneel .kaart-tekst {
+    margin: 4px 0 0;
+}
+
+.redirectkeuzes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.redirectkeuzes[hidden] {
+    display: none;
+}
+
+.redirectkeuzes-label {
+    font-size: 13px;
+    color: var(--made-inhoud-zwak);
+}
+
+.redirectkeuzes .filter {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-weight: 600;
+}
+
+.redirecttype,
+.redirectnaar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.redirecttype legend,
+.redirectnaar legend {
+    margin-bottom: 8px;
+    padding: 0;
+    font: 700 15px/1.3 var(--font-kop);
+}
+
+.redirecttype .keuzekaart-tekst .klein {
+    font-weight: 400;
+}
+
+.segmenten {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-self: flex-start;
+    border: 2px solid var(--made-rand-sterk);
+    border-radius: var(--made-radius-s);
+    overflow: hidden;
+}
+
+.segment {
+    position: relative;
+    cursor: pointer;
+}
+
+.redirectnaar .segment input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.segment span {
+    display: block;
+    padding: 9px 14px;
+    font: 700 13px/1.2 var(--font-kop);
+    color: var(--made-inhoud);
+}
+
+.segment + .segment span {
+    border-left: 2px solid var(--made-rand-sterk);
+}
+
+.segment:has(input:checked) span {
+    background: var(--made-inhoud);
+    color: var(--made-oppervlak);
+}
+
+.segment:has(input:focus-visible) {
+    outline: 2px solid var(--made-focus);
+    outline-offset: -2px;
+}
+
+.redirectnaar-pagina,
+.redirectnaar-adres {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Only the field of the chosen kind of destination; without :has both stay, the server reads the chosen one. */
+.redirectnaar:has(input[value="page"]:checked) .redirectnaar-adres,
+.redirectnaar:has(input[value="address"]:checked) .redirectnaar-pagina,
+.redirecttype:has(input[value="permanent"]:checked) .redirecteinde {
+    display: none;
+}
+
+.redirecteinde {
+    margin-top: 4px;
+}
+
+.redirectgebruik {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    border-radius: var(--made-radius-s);
+    background: var(--made-oppervlak);
+}
+
+.redirectgebruik-regel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.redirectverlopen {
+    margin-top: -8px;
+}
+
+.redirectweghalen {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.redirectweghalen summary {
+    align-self: flex-start;
+}
+
+.redirectketting {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ketting {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1.5px solid var(--made-rand-sterk);
+    border-radius: var(--made-radius-s);
+    font-size: 13px;
+}
+
+.ketting.goed {
+    border-color: var(--made-status);
+}
+
+.ketting-pad {
+    font-weight: 600;
+}
+
+.ketting .klein {
+    margin-left: auto;
+}
+
+.redirectklaar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.redirectweten {
+    padding-top: 16px;
+    border-top: 1.5px solid var(--made-rand-sterk);
+}
+
+@media (max-width: 720px) {
+    .redirectlijsten,
+    .redirectpaneel {
+        flex-basis: 100%;
+    }
+
+    .redirectrij {
+        flex-wrap: wrap;
+    }
+
+    .deurrij-voorstel {
+        max-width: 40%;
+    }
+}

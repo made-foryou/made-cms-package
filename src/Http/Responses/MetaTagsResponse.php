@@ -8,6 +8,7 @@ use Illuminate\Http\Response;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\CountImagesWithoutAlt;
+use Made\CmsPackage\Content\Actions\CountNotFoundDoors;
 use Made\CmsPackage\Content\Actions\MeasureMeta;
 use Made\CmsPackage\Content\Data\MetaLength;
 use Made\CmsPackage\Content\Data\MetaOverview;
@@ -238,7 +239,7 @@ final class MetaTagsResponse
     /**
      * "Wat je nu kunt doen" on a finished screen: the other screens of Vindbaarheid the editor opens with open points,
      * each with its number, so the block shows only once a line has a real number behind it. Alt-teksten joins with
-     * the images without one; Redirects (#93) joins here later.
+     * the images without one, Redirects with the addresses where visitors found a dead door.
      *
      * @param  list<Screen>  $screens
      * @return list<array{label: string, text: string, url: string}>
@@ -253,6 +254,16 @@ final class MetaTagsResponse
                 'label' => Screen::AltTexts->label(),
                 'text' => self::choice('finished.steps.alt_texts', $images),
                 'url' => Menu::url(Screen::AltTexts),
+            ];
+        }
+
+        $doors = in_array(Screen::Redirects, $screens, true) ? CountNotFoundDoors::run() : 0;
+
+        if ($doors > 0) {
+            $steps[] = [
+                'label' => Screen::Redirects->label(),
+                'text' => self::choice('finished.steps.redirects', $doors),
+                'url' => Menu::url(Screen::Redirects),
             ];
         }
 

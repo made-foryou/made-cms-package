@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\Media;
+use Made\CmsPackage\Content\Models\NotFoundPath;
 use Made\CmsPackage\Content\Models\Page;
 
 beforeEach(function (): void {
@@ -228,6 +229,21 @@ it('points at Alt-teksten once every page is in order, for whoever opens it and 
         ->and(metaScreen('', Role::Admin))->toContain('href="/made-cms/alt-texts">Alt-teksten</a>');
 
     Media::query()->update(['alt' => 'Het eerste team']);
+
+    expect(metaScreen())->not->toContain('Wat je nu kunt doen');
+});
+
+it('points at Redirects once every page is in order, for whoever opens it and while visitors find dead doors', function (): void {
+    Page::factory()->published()->at('/')->withMeta(null, 'Welkom bij de club.')->create(['title' => 'Home']);
+    NotFoundPath::factory()->at('/contact.html')->create();
+    NotFoundPath::factory()->at('/lid-worden-oud')->create();
+    NotFoundPath::factory()->at('/wp-admin')->ignoredAt(now()->toImmutable())->create();
+
+    expect(metaScreen())
+        ->toContain('<li class="punt"><a class="tekstlink" href="/made-cms/redirects">Redirects</a> <span class="punt-meta">2 adressen waar bezoekers een dichte deur vonden</span></li>')
+        ->and(metaScreen('', Role::Admin))->toContain('href="/made-cms/redirects">Redirects</a>');
+
+    NotFoundPath::query()->delete();
 
     expect(metaScreen())->not->toContain('Wat je nu kunt doen');
 });

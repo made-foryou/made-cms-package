@@ -72,6 +72,7 @@ return [
         'next' => 'Wat je nu kunt doen',
         'steps' => [
             'alt_texts' => '{1} Eén afbeelding heeft er nog geen|[2,*] :count afbeeldingen hebben er nog geen',
+            'redirects' => '{1} Eén adres waar bezoekers een dichte deur vonden|[2,*] :count adressen waar bezoekers een dichte deur vonden',
         ],
     ],
 ];

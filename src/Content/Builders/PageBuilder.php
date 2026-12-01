@@ -147,4 +147,18 @@ final class PageBuilder extends Builder
     {
         return $this->orderByDesc('deleted_at');
     }
+
+    /**
+     * Pages to change together, deleted ones too, locked in the order of their ids: two changes that lock some of the
+     * same pages this way wait for each other instead of each holding what the other needs.
+     *
+     * @param  list<int>  $ids
+     */
+    public function lockedForChange(array $ids): self
+    {
+        /** @var self $query */
+        $query = $this->withTrashed();
+
+        return $query->whereKey(array_values(array_unique($ids)))->orderBy('id')->lockForUpdate();
+    }
 }

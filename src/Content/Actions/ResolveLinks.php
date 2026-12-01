@@ -7,8 +7,10 @@ namespace Made\CmsPackage\Content\Actions;
 use Illuminate\Support\Arr;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Content\Data\LinkOptions;
+use Made\CmsPackage\Content\Data\LinkReplacement;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Data\PageStrips;
+use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\Fields\Link as LinkField;
 use Made\CmsPackage\Content\Strips\StripTypes;
@@ -25,19 +27,21 @@ final class ResolveLinks
      * Makes every link of both versions of a page a destination ({"link": id}, ResolveLink), with how it opens there
      * only where that differs from the destination: what the side panel, a seeder, an import or a link stored before
      * there were destinations gave. It only changes the attributes of the model; the caller saves (ChangeDraft,
-     * RebuildLinks). A destination stays as it is, and so does a link that cannot be one (a page that is gone for
-     * good: it renders as nothing and publishing refuses it) and every link of a strip whose type left the catalogue.
+     * RebuildLinks, ReplaceLinkDestination). A destination stays as it is, unless it is the one a replacement takes
+     * away: its places go to the destination that replaces it and open there as they did. A link that cannot be a
+     * destination (a page that is gone for good: it renders as nothing and publishing refuses it) stays as it is, and
+     * so does every link of a strip whose type left the catalogue.
      */
-    public function handle(Page $page): void
+    public function handle(Page $page, ?LinkReplacement $replacement = null): void
     {
-        $published = $this->resolve(PageStrips::fromArray($page->strips));
+        $published = $this->resolve(PageStrips::fromArray($page->strips), $replacement);
 
         if ($published !== null) {
             $page->strips = $published->toArray();
         }
 
         if ($page->draft_strips !== null) {
-            $draft = $this->resolve(PageStrips::fromArray($page->draft_strips));
+            $draft = $this->resolve(PageStrips::fromArray($page->draft_strips), $replacement);
 
             if ($draft !== null) {
                 $page->draft_strips = $draft->toArray();
@@ -48,14 +52,14 @@ final class ResolveLinks
     /**
      * The strips with their links made destinations; null when there was nothing to make.
      */
-    private function resolve(PageStrips $strips): ?PageStrips
+    private function resolve(PageStrips $strips, ?LinkReplacement $replacement): ?PageStrips
     {
         $changed = false;
         $resolved = [];
 
         foreach ($strips->strips as $strip) {
             if ($this->types->has($strip->type)) {
-                $values = $this->types->find($strip->type)->mapLinks($strip->values, fn (array $link): array => $this->destination($link));
+                $values = $this->types->find($strip->type)->mapLinks($strip->values, fn (array $link): array => $this->destination($link, $replacement));
 
                 if ($values !== $strip->values) {
                     $strip = $strip->withValues($values);
@@ -73,10 +77,12 @@ final class ResolveLinks
      * @param  array<mixed>  $value
      * @return array<mixed>
      */
-    private function destination(array $value): array
+    private function destination(array $value, ?LinkReplacement $replacement): array
     {
         if (isset($value['link'])) {
-            return $value;
+            return $replacement !== null && is_numeric($value['link']) && (int) $value['link'] === $replacement->from->id
+                ? $this->replaced($value, $replacement)
+                : $value;
         }
 
         $target = LinkTarget::from(Arr::except($value, ['new_tab', 'rel']));
@@ -87,8 +93,37 @@ final class ResolveLinks
         }
 
         $given = LinkField::normalizeTarget($value);
+
+        return $this->pointedAt($link, is_array($given) ? Arr::only($given, ['new_tab', 'rel']) : []);
+    }
+
+    /**
+     * A place of the destination a replacement takes away, at the destination that replaces it, opening as it did.
+     *
+     * @param  array<mixed>  $value
+     * @return array<mixed>
+     */
+    private function replaced(array $value, LinkReplacement $replacement): array
+    {
+        $given = LinkField::normalizeTarget($value);
         $options = is_array($given) ? Arr::only($given, ['new_tab', 'rel']) : [];
-        $defaults = LinkOptions::fromColumns($link->new_tab, $link->nofollow, $link->sponsored, $link->ugc);
+        $before = $this->defaultsOf($replacement->from);
+
+        return $this->pointedAt($replacement->to, [
+            'new_tab' => $options['new_tab'] ?? $before->newTab,
+            'rel' => $options['rel'] ?? $before->relValues(),
+        ]);
+    }
+
+    /**
+     * A place at a destination, with how it opens there only where that differs from the destination.
+     *
+     * @param  array<mixed>  $options
+     * @return array<mixed>
+     */
+    private function pointedAt(Link $link, array $options): array
+    {
+        $defaults = $this->defaultsOf($link);
 
         if (($options['new_tab'] ?? null) === $defaults->newTab) {
             unset($options['new_tab']);
@@ -99,5 +134,10 @@ final class ResolveLinks
         }
 
         return ['link' => $link->id, ...$options];
+    }
+
+    private function defaultsOf(Link $link): LinkOptions
+    {
+        return LinkOptions::fromColumns($link->new_tab, $link->nofollow, $link->sponsored, $link->ugc);
     }
 }

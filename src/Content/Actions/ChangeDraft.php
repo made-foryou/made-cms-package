@@ -53,12 +53,7 @@ final class ChangeDraft
             $changed = $page->isDirty();
 
             ResolveLinks::run($page);
-
-            if ($page->draft_strips !== null && CompareDraft::run($page)->count() === 0) {
-                $page->draft_strips = null;
-            }
-
-            $page->draft_started_at = $page->draft_strips === null ? null : ($page->draft_started_at ?? now()->toImmutable());
+            DropUnchangedDraft::run($page);
 
             $stripsChanged = $page->isDirty(['strips', 'draft_strips']);
 

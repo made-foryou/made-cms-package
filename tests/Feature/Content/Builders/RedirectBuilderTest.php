@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
 use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Redirect;
 
@@ -33,4 +34,29 @@ it('knows the redirects nobody used since a moment', function (): void {
 
     expect(Redirect::query()->notUsedSince(CarbonImmutable::parse('2026-11-30 00:00:00'))->orderBy('id')->get()->modelKeys())
         ->toBe([$never->id, $yesterday->id]);
+});
+
+it('finds the redirects that send their visitors to a destination', function (): void {
+    $page = Page::factory()->published()->at('/locatie')->create();
+    $first = Redirect::factory()->toPage($page)->create();
+    $second = Redirect::factory()->toPage($page)->create();
+    Redirect::factory()->create();
+
+    expect(Redirect::query()->pointingAt($first->link)->orderBy('id')->get()->modelKeys())->toBe([$first->id, $second->id]);
+});
+
+it('finds the redirects by how they came about', function (): void {
+    Redirect::factory()->create();
+    $moved = Redirect::factory()->origin(RedirectOrigin::Moved)->create();
+
+    expect(Redirect::query()->ofOrigin(RedirectOrigin::Moved)->get()->modelKeys())->toBe([$moved->id]);
+});
+
+it('finds the redirects at an address a page had', function (): void {
+    $page = Page::factory()->create();
+    $own = Redirect::factory()->fromPage($page)->create();
+    Redirect::factory()->fromPage(Page::factory()->create())->create();
+    Redirect::factory()->create();
+
+    expect(Redirect::query()->fromPage($page)->get()->modelKeys())->toBe([$own->id]);
 });

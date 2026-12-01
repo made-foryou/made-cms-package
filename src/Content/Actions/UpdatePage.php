@@ -10,6 +10,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Content\Data\PageChanges;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\PageSlug;
+use Made\CmsPackage\Content\Data\UpdatedPage;
 use Made\CmsPackage\Content\Events\PageUpdated;
 use Made\CmsPackage\Content\Exceptions\CircularPageMove;
 use Made\CmsPackage\Content\Exceptions\HomePageProtected;
@@ -36,8 +37,9 @@ final class UpdatePage
     /**
      * Changes the name, the address, the parent, the menu flag, whether visitors see a page, its type and its planned
      * publication (SchedulePublication, CancelScheduledPublication), all or nothing. A new parent puts the page last
-     * among its new siblings; the pages under it move along and every address follows. A new type leaves the strips as
-     * they are, also those it does not allow: it only decides which strip types can be added.
+     * among its new siblings; the pages under it move along and every address follows, an address a published page
+     * left sending its visitors on (RewritePagePaths). A new type leaves the strips as they are, also those it does not
+     * allow: it only decides which strip types can be added.
      *
      * @throws UnknownPageType when the type is not in the catalogue and the page does not have it already
      * @throws ParentPageNotFound
@@ -50,7 +52,7 @@ final class UpdatePage
      * @throws PagePathTooLong when the address of the page or of a page under it gets too long
      * @throws PublicationMomentPassed when a new moment of the publication passed
      */
-    public function handle(Page $page, PageChanges $changes): Page
+    public function handle(Page $page, PageChanges $changes): UpdatedPage
     {
         $page->loadMissing('route');
         $slug = PageSlug::fromString(trim((string) $changes->slug) !== '' ? (string) $changes->slug : $changes->title);
@@ -80,11 +82,13 @@ final class UpdatePage
         $hidden = $changes->hidden ?? $page->hidden;
 
         if (! $changed && $hidden === $page->hidden && $changes->schedule === null) {
-            return $page;
+            return new UpdatedPage($page);
         }
 
+        $forwarded = [];
+
         try {
-            DB::transaction(function () use ($page, $parent, $moving, $changed, $hidden, $from, $to, $changes): void {
+            DB::transaction(function () use ($page, $parent, $moving, $changed, $hidden, $from, $to, $changes, &$forwarded): void {
                 if ($changed) {
                     if ($moving) {
                         CheckPageParent::run($page, $parent);
@@ -107,7 +111,7 @@ final class UpdatePage
                     $page->save();
 
                     if ($to != $from) {
-                        RewritePagePaths::run($page, $to);
+                        $forwarded = RewritePagePaths::run($page, $to, $changes->editorId);
                     }
                 }
 
@@ -130,6 +134,6 @@ final class UpdatePage
             PageUpdated::dispatch($page, $from, $to);
         }
 
-        return $page;
+        return new UpdatedPage($page, $forwarded);
     }
 }

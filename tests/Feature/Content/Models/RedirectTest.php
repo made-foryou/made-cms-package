@@ -61,3 +61,10 @@ it('keeps a redirect when the editor who made it is removed', function (): void 
 
     expect($redirect->refresh()->created_by)->toBeNull();
 });
+
+it('knows the page whose address it was, also once that page is in the bin', function (): void {
+    $page = Page::factory()->create(['deleted_at' => now()]);
+    $redirect = Redirect::factory()->fromPage($page)->create();
+
+    expect(Redirect::query()->findOrFail($redirect->id)->fromPage?->is($page))->toBeTrue();
+});

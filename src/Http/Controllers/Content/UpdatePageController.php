@@ -28,7 +28,7 @@ final class UpdatePageController
     public function __invoke(UpdatePageRequest $request, Page $page): RedirectResponse
     {
         try {
-            UpdatePage::run($page, $request->toData($page));
+            $updated = UpdatePage::run($page, $request->toData($page));
         } catch (InvalidPageSlug) {
             $request->reject('slug', 'slug_invalid');
         } catch (PageSlugTooLong) {
@@ -47,6 +47,6 @@ final class UpdatePageController
             $request->reject('publish_at', 'publish_at_passed');
         }
 
-        return PageRedirect::saved($page);
+        return PageRedirect::saved($updated);
     }
 }

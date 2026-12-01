@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Actions\SyncLinkUsage;
+use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Page;
 
 beforeEach(function (): void {
@@ -24,6 +27,50 @@ it('saves the basics and says so', function (): void {
         ->and($page->in_menu)->toBeFalse();
 
     $this->get('made-cms/pages/'.$page->id)->assertSee('Wie we zijn is opgeslagen.');
+});
+
+it('comes back at the basics, which say that the address it left sends its visitors on', function (): void {
+    useStripTypes();
+    $teams = Page::factory()->published()->at('/teams-overzicht')->create(['title' => 'Teams', 'slug' => 'teams-overzicht']);
+    Page::factory()->published()->under($teams)->at('/teams-overzicht/merwestad-1')->create(['slug' => 'merwestad-1']);
+    $link = Link::factory()->toPage($teams)->create();
+    $home = Page::factory()->published()->at('/')->withStrips([storedStrip('hero', ['actie' => ['text' => 'Teams', 'link' => ['link' => $link->id]]], id: 'a')])->create(['slug' => 'home']);
+    SyncLinkUsage::run($home);
+
+    $this->put('made-cms/pages/'.$teams->id, ['title' => 'Teams', 'slug' => 'teams', 'parent_id' => '', 'in_menu' => '1'])
+        ->assertRedirect('/made-cms/pages/'.$teams->id.'#made-cms-basis');
+
+    $this->get('made-cms/pages/'.$teams->id)
+        ->assertSee('/teams-overzicht stuurt nu door naar /teams, permanent.')
+        ->assertSee('De pagina eronder stuurt ook door.')
+        ->assertSee('De link op je site wijst al naar het nieuwe adres; links van buitenaf en zoekmachines komen via de redirect goed terecht.')
+        ->assertDontSee('Bekijk in Redirects')
+        ->assertDontSee('Teams is opgeslagen.');
+
+    $this->get('made-cms/pages/'.$teams->id)->assertDontSee('stuurt nu door naar /teams, permanent.');
+});
+
+it('links the notice of an address that moved to Redirects for an editor who opens it', function (): void {
+    $this->actingAs(Editor::factory()->withRoles(Role::SeoSpecialist)->create(), 'made-cms');
+    $page = Page::factory()->published()->at('/teams-overzicht')->create(['title' => 'Teams', 'slug' => 'teams-overzicht']);
+
+    $this->put('made-cms/pages/'.$page->id, ['title' => 'Teams', 'slug' => 'teams', 'parent_id' => '', 'in_menu' => '1']);
+
+    $this->get('made-cms/pages/'.$page->id)
+        ->assertSee('Links van buitenaf en zoekmachines komen via de redirect goed terecht.')
+        ->assertSee('href="/made-cms/redirects"', false)
+        ->assertSee('Bekijk in Redirects');
+});
+
+it('only says that a page that was never published is saved when its address changes', function (): void {
+    $page = Page::factory()->at('/teams-overzicht')->create(['title' => 'Teams', 'slug' => 'teams-overzicht']);
+
+    $this->put('made-cms/pages/'.$page->id, ['title' => 'Teams', 'slug' => 'teams', 'parent_id' => '', 'in_menu' => '1'])
+        ->assertRedirect('/made-cms/pages/'.$page->id);
+
+    $this->get('made-cms/pages/'.$page->id)
+        ->assertSee('Teams is opgeslagen.')
+        ->assertDontSee('stuurt nu door');
 });
 
 it('changes the type of the page', function (): void {

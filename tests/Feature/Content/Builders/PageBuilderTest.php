@@ -260,3 +260,11 @@ it('reads only what says whether a page is in the sitemap', function (): void {
     expect(array_keys($page->getAttributes()))->toEqualCanonicalizing(['id', 'status', 'hidden', 'indexable', 'in_sitemap', 'published_at'])
         ->and($page->relationLoaded('route'))->toBeFalse();
 });
+
+it('reads pages to change together in the order of their ids, deleted ones too', function (): void {
+    $first = Page::factory()->create();
+    $deleted = Page::factory()->create(['deleted_at' => now()]);
+    Page::factory()->create();
+
+    expect(Page::query()->lockedForChange([$deleted->id, $first->id, $deleted->id])->get()->modelKeys())->toBe([$first->id, $deleted->id]);
+});

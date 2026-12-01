@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\MovePage;
+use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Events\PageMoved;
 use Made\CmsPackage\Content\Exceptions\CircularPageMove;
 use Made\CmsPackage\Content\Exceptions\HomePageProtected;
@@ -42,6 +44,33 @@ it('moves a page under another parent and rewrites its address', function (): vo
 
     expect($team->refresh()->parent_id)->toBe($club->id)
         ->and($team->route?->path)->toBe('/vereniging/team');
+});
+
+it('leaves a redirect at the addresses the page and the pages under it left, by the editor who moved it', function (): void {
+    $editor = Editor::factory()->create();
+    $about = Page::factory()->atPosition(0)->at('/over-ons')->create(['slug' => 'over-ons']);
+    $club = Page::factory()->atPosition(1)->at('/vereniging')->create(['slug' => 'vereniging']);
+    $team = Page::factory()->published()->under($about)->at('/over-ons/team')->create(['slug' => 'team']);
+    $youth = Page::factory()->published()->under($team)->at('/over-ons/team/jeugd')->create(['slug' => 'jeugd']);
+
+    MovePage::run($team, $club->id, editorId: $editor->id);
+
+    $left = Redirect::query()->with(['route', 'link'])->orderBy('id')->get();
+
+    expect($left->map(static fn (Redirect $redirect): array => [$redirect->route?->path, $redirect->link?->page_id, $redirect->origin, $redirect->created_by])->all())->toBe([
+        ['/over-ons/team', $team->id, RedirectOrigin::Moved, $editor->id],
+        ['/over-ons/team/jeugd', $youth->id, RedirectOrigin::Moved, $editor->id],
+    ]);
+});
+
+it('leaves no redirect when the page only changes place among its siblings', function (): void {
+    Page::factory()->published()->atPosition(0)->at('/over-ons')->create(['slug' => 'over-ons']);
+    $club = Page::factory()->published()->atPosition(1)->at('/vereniging')->create(['slug' => 'vereniging']);
+
+    MovePage::run($club, null, 0);
+
+    expect(Redirect::query()->count())->toBe(0)
+        ->and(Redirect::query()->atPath(PagePath::fromString('/vereniging'))->exists())->toBeFalse();
 });
 
 it('takes the address of a redirect when it moves there', function (): void {

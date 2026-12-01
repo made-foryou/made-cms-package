@@ -22,6 +22,7 @@ use Made\CmsPackage\Database\Factories\Content\RedirectFactory;
  * @property int $link_id
  * @property RedirectType $type
  * @property RedirectOrigin $origin
+ * @property int|null $from_page_id the page whose address it was (moved or removed); null when it came about otherwise
  * @property CarbonImmutable|null $ends_on the last day a temporary redirect works, null for no end
  * @property CarbonImmutable|null $last_used_at moved at most once a day
  * @property int|null $created_by
@@ -29,6 +30,7 @@ use Made\CmsPackage\Database\Factories\Content\RedirectFactory;
  * @property CarbonImmutable $updated_at
  * @property-read Route|null $route
  * @property-read Link|null $link
+ * @property-read Page|null $fromPage
  *
  * @method static RedirectBuilder query()
  */
@@ -43,6 +45,7 @@ class Redirect extends Model
         'link_id',
         'type',
         'origin',
+        'from_page_id',
         'ends_on',
         'last_used_at',
         'created_by',
@@ -57,6 +60,7 @@ class Redirect extends Model
             'link_id' => 'integer',
             'type' => RedirectType::class,
             'origin' => RedirectOrigin::class,
+            'from_page_id' => 'integer',
             'ends_on' => 'immutable_date',
             'last_used_at' => 'immutable_datetime',
             'created_by' => 'integer',
@@ -79,6 +83,16 @@ class Redirect extends Model
     public function link(): BelongsTo
     {
         return $this->belongsTo(Link::class, 'link_id');
+    }
+
+    /**
+     * The page whose address it was, also once it is in the bin.
+     *
+     * @return BelongsTo<Page, $this>
+     */
+    public function fromPage(): BelongsTo
+    {
+        return $this->belongsTo(Page::class, 'from_page_id')->withTrashed();
     }
 
     /**

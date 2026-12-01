@@ -1,0 +1,135 @@
+<?php
+
+declare(strict_types=1);
+
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Event;
+use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Actions\ReplaceLinkDestination;
+use Made\CmsPackage\Content\Actions\SyncLinkUsage;
+use Made\CmsPackage\Content\Actions\SyncMediaUsage;
+use Made\CmsPackage\Content\Data\ReplacedLinkDestination;
+use Made\CmsPackage\Content\Enums\UsageVersion;
+use Made\CmsPackage\Content\Events\RedirectUpdated;
+use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\LinkUsage;
+use Made\CmsPackage\Content\Models\Media;
+use Made\CmsPackage\Content\Models\MediaUsage;
+use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\Redirect;
+
+beforeEach(function (): void {
+    useStripTypes();
+});
+
+/**
+ * A page that links to a destination with a button, synced so the places of its links are known.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function pageLinkingTo(Link $link, array $attributes = []): Page
+{
+    $page = Page::factory()->published()
+        ->withStrips([storedStrip('hero', ['actie' => ['text' => 'Route', 'link' => ['link' => $link->id]]], id: 'a')])
+        ->create($attributes);
+
+    SyncLinkUsage::run($page);
+
+    return $page;
+}
+
+/**
+ * @return array{Link, Link}
+ */
+function destinationsToReplace(): array
+{
+    $gone = Page::factory()->published()->at('/locatie')->create();
+    $home = Page::factory()->published()->at('/')->create();
+
+    return [Link::factory()->toPage($gone)->create()->refresh(), Link::factory()->toPage($home)->create()->refresh()];
+}
+
+it('sends the links of both versions of every page that holds a destination to another, without moving who changed it', function (): void {
+    [$from, $to] = destinationsToReplace();
+    $editor = Editor::factory()->create();
+    $page = Page::factory()->published()
+        ->withStrips([storedStrip('hero', ['actie' => ['text' => 'Route', 'link' => ['link' => $from->id]]], id: 'a')])
+        ->withDraft([storedStrip('hero', ['kop' => 'Nieuw', 'actie' => ['text' => 'Route', 'link' => ['link' => $from->id]]], id: 'a')])
+        ->create(['updated_by' => $editor->id, 'updated_at' => '2026-11-01 10:00:00']);
+    SyncLinkUsage::run($page);
+
+    $replaced = ReplaceLinkDestination::run($from, $to);
+
+    $page->refresh();
+
+    expect($replaced)->toEqual(new ReplacedLinkDestination(pages: 1, places: 1, redirects: 0))
+        ->and($page->strips[0]['values']['actie']['link'])->toBe(['link' => $to->id])
+        ->and($page->draft_strips[0]['values']['actie']['link'])->toBe(['link' => $to->id])
+        ->and($page->updated_by)->toBe($editor->id)
+        ->and($page->updated_at?->toDateTimeString())->toBe('2026-11-01 10:00:00')
+        ->and(LinkUsage::query()->ofLink($from)->exists())->toBeFalse()
+        ->and(LinkUsage::query()->ofLink($to)->count())->toBe(2);
+});
+
+it('makes no draft for a page without one', function (): void {
+    [$from, $to] = destinationsToReplace();
+    $page = pageLinkingTo($from);
+
+    ReplaceLinkDestination::run($from, $to);
+
+    expect($page->refresh()->draft_strips)->toBeNull()
+        ->and($page->draft_started_at)->toBeNull();
+});
+
+it('lets a draft fall away that changed nothing but the link, with the places of its files', function (): void {
+    [$from, $to] = destinationsToReplace();
+    $photo = Media::factory()->create();
+    $values = static fn (Link $link): array => ['actie' => ['text' => 'Route', 'link' => ['link' => $link->id]], 'foto' => $photo->id];
+    $page = Page::factory()->published()
+        ->withStrips([storedStrip('hero', $values($from), id: 'a')])
+        ->withDraft([storedStrip('hero', $values($to), id: 'a')])
+        ->draftSince(CarbonImmutable::parse('2026-11-20 09:00:00'))
+        ->create();
+    SyncLinkUsage::run($page);
+    SyncMediaUsage::run($page);
+
+    ReplaceLinkDestination::run($from, $to);
+
+    expect($page->refresh()->draft_strips)->toBeNull()
+        ->and($page->draft_started_at)->toBeNull()
+        ->and(MediaUsage::query()->where('page_id', $page->id)->pluck('version')->all())->toBe([UsageVersion::Published]);
+});
+
+it('also sends the links of a page in the bin on, but never those of a page it leaves out', function (): void {
+    [$from, $to] = destinationsToReplace();
+    $binned = pageLinkingTo($from, ['deleted_at' => now()]);
+    $left = pageLinkingTo($from);
+
+    ReplaceLinkDestination::run($from, $to, except: [$left->id]);
+
+    expect(Page::query()->withTrashed()->find($binned->id)?->strips[0]['values']['actie']['link'])->toBe(['link' => $to->id])
+        ->and($left->refresh()->strips[0]['values']['actie']['link'])->toBe(['link' => $from->id]);
+});
+
+it('sends the redirects to the destination on, and keeps the destination itself', function (): void {
+    Event::fake([RedirectUpdated::class]);
+    [$from, $to] = destinationsToReplace();
+    $first = Redirect::factory()->at('/locatie-oud')->create(['link_id' => $from->id]);
+    $second = Redirect::factory()->at('/route')->create(['link_id' => $from->id]);
+
+    $replaced = ReplaceLinkDestination::run($from, $to);
+
+    expect($replaced->redirects)->toBe(2)
+        ->and($first->refresh()->link_id)->toBe($to->id)
+        ->and($second->refresh()->link_id)->toBe($to->id)
+        ->and(Link::query()->whereKey($from->id)->exists())->toBeTrue();
+
+    Event::assertDispatchedTimes(RedirectUpdated::class, 2);
+});
+
+it('changes nothing when a destination replaces itself', function (): void {
+    [$from] = destinationsToReplace();
+    pageLinkingTo($from);
+
+    expect(ReplaceLinkDestination::run($from, $from))->toEqual(new ReplacedLinkDestination(pages: 0, places: 0, redirects: 0));
+});

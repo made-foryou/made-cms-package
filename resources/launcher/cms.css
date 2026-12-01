@@ -2385,9 +2385,150 @@ a.paginabestand:hover .paginabestand-naam {
     margin-bottom: 14px;
 }
 
-/* "Verbergen" next to "Verwijderen" in the card Weghalen stays at the top when the confirmation opens below. */
+/* "Verbergen" next to "Verwijderen" in the card Weghalen. */
 .knoppen.weghalen {
     align-items: flex-start;
+}
+
+/*
+ * Removing a page (design 17.10–17.10c): a dialog with where its visitors go, then what removing it does. Modal once
+ * cms.js runs; without it, it stands open below the card.
+ */
+.weghaaldialoog {
+    width: min(560px, calc(100vw - 32px));
+    max-height: calc(100vh - 48px);
+    margin: auto;
+    padding: 28px;
+    overflow: auto;
+    border: 1.5px solid var(--made-rand);
+    border-radius: var(--made-radius-m);
+    background: var(--made-oppervlak);
+    color: var(--made-inhoud);
+    font-family: var(--font-tekst);
+}
+
+.weghaaldialoog:not(:modal) {
+    position: static;
+    width: auto;
+    margin: 18px 0 0;
+}
+
+.weghaaldialoog[open] {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.weghaaldialoog:modal {
+    animation: kiezer-in 280ms var(--ease-uit) backwards;
+}
+
+/* The backdrop inherits no custom properties in every browser: night green, as a colour of its own. */
+.weghaaldialoog::backdrop {
+    background: rgb(14 43 38 / .55);
+}
+
+.weghaaldialoog-kop {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.weghaaldialoog-stap {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--made-inhoud-zwak);
+}
+
+.weghaaldialoog h2 {
+    margin: 0;
+    font: 700 26px/1.2 var(--font-kop);
+}
+
+.weghaaldialoog-tekst {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--made-inhoud-zwak);
+}
+
+.weghaaldialoog form[data-weghalen-keuze] {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.weghaaldialoog .keuzes {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.weghaalkeuze {
+    align-items: flex-start;
+}
+
+.weghaalkeuze-pagina {
+    width: 100%;
+    margin-top: 10px;
+    padding: 9px 12px;
+    border: 2px solid var(--made-rand-sterk);
+    border-radius: var(--made-radius-s);
+    background: var(--made-oppervlak);
+    color: var(--made-inhoud);
+    font: inherit;
+    font-size: 14px;
+}
+
+.weghaalkeuze-pagina:focus {
+    border-color: var(--made-accent);
+}
+
+/* The list of "Een andere pagina" shows once that card is chosen; without :has it is always there. */
+.weghaalkeuze:not(:has(input:checked)) .weghaalkeuze-pagina {
+    display: none;
+}
+
+.gevolgen {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.gevolgen li {
+    display: flex;
+    gap: 12px;
+    font-size: 15px;
+    line-height: 1.55;
+}
+
+.gevolgen .bol {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    margin-top: 8px;
+    border-radius: 50%;
+    background: var(--made-inhoud-zwak);
+}
+
+.gevolgen .bol.goed {
+    background: var(--made-status);
+}
+
+.gevolgen .bol.let {
+    background: var(--made-amber);
+}
+
+.weghaaldialoog .knoppen form {
+    display: contents;
 }
 
 /* One page and the wizard */

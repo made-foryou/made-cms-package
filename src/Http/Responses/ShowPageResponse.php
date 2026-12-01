@@ -22,8 +22,10 @@ use Made\CmsPackage\Content\Data\PageMedia;
 use Made\CmsPackage\Content\Data\PageMeta;
 use Made\CmsPackage\Content\Data\PageNode;
 use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Data\PageRemoval;
 use Made\CmsPackage\Content\Data\PageSummary;
 use Made\CmsPackage\Content\Data\PageTree;
+use Made\CmsPackage\Content\Data\ReferringPage;
 use Made\CmsPackage\Content\Data\RestoredVersion;
 use Made\CmsPackage\Content\Data\ShareImageDescription;
 use Made\CmsPackage\Content\Data\ShareImageFit;
@@ -51,7 +53,9 @@ use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Cms\SiteAddress;
 use Made\CmsPackage\Http\Cms\UploadField;
+use Made\CmsPackage\Http\Cms\Words;
 use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
+use Made\CmsPackage\Http\Requests\Content\ShowPageRequest;
 use Made\CmsPackage\Support\Locale;
 use Made\CmsPackage\Support\Site;
 
@@ -62,6 +66,12 @@ use Made\CmsPackage\Support\Site;
  */
 final class ShowPageResponse
 {
+    /** The dialog that removes a page, which "Verwijderen" opens and every step of it goes back to. */
+    public const string REMOVAL = 'made-cms-weghalen-dialoog';
+
+    /** The card "Weghalen", where closing the dialog goes back to. */
+    public const string REMOVE_CARD = 'made-cms-weghalen';
+
     /**
      * @param  list<Screen>  $screens  the screens of the editor, in menu order (ListScreens)
      * @param  PageTree  $pages  every page of the site
@@ -78,6 +88,11 @@ final class ShowPageResponse
      * @param  PageHistory  $history  the versions of the page (ListPageVersions), for "Wat er eerder gebeurde"
      * @param  RestoredVersion|null  $restored  what putting a version back did right before
      * @param  array<int, string>  $names  the names of the editors the summary and the versions name, by id (NameEditors)
+     * @param  PageRemoval  $removal  what removing the page asks (DescribePageRemoval), with what points at it
+     * @param  PagePath|null  $formerAddress  the newest address the page left that sends its visitors to it (FindFormerAddress)
+     * @param  array{from: string, to: string, under: int}|null  $moved  where the basics moved the page right before
+     * @param  string|null  $removalStep  the step of removing the page that is open (ShowPageRequest); null for none
+     * @param  int|string|null  $removalChoice  the destination chosen for its visitors: a page, ShowPageRequest::NONE or null
      */
     public static function make(
         Editor $editor,
@@ -97,6 +112,11 @@ final class ShowPageResponse
         PageHistory $history,
         ?RestoredVersion $restored,
         array $names,
+        PageRemoval $removal,
+        ?PagePath $formerAddress,
+        ?array $moved,
+        ?string $removalStep = null,
+        int|string|null $removalChoice = null,
     ): Response {
         $node = $pages->find($page->id);
         $path = $page->route?->path;
@@ -139,6 +159,8 @@ final class ShowPageResponse
             'menuPlace' => self::menuPlace($pages, $pages->menuPlaceOf($page->id)),
             'schedule' => self::schedule($page),
             'keepDays' => (int) config('made-cms-package.pages.keep_deleted_days', 30),
+            'basics' => self::basics($page, $screens, $removal, $formerAddress, $moved),
+            'removal' => self::removal($page, $removal, $removalStep, $removalChoice),
             'meta' => self::meta($page, $screens, $meta, $fallbackTitle, $metaSaved),
             'share' => self::share($page, $screens, $meta, $share, $folder, $shareSaved),
             'attention' => self::attention($page, $screens, $attention, $summary->media),
@@ -147,6 +169,228 @@ final class ShowPageResponse
             'files' => self::files($page, $screens, $summary->media),
             'versions' => self::versions($page, $history, $restored, $names),
         ], $pages, $page);
+    }
+
+    /**
+     * The hint under the address in "De basis" and, right after the basics moved a published page, the notice of where
+     * the address it left sends its visitors now: the address the page left that still does so, or that changing it
+     * leaves a redirect for a page that was published. Redirects is named and linked only for an editor who opens it.
+     *
+     * @param  list<Screen>  $screens
+     * @param  array{from: string, to: string, under: int}|null  $moved
+     * @return array{slugHint: string, moved: array{saved: string, text: string, redirectsUrl: string|null, redirects: string}|null}
+     */
+    private static function basics(Page $page, array $screens, PageRemoval $removal, ?PagePath $formerAddress, ?array $moved): array
+    {
+        $locale = Locale::launcher();
+        $text = static fn (string $key, array $replace = []): string => (string) __('made-cms-package::pages.show.'.$key, $replace, $locale);
+        $redirectsUrl = in_array(Screen::Redirects, $screens, true) ? Menu::url(Screen::Redirects) : null;
+
+        $slugHint = match (true) {
+            $formerAddress !== null => $text($redirectsUrl === null ? 'slug.former' : 'slug.former_redirects', ['path' => $formerAddress->value]),
+            $page->status === PageStatus::Published => $text('slug.hint_published'),
+            default => $text('slug.hint'),
+        };
+
+        if ($moved === null) {
+            return ['slugHint' => $slugHint, 'moved' => null];
+        }
+
+        $links = $removal->references->links;
+        $sentences = [
+            $text('moved.forwarded', ['from' => $moved['from'], 'to' => $moved['to']]),
+            ...($moved['under'] > 0 ? [trans_choice('made-cms-package::pages.show.moved.under', $moved['under'], [], $locale)] : []),
+            $links > 0 ? trans_choice('made-cms-package::pages.show.moved.links', $links, [], $locale) : $text('moved.outside'),
+        ];
+
+        return [
+            'slugHint' => $slugHint,
+            'moved' => [
+                'saved' => $text('moved.saved'),
+                'text' => implode(' ', $sentences),
+                'redirectsUrl' => $redirectsUrl,
+                'redirects' => $text('moved.redirects'),
+            ],
+        ];
+    }
+
+    /**
+     * The card "Weghalen" (design 15.2) and the step of removing the page that is open (17.10–17.10c): where its
+     * visitors go, chosen from the proposal, another published page or none, and then what removing it does. A page
+     * that was never published and that nothing points at goes with one confirmation; the pages under a page keep it
+     * from going. A destination it does not offer asks again; the screen never refuses its address.
+     *
+     * @return array{text: string, blocked: bool, openUrl: string, dialog: array<string, mixed>|null}
+     */
+    private static function removal(Page $page, PageRemoval $removal, ?string $step, int|string|null $choice): array
+    {
+        $locale = Locale::launcher();
+        $text = static fn (string $key, array $replace = []): string => (string) __('made-cms-package::pages.show.'.$key, $replace, $locale);
+        $choose = static fn (string $key, int $count, array $replace = []): string => trans_choice('made-cms-package::pages.show.'.$key, $count, $replace, $locale);
+        $days = (string) config('made-cms-package.pages.keep_deleted_days', 30);
+        $path = (string) $page->route?->path;
+        $references = $removal->references;
+        $count = count($references->pages) + $references->redirects;
+        $named = Words::list(array_values(array_filter([
+            $references->pages === [] ? null : $choose('delete.pages', count($references->pages)),
+            $references->redirects === 0 ? null : $choose('delete.redirects', $references->redirects),
+        ])), $text('list.and'));
+
+        $cardText = match (true) {
+            $removal->blocked() => $choose('delete.blocked', $removal->children),
+            ! $removal->asksDestination() => $text('delete.text', ['days' => $days]),
+            $references->isEmpty() => $text('delete.text_published', ['path' => $path, 'days' => $days]),
+            $removal->published => $choose('delete.text_references', $count, ['references' => $named, 'days' => $days]),
+            default => $choose('delete.text_references_draft', $count, ['references' => $named, 'days' => $days]),
+        };
+        $open = $removal->asksDestination() ? ShowPageRequest::ASK : ShowPageRequest::CONFIRM;
+
+        return [
+            'text' => $cardText,
+            'blocked' => $removal->blocked(),
+            'openUrl' => PageLinks::show($page->id).'?delete='.$open.'#'.self::REMOVAL,
+            'dialog' => $removal->blocked() || $step === null ? null : self::removalDialog($page, $removal, $step, $choice, $named, $count),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function removalDialog(Page $page, PageRemoval $removal, string $step, int|string|null $choice, string $named, int $count): array
+    {
+        $locale = Locale::launcher();
+        $text = static fn (string $key, array $replace = []): string => (string) __('made-cms-package::pages.show.removal.'.$key, $replace, $locale);
+        $choose = static fn (string $key, int $count, array $replace = []): string => trans_choice('made-cms-package::pages.show.removal.'.$key, $count, $replace, $locale);
+        $days = (string) config('made-cms-package.pages.keep_deleted_days', 30);
+        $path = (string) $page->route?->path;
+        $title = $page->title;
+        $asks = $removal->asksDestination();
+        $destination = null;
+
+        foreach ($removal->choices as $node) {
+            if ($node->id === $choice) {
+                $destination = $node;
+            }
+        }
+
+        $known = $choice === ShowPageRequest::NONE || $destination !== null;
+        $showUrl = PageLinks::show($page->id);
+        $closeUrl = $showUrl.'#'.self::REMOVE_CARD;
+
+        if ($asks && ($step === ShowPageRequest::ASK || ! $known)) {
+            $chosen = $known ? $choice : ($removal->suggestion->id ?? ($removal->choices === [] ? ShowPageRequest::NONE : ShowPageRequest::OTHER));
+            $suggestion = $removal->suggestion;
+            $others = array_values(array_filter($removal->choices, static fn (PageNode $node): bool => $node->id !== $suggestion?->id));
+            $links = $removal->references->links;
+
+            return [
+                'step' => ShowPageRequest::ASK,
+                'label' => $text('step', ['title' => $title, 'current' => '1']),
+                'heading' => $text('ask_heading'),
+                'intro' => implode(' ', array_filter([
+                    match (true) {
+                        ! $removal->published => $choose('ask_references_draft', $count, ['references' => $named, 'title' => $title]),
+                        $removal->references->isEmpty() => $text('ask_nothing', ['path' => $path]),
+                        default => $choose('ask_references', $count, ['references' => $named, 'path' => $path]),
+                    },
+                    $removal->published ? $text('ask_forward') : null,
+                    $links === 0 ? null : $text($removal->published ? 'ask_links' : 'ask_links_draft'),
+                ])),
+                'legend' => $text('destination'),
+                'choices' => [
+                    ...($suggestion === null ? [] : [[
+                        'value' => (string) $suggestion->id,
+                        'name' => $text($removal->suggestionAbove ? 'above' : 'home', ['title' => $suggestion->title]),
+                        'explanation' => $text($removal->suggestionAbove ? 'above_text' : 'home_text'),
+                        'checked' => $chosen === $suggestion->id,
+                        'options' => null,
+                    ]]),
+                    ...($others === [] ? [] : [[
+                        'value' => ShowPageRequest::OTHER,
+                        'name' => $text('other'),
+                        'explanation' => $text('other_text'),
+                        'checked' => $chosen === ShowPageRequest::OTHER || (is_int($chosen) && $chosen !== $suggestion?->id),
+                        'options' => array_map(static fn (PageNode $node): array => [
+                            'id' => $node->id,
+                            'label' => $node->title.' · '.$node->path?->value,
+                            'selected' => $node->id === $chosen,
+                        ], $others),
+                    ]]),
+                    [
+                        'value' => ShowPageRequest::NONE,
+                        'name' => $text('none'),
+                        'explanation' => $text($removal->published ? 'none_text' : 'none_text_draft'),
+                        'checked' => $chosen === ShowPageRequest::NONE,
+                        'options' => null,
+                    ],
+                ],
+                'otherLabel' => $text('other_label'),
+                'formUrl' => $showUrl.'#'.self::REMOVAL,
+                'closeUrl' => $closeUrl,
+                'next' => $text('next'),
+                'cancel' => $text('cancel'),
+            ];
+        }
+
+        return [
+            'step' => ShowPageRequest::CONFIRM,
+            'label' => $asks ? $text('step', ['title' => $title, 'current' => '2']) : $text('single', ['title' => $title]),
+            'heading' => $text('confirm_heading', ['title' => $title]),
+            'summary' => match (true) {
+                ! $asks => $text('summary_single'),
+                $destination !== null => $text($removal->published ? 'summary_to' : 'summary_to_draft', ['title' => $title, 'destination' => $destination->title]),
+                default => $text($removal->published ? 'summary_none' : 'summary_none_draft', ['title' => $title]),
+            },
+            'consequences' => $asks ? self::removalConsequences($removal, $destination, $path, $title, $days, $text, $choose, $locale) : [
+                ['text' => $text('gone_single', ['title' => $title]), 'tone' => ''],
+                ['text' => $text('keep', ['days' => $days]), 'tone' => ''],
+            ],
+            'destination' => $destination?->id,
+            'destroyUrl' => PageLinks::destroy($page),
+            'backUrl' => $asks ? $showUrl.'?'.http_build_query(['delete' => ShowPageRequest::ASK, 'to' => $choice]).'#'.self::REMOVAL : null,
+            'closeUrl' => $closeUrl,
+            'confirm' => $text('confirm'),
+            'back' => $text('back'),
+            'keep' => $text('keep_page'),
+        ];
+    }
+
+    /**
+     * What removing a page that asks where its visitors go does: its address, the redirects and the links to it, and
+     * the page itself.
+     *
+     * @param  callable(string, array<string, string>): string  $text
+     * @param  callable(string, int, array<string, string>): string  $choose
+     * @return list<array{text: string, tone: string}>
+     */
+    private static function removalConsequences(PageRemoval $removal, ?PageNode $destination, string $path, string $title, string $days, callable $text, callable $choose, string $locale): array
+    {
+        $references = $removal->references;
+        $redirects = $references->redirects === 0 ? null : $choose($destination === null ? 'redirects_dead' : 'redirects_follow', $references->redirects, ['title' => $title]);
+        $consequences = [];
+
+        if ($removal->published && $path !== '') {
+            $consequences[] = [
+                'text' => trim(($destination === null ? $text('dead', ['path' => $path]) : $text('forward', ['path' => $path, 'to' => (string) $destination->path?->value])).' '.$redirects),
+                'tone' => $destination === null ? 'let' : 'goed',
+            ];
+        } elseif ($redirects !== null) {
+            $consequences[] = ['text' => $redirects, 'tone' => ''];
+        }
+
+        if ($references->links > 0) {
+            $pages = self::listing(array_map(static fn (ReferringPage $page): string => $page->title, $references->pages), $locale);
+            $consequences[] = [
+                'text' => $destination === null
+                    ? $choose('links_dead', $references->links, ['pages' => $pages])
+                    : $choose('links_follow', $references->links, ['pages' => $pages, 'destination' => $destination->title]),
+                'tone' => '',
+            ];
+        }
+
+        $consequences[] = ['text' => $removal->published ? $text('gone', ['days' => $days]) : $text('gone_single', ['title' => $title]).' '.$text('keep', ['days' => $days]), 'tone' => ''];
+
+        return $consequences;
     }
 
     /**

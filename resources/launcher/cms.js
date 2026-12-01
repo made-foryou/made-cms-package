@@ -472,3 +472,29 @@ for (const choice of document.querySelectorAll('select[data-robots-bot]')) {
     choice.addEventListener('change', follow);
     follow();
 }
+
+// A dialog the server opened in the page (removing a page): modal once the script runs, so the screen behind it waits
+// and the focus stays in it. Escape goes where "Toch niet" goes; without a script it stands open in the page.
+for (const dialog of document.querySelectorAll('dialog[data-dialog][open]')) {
+    dialog.close();
+    dialog.showModal();
+
+    // Going to the fragment of the address after the load takes the focus to the dialog itself.
+    window.addEventListener('load', () => setTimeout(() => dialog.querySelector('[autofocus]')?.focus(), 0), { once: true });
+
+    dialog.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        window.location.assign(dialog.dataset.close ?? window.location.pathname);
+    });
+}
+
+// "Een andere pagina": choosing a page in its list chooses that card too.
+for (const list of document.querySelectorAll('form[data-weghalen-keuze] select')) {
+    list.addEventListener('change', () => {
+        const radio = list.closest('label')?.querySelector('input[type="radio"]');
+
+        if (radio) {
+            radio.checked = true;
+        }
+    });
+}

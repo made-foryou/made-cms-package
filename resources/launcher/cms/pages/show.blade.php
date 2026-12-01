@@ -46,13 +46,19 @@
                     <h2 id="made-cms-basis">{{ $t('pages.show.basics.heading') }}</h2>
                     <span class="sectienoot">{{ $t('pages.show.basics.caption') }}</span>
                 </div>
+                @if ($basics['moved'] !== null)
+                    <div class="melding" role="status">
+                        <span class="bol goed" aria-hidden="true"></span>
+                        <span class="melding-tekst"><strong>{{ $basics['moved']['saved'] }}</strong> {{ $basics['moved']['text'] }}@if ($basics['moved']['redirectsUrl'] !== null) <a class="tekstlink" href="{{ $basics['moved']['redirectsUrl'] }}">{{ $basics['moved']['redirects'] }}</a>@endif</span>
+                    </div>
+                @endif
                 <form class="formulier" method="post" action="{{ $updateUrl }}">
                     @csrf
                     @method('PUT')
                     <div class="velden">
                         @include('made-cms-package-launcher::cms.pages.partials.field', ['name' => 'title', 'label' => $t('pages.show.title.label'), 'value' => $page['title'], 'hint' => $t('pages.show.title.hint'), 'required' => true])
                         @unless ($page['home'])
-                            @include('made-cms-package-launcher::cms.pages.partials.field', ['name' => 'slug', 'label' => $t('pages.show.slug.label'), 'value' => $page['slug'], 'hint' => $t('pages.show.slug.hint')])
+                            @include('made-cms-package-launcher::cms.pages.partials.field', ['name' => 'slug', 'label' => $t('pages.show.slug.label'), 'value' => $page['slug'], 'hint' => $basics['slugHint']])
                             <div @class(['veld', 'fout' => $errors->has('parent_id')])>
                                 <label for="made-cms-parent_id">{{ $t('pages.show.parent.label') }}</label>
                                 <select id="made-cms-parent_id" name="parent_id" aria-describedby="made-cms-parent_id-hint{{ $errors->has('parent_id') ? ' made-cms-parent_id-fout' : '' }}"@error('parent_id') aria-invalid="true"@enderror>
@@ -161,11 +167,7 @@
                     @if ($page['hidden'])
                         <p class="kaart-tekst">{{ $t('pages.show.delete.hidden_text', ['title' => $page['title']]) }}</p>
                     @endif
-                    @if ($children !== [])
-                        <p class="kaart-tekst">{{ $t('pages.show.delete.blocked', ['title' => $page['title']]) }}</p>
-                    @else
-                        <p class="kaart-tekst">{{ $t('pages.show.delete.text', ['title' => $page['title'], 'days' => $keepDays]) }}</p>
-                    @endif
+                    <p class="kaart-tekst">{{ $removal['text'] }}</p>
                     @unless ($page['hidden'])
                         <p class="kaart-tekst">{{ $t('pages.show.delete.hide_text', ['title' => $page['title']]) }}</p>
                     @endunless
@@ -176,19 +178,15 @@
                             <input type="hidden" name="visible" value="{{ $page['hidden'] ? 1 : 0 }}">
                             <button type="submit" class="knop stil">{{ $t($page['hidden'] ? 'pages.show.delete.show' : 'pages.show.delete.hide') }}</button>
                         </form>
-                        @if ($children !== [])
+                        @if ($removal['blocked'])
                             <button type="button" class="knop stil" disabled>{{ $t('pages.show.delete.button') }}</button>
                         @else
-                            <details class="bevestig">
-                                <summary class="knop stil">{{ $t('pages.show.delete.button') }}</summary>
-                                <form method="post" action="{{ $destroyUrl }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="knop gevaar">{{ $t('pages.show.delete.confirm', ['title' => $page['title']]) }}</button>
-                                </form>
-                            </details>
+                            <a class="knop stil" href="{{ $removal['openUrl'] }}">{{ $t('pages.show.delete.button') }}</a>
                         @endif
                     </div>
+                    @if ($removal['dialog'] !== null)
+                        @include('made-cms-package-launcher::cms.pages.partials.delete', ['dialog' => $removal['dialog']])
+                    @endif
                 </section>
             @endunless
         </div>

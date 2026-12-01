@@ -3,18 +3,26 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event;
+use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\CreatePage;
 use Made\CmsPackage\Content\Actions\DeletePage;
 use Made\CmsPackage\Content\Actions\FindLinks;
 use Made\CmsPackage\Content\Actions\FindPage;
 use Made\CmsPackage\Content\Actions\FindPublishedPage;
+use Made\CmsPackage\Content\Actions\FindRedirect;
 use Made\CmsPackage\Content\Actions\ListPages;
+use Made\CmsPackage\Content\Actions\SyncLinkUsage;
+use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Data\NewPage;
 use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Events\PageDeleted;
 use Made\CmsPackage\Content\Exceptions\HomePageProtected;
 use Made\CmsPackage\Content\Exceptions\PageHasChildren;
+use Made\CmsPackage\Content\Exceptions\RemovalDestinationRefused;
+use Made\CmsPackage\Content\Models\Link as Destination;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Content\Models\Route;
 use Made\CmsPackage\Content\Strips\Fields\Link;
 
@@ -117,3 +125,105 @@ it('dispatches an event with the page and the address it had', function (): void
 
     Event::assertDispatched(PageDeleted::class, fn (PageDeleted $event): bool => $event->page->is($page) && $event->path->value === '/over-ons');
 });
+
+/**
+ * A published page with a page linking to it and a redirect sending its visitors to it.
+ *
+ * @return array{Page, Page, Destination}
+ */
+function pageWithReferences(): array
+{
+    useStripTypes();
+    $location = Page::factory()->published()->at('/locatie')->withStrips([storedStrip('hero', ['kop' => 'Locatie'], id: 'l')])->create(['slug' => 'locatie']);
+    $destination = Destination::factory()->toPage($location)->create();
+    $contact = Page::factory()->published()->at('/contact')
+        ->withStrips([storedStrip('hero', ['actie' => ['text' => 'Route', 'link' => ['link' => $destination->id]]], id: 'a')])
+        ->create(['slug' => 'contact']);
+    SyncLinkUsage::run($contact);
+    Redirect::factory()->at('/locatie-oud')->create(['link_id' => $destination->id]);
+
+    return [$location, $contact, $destination];
+}
+
+it('leaves a redirect at the address it frees to the page chosen, by the editor who removed it', function (): void {
+    $editor = Editor::factory()->create();
+    $home = Page::factory()->published()->at('/')->create(['slug' => 'home']);
+    $page = Page::factory()->published()->at('/locatie')->create(['slug' => 'locatie']);
+
+    $removed = DeletePage::run($page, $home->id, $editor->id);
+
+    $redirect = Redirect::query()->atPath(PagePath::fromString('/locatie'))->with('link')->sole();
+
+    expect($redirect->origin)->toBe(RedirectOrigin::Deleted)
+        ->and($redirect->from_page_id)->toBe($page->id)
+        ->and($redirect->created_by)->toBe($editor->id)
+        ->and($redirect->link?->page_id)->toBe($home->id)
+        ->and($removed->forwarded)->toBeTrue()
+        ->and($removed->path)->toEqual(PagePath::fromString('/locatie'))
+        ->and($removed->destination?->is($home))->toBeTrue()
+        ->and(FindRedirect::run(PagePath::fromString('/locatie'))?->page)->toEqual(PagePath::fromString('/'));
+});
+
+it('sends the links and the redirects to the page on to the page chosen, leaving its own strips', function (): void {
+    [$location, $contact, $destination] = pageWithReferences();
+    $home = Page::factory()->published()->at('/')->create(['slug' => 'home']);
+
+    $removed = DeletePage::run($location, $home->id);
+
+    $homeDestination = Destination::query()->withKey(LinkTarget::page($home->id)->key())->sole();
+
+    expect($contact->refresh()->strips[0]['values']['actie']['link'])->toBe(['link' => $homeDestination->id])
+        ->and(Redirect::query()->atPath(PagePath::fromString('/locatie-oud'))->sole()->link_id)->toBe($homeDestination->id)
+        ->and(Page::query()->withTrashed()->findOrFail($location->id)->strips[0]['values'])->toBe(['kop' => 'Locatie'])
+        ->and($removed->moved->places)->toBe(1)
+        ->and($removed->moved->redirects)->toBe(1)
+        ->and(Destination::query()->whereKey($destination->id)->exists())->toBeTrue();
+});
+
+it('leaves no redirect for a page that was never published, but sends what points at it on', function (): void {
+    [$location, $contact] = pageWithReferences();
+    $location->forceFill(['status' => 'draft', 'published_at' => null])->save();
+    $home = Page::factory()->published()->at('/')->create(['slug' => 'home']);
+
+    $removed = DeletePage::run($location, $home->id);
+
+    expect($removed->forwarded)->toBeFalse()
+        ->and(Redirect::query()->atPath(PagePath::fromString('/locatie'))->exists())->toBeFalse()
+        ->and($contact->refresh()->strips[0]['values']['actie']['link']['link'])->not->toBe(Destination::query()->where('page_id', $location->id)->value('id'));
+});
+
+it('leaves what points at the page alone without a destination', function (): void {
+    [$location, $contact, $destination] = pageWithReferences();
+
+    $removed = DeletePage::run($location);
+
+    expect($removed->forwarded)->toBeFalse()
+        ->and($removed->destination)->toBeNull()
+        ->and($contact->refresh()->strips[0]['values']['actie']['link'])->toBe(['link' => $destination->id])
+        ->and(Redirect::query()->atPath(PagePath::fromString('/locatie-oud'))->sole()->link_id)->toBe($destination->id)
+        ->and(Redirect::query()->atPath(PagePath::fromString('/locatie'))->exists())->toBeFalse();
+});
+
+it('accepts a hidden page as the destination', function (): void {
+    $hidden = Page::factory()->published()->hidden()->at('/geheim')->create(['slug' => 'geheim']);
+    $page = Page::factory()->published()->at('/locatie')->create(['slug' => 'locatie']);
+
+    DeletePage::run($page, $hidden->id);
+
+    expect(FindRedirect::run(PagePath::fromString('/locatie'))?->page)->toEqual(PagePath::fromString('/geheim'));
+});
+
+it('refuses a destination visitors cannot open and writes nothing', function (Closure $destination): void {
+    [$location, $contact, $link] = pageWithReferences();
+
+    expect(fn () => DeletePage::run($location, $destination($location)))->toThrow(RemovalDestinationRefused::class);
+
+    expect(Page::query()->find($location->id))->not->toBeNull()
+        ->and(Redirect::query()->count())->toBe(1)
+        ->and($contact->refresh()->strips[0]['values']['actie']['link'])->toBe(['link' => $link->id]);
+})->with([
+    'the page itself' => [fn (Page $page): int => $page->id],
+    'a draft' => [fn (): int => Page::factory()->at('/concept')->create(['slug' => 'concept'])->id],
+    'a page in the bin' => [fn (): int => Page::factory()->published()->create(['slug' => 'weg', 'deleted_at' => now()])->id],
+    'a page that is not there' => [fn (): int => missingId()],
+]);

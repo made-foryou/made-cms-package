@@ -22,7 +22,7 @@ final class RestorePageController
     public function __invoke(RestorePageRequest $request, Page $page): RedirectResponse
     {
         try {
-            RestorePage::run($page, $request->editorId());
+            $restored = RestorePage::run($page, $request->editorId());
         } catch (ParentPageDeleted) {
             $request->reject('restore', 'parent_deleted');
         } catch (PagePathTaken) {
@@ -33,6 +33,6 @@ final class RestorePageController
             $request->reject('restore', 'not_deleted');
         }
 
-        return PageRedirect::restored($page);
+        return PageRedirect::restored($restored);
     }
 }

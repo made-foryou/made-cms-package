@@ -24,9 +24,13 @@ use Made\CmsPackage\Content\Data\NewRedirect;
 use Made\CmsPackage\Content\Data\PageChanges;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\UploadedMedia;
+use Made\CmsPackage\Content\Enums\HitOutcome;
 use Made\CmsPackage\Content\Enums\RedirectType;
+use Made\CmsPackage\Content\Enums\VisitSource;
+use Made\CmsPackage\Content\Models\AddressHit;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaFolder;
+use Made\CmsPackage\Content\Models\NotFoundPath;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Redirect;
 use Workbench\Database\Factories\UserFactory;
@@ -84,6 +88,7 @@ class DatabaseSeeder extends Seeder
                 'knoppen' => [
                     ['knop' => ['text' => 'Over ons', 'link' => ['page' => $about->id]]],
                     ['knop' => ['text' => 'Mail ons', 'link' => ['url' => 'mailto:info@example.com']]],
+                    ['knop' => ['text' => 'Ons verhaal', 'link' => ['url' => '/over-ons.html']]],
                 ],
                 'foto' => $photo->id,
             ]),
@@ -144,6 +149,34 @@ class DatabaseSeeder extends Seeder
         Redirect::factory()->at('/inschrijven')->toUrl('/lid-oud')->create();
 
         UpdatePage::run($downloads, new PageChanges(title: 'Downloads', slug: 'downloads', parentId: null, inMenu: true, editorId: $this->editor));
+
+        $this->deadDoors();
+    }
+
+    /**
+     * The screen Redirects has work (issue #93): addresses where visitors found a dead door, each with a proposal. A page
+     * of the former site that "Ons verhaal" on Home still links to (the same name as Over ons), a file below the address
+     * Downloads left (its history), one bots look for, and one only a few people try; an address ignored ten days ago,
+     * and the use of "/over".
+     */
+    private function deadDoors(): void
+    {
+        $door = static function (string $path, array $hits, int $firstSeen = 20): void {
+            NotFoundPath::factory()->at($path)->seen(now()->subDays($firstSeen)->toImmutable(), now()->subDay()->toImmutable())->create();
+
+            foreach ($hits as [$source, $count, $daysAgo, $referrer]) {
+                AddressHit::factory()->at($path)->outcome(HitOutcome::NotFound)->daysAgo($daysAgo)->from($source, $referrer)->hits($count)->create();
+            }
+        };
+
+        $door('/over-ons.html', [[VisitSource::Google, 9, 2, ''], [VisitSource::Internal, 3, 1, '/'], [VisitSource::Direct, 2, 4, '']]);
+        $door('/bestanden/schema-najaar.pdf', [[VisitSource::Google, 2, 3, ''], [VisitSource::External, 1, 6, '']]);
+        $door('/fotos-2024', [[VisitSource::Direct, 4, 5, '']]);
+        $door('/wp-admin', [[VisitSource::Bot, 31, 1, '']]);
+
+        NotFoundPath::factory()->at('/xmlrpc.php')->seen(now()->subDays(40)->toImmutable(), now()->subDays(2)->toImmutable())->ignoredAt(now()->subDays(10)->toImmutable())->create();
+        AddressHit::factory()->at('/xmlrpc.php')->outcome(HitOutcome::NotFound)->daysAgo(2)->from(VisitSource::Bot, '')->hits(7)->create();
+        AddressHit::factory()->at('/over')->outcome(HitOutcome::Redirected)->daysAgo(3)->from(VisitSource::Google, '')->hits(12)->create();
     }
 
     /**

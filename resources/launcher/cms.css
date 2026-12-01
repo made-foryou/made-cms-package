@@ -9339,7 +9339,7 @@ a.sitemaprij-elders {
 
 .redirectlijsten {
     display: flex;
-    flex: 1 1 440px;
+    flex: 3 1 440px;
     flex-direction: column;
     gap: 34px;
     min-width: 0;
@@ -9548,6 +9548,7 @@ a.sitemaprij-elders {
 
 .redirectpaneel {
     display: flex;
+    flex: 2 1 380px;
     flex-direction: column;
 }
 

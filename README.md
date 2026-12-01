@@ -153,7 +153,7 @@ Every editor holds one or more fixed roles. A role decides which screens of the 
 | Role | Value | Screens |
 |---|---|---|
 | Admin | `admin` | every screen, also screens added later |
-| Webmaster | `webmaster` | pages, news, media, messages, users and roles, forms, backups, log, domain |
+| Webmaster | `webmaster` | pages, news, media, messages, redirects, users and roles, forms, backups, log, domain |
 | Content manager | `content-manager` | pages, news, media, messages |
 | SEO specialist | `seo-specialist` | pages, meta tags, alt texts, links, redirects, sitemap, keywords |
 | Owner | `owner` | pages, news, messages |
@@ -184,7 +184,7 @@ AssignRoles::run(new RoleAssignment(by: $admin, editor: $editor, roles: [Role::C
 
 In the menu the screens sit in four groups, in this order: your site (pages), collections (news, media, messages), findability (meta tags, alt texts, links, redirects, sitemap, keywords) and management (users and roles, forms, backups, log, domain). `Screen::group()` gives the `ScreenGroup` of a screen.
 
-Every screen has its own route, `/made-cms/<screen>` (named `made-cms-package.screens.<screen>`, e.g. `/made-cms/redirects`). The pages screen, the media library, the Meta-overzicht, Alt-teksten and the screen Sitemap are built; the other screens show that they are coming until they are. The routes are guarded by the `EnsureScreenAccess` middleware: a guest is sent to the login page, an editor without a role for the screen gets a 403.
+Every screen has its own route, `/made-cms/<screen>` (named `made-cms-package.screens.<screen>`, e.g. `/made-cms/redirects`). The pages screen, the media library, the Meta-overzicht, Alt-teksten, Redirects and the screen Sitemap are built; the other screens show that they are coming until they are. The routes are guarded by the `EnsureScreenAccess` middleware: a guest is sent to the login page, an editor without a role for the screen gets a 403.
 
 ```php
 use Made\CmsPackage\Http\Middleware\EnsureScreenAccess;
@@ -706,7 +706,7 @@ UpdatePageMeta::run($page, PageMetaChanges::sitemap(false, $editorId)); // only 
 
 ## Redirects
 
-A redirect is an address of the site that sends its visitors on: its row in `cms_routes` is the redirect (`Content\Models\Redirect`, morph alias `cms_redirect`), so an address is never a page and a redirect at once. It goes to a destination of [Links](#links), a page or an address, so a redirect to a page follows the page when it moves. The screen Redirects comes later (#93); until then the Actions make them, and so does moving or deleting a page.
+A redirect is an address of the site that sends its visitors on: its row in `cms_routes` is the redirect (`Content\Models\Redirect`, morph alias `cms_redirect`), so an address is never a page and a redirect at once. It goes to a destination of [Links](#links), a page or an address, so a redirect to a page follows the page when it moves. Editors manage them on the screen Redirects (see [Redirects screen](#redirects-screen)); the Actions make them too, and so does moving or deleting a page.
 
 ```php
 use Made\CmsPackage\Content\Actions\CreateRedirect;
@@ -732,6 +732,25 @@ CreateRedirect::run(new NewRedirect(
 - **Sending a destination on.** `ReplaceLinkDestination::run($from, $to)` sends every place of a destination to another page: the links in the published strips and the drafts of every page, and the redirects to it. It holds at once, without publishing; the destination itself stays for the versions that hold it.
 - **Refusals.** `CheckRedirect` refuses with `RedirectRefused` (a `ValidationException` keyed `from`, `to` or `ends_on`, the texts in `redirects.php`) an address that is a page, another redirect or too long, a destination that is the address itself, makes a loop, is an email, a phone number, an anchor or a page that is gone, and a last day that passed.
 - **Chains.** A destination on the site that sends its visitors on itself becomes the end of it at once, so a new redirect makes no chain. `TraceRedirect::run($redirect->link)` follows one (it stops at a temporary redirect and at the prefix of a route group); `FlattenRedirect::run($redirect)` points a redirect straight at the end and leaves the others. `AddressOnSite::of('/nl/oud?x=1', app(SitePrefixes::class))` reads an address of the site as the path within its route group.
+
+## Redirects screen
+
+The screen Redirects at `/made-cms/redirects` (the admin, the SEO specialist and the webmaster) starts at the addresses visitors still try:
+
+- **Dead doors.** Every address where visitors found no page in the last 30 days (see [Address hits](#address-hits)), the urgent first (Google knows it, or ten people tried it), with how often and from where, and a proposed destination. "Doorsturen" makes a redirect at once; when it goes to a published page, the links on the site that point exactly at the dead address (live and draft) and the redirects to it go along to that page. "Negeren" moves an address to the ignored ones, which "Terughalen" brings back with the visits it got meanwhile.
+- **The proposal** comes from sources, the first with a destination a visitor opens: the history of the address (a page that moved away from an address above it, a page in the bin that had it, an address of the former site), an address bots look for ("negeren"), a published page with the same name (`/contact.html` → `/contact`) or one like it with the same numbers, the published page above it, the home page. A source of its own, such as an AI, can join later (`Content\Suggestions\RedirectTargetSource`, listed in `RedirectTargetSources`).
+- **Existing redirects.** Every redirect with its use in 30 days, how it came about (after moving a page, after removing one, the former site) and how it stands (`RedirectStanding`): a chain ("Herstellen" points it straight at the end), a loop, past its last day ("Verleng met een maand", "Maak permanent"), or to a draft, a page in the bin or one that is gone. A redirect is made by hand, changed and removed in its panel; the filters show only the chains or the redirects that do not work.
+
+```php
+use Made\CmsPackage\Content\Actions\ForwardNotFoundPath;
+use Made\CmsPackage\Content\Actions\OpenRedirectsOverview;
+use Made\CmsPackage\Content\Data\ForwardChoice;
+use Made\CmsPackage\Content\Data\LinkTarget;
+use Made\CmsPackage\Content\Data\RedirectSearch;
+
+OpenRedirectsOverview::run(new RedirectSearch());   // the dead doors, the redirects with their standing, the counts and the panel
+ForwardNotFoundPath::run($door, new ForwardChoice(LinkTarget::from(['url' => '/contact'])), $editorId);
+```
 
 ## Address hits
 

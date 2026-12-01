@@ -16,6 +16,7 @@ use Made\CmsPackage\Content\Data\RedirectDestination;
 use Made\CmsPackage\Content\Data\RedirectRow;
 use Made\CmsPackage\Content\Data\RedirectsOverview;
 use Made\CmsPackage\Content\Data\RedirectSuggestion;
+use Made\CmsPackage\Content\Data\ReferringPage;
 use Made\CmsPackage\Content\Enums\AttentionSeverity;
 use Made\CmsPackage\Content\Enums\LinkKind;
 use Made\CmsPackage\Content\Enums\RedirectFilter;
@@ -223,7 +224,7 @@ final class RedirectsResponse
             }
         }
 
-        $pages = array_map(static fn ($page): string => $page->title, $panel->references->pages);
+        $pages = array_map(static fn (ReferringPage $page): string => $page->title, $panel->references->pages);
 
         return [
             'kind' => 'door',

@@ -1281,3 +1281,31 @@ describe('the card of the links from and to the page', function (): void {
         expect($count())->toBe($few);
     });
 });
+
+describe('the line of Google under the sitemap switch', function (): void {
+    beforeEach(function (): void {
+        $this->travelTo(CarbonImmutable::parse('2026-12-02 10:00:00'));
+    });
+
+    it('says when Google last fetched the page', function (int $daysAgo, string $when): void {
+        $page = Page::factory()->published()->at('/teams')->create();
+        AddressHit::factory()->at('/teams')->outcome(HitOutcome::Page)->daysAgo($daysAgo)->from(VisitSource::Googlebot, '')->hits(1)->create();
+
+        expect(pageScreen($page))
+            ->toContain('<span class="veld-hint" id="made-cms-in_sitemap-noot">Laatst door Google bekeken: '.$when.'.</span>')
+            ->toContain('aria-describedby="made-cms-in_sitemap-hint made-cms-in_sitemap-noot"')
+            ->toContain('<span class="veld-hint" id="made-cms-in_sitemap-hint">');
+    })->with([
+        'days ago' => [3, '3 dagen geleden'],
+        'yesterday' => [1, 'gisteren'],
+        'today' => [0, 'vandaag'],
+    ]);
+
+    it('says nothing of Google while it never fetched the page', function (): void {
+        $page = Page::factory()->published()->at('/teams')->create();
+        AddressHit::factory()->at('/teams')->outcome(HitOutcome::Page)->daysAgo(1)->from(VisitSource::Bot, '')->hits(1)->create();
+
+        expect(pageScreen($page))->not->toContain('made-cms-in_sitemap-noot')
+            ->toContain('aria-describedby="made-cms-in_sitemap-hint"');
+    });
+});

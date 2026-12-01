@@ -12,6 +12,7 @@ use Made\CmsPackage\Content\Actions\DescribePageMeta;
 use Made\CmsPackage\Content\Actions\DescribePageRemoval;
 use Made\CmsPackage\Content\Actions\DescribeShareImage;
 use Made\CmsPackage\Content\Actions\FindFormerAddress;
+use Made\CmsPackage\Content\Actions\FindGooglebotVisit;
 use Made\CmsPackage\Content\Actions\FindMediaFolder;
 use Made\CmsPackage\Content\Actions\ListEditableStrips;
 use Made\CmsPackage\Content\Actions\ListPageAttention;
@@ -56,6 +57,7 @@ final class ShowPageController
             pages: $pages,
             parents: ListParentOptions::run($page),
             meta: DescribePageMeta::run($page),
+            googleSeen: FindGooglebotVisit::run($page),
             fallbackTitle: MakeFallbackTitle::run($page),
             metaSaved: PageRedirect::justSavedMeta($request, $page),
             share: DescribeShareImage::run($page),

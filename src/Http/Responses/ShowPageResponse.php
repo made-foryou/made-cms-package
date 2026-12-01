@@ -84,6 +84,7 @@ final class ShowPageResponse
      * @param  PageTree  $pages  every page of the site
      * @param  PageTree  $parents  the pages this page may lie under
      * @param  PageMeta  $meta  what the head of the page tells Google now (DescribePageMeta)
+     * @param  CarbonImmutable|null  $googleSeen  the last day Googlebot fetched the page (FindGooglebotVisit)
      * @param  string  $fallbackTitle  the title in Google while the page has none of its own (MakeFallbackTitle)
      * @param  bool  $metaSaved  the card "Hoe Google hem ziet" was saved right before
      * @param  ShareImageDescription  $share  the image a shared link to the page shows now (DescribeShareImage)
@@ -109,6 +110,7 @@ final class ShowPageResponse
         PageTree $pages,
         PageTree $parents,
         PageMeta $meta,
+        ?CarbonImmutable $googleSeen,
         string $fallbackTitle,
         bool $metaSaved,
         ShareImageDescription $share,
@@ -170,7 +172,7 @@ final class ShowPageResponse
             'keepDays' => (int) config('made-cms-package.pages.keep_deleted_days', 30),
             'basics' => self::basics($page, $screens, $removal, $formerAddress, $moved),
             'removal' => self::removal($page, $removal, $removalStep, $removalChoice),
-            'meta' => self::meta($page, $screens, $meta, $fallbackTitle, $metaSaved),
+            'meta' => self::meta($page, $screens, $meta, $fallbackTitle, $metaSaved, $googleSeen),
             'share' => self::share($page, $screens, $meta, $share, $folder, $shareSaved),
             'attention' => self::attention($page, $screens, $attention, $summary->media),
             'strips' => self::strips($page, $summary->strips),
@@ -868,10 +870,10 @@ final class ShowPageResponse
      * @param  list<Screen>  $screens
      * @return array<string, mixed>
      */
-    private static function meta(Page $page, array $screens, PageMeta $meta, string $fallbackTitle, bool $saved): array
+    private static function meta(Page $page, array $screens, PageMeta $meta, string $fallbackTitle, bool $saved, ?CarbonImmutable $googleSeen): array
     {
         $locale = Locale::launcher();
-        $text = static fn (string $key): string => (string) __('made-cms-package::pages.show.meta.'.$key, [], $locale);
+        $text = static fn (string $key, array $replace = []): string => (string) __('made-cms-package::pages.show.meta.'.$key, $replace, $locale);
 
         return [
             'title' => $page->meta_title,
@@ -881,6 +883,7 @@ final class ShowPageResponse
             'inSitemap' => $page->in_sitemap,
             'indexable' => $page->indexable,
             'hidden' => $page->hidden,
+            'googleSeen' => $googleSeen === null ? null : $text('in_sitemap.seen', ['when' => Day::ago($googleSeen, $locale)]),
             'address' => GoogleResult::address($meta->canonical),
             'titleCount' => self::counter(MeasureMeta::run(MetaField::Title, $meta->title), fallback: $page->meta_title === null),
             'descriptionCount' => self::counter(MeasureMeta::run(MetaField::Description, $meta->description), fallback: false),

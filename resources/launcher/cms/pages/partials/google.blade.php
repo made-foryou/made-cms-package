@@ -60,6 +60,7 @@
                 'label' => $t('pages.show.meta.in_sitemap.label'),
                 'hint' => $meta['indexable'] ? $t('pages.show.meta.in_sitemap.hint') : $t('pages.show.meta.in_sitemap.noindex'),
                 'checked' => $meta['inSitemap'],
+                'note' => $meta['googleSeen'],
             ])
             @include('made-cms-package-launcher::cms.pages.partials.switch', [
                 'name' => 'indexable',

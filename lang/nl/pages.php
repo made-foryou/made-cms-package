@@ -452,6 +452,7 @@ return [
                 'label' => 'Staat in de sitemap',
                 'hint' => 'Uit betekent: niet in de sitemap. De pagina blijft bereikbaar en Google vindt hem nog via links.',
                 'noindex' => 'Een pagina die Google niet mag tonen, komt nooit in de sitemap.',
+                'seen' => 'Laatst door Google bekeken: :when.',
             ],
             'indexable' => [
                 'label' => 'Mag Google hem tonen',

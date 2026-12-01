@@ -452,6 +452,7 @@ return [
                 'label' => 'In the sitemap',
                 'hint' => 'Off means: not in the sitemap. The page stays reachable and Google still finds it through links.',
                 'noindex' => 'A page Google may not show never goes into the sitemap.',
+                'seen' => 'Last seen by Google: :when.',
             ],
             'indexable' => [
                 'label' => 'Google may show it',

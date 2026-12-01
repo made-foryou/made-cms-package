@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Content\Models;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Made\CmsPackage\Content\Builders\LinkBuilder;
+use Made\CmsPackage\Content\Enums\LinkCheckStatus;
 use Made\CmsPackage\Content\Enums\LinkKind;
+use Made\CmsPackage\Content\Enums\LinkProblem;
 use Made\CmsPackage\Database\Factories\Content\LinkFactory;
 
 /**
@@ -29,9 +33,17 @@ use Made\CmsPackage\Database\Factories\Content\LinkFactory;
  * @property bool $nofollow
  * @property bool $sponsored
  * @property bool $ugc
+ * @property LinkCheckStatus|null $check_status what the last check of an address found, null while never checked
+ * @property LinkProblem|null $check_reason why it did not work
+ * @property int|null $http_status
+ * @property int|null $response_ms
+ * @property int $check_failures how many checks in a row found it broken
+ * @property CarbonImmutable|null $checked_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  * @property-read Page|null $page
+ * @property-read Collection<int, LinkUsage> $usages
+ * @property-read Collection<int, Redirect> $redirects
  *
  * @method static LinkBuilder query()
  */
@@ -68,6 +80,12 @@ class Link extends Model
             'nofollow' => 'boolean',
             'sponsored' => 'boolean',
             'ugc' => 'boolean',
+            'check_status' => LinkCheckStatus::class,
+            'check_reason' => LinkProblem::class,
+            'http_status' => 'integer',
+            'response_ms' => 'integer',
+            'check_failures' => 'integer',
+            'checked_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
@@ -79,6 +97,26 @@ class Link extends Model
     public function page(): BelongsTo
     {
         return $this->belongsTo(Page::class, 'page_id');
+    }
+
+    /**
+     * The places on pages that link here, in either version.
+     *
+     * @return HasMany<LinkUsage, $this>
+     */
+    public function usages(): HasMany
+    {
+        return $this->hasMany(LinkUsage::class, 'link_id');
+    }
+
+    /**
+     * The redirects that send their visitors here.
+     *
+     * @return HasMany<Redirect, $this>
+     */
+    public function redirects(): HasMany
+    {
+        return $this->hasMany(Redirect::class, 'link_id');
     }
 
     /**

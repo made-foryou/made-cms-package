@@ -9802,3 +9802,238 @@ a.sitemaprij-elders {
         max-width: 40%;
     }
 }
+
+/* Wat is er nieuw (design 1.5, dark 2.5): which version this site runs, then a card per version (design 1.10). */
+.nieuwkop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 26px;
+}
+
+.nieuwkop-tekst {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 680px;
+}
+
+.jouwversie {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 200px;
+    padding: 16px 20px 17px;
+    border: 1.5px solid var(--made-rand);
+    border-radius: var(--made-radius-m);
+    background: var(--made-oppervlak-verhoogd);
+}
+
+.jouwversie-nummer {
+    font: 700 28px/1.15 var(--font-kop);
+    letter-spacing: -.01em;
+}
+
+.jouwversie-datum {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--made-inhoud-zwak);
+}
+
+.nieuwlijst {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    max-width: 760px;
+}
+
+.nieuw-alle {
+    font: 600 21px/1.3 var(--font-kop);
+}
+
+.nieuw-leeg,
+.nieuw-hulp {
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--made-inhoud-zwak);
+}
+
+.nieuw-hulp a {
+    font-weight: 600;
+    text-decoration-color: var(--made-accent);
+    text-underline-offset: 3px;
+}
+
+.uitgaven {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+}
+
+.uitgaven-pagina {
+    gap: 18px;
+}
+
+.uitgave {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.uitgaven-pagina .uitgave {
+    padding: 26px 28px 28px;
+    border: 1.5px solid var(--made-rand);
+    border-radius: var(--made-radius-m);
+    background: var(--made-oppervlak-verhoogd);
+}
+
+.uitgavekop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+}
+
+.uitgavepil {
+    padding: 7px 11px;
+    border: 1.5px solid var(--made-rand-sterk);
+    border-radius: var(--made-radius-pil);
+    font: 700 13px/1 var(--font-kop);
+    color: var(--made-inhoud-zwak);
+    white-space: nowrap;
+}
+
+.uitgavepil.nu {
+    border-color: var(--made-pil-vlak);
+    background: var(--made-pil-vlak);
+    color: var(--made-pil-tekst);
+}
+
+.uitgavemeta {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--made-inhoud-zwak);
+}
+
+.uitgavetitel {
+    margin: 0;
+    font: 700 22px/1.25 var(--font-kop);
+    letter-spacing: -.01em;
+}
+
+.uitgaven-pagina .uitgavetitel {
+    font-size: 24px;
+}
+
+.uitgavelead {
+    max-width: 64ch;
+    font-size: 15.5px;
+    line-height: 1.6;
+    color: var(--made-inhoud-zwak);
+}
+
+.uitgavegroep {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.uitgave-items {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--made-rand);
+    list-style: none;
+}
+
+.uitgave-item {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 14px 0 15px;
+    border-bottom: 1px solid var(--made-rand);
+}
+
+.uitgave-itemtitel {
+    margin: 0;
+    font: 700 16.5px/1.3 var(--font-kop);
+}
+
+.uitgave-itemtekst {
+    max-width: 62ch;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--made-inhoud-zwak);
+}
+
+.uitgave-link {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: 6px;
+    margin-top: 3px;
+    padding: 4px 0;
+    font-size: 14.5px;
+    font-weight: 600;
+    text-decoration-color: var(--made-accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+}
+
+.uitgave-link:hover {
+    color: var(--made-inhoud);
+}
+
+/* A list with the slash of MADE before every line. */
+.slashlijst {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.slashlijst li {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--made-inhoud-zwak);
+}
+
+.slashlijst-streep {
+    flex: none;
+    width: 12px;
+    height: 4px;
+    background: var(--made-accent);
+    transform: skewX(-20deg) translateY(-3px);
+}
+
+/* "Nieuw" beside Wat is er nieuw below the menu, while a version the editor did not see has news. */
+.navitem .badge {
+    margin-left: auto;
+    padding: 3px 8px;
+    border-radius: var(--made-radius-pil);
+    background: var(--made-pil-vlak);
+    font: 600 11px/1.3 var(--font-tekst);
+    letter-spacing: .06em;
+    color: var(--made-pil-tekst);
+}
+
+@media (max-width: 600px) {
+    .jouwversie {
+        flex: 1 1 100%;
+    }
+
+    .uitgaven-pagina .uitgave {
+        padding: 20px 20px 22px;
+    }
+
+    .uitgaven-pagina .uitgavetitel {
+        font-size: 21px;
+    }
+}

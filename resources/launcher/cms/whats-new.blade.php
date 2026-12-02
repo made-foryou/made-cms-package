@@ -5,7 +5,7 @@
         <div class="nieuwkop-tekst">
             <span class="eyebrow">{{ $t('whats_new.eyebrow') }}</span>
             <h1 id="made-cms-titel">{{ $t('whats_new.title') }}</h1>
-            <p class="samenvatting">{{ $t('whats_new.intro') }}</p>
+            <p class="intro">{{ $t('whats_new.intro') }}</p>
         </div>
         @if ($version !== null)
             <div class="jouwversie">

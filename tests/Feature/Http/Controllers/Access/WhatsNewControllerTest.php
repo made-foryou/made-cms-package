@@ -75,10 +75,10 @@ it('marks the version that runs and dates every version by its notes', function 
     $html = whatsNewPageFor(Editor::factory()->create());
 
     expect($html)
-        ->toContain('<span class="versiepil nu">Versie 0.2.0</span>')
-        ->toContain('<span class="versiemeta">2 december 2026 · hier werk je nu mee</span>')
-        ->toContain('<span class="versiepil">Versie 0.1.0</span>')
-        ->toContain('<span class="versiemeta">27 november 2026</span>');
+        ->toContain('<span class="uitgavepil nu">Versie 0.2.0</span>')
+        ->toContain('<span class="uitgavemeta">2 december 2026 · hier werk je nu mee</span>')
+        ->toContain('<span class="uitgavepil">Versie 0.1.0</span>')
+        ->toContain('<span class="uitgavemeta">27 november 2026</span>');
 });
 
 it('leaves out a group a version has nothing in', function (): void {
@@ -122,7 +122,7 @@ it('gives no link for a screen that does not exist or an item without one', func
     $html = whatsNewPageFor(Editor::factory()->withRoles(Role::Admin)->create());
 
     expect($html)->toContain('Een plek die er niet is')
-        ->and(substr_count($html, 'class="versie-link"'))->toBe(2);
+        ->and(substr_count($html, 'class="uitgave-link"'))->toBe(2);
 });
 
 it('notes the version that runs as seen', function (): void {

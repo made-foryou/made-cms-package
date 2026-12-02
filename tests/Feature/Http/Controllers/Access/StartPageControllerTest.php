@@ -169,6 +169,30 @@ it('leaves out the example items of screens the editor does not open', function 
         ->not->toContain('7 pagina’s zonder meta-omschrijving');
 });
 
+it('links to what is new below the menu, saying Nieuw while a version the editor did not see has news', function (): void {
+    useReleaseNotes(['0.1.0' => releaseNote('2026-11-27'), '0.2.0' => releaseNote('2026-12-02', new: ['meta' => 'Meta-overzicht'])]);
+    runningPackage('v0.2.0');
+    $editor = Editor::factory()->sawWhatsNew('0.1.0')->create();
+    $start = fn (): string => (string) $this->actingAs($editor, 'made-cms')->get('made-cms/start')->assertOk()->getContent();
+
+    expect($start())->toContain('<a class="navitem" href="/made-cms/whats-new"><span class="merk" aria-hidden="true"></span>Wat is er nieuw<span class="badge">Nieuw</span></a>');
+
+    $this->actingAs($editor, 'made-cms')->get('made-cms/whats-new')->assertOk();
+
+    expect($start())
+        ->toContain('<a class="navitem" href="/made-cms/whats-new"><span class="merk" aria-hidden="true"></span>Wat is er nieuw</a>')
+        ->not->toContain('class="badge"');
+});
+
+it('says nothing is new for a version that only fixes', function (): void {
+    useReleaseNotes(['0.2.0' => releaseNote('2026-12-02'), '0.2.1' => releaseNote('2026-12-09', fixed: ['menu' => 'Het menu bleef open.'])]);
+    runningPackage('v0.2.1');
+
+    expect(startPageFor(Role::Owner))
+        ->toContain('Wat is er nieuw')
+        ->not->toContain('class="badge"');
+});
+
 it('only links to the help of MADE when there is a help url', function (): void {
     expect(startPageFor(Role::Owner))->not->toContain('Hulp van MADE');
 

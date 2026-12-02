@@ -79,8 +79,13 @@ final class Day
         return $moment->setTimezone(config()->string('app.timezone'));
     }
 
-    private static function date(CarbonImmutable $moment, string $locale): string
+    /**
+     * The date of a day in full, never "vandaag" or "gisteren": for a sentence such as "bijgewerkt op 2 december".
+     */
+    public static function date(CarbonImmutable $moment, string $locale): string
     {
+        $moment = self::local($moment);
+
         return $moment->settings(['locale' => $locale])->isoFormat($moment->isCurrentYear() ? 'D MMMM' : 'D MMMM YYYY');
     }
 

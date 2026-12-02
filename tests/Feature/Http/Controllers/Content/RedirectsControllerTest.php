@@ -279,6 +279,8 @@ it('never refuses its address', function (string $query): void {
 })->with(['?filter=onbekend', '?filter[]=chains', '?door=999999', '?door=abc', '?redirect=-1', '?redirect[]=1', '?new=ja']);
 
 it('reads the screen in the same number of queries, however many dead doors and redirects there are', function (): void {
+    noteRunningVersion();
+
     redirectsScreenSite();
     $editor = Editor::factory()->withRoles(Role::SeoSpecialist)->create();
     $count = 0;

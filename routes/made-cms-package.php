@@ -23,6 +23,7 @@ use Made\CmsPackage\Http\Controllers\Access\TwoFactorConfirmController;
 use Made\CmsPackage\Http\Controllers\Access\TwoFactorLoginController;
 use Made\CmsPackage\Http\Controllers\Access\TwoFactorSetupController;
 use Made\CmsPackage\Http\Controllers\Access\UpcomingScreenController;
+use Made\CmsPackage\Http\Controllers\Access\WhatsNewController;
 use Made\CmsPackage\Http\Controllers\Content\AddStripController;
 use Made\CmsPackage\Http\Controllers\Content\AltTextsController;
 use Made\CmsPackage\Http\Controllers\Content\CreateMediaFolderController;
@@ -137,6 +138,7 @@ Route::prefix($prefix)
                 ->name('login.link.confirm');
 
             Route::get('start', StartPageController::class)->middleware(EnsureEditor::class)->name('start');
+            Route::get('whats-new', WhatsNewController::class)->middleware(EnsureEditor::class)->name('whats-new');
             Route::post('whats-new/seen', MarkWhatsNewSeenController::class)->middleware(EnsureEditor::class)->name('whats-new.seen');
 
             // Every screen opens at its own address; until a screen is built, it shows that it is coming. A built screen

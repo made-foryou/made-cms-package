@@ -196,6 +196,8 @@ it('never refuses its address', function (string $query): void {
 ]);
 
 it('reads the screen with a fixed number of queries', function (): void {
+    noteRunningVersion();
+
     $count = function (): int {
         $editor = Editor::factory()->withRoles(Role::SeoSpecialist)->create();
         DB::flushQueryLog();

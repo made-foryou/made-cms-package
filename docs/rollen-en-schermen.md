@@ -49,6 +49,7 @@ Pagina's, Media, het Meta-overzicht, Alt-teksten, Redirects en Sitemap zijn gebo
 ## Altijd open
 
 - **De startpagina** (`made-cms/start`): voor elke ingelogde redacteur (`EnsureEditor`). Een blok of knop naar een scherm dat de redacteur niet opent, valt weg.
+- **Wat is er nieuw** (`made-cms/whats-new`): voor elke ingelogde redacteur (`EnsureEditor`), zonder `Screen`-case. Het staat onderaan het menu, met "Nieuw" zolang er iets te melden is. Een item van een versie linkt alleen naar een scherm dat de redacteur opent. Zie #207, #211.
 - **De launcher en het inloggen:** voor iedereen; het zichtbaar zijn van de launcher is geen autorisatie.
 - **Het accountmenu en je account** (`made-cms/account`, nog niet gebouwd): voor elke ingelogde redacteur (`EnsureEditor`), zonder `Screen`-case. Je eigen naam, thema, wachtwoord, tweestapsverificatie en e-mailadres; je rollen zie je er alleen. Gevoelige handelingen vragen eerst om bevestiging. Zie #105, #106.
 
@@ -123,6 +124,7 @@ Sommige handelingen hebben geen eigen scherm. Ze vallen onder het scherm waar ze
 | 2026-11-28 | Of `public/sitemap.xml` of `public/robots.txt` vóór het CMS gaan, controleert het scherm Sitemap bij het openen; een geplande controle komt pas met de startpagina. | #90 |
 | 2026-11-28 | In het CMS alleen Disallow-regels; de vangrails gelden voor regels die Googlebot volgt (alle zoekmachines en Googlebot), zodat een AI-crawler als GPTBot helemaal geweerd kan worden. | #97 |
 | 2026-11-29 | "Vul in" bij een foto zonder alt-tekst gaat naar Alt-teksten voor wie dat opent, anders naar Media; zo krijgt de SEO-specialist ook een link. Decoratief maken kan alleen in Alt-teksten. | #95 |
+| 2026-12-02 | Wat is er nieuw is altijd open voor elke ingelogde redacteur, zonder `Screen`-case; een item linkt alleen naar een scherm dat de redacteur opent. | #207, #211 |
 
 ## Bijwerken
 

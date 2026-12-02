@@ -7,12 +7,36 @@ namespace Made\CmsPackage\Http\Responses;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Made\CmsPackage\Access\Data\WhatsNew;
+use Made\CmsPackage\Access\Enums\Screen;
+use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Http\Cms\Day;
+use Made\CmsPackage\Http\Cms\ReleaseNoteCards;
+use Made\CmsPackage\Http\Cms\Shell;
+use Made\CmsPackage\Support\Locale;
 
 /**
  * The answers of Wat is er nieuw.
  */
 final class WhatsNewResponse
 {
+    /**
+     * The page with every version up to the one that runs (design 1.5): which version this site runs and since when,
+     * then a card per version, the newest first.
+     *
+     * @param  list<Screen>  $screens  the screens of the editor, in menu order (ListScreens)
+     */
+    public static function page(Editor $editor, array $screens, WhatsNew $whatsNew): Response
+    {
+        $locale = Locale::launcher();
+
+        return Shell::respond('made-cms-package-launcher::cms.whats-new', $editor, $screens, null, [
+            'version' => $whatsNew->version,
+            'updated' => $whatsNew->since === null ? null : Day::date($whatsNew->since, $locale),
+            'cards' => ReleaseNoteCards::of($whatsNew, $screens, $locale),
+        ], whatsNew: $whatsNew);
+    }
+
     /**
      * Seen: nothing to show for a script (the panel and the edit bar close by themselves), back to the page for a plain
      * form.

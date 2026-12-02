@@ -1259,6 +1259,8 @@ describe('the card of the links from and to the page', function (): void {
     ]);
 
     it('asks the database the same, however many links the page holds', function (): void {
+        noteRunningVersion();
+
         $page = teamsWithLinks();
         Redirect::factory()->at('/teams-overzicht')->toPage($page)->create();
         $queries = 0;

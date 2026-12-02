@@ -21,6 +21,8 @@ use Intervention\Image\Format;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Interfaces\AnimationFactoryInterface;
 use League\Flysystem\Filesystem as Flysystem;
+use Made\CmsPackage\Access\Actions\FindRunningVersion;
+use Made\CmsPackage\Access\Actions\NoteSiteVersion;
 use Made\CmsPackage\Access\Actions\RememberDevice;
 use Made\CmsPackage\Access\Enums\LoginMethod;
 use Made\CmsPackage\Access\Models\Editor;
@@ -606,6 +608,19 @@ function useStripTypes(): StripTypes
 function runningPackage(?string $version): void
 {
     app()->instance(InstalledPackage::class, new InstalledPackage($version));
+}
+
+/**
+ * Notes the version that runs as this site does at the first page of the CMS after an update, so a test that counts
+ * the queries of a screen counts every request after that one.
+ */
+function noteRunningVersion(): void
+{
+    $version = FindRunningVersion::run();
+
+    if ($version !== null) {
+        NoteSiteVersion::run($version);
+    }
 }
 
 /**

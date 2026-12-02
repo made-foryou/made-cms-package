@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'eyebrow' => 'Made CMS',
+    'title' => 'What’s new',
+    'intro' => 'For every version you read what was added, what works better and what was fixed. MADE updates your CMS; you do not have to do anything for it.',
+    'your_version' => 'Your version',
+    'updated' => 'updated on :date',
+    'all_versions' => 'All versions',
+    'empty' => 'There is nothing to read yet.',
+    'version' => 'Version :number',
+    'current' => ':date · what you work with now',
+    'groups' => [
+        'new' => 'New',
+        'improved' => 'Improved',
+        'fixed' => 'Fixed',
+    ],
+    'item_link' => 'Go to :screen',
+    'help' => 'Missing something, or does something work differently than you expect?',
+    'help_link' => 'Send MADE a message',
+    'menu' => [
+        'label' => 'What’s new',
+        'badge' => 'New',
+    ],
+];

@@ -7,6 +7,8 @@ namespace Made\CmsPackage\Http\Cms;
 use Illuminate\Foundation\Vite;
 use Illuminate\Http\Response;
 use Illuminate\Support\ViewErrorBag;
+use Made\CmsPackage\Access\Actions\DescribeWhatsNew;
+use Made\CmsPackage\Access\Data\WhatsNew;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
@@ -34,11 +36,12 @@ final class Shell
      * @param  array<string, mixed>  $data  what the page itself shows
      * @param  PageTree|null  $pages  the pages of the site for the menu, when the page has them already
      * @param  Page|null  $page  the page whose screen is open
+     * @param  WhatsNew|null  $whatsNew  what is new for the editor, when the page has read it already
      */
-    public static function respond(string $view, Editor $editor, array $screens, ?Screen $current, array $data, ?PageTree $pages = null, ?Page $page = null): Response
+    public static function respond(string $view, Editor $editor, array $screens, ?Screen $current, array $data, ?PageTree $pages = null, ?Page $page = null, ?WhatsNew $whatsNew = null): Response
     {
         $html = view($view, [
-            ...self::data($editor, $screens, $current, $pages, $page),
+            ...self::data($editor, $screens, $current, $pages, $page, $whatsNew ?? DescribeWhatsNew::run($editor)),
             ...$data,
         ])->render();
 
@@ -64,7 +67,7 @@ final class Shell
      * @param  list<Screen>  $screens
      * @return array<string, mixed>
      */
-    private static function data(Editor $editor, array $screens, ?Screen $current, ?PageTree $pages, ?Page $page): array
+    private static function data(Editor $editor, array $screens, ?Screen $current, ?PageTree $pages, ?Page $page, WhatsNew $whatsNew): array
     {
         $locale = Locale::launcher();
         $pages ??= in_array(Screen::Pages, $screens, true) ? ListPages::run() : null;
@@ -86,6 +89,12 @@ final class Shell
             'errors' => self::errors(),
             'current' => $current,
             'helpUrl' => self::helpUrl(),
+            // Below the menu: the page of every version, with "Nieuw" while a version the editor did not see has news.
+            'whatsNew' => [
+                'url' => Endpoints::url('made-cms-package.whats-new'),
+                'news' => $whatsNew->hasNews,
+                'current' => request()->routeIs('made-cms-package.whats-new'),
+            ],
             'stylesheet' => LauncherAssetController::url('cms.css'),
             'script' => LauncherAssetController::url('cms.js'),
             'fonts' => [

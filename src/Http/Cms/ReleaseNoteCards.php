@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Made\CmsPackage\Http\Cms;
+
+use Made\CmsPackage\Access\Data\WhatsNew;
+use Made\CmsPackage\Access\Enums\Screen;
+use Made\CmsPackage\Support\ReleaseNote;
+use Made\CmsPackage\Support\ReleaseNoteItem;
+
+/**
+ * What a card of a version shows, the one place that turns the notes into it for the page of Wat is er nieuw and later
+ * the panel: the version that runs marked, every version dated by its notes, and an item linked to its screen only for
+ * an editor who opens that screen. A screen the notes name that does not exist (a typo in a host's copy) gives no link.
+ *
+ * @phpstan-type Card array{number: string, date: string, current: bool, title: string, lead: string, new: list<array{title: string, text: string, link: array{url: string, label: string}|null}>, improved: list<string>, fixed: list<string>}
+ */
+final class ReleaseNoteCards
+{
+    /**
+     * @param  list<Screen>  $screens  the screens of the editor (ListScreens)
+     * @return list<Card>
+     */
+    public static function of(WhatsNew $whatsNew, array $screens, string $locale): array
+    {
+        return array_map(
+            fn (ReleaseNote $note): array => [
+                'number' => $note->version,
+                'date' => Day::date($note->date, $locale),
+                'current' => $note->version === $whatsNew->version,
+                'title' => $note->title,
+                'lead' => $note->lead,
+                'new' => array_map(
+                    fn (ReleaseNoteItem $item): array => [
+                        'title' => $item->title,
+                        'text' => $item->text,
+                        'link' => self::link($item, $screens, $locale),
+                    ],
+                    $note->new,
+                ),
+                'improved' => $note->improved,
+                'fixed' => $note->fixed,
+            ],
+            $whatsNew->versions,
+        );
+    }
+
+    /**
+     * @param  list<Screen>  $screens
+     * @return array{url: string, label: string}|null
+     */
+    private static function link(ReleaseNoteItem $item, array $screens, string $locale): ?array
+    {
+        $screen = $item->screen === null ? null : Screen::tryFrom($item->screen);
+
+        if ($screen === null || ! in_array($screen, $screens, true)) {
+            return null;
+        }
+
+        return [
+            'url' => Menu::url($screen),
+            'label' => (string) __('made-cms-package::whats_new.item_link', ['screen' => $screen->label()], $locale),
+        ];
+    }
+}

@@ -272,6 +272,8 @@ it('never refuses its address: what it does not know is left out', function (str
 ]);
 
 it('asks the database the same, however many pages the site has', function (): void {
+    noteRunningVersion();
+
     $queries = 0;
     DB::listen(function (QueryExecuted $query) use (&$queries): void {
         $queries++;

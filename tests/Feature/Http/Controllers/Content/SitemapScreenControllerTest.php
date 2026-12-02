@@ -335,6 +335,8 @@ it('never refuses its address', function (string $query): void {
 ]);
 
 it('reads the screen in the same number of queries however many pages there are', function (): void {
+    noteRunningVersion();
+
     sitemapScreenSite();
     servePages();
     builtSitemap(SitemapCause::Command);

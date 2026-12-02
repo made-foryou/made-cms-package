@@ -133,6 +133,16 @@ it('notes the version that runs as seen', function (): void {
     expect($editor->fresh()?->whats_new_seen)->toBe('0.2.0');
 });
 
+it('marks itself as the current menu item, not start, and says nothing is new any more', function (): void {
+    $html = whatsNewPageFor(Editor::factory()->sawWhatsNew('0.1.0')->create());
+
+    expect($html)
+        ->toContain('<a class="navitem actief" href="/made-cms/whats-new" aria-current="page"><span class="merk" aria-hidden="true"></span>Wat is er nieuw</a>')
+        ->toContain('<a class="navitem" href="/made-cms/start">')
+        ->not->toContain('class="badge"')
+        ->and(substr_count($html, 'aria-current="page"'))->toBe(1);
+});
+
 it('asks MADE for help only when there is a help url', function (): void {
     $editor = Editor::factory()->create();
 

@@ -2,6 +2,10 @@
 
 ## [Unreleased](https://github.com/made-foryou/made-cms-package/compare/v0.2.0...main)
 
+### Added
+
+- Notes for editors per version (issue #208): `lang/nl/releases.php` and `lang/en/releases.php` tell per version, in the words of an editor, the day of the release, a title and one paragraph, the announcement on Start, the half sentence in the edit bar, and what is new (with the screen where it is), improved and fixed; 0.1.0 and 0.2.0 are written. They are translations like any other: a host that published `lang/vendor/made-cms-package` may change them, and a copy published before gets the versions that come later. The screens of "Wat is er nieuw" (#211–#213) show them.
+
 ## [v0.2.0](https://github.com/made-foryou/made-cms-package/releases/tag/v0.2.0) - 2026-12-02
 
 ### Added

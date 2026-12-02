@@ -50,6 +50,8 @@ use Made\CmsPackage\Content\Scan\StripTypeSource;
 use Made\CmsPackage\Content\Strips\StripType;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Http\Cookies\EditorDevice;
+use Made\CmsPackage\Support\InstalledPackage;
+use Made\CmsPackage\Support\ReleaseNotes;
 use Made\CmsPackage\Tests\Fixtures\Filesystem\RecordingAdapter;
 use Made\CmsPackage\Tests\Fixtures\Hashing\CountingHasher;
 use Made\CmsPackage\Tests\Fixtures\PageTypes\Valid\Nested\LandingPage;
@@ -596,6 +598,46 @@ function useStripTypes(): StripTypes
     app()->instance(StripTypes::class, $catalogue);
 
     return $catalogue;
+}
+
+/**
+ * Makes Composer say this version of the package is installed: "v0.3.0", "dev-main", or null when it cannot tell.
+ */
+function runningPackage(?string $version): void
+{
+    app()->instance(InstalledPackage::class, new InstalledPackage($version));
+}
+
+/**
+ * Binds these notes for editors in every language instead of lang/releases.php, by version.
+ *
+ * @param  array<string, mixed>  $notes
+ */
+function useReleaseNotes(array $notes): void
+{
+    app()->instance(ReleaseNotes::class, new ReleaseNotes($notes));
+}
+
+/**
+ * The notes of one version as lang/releases.php holds them, with its items new, improved and fixed by their key.
+ *
+ * @param  array<string, string|array{title: string, text?: string, screen?: string}>  $new
+ * @param  array<string, string>  $improved
+ * @param  array<string, string>  $fixed
+ * @return array<string, mixed>
+ */
+function releaseNote(string $date, array $new = [], array $improved = [], array $fixed = []): array
+{
+    return [
+        'date' => $date,
+        'title' => 'Versie van '.$date,
+        'lead' => 'Wat er in deze versie zit.',
+        'announcement' => 'Er is iets nieuws.',
+        'bar' => 'Onder meer iets nieuws',
+        'new' => array_map(fn (string|array $item): array => is_string($item) ? ['title' => $item] : $item, $new),
+        'improved' => $improved,
+        'fixed' => $fixed,
+    ];
 }
 
 /**

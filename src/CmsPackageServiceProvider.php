@@ -76,7 +76,9 @@ use Made\CmsPackage\Http\Responses\ThrottledResponse;
 use Made\CmsPackage\Http\Routing\RouterMixin;
 use Made\CmsPackage\Http\Routing\SiteRoutes;
 use Made\CmsPackage\Http\Session\LoginSession;
+use Made\CmsPackage\Support\InstalledPackage;
 use Made\CmsPackage\Support\PublishedMigrations;
+use Made\CmsPackage\Support\ReleaseNotes;
 use Symfony\Component\HttpFoundation\IpUtils;
 
 class CmsPackageServiceProvider extends ServiceProvider
@@ -92,6 +94,7 @@ class CmsPackageServiceProvider extends ServiceProvider
 
         $this->registerStripTypes();
         $this->registerPageTypes();
+        $this->registerReleases();
 
         $this->registerPageRequestState();
 
@@ -326,6 +329,16 @@ class CmsPackageServiceProvider extends ServiceProvider
                 $this->app->make(StripTypes::class),
             );
         });
+    }
+
+    /**
+     * The version Composer installed and the notes for editors per version: read once, so a test puts others in
+     * their place.
+     */
+    private function registerReleases(): void
+    {
+        $this->app->singleton(InstalledPackage::class, fn (): InstalledPackage => InstalledPackage::fromComposer());
+        $this->app->singleton(ReleaseNotes::class, fn (): ReleaseNotes => new ReleaseNotes);
     }
 
     /**

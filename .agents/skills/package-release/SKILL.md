@@ -15,10 +15,11 @@ Prepare a safe package release checklist and implementation without tagging, pus
 ## Workflow
 
 1. Review `CHANGELOG.md`, generated release notes config, GitHub release workflows, open diff, and pending package changes.
-2. Validate the release state with `composer test` before recommending a release.
-3. Confirm whether version metadata needs to change; many Laravel packages rely on Git tags rather than a hardcoded package version.
-4. Review tag naming, release branch, and GitHub release workflow behavior before any release command.
-5. Do not tag, push, or publish without explicit user approval.
+2. Write the notes for editors of the version in `lang/nl/releases.php` and `lang/en/releases.php` (in their words, with the date of the release as in `CHANGELOG.md`, an `announcement` and a `bar` when it has something new or improved, every item under a key of its own); `tests/Unit/Docs/ReleaseNotesDocumentTest.php` fails on a released version without them.
+3. Validate the release state with `composer test` before recommending a release.
+4. Confirm whether version metadata needs to change; many Laravel packages rely on Git tags rather than a hardcoded package version.
+5. Review tag naming, release branch, and GitHub release workflow behavior before any release command.
+6. Do not tag, push, or publish without explicit user approval.
 
 ## References
 
@@ -27,6 +28,7 @@ Prepare a safe package release checklist and implementation without tagging, pus
 - `.github/workflows/update-changelog.yml`
 - `.github/workflows/tests.yml`
 - `composer.json`
+- `lang/nl/releases.php`, `lang/en/releases.php`
 
 ## Examples
 
@@ -37,5 +39,6 @@ Prepare a safe package release checklist and implementation without tagging, pus
 
 - Creating tags, pushing branches, or publishing releases without explicit approval.
 - Skipping `composer test` before a release recommendation.
+- Releasing a version without notes for editors in `lang/{nl,en}/releases.php`, or with a date other than the one in `CHANGELOG.md`: the CMS then tells editors nothing, or the wrong day.
 - Treating generated release notes as a replacement for meaningful `CHANGELOG.md` entries.
 - Changing release workflows without checking the supported matrix in `.github/workflows/tests.yml`.

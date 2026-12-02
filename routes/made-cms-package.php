@@ -15,6 +15,7 @@ use Made\CmsPackage\Http\Controllers\Access\LoginLinkConfirmController;
 use Made\CmsPackage\Http\Controllers\Access\LoginLinkController;
 use Made\CmsPackage\Http\Controllers\Access\LoginPageController;
 use Made\CmsPackage\Http\Controllers\Access\LogoutController;
+use Made\CmsPackage\Http\Controllers\Access\MarkWhatsNewSeenController;
 use Made\CmsPackage\Http\Controllers\Access\PasswordLoginController;
 use Made\CmsPackage\Http\Controllers\Access\SessionController;
 use Made\CmsPackage\Http\Controllers\Access\StartPageController;
@@ -136,6 +137,7 @@ Route::prefix($prefix)
                 ->name('login.link.confirm');
 
             Route::get('start', StartPageController::class)->middleware(EnsureEditor::class)->name('start');
+            Route::post('whats-new/seen', MarkWhatsNewSeenController::class)->middleware(EnsureEditor::class)->name('whats-new.seen');
 
             // Every screen opens at its own address; until a screen is built, it shows that it is coming. A built screen
             // leaves the loop and keeps the name screens.<screen>, which the menu links to.

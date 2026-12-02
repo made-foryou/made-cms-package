@@ -34,6 +34,8 @@ final class CreateEditor
             'name' => trim($new->name),
             'password' => $new->password,
             'roles' => $roles,
+            // Nothing was updated for someone who just starts: the version that runs counts as seen.
+            'whats_new_seen' => FindRunningVersion::run(),
         ]);
 
         EditorCreated::dispatch($editor);

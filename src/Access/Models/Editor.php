@@ -29,6 +29,7 @@ use Made\CmsPackage\Database\Factories\Access\EditorFactory;
  * @property list<string>|null $two_factor_recovery_codes sha256 hashes of the unused recovery codes
  * @property CarbonImmutable|null $two_factor_confirmed_at
  * @property int|null $two_factor_last_used_timestep
+ * @property string|null $whats_new_seen the highest version whose notes the editor saw, null for an account from before 0.3.0
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  *
@@ -52,6 +53,7 @@ class Editor extends Model implements AuthenticatableContract
         'two_factor_recovery_codes',
         'two_factor_confirmed_at',
         'two_factor_last_used_timestep',
+        'whats_new_seen',
     ];
 
     protected $hidden = [

@@ -320,7 +320,7 @@ it('ships every translation in Dutch and English', function (string $file): void
     $english = require __DIR__."/../../lang/en/{$file}.php";
 
     expect(array_keys(Arr::dot($english)))->toBe(array_keys(Arr::dot($dutch)));
-})->with(['pages', 'launcher', 'console', 'mail', 'strips', 'scan', 'media', 'cms', 'sitemap', 'meta', 'redirects']);
+})->with(['pages', 'launcher', 'console', 'mail', 'strips', 'scan', 'media', 'cms', 'sitemap', 'meta', 'redirects', 'releases']);
 
 it('registers the view namespace', function (): void {
     expect(app('view')->getFinder()->getHints())->toHaveKey('made-cms-package');
@@ -344,7 +344,7 @@ it('registers the publish tags promised in the README', function (string $tag): 
 
 it('ships the migrations for every context', function (string $table): void {
     expect(Schema::hasTable($table))->toBeTrue();
-})->with(['cms_editors', 'cms_login_codes', 'cms_pages', 'cms_routes', 'cms_media_folders', 'cms_media', 'cms_media_usages', 'cms_sitemaps', 'cms_page_versions', 'cms_address_hits', 'cms_not_found_paths', 'cms_robots_rules', 'cms_links', 'cms_link_usages', 'cms_redirects']);
+})->with(['cms_editors', 'cms_login_codes', 'cms_pages', 'cms_routes', 'cms_media_folders', 'cms_media', 'cms_media_usages', 'cms_sitemaps', 'cms_page_versions', 'cms_address_hits', 'cms_not_found_paths', 'cms_robots_rules', 'cms_links', 'cms_link_usages', 'cms_redirects', 'cms_site_versions']);
 
 it('maps the models with an address to a morph alias without forcing a map on the host', function (): void {
     expect(Relation::getMorphedModel('cms_page'))->toBe(Page::class)

@@ -69,3 +69,20 @@ it('dispatches an event for the new editor', function (): void {
 
     Event::assertDispatched(EditorCreated::class, fn (EditorCreated $event): bool => $event->editor->is($editor));
 });
+
+it('starts a new editor at the version that runs, as having seen its notes', function (): void {
+    useReleaseNotes(['0.2.0' => releaseNote('2026-12-02'), '0.3.0' => releaseNote('2027-01-12', new: ['Wat is er nieuw'])]);
+    runningPackage('v0.3.0');
+
+    $editor = CreateEditor::run(new NewEditor(email: 'redacteur@example.com', name: 'Redacteur', password: null, roles: [Role::ContentManager]));
+
+    expect(Editor::query()->findOrFail($editor->id)->whats_new_seen)->toBe('0.3.0');
+});
+
+it('starts a new editor without a version when there are no notes', function (): void {
+    useReleaseNotes([]);
+
+    $editor = CreateEditor::run(new NewEditor(email: 'redacteur@example.com', name: 'Redacteur', password: null, roles: [Role::ContentManager]));
+
+    expect(Editor::query()->findOrFail($editor->id)->whats_new_seen)->toBeNull();
+});

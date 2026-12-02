@@ -5,6 +5,7 @@
 ### Added
 
 - Notes for editors per version (issue #208): `lang/nl/releases.php` and `lang/en/releases.php` tell per version, in the words of an editor, the day of the release, a title and one paragraph, the announcement on Start, the half sentence in the edit bar, and what is new (with the screen where it is), improved and fixed; 0.1.0 and 0.2.0 are written. They are translations like any other: a host that published `lang/vendor/made-cms-package` may change them, and a copy published before gets the versions that come later. The screens of "Wat is er nieuw" (#211–#213) show them.
+- The migration `create_cms_site_versions_table` keeps the versions of the CMS this site ran, each with the moment it first did (`first_ran_at`, "bijgewerkt op"), and the migration `add_whats_new_seen_to_cms_editors_table` gives `cms_editors` the column `whats_new_seen`, the highest version whose notes an editor saw (null for the accounts that are there, which counts as having seen 0.2.0). A host that ran the migrations before publishes them again (`php artisan vendor:publish --tag="made-cms-package-migrations"`) and runs `php artisan migrate`.
 
 ## [v0.2.0](https://github.com/made-foryou/made-cms-package/releases/tag/v0.2.0) - 2026-12-02
 

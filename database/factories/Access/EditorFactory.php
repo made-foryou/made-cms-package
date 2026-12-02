@@ -53,6 +53,16 @@ final class EditorFactory extends Factory
     }
 
     /**
+     * An editor who saw the notes of this version (MarkWhatsNewSeen).
+     */
+    public function sawWhatsNew(string $version): self
+    {
+        return $this->state(fn (): array => [
+            'whats_new_seen' => $version,
+        ]);
+    }
+
+    /**
      * An editor who only logs in with a code from the mail.
      */
     public function withoutPassword(): self

@@ -6,12 +6,14 @@
  * click opens the panel beside the page instead, as a modal dialog. Opening it is reading it: the version is noted as seen at once (POST made-cms/whats-new/seen, keepalive, so
  * following a link in the panel does not stop it), and once that is stored, closing the panel takes away what announced
  * the news (data-whats-new-news: the card, the pill and the badge in the menu). The focus goes back to the link that
- * opened the panel, or to the title of the page when that link went with the news.
+ * opened the panel, or when that link went with the news to the element data-return names: the title of a screen, or
+ * the bar of the edit shell, where the line in the bar opened it.
  *
  * The panel closes with its cross, Escape and a click beside it: pressed and let go on the dialog itself, which the
  * head, the versions and the foot fill. A folded version opens with its button (data-whats-new-fold). "Melding sluiten"
  * on the card (form[data-whats-new-dismiss]) notes the version as seen without the panel and falls back to the form
- * when the request fails.
+ * when the request fails. "Sluiten" on the line in the edit bar is a button (button[data-whats-new-dismiss]) that never
+ * falls back: a form would reload the shell before the side panel stored what it holds, so the line simply stays.
  *
  * Its config is JSON on the dialog: the token and the address that notes a version as seen.
  */
@@ -56,7 +58,10 @@ function start(dialog, config) {
         });
     }
 
-    /** The focus after the news went: the element that had it while it is still there, else the title of the page. */
+    /**
+     * The focus after the news went: the element that had it while it is still there, else the element the dialog
+     * names to return to (data-return: the title of the page, or the bar of the edit shell).
+     */
     function settleFocus(element) {
         if (element?.isConnected) {
             element.focus();
@@ -64,12 +69,26 @@ function start(dialog, config) {
             return;
         }
 
-        const title = document.getElementById('made-cms-titel');
+        const rest = document.getElementById(dialog.dataset.return || 'made-cms-titel');
 
-        if (title) {
-            title.tabIndex = -1;
-            title.focus();
+        if (rest) {
+            rest.tabIndex = -1;
+            rest.focus();
         }
+    }
+
+    /** Notes the version as seen without the panel: once that is stored, the news goes and the focus finds a place. */
+    function dismiss(fallback) {
+        noteSeen().then((noted) => {
+            if (! noted) {
+                fallback();
+
+                return;
+            }
+
+            dropNews();
+            settleFocus(null);
+        });
     }
 
     function dropNews() {
@@ -165,18 +184,14 @@ function start(dialog, config) {
     document.querySelectorAll('form[data-whats-new-dismiss]').forEach((form) => {
         form.addEventListener('submit', (event) => {
             event.preventDefault();
-
-            noteSeen().then((noted) => {
-                if (! noted) {
-                    form.submit();
-
-                    return;
-                }
-
-                dropNews();
-                settleFocus(null);
-            });
+            dismiss(() => form.submit());
         });
+    });
+
+    document.querySelectorAll('button[data-whats-new-dismiss]').forEach((button) => {
+        if (button.form === null) {
+            button.addEventListener('click', () => dismiss(() => {}));
+        }
     });
 }
 

@@ -27,6 +27,8 @@ return [
     'panel' => [
         'close' => 'Close',
         'all' => 'See all versions',
+        'new_tab' => '(opens in a new tab)',
+        'kept' => 'Your changes stay.',
     ],
     'fold' => [
         'open' => 'Read what was in :number',
@@ -37,6 +39,13 @@ return [
         'title' => 'Made CMS was updated',
         'read' => 'Read what’s new',
         'dismiss' => 'Close this notice',
+    ],
+    'bar' => [
+        'updated' => 'Made CMS was updated.',
+        'more' => ':text.',
+        'read' => 'Read what’s new',
+        'dismiss' => 'Close',
+        'dismiss_label' => 'Close this notice',
     ],
     'running' => 'You work with Made CMS :version, updated on :date.',
 ];

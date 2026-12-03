@@ -27,6 +27,8 @@ return [
     'panel' => [
         'close' => 'Sluiten',
         'all' => 'Alle versies bekijken',
+        'new_tab' => '(opent in een nieuw tabblad)',
+        'kept' => 'Je wijzigingen blijven staan.',
     ],
     'fold' => [
         'open' => 'Lees wat er in :number zat',
@@ -37,6 +39,13 @@ return [
         'title' => 'Made CMS is bijgewerkt',
         'read' => 'Lees wat er nieuw is',
         'dismiss' => 'Melding sluiten',
+    ],
+    'bar' => [
+        'updated' => 'Made CMS is bijgewerkt.',
+        'more' => ':text.',
+        'read' => 'Lees wat er nieuw is',
+        'dismiss' => 'Sluiten',
+        'dismiss_label' => 'Melding sluiten',
     ],
     'running' => 'Je werkt met Made CMS :version, bijgewerkt op :date.',
 ];

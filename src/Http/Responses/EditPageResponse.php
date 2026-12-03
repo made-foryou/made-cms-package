@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Http\Responses;
 
 use Illuminate\Http\Response;
+use Made\CmsPackage\Access\Data\WhatsNew;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Data\DraftChanges;
@@ -19,6 +20,7 @@ use Made\CmsPackage\Http\Cms\CropStep;
 use Made\CmsPackage\Http\Cms\EditExits;
 use Made\CmsPackage\Http\Cms\MediaBrowser;
 use Made\CmsPackage\Http\Cms\PageLinks;
+use Made\CmsPackage\Http\Cms\ReleaseNoteCards;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Cms\SiteAddress;
 use Made\CmsPackage\Http\Cms\StripPreview;
@@ -34,13 +36,14 @@ final class EditPageResponse
 {
     /**
      * @param  list<Screen>  $screens  the screens of the editor, in menu order (ListScreens)
+     * @param  WhatsNew  $whatsNew  what is new for the editor (DescribeWhatsNew): the line in the bar and the panel it opens
      * @param  list<StripType>  $types  the strip types an editor can add to this page (ListAllowedStripTypes)
      * @param  bool  $headingLevels  whether the editor chooses the level of a heading (Visitor::choosesHeadingLevels)
      * @param  MediaFolder|null  $folder  the folder the editor chose last in the picker (MediaFolderMemory); null for "Alle bestanden"
      * @param  string|null  $chosen  the id of the strip the shell opens with chosen; one it cannot choose opens the structure
      * @param  bool  $headings  whether the shell opens at the overview Koppen, which only an editor who chooses levels has
      */
-    public static function make(Editor $editor, array $screens, Page $page, EditableStrips $strips, DraftChanges $changes, array $types, bool $headingLevels, ?MediaFolder $folder = null, ?string $chosen = null, bool $headings = false): Response
+    public static function make(Editor $editor, array $screens, WhatsNew $whatsNew, Page $page, EditableStrips $strips, DraftChanges $changes, array $types, bool $headingLevels, ?MediaFolder $folder = null, ?string $chosen = null, bool $headings = false): Response
     {
         $locale = Locale::launcher();
         $t = fn (string $key, array $replace = []): string => (string) __('made-cms-package::cms.edit.'.$key, $replace, $locale);
@@ -86,6 +89,8 @@ final class EditPageResponse
             // The tab Koppen is only UI, for whoever chooses the level of a heading.
             'headingLevels' => $headingLevels,
             'headingsScript' => $headingLevels ? LauncherAssetController::url('headings.js') : null,
+            // Whoever logs in on the site never passes Start: the bar says that the CMS was updated while there is news.
+            'whatsNewBar' => ReleaseNoteCards::bar($whatsNew),
             'config' => [
                 // The side panel and the bar talk JSON with the server, so the shell and the site in its frame stay loaded.
                 'csrf_token' => csrf_token(),
@@ -136,7 +141,7 @@ final class EditPageResponse
                     ...($headingLevels ? ['headings' => self::headingTexts($locale)] : []),
                 ],
             ],
-        ]);
+        ], whatsNew: $whatsNew);
     }
 
     /**

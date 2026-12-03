@@ -13,7 +13,8 @@
 </head>
 <body class="bewerken">
 <div class="bewerkschil" data-edit-shell>
-    <header class="bewerkbalk" role="region" aria-label="{{ $t('cms.edit.bar') }}">
+    {{-- The focus rests on the bar once the line of what is new went with the news (data-return of the panel). --}}
+    <header class="bewerkbalk" id="made-cms-balk" tabindex="-1" role="region" aria-label="{{ $t('cms.edit.bar') }}">
         <div class="bewerkbalk-links">
             <a class="bewerkbalk-merk" href="{{ $startUrl }}" title="{{ $t('cms.edit.start') }}" aria-label="{{ $t('cms.edit.start') }}">
                 <svg viewBox="0 0 120 120" width="28" height="28" aria-hidden="true" focusable="false"><rect width="120" height="120" rx="34" fill="#f3f1e8"/><path d="M45 92 L75 28" fill="none" stroke="#be8a1c" stroke-width="21" stroke-linecap="round"/></svg>
@@ -75,6 +76,19 @@
         </div>
         {{-- The full text of a refusal of the bar ("Niet opgeslagen: Hero — …"), on a line of its own under the bar. --}}
         <p class="bewerkbalk-melding" role="status" data-slot="bar-notice" hidden></p>
+        @if ($whatsNewBar !== null)
+            {{--
+                Whoever logs in on the site never passes Start, so the bar says that the CMS was updated, on the same line
+                as a refusal and after it: css hides this line while a refusal shows. whats-new.js opens the panel from
+                the link and notes the version as seen; once that is stored the line goes (data-whats-new-news).
+            --}}
+            <div class="bewerkbalk-nieuws" role="status" data-whats-new-news>
+                <span class="bewerkbalk-nieuws-streep" aria-hidden="true"></span>
+                <span class="bewerkbalk-nieuws-tekst"><strong>{{ $t('whats_new.bar.updated') }}</strong>@if ($whatsNewBar['text'] !== null)<span class="lang"> {{ $t('whats_new.bar.more', ['text' => $whatsNewBar['text']]) }}</span>@endif</span>
+                <a class="bewerkbalk-link" href="{{ $whatsNew['url'] }}" target="_blank" rel="noopener" data-whats-new-open>{{ $t('whats_new.bar.read') }}</a>
+                <button type="button" class="bewerkbalk-link bewerkbalk-nieuws-sluit" aria-label="{{ $t('whats_new.bar.dismiss_label') }}" data-whats-new-dismiss>{{ $t('whats_new.bar.dismiss') }}</button>
+            </div>
+        @endif
         <span class="bewerkbalk-voortgang" data-slot="bar-progress" aria-hidden="true" hidden></span>
     </header>
     <div class="bewerkromp">
@@ -230,6 +244,10 @@
     {{-- After the picker, so it opens above it after an upload there. --}}
     @include('made-cms-package-launcher::cms.partials.crop', ['crop' => $crop])
 </div>
+@if ($whatsNew['panel'] !== null)
+    {{-- Its links open the CMS in a new tab, so the editing stays where it is. --}}
+    @include('made-cms-package-launcher::cms.partials.whats-new-panel', ['panel' => $whatsNew['panel'], 'editing' => true])
+@endif
 {{-- Cloned into a shadow root in the frame, so the site's css and the outlines never touch each other. --}}
 <template data-overlay>
     <style>
@@ -570,6 +588,9 @@
 <script type="module" src="{{ $crop['script'] }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
 @if ($headingsScript !== null)
     <script type="module" src="{{ $headingsScript }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
+@endif
+@if ($whatsNew['panel'] !== null)
+    <script type="module" src="{{ $whatsNew['panel']['script'] }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
 @endif
 </body>
 </html>

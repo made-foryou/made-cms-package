@@ -113,3 +113,16 @@ it('speaks English when the launcher does', function (): void {
         ->toContain('data-text-open="Show less"')
         ->toContain('See all versions');
 });
+
+it('keeps the links of the panel on a screen of the cms in the same tab, with the focus back on the title', function (): void {
+    useReleaseNotes(['0.2.0' => releaseNote('2026-12-02', new: ['meta' => ['title' => 'Meta-overzicht', 'screen' => 'meta-tags']])]);
+    runningPackage('v0.2.0');
+
+    $panel = (string) whatsNewPanelOf(pagesScreenOf(Editor::factory()->withRoles(Role::Admin)->sawWhatsNew('0.1.0')->create()));
+
+    expect($panel)
+        ->toContain('data-return="made-cms-titel"')
+        ->toContain('<a class="uitgave-link" href="/made-cms/meta-tags">Naar Meta-overzicht<svg')
+        ->not->toContain('target="_blank"')
+        ->not->toContain('Je wijzigingen blijven staan.');
+});

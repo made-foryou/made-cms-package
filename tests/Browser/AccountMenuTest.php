@@ -382,3 +382,28 @@ it('shows the theme chosen in the edit bar on the site only in the launcher, als
 
     $site->assertNoJavaScriptErrors();
 });
+
+it('keeps the theme chosen on the site when the host restores the page with the launcher of its first render', function (string $restore): void {
+    $site = visit('/teams')->resize(1280, 800);
+
+    expect($site->script(waitUntil("document.querySelector('made-cms-launcher')?.dataset.view === 'edit_bar'")))->toBeTrue();
+    waitForAccountScript($site);
+
+    $site->click('.balk summary.avatarknop')->click('.balk button.themaknop[value="dark"]');
+    waitForThemeAnswers($site);
+
+    $site->script($restore);
+
+    $root = "document.querySelector('made-cms-launcher').shadowRoot";
+
+    expect($site->script(waitUntil("document.querySelector('made-cms-launcher')?.hasAttribute('data-ready')")))->toBeTrue()
+        ->and($site->script("() => [document.querySelector('made-cms-launcher').dataset.madeCmsTheme, {$root}.querySelector('link[data-theme-dark]').media]"))->toBe(['dark', 'all'])
+        ->and($site->script(checkedThemes($root)))->toBe(['false', 'false', 'true']);
+
+    $site->assertNoJavaScriptErrors();
+})->with([
+    // Turbo caches a copy of the page, the clonable shadow root included, and shows it again on the way back.
+    'a copy with its shadow root' => "() => { const launcher = document.querySelector('made-cms-launcher'); launcher.replaceWith(launcher.cloneNode(true)); }",
+    // Livewire keeps the page as html, which holds no shadow root: the launcher builds it again from its markup.
+    'the element without its shadow root' => "() => { const launcher = document.querySelector('made-cms-launcher'); const copy = document.createElement('made-cms-launcher'); [...launcher.attributes].filter((attribute) => attribute.name !== 'data-ready').forEach((attribute) => copy.setAttribute(attribute.name, attribute.value)); launcher.replaceWith(copy); }",
+]);

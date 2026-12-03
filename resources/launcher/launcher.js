@@ -1111,7 +1111,7 @@ class MadeCmsLauncher extends HTMLElement {
     }
 
     showBar({ animate }) {
-        const editor = this.editor ?? JSON.parse(this.shadowRoot.querySelector('[data-config]')?.textContent ?? '{}').editor;
+        const editor = this.editor ?? this.renderedEditor();
 
         if (editor) {
             this.fillAccount(editor);
@@ -1128,6 +1128,16 @@ class MadeCmsLauncher extends HTMLElement {
         if (animate) {
             this.bar.focus({ preventScroll: true });
         }
+    }
+
+    /*
+     * The editor as the server rendered this element, null for a visitor. A page that Turbo or Livewire restores holds
+     * the profile of its first render, so the theme comes from the host, which account.js keeps at the theme chosen since.
+     */
+    renderedEditor() {
+        const editor = JSON.parse(this.shadowRoot.querySelector('[data-config]')?.textContent ?? '{}').editor;
+
+        return editor ? { ...editor, theme: this.dataset.madeCmsTheme ?? editor.theme } : null;
     }
 
     /* Logging out keeps the page: the bar slides away and the tile (if this visitor gets one) comes back. */

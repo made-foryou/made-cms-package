@@ -9875,7 +9875,8 @@ a.sitemaprij-elders {
     gap: 18px;
 }
 
-.uitgave {
+.uitgave,
+.uitgave-inhoud {
     display: flex;
     flex-direction: column;
     gap: 18px;

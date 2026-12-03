@@ -24,4 +24,12 @@ return [
         'label' => 'What’s new',
         'badge' => 'New',
     ],
+    'panel' => [
+        'close' => 'Close',
+        'all' => 'See all versions',
+    ],
+    'fold' => [
+        'open' => 'Read what was in :number',
+        'close' => 'Show less',
+    ],
 ];

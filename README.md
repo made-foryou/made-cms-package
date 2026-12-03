@@ -205,11 +205,11 @@ After an update of the package the owners of the site (the role Eigenaar) get on
 - **only for news:** a version whose notes have something new or improved; a version that only fixes sends none;
 - **only for a released version:** a tag such as `v0.3.0`, never a branch such as `dev-main`;
 - **only in production:** `APP_ENV=production`, so a local or a staging copy of the site never mails;
-- **once:** to every owner who did not see that version yet, not to the owner of a new site, and never to an address on `mail.updates_skip_domains` (default `made-foryou.nl`). Also with more than one server the mail goes once per version.
+- **once:** to every owner who did not see that version yet, whatever the domain of their address, but not to the owner of a new site. Also with more than one server the mail goes once per version.
 
 It goes right after the request or the command in which the site first runs the version: the command `made-cms:note-version` notes that every five minutes in the scheduler (see [Scheduler](#scheduler)), so the mail also goes on a site nobody opens. It goes through your mail configuration, never through the queue, from `MAIL_FROM_ADDRESS` under the name "Made CMS" (`mail.from_name`), and its links are built from `APP_URL`. Set `MADE_CMS_UPDATE_MAIL=false` to send none. Publish the views (`made-cms-package-views`) to change the mail.
 
-Config keys: `mail.updates` (default `true`, env `MADE_CMS_UPDATE_MAIL`) and `mail.updates_skip_domains` (default `['made-foryou.nl']`).
+Config key: `mail.updates` (default `true`, env `MADE_CMS_UPDATE_MAIL`).
 
 ## Pages screen
 

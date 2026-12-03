@@ -159,3 +159,23 @@ it('leaves the half sentence out on a narrower screen and keeps the line to one 
 
     $shell->assertNoJavaScriptErrors();
 });
+
+it('keeps the slash beside the text on a phone, with the links on a row below', function (): void {
+    $page = Page::factory()->published()->at('/')->withStrips($this->live)->create(['title' => 'Home']);
+
+    $shell = shellWithNews($page, 390);
+
+    expect($shell->script("() => {
+        const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+        const slash = box('.bewerkbalk-nieuws-streep');
+        const text = box('.bewerkbalk-nieuws-tekst');
+        const links = [box('.bewerkbalk-nieuws a'), box('.bewerkbalk-nieuws-sluit')];
+
+        return {
+            beside: slash.right < text.left && slash.top < text.bottom && slash.bottom > text.top,
+            below: links.every((link) => link.top >= text.bottom),
+        };
+    }"))->toBe(['beside' => true, 'below' => true]);
+
+    $shell->assertNoJavaScriptErrors();
+});

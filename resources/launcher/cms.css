@@ -5077,8 +5077,9 @@ button.tekstlink.alarm {
         flex-wrap: wrap;
     }
 
+    /* The slash (14 px) and the column gap (14 px) stay beside the text on its first row. */
     .bewerkbalk-nieuws-tekst {
-        flex: 1 1 calc(100% - 24px);
+        flex: 1 1 calc(100% - 28px);
         white-space: normal;
     }
 

@@ -9875,7 +9875,8 @@ a.sitemaprij-elders {
     gap: 18px;
 }
 
-.uitgave {
+.uitgave,
+.uitgave-inhoud {
     display: flex;
     flex-direction: column;
     gap: 18px;
@@ -10024,9 +10025,309 @@ a.sitemaprij-elders {
     color: var(--made-pil-tekst);
 }
 
+/*
+ * Wat is er nieuw beside every screen (design 1.1–1.4, dark 2.x, phone 1.7/1.8): the pill in the header while there is
+ * news, the card on Start that announces it, the line at the foot of Start and the panel with the versions.
+ */
+
+.nieuwpil {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 0 17px 0 14px;
+    border-radius: var(--made-radius-pil);
+    background: var(--made-pil-vlak);
+    color: var(--made-pil-tekst);
+    font: 700 14px/1 var(--font-kop);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 120ms ease;
+}
+
+.nieuwpil:hover,
+.nieuwpil[aria-expanded="true"] {
+    background: #1b3d36;
+}
+
+.nieuwpil-streep,
+.nieuwkaart-streep {
+    flex: none;
+    display: block;
+    width: 14px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--made-amber-licht);
+    transform: skewX(-20deg);
+}
+
+.nieuwkaart {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px 30px;
+    padding: 24px 18px 24px 26px;
+    border: 1.5px solid var(--made-rand);
+    border-radius: var(--made-radius-m);
+    background: var(--made-oppervlak-verhoogd);
+}
+
+.nieuwkaart-tekst {
+    display: flex;
+    flex: 1 1 420px;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.nieuwkaart-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--made-inhoud-zwak);
+}
+
+.nieuwkaart-streep {
+    height: 4px;
+    background: var(--made-accent);
+}
+
+.nieuwkaart h2 {
+    font: 700 21px/1.3 var(--font-kop);
+}
+
+.nieuwkaart-aankondiging {
+    max-width: 62ch;
+    font-size: 15.5px;
+    line-height: 1.6;
+    color: var(--made-inhoud-zwak);
+}
+
+.nieuwkaart-acties {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.nieuwkaart-acties form {
+    display: contents;
+}
+
+.nieuw-sluit {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--made-radius-s);
+    background: transparent;
+    color: var(--made-inhoud-zwak);
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.nieuw-sluit:hover {
+    background: var(--made-oppervlak);
+    color: var(--made-inhoud);
+}
+
+.voetnoten {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.voetnoot a {
+    font-weight: 600;
+    text-decoration-color: var(--made-accent);
+    text-underline-offset: 3px;
+}
+
+/* The title of a page takes the focus when what had it went with the news; it is no control, so it shows no ring. */
+#made-cms-titel:focus {
+    outline: none;
+}
+
+/* The panel: a modal dialog fixed to the right, which its head, its versions and its foot fill to every edge. */
+.nieuwpaneel {
+    inset: 0 0 0 auto;
+    width: min(480px, 100vw);
+    max-width: none;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-left: 1.5px solid var(--made-rand-sterk);
+    background: var(--made-oppervlak);
+    color: var(--made-inhoud);
+    font-family: var(--font-tekst);
+}
+
+/* Only an open dialog takes a display: a closed one keeps the display none of the browser. */
+.nieuwpaneel[open] {
+    display: flex;
+    flex-direction: column;
+    animation: nieuwpaneel-in 280ms var(--ease-uit) backwards;
+}
+
+/* The backdrop inherits no custom properties in every browser: night green, as a colour of its own. */
+.nieuwpaneel::backdrop {
+    background: rgb(14 43 38 / .55);
+}
+
+@keyframes nieuwpaneel-in {
+    from {
+        opacity: 0;
+        transform: translateX(24px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.nieuwpaneel-kop {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 22px 16px 18px 28px;
+    border-bottom: 1px solid var(--made-rand);
+}
+
+.nieuwpaneel-titel {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.nieuwpaneel-titel h2 {
+    font: 700 26px/1.2 var(--font-kop);
+    letter-spacing: -.01em;
+}
+
+.nieuwpaneel .nieuw-sluit:hover {
+    background: var(--made-oppervlak-verhoogd);
+}
+
+.nieuwpaneel-inhoud {
+    flex: 1 1 0;
+    min-height: 0;
+    padding: 24px 28px 32px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.nieuwpaneel-voet {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 18px;
+    padding: 14px 28px 16px;
+    border-top: 1px solid var(--made-rand);
+    background: var(--made-oppervlak-verhoogd);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.nieuwpaneel-voet a {
+    display: inline-block;
+    padding: 6px 0;
+    font-weight: 600;
+    text-decoration-color: var(--made-accent);
+    text-underline-offset: 3px;
+}
+
+/* In the panel the versions follow each other, divided by a line, and every version but the one that runs folds. */
+.uitgaven-paneel .uitgave + .uitgave {
+    padding-top: 26px;
+    border-top: 1px solid var(--made-rand);
+}
+
+.uitgave-meer {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 2px solid var(--made-rand-sterk);
+    border-radius: var(--made-radius-s);
+    background: transparent;
+    color: var(--made-inhoud);
+    font: 700 14px/1 var(--font-kop);
+    cursor: pointer;
+    transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.uitgave-meer:hover {
+    border-color: var(--made-accent);
+    background: var(--made-oppervlak-verhoogd);
+}
+
+.uitgave-meer svg {
+    transition: transform 200ms var(--ease-uit);
+}
+
+.uitgave-meer[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+
+/* In the dark the pill is amber: its slash night green, chalk when it is pointed at or open. */
+@media (prefers-color-scheme: dark) {
+    .nieuwpil .nieuwpil-streep {
+        background: var(--made-nachtgroen);
+    }
+
+    .nieuwpil:hover,
+    .nieuwpil[aria-expanded="true"] {
+        background: var(--made-krijt);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nieuwpaneel[open] {
+        animation: none;
+    }
+
+    .nieuwpil,
+    .nieuw-sluit,
+    .uitgave-meer,
+    .uitgave-meer svg {
+        transition: none;
+    }
+}
+
 @media (max-width: 600px) {
     .jouwversie {
         flex: 1 1 100%;
+    }
+
+    .nieuwkaart {
+        padding: 20px 12px 20px 20px;
+    }
+
+    .nieuwpaneel-kop {
+        padding-left: 20px;
+    }
+
+    .nieuwpaneel-inhoud {
+        padding: 20px 20px 28px;
+    }
+
+    .nieuwpaneel-voet {
+        padding: 12px 20px 14px;
     }
 
     .uitgaven-pagina .uitgave {

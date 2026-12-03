@@ -12,6 +12,10 @@
         <p class="samenvatting">{{ $blocks['summary'] }}</p>
     </section>
 
+    @if ($news !== null)
+        @include('made-cms-package-launcher::cms.partials.whats-new-card', ['card' => $news])
+    @endif
+
     <section class="aanslag" aria-label="{{ $t('start.ask.label') }}">
         <div class="zoek" role="search">
             <label class="sr-only" for="made-cms-zoek">{{ $t('start.ask.question') }}</label>
@@ -118,5 +122,10 @@
         </div>
     </div>
 
-    <p class="voetnoot">{{ $blocks['updated'] }} {{ $t('start.footer') }}</p>
+    <div class="voetnoten">
+        <p class="voetnoot">{{ $blocks['updated'] }} {{ $t('start.footer') }}</p>
+        @if ($running !== null)
+            <p class="voetnoot">{{ $t('whats_new.running', $running) }} <a href="{{ $whatsNew['url'] }}" data-whats-new-open>{{ $t('whats_new.menu.label') }}</a></p>
+        @endif
+    </div>
 @endsection

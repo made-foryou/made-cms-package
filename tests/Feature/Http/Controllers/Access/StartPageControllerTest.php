@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Enums\Screen;
@@ -175,7 +176,7 @@ it('links to what is new below the menu, saying Nieuw while a version the editor
     $editor = Editor::factory()->sawWhatsNew('0.1.0')->create();
     $start = fn (): string => (string) $this->actingAs($editor, 'made-cms')->get('made-cms/start')->assertOk()->getContent();
 
-    expect($start())->toContain('<a class="navitem" href="/made-cms/whats-new"><span class="merk" aria-hidden="true"></span>Wat is er nieuw<span class="badge">Nieuw</span></a>');
+    expect($start())->toContain('<a class="navitem" href="/made-cms/whats-new"><span class="merk" aria-hidden="true"></span>Wat is er nieuw<span class="badge" data-whats-new-news>Nieuw</span></a>');
 
     $this->actingAs($editor, 'made-cms')->get('made-cms/whats-new')->assertOk();
 
@@ -212,4 +213,89 @@ it('speaks English when the launcher does', function (): void {
         ->toContain('Wednesday 28 October')
         ->toContain('Your site')
         ->toContain('Pick up where you left off');
+});
+
+/**
+ * Start for an editor who saw the notes up to a version, with 0.2.0 running: 0.1.0 and 0.2.0 both with news.
+ */
+function startWithNews(string $seen): string
+{
+    useReleaseNotes([
+        '0.1.0' => releaseNote('2026-11-27', new: ['first' => 'Bewerken op de site']),
+        '0.2.0' => [...releaseNote('2026-12-02', new: ['meta' => 'Meta-overzicht']), 'announcement' => 'Vier nieuwe werklijsten.'],
+    ]);
+    runningPackage('v0.2.0');
+
+    return (string) test()->actingAs(Editor::factory()->withRoles(Role::Owner)->sawWhatsNew($seen)->create(), 'made-cms')
+        ->get('made-cms/start')
+        ->assertOk()
+        ->getContent();
+}
+
+it('announces news in a card below the welcome, with the version and its announcement', function (): void {
+    $html = startWithNews('0.1.0');
+
+    expect($html)
+        ->toContain('<section class="nieuwkaart" aria-labelledby="made-cms-nieuwkaart-kop" data-whats-new-news>')
+        ->toContain('Nieuw · versie 0.2.0</p>')
+        ->toContain('<h2 id="made-cms-nieuwkaart-kop">Made CMS is bijgewerkt</h2>')
+        ->toContain('<p class="nieuwkaart-aankondiging">Vier nieuwe werklijsten.</p>')
+        ->toContain('<a class="knop stil" href="/made-cms/whats-new" data-whats-new-open>Lees wat er nieuw is</a>')
+        ->toContain('<form method="POST" action="/made-cms/whats-new/seen" data-whats-new-dismiss>')
+        ->toContain('aria-label="Melding sluiten"')
+        ->and(strpos($html, 'class="welkom"'))->toBeLessThan((int) strpos($html, 'class="nieuwkaart"'))
+        ->and(strpos($html, 'class="nieuwkaart"'))->toBeLessThan((int) strpos($html, 'class="aanslag"'));
+});
+
+it('shows no card once the editor saw the news, nor for a version that only fixes', function (): void {
+    expect(startWithNews('0.2.0'))->not->toContain('nieuwkaart');
+
+    useReleaseNotes(['0.2.0' => releaseNote('2026-12-02'), '0.2.1' => releaseNote('2026-12-09', fixed: ['menu' => 'Het menu bleef open.'])]);
+    runningPackage('v0.2.1');
+
+    expect(startPageFor(Role::Owner))->not->toContain('nieuwkaart');
+});
+
+it('puts the pill before the link to the site in the header while there is news', function (): void {
+    $html = startWithNews('0.1.0');
+
+    expect($html)
+        ->toContain('<a class="nieuwpil" href="/made-cms/whats-new" data-whats-new-open data-whats-new-news><span class="nieuwpil-streep" aria-hidden="true"></span>Wat is er nieuw</a>')
+        ->and(strpos($html, 'class="nieuwpil"'))->toBeLessThan((int) strpos($html, 'Bekijk de site'))
+        ->and(startWithNews('0.2.0'))->not->toContain('nieuwpil');
+});
+
+it('says at its foot which version this site runs since when, opening the panel also without news', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-03 10:00:00'));
+
+    $html = startWithNews('0.2.0');
+
+    expect($html)
+        ->toContain('<p class="voetnoot">Je werkt met Made CMS 0.2.0, bijgewerkt op 3 december. <a href="/made-cms/whats-new" data-whats-new-open>Wat is er nieuw</a></p>')
+        ->toContain('<dialog class="nieuwpaneel"')
+        ->toContain('whats-new.js');
+});
+
+it('says nothing about a version, and has no panel, without notes', function (): void {
+    useReleaseNotes([]);
+
+    expect(startPageFor(Role::Owner))
+        ->not->toContain('Je werkt met Made CMS')
+        ->not->toContain('nieuwpaneel')
+        ->not->toContain('nieuwkaart');
+});
+
+it('no longer shows the example of an update among the points of the webmaster', function (): void {
+    expect(startPageFor(Role::Webmaster))->not->toContain('Made CMS 1.4 is beschikbaar');
+});
+
+it('announces news in English when the launcher speaks it', function (): void {
+    config(['made-cms-package.launcher.locale' => 'en']);
+
+    expect(startWithNews('0.1.0'))
+        ->toContain('New · version 0.2.0</p>')
+        ->toContain('Made CMS was updated')
+        ->toContain('Read what’s new')
+        ->toContain('aria-label="Close this notice"')
+        ->toContain('You work with Made CMS 0.2.0, updated on');
 });

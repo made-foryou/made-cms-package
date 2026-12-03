@@ -34,6 +34,7 @@ final class LauncherAssetController
         'library.js' => ['library.js', 'text/javascript; charset=utf-8'],
         'pages.js' => ['pages.js', 'text/javascript; charset=utf-8'],
         'share.js' => ['share.js', 'text/javascript; charset=utf-8'],
+        'whats-new.js' => ['whats-new.js', 'text/javascript; charset=utf-8'],
         'nunito-700.woff2' => ['fonts/nunito-700.woff2', 'font/woff2'],
         'instrument-sans.woff2' => ['fonts/instrument-sans.woff2', 'font/woff2'],
     ];

@@ -44,18 +44,18 @@ it('says when this site first ran the version, not the day of its release', func
     expect(DescribeWhatsNew::run(Editor::factory()->create())->since?->toDateTimeString())->toBe('2027-02-03 07:45:00');
 });
 
-it('has news for an editor who did not see a version with something new', function (): void {
+it('announces a version with something new the editor did not see', function (): void {
     $whatsNew = DescribeWhatsNew::run(Editor::factory()->sawWhatsNew('0.2.1')->create());
 
     expect($whatsNew->unseen)->toBe(['0.3.0'])
-        ->and($whatsNew->hasNews)->toBeTrue();
+        ->and($whatsNew->news?->version)->toBe('0.3.0');
 });
 
 it('has no news for an editor who saw the version that runs', function (): void {
     $whatsNew = DescribeWhatsNew::run(Editor::factory()->sawWhatsNew('0.3.0')->create());
 
     expect($whatsNew->unseen)->toBe([])
-        ->and($whatsNew->hasNews)->toBeFalse()
+        ->and($whatsNew->news)->toBeNull()
         ->and(describedVersions(Editor::factory()->sawWhatsNew('0.3.0')->create()))->toBe(['0.3.0', '0.2.1', '0.2.0', '0.1.0']);
 });
 
@@ -65,14 +65,14 @@ it('announces nothing for a version that only fixes', function (): void {
     $whatsNew = DescribeWhatsNew::run(Editor::factory()->sawWhatsNew('0.2.0')->create());
 
     expect($whatsNew->unseen)->toBe(['0.2.1'])
-        ->and($whatsNew->hasNews)->toBeFalse();
+        ->and($whatsNew->news)->toBeNull();
 });
 
 it('counts an account from before Wat is er nieuw as having seen 0.2.0', function (): void {
     $whatsNew = DescribeWhatsNew::run(Editor::factory()->create());
 
     expect($whatsNew->unseen)->toBe(['0.2.1', '0.3.0'])
-        ->and($whatsNew->hasNews)->toBeTrue();
+        ->and($whatsNew->news?->version)->toBe('0.3.0');
 });
 
 it('tells every version the editor missed when the site skipped one', function (): void {
@@ -86,13 +86,25 @@ it('tells every version the editor missed when the site skipped one', function (
     $whatsNew = DescribeWhatsNew::run(Editor::factory()->sawWhatsNew('0.2.0')->create());
 
     expect($whatsNew->unseen)->toBe(['0.3.0', '0.4.0'])
-        ->and($whatsNew->hasNews)->toBeTrue();
+        ->and($whatsNew->news?->version)->toBe('0.3.0');
+});
+
+it('announces the newest version the editor missed that has news', function (): void {
+    useReleaseNotes([
+        '0.2.0' => releaseNote('2026-12-02', new: ['Meta-overzicht']),
+        '0.3.0' => releaseNote('2027-01-12', new: ['Wat is er nieuw']),
+        '0.4.0' => releaseNote('2027-02-20', improved: ['Sneller zoeken.']),
+        '0.4.1' => releaseNote('2027-03-02', fixed: ['Een reparatie']),
+    ]);
+    runningPackage('v0.4.1');
+
+    expect(DescribeWhatsNew::run(Editor::factory()->sawWhatsNew('0.2.0')->create())->news?->version)->toBe('0.4.0');
 });
 
 it('counts a version that is improved only as news', function (): void {
     useReleaseNotes(['0.2.0' => releaseNote('2026-12-02'), '0.3.0' => releaseNote('2027-01-12', improved: ['Sneller zoeken.'])]);
 
-    expect(DescribeWhatsNew::run(Editor::factory()->create())->hasNews)->toBeTrue();
+    expect(DescribeWhatsNew::run(Editor::factory()->create())->news?->version)->toBe('0.3.0');
 });
 
 it('leaves out the notes of a version after the one that runs', function (): void {
@@ -116,6 +128,6 @@ it('has nothing to tell and writes nothing without notes', function (): void {
 
     $whatsNew = DescribeWhatsNew::run(Editor::factory()->create());
 
-    expect([$whatsNew->version, $whatsNew->since, $whatsNew->versions, $whatsNew->unseen, $whatsNew->hasNews])->toBe([null, null, [], [], false])
+    expect([$whatsNew->version, $whatsNew->since, $whatsNew->versions, $whatsNew->unseen, $whatsNew->news])->toBe([null, null, [], [], null])
         ->and(SiteVersion::query()->count())->toBe(0);
 });

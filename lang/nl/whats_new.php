@@ -24,4 +24,19 @@ return [
         'label' => 'Wat is er nieuw',
         'badge' => 'Nieuw',
     ],
+    'panel' => [
+        'close' => 'Sluiten',
+        'all' => 'Alle versies bekijken',
+    ],
+    'fold' => [
+        'open' => 'Lees wat er in :number zat',
+        'close' => 'Minder tonen',
+    ],
+    'card' => [
+        'eyebrow' => 'Nieuw · versie :number',
+        'title' => 'Made CMS is bijgewerkt',
+        'read' => 'Lees wat er nieuw is',
+        'dismiss' => 'Melding sluiten',
+    ],
+    'running' => 'Je werkt met Made CMS :version, bijgewerkt op :date.',
 ];

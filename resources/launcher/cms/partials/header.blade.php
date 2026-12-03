@@ -15,6 +15,9 @@
         </span>
     </div>
     <div class="kopbalk-rechts">
+        @if ($whatsNew['news'])
+            <a class="nieuwpil" href="{{ $whatsNew['url'] }}" data-whats-new-open data-whats-new-news><span class="nieuwpil-streep" aria-hidden="true"></span>{{ $t('whats_new.menu.label') }}</a>
+        @endif
         <a class="tekstlink" href="{{ $home }}">{{ $t('cms.view_site') }}</a>
         <span class="wie">
             <span class="avatar" aria-hidden="true">{{ $editor['initial'] ?? '' }}</span>

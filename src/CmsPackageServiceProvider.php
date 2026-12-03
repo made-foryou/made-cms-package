@@ -30,6 +30,7 @@ use Made\CmsPackage\Console\Commands\LinksCommand;
 use Made\CmsPackage\Console\Commands\MediaThumbnailsCommand;
 use Made\CmsPackage\Console\Commands\MediaUsageCommand;
 use Made\CmsPackage\Console\Commands\MediaVariantsCommand;
+use Made\CmsPackage\Console\Commands\NoteVersionCommand;
 use Made\CmsPackage\Console\Commands\PrunePagesCommand;
 use Made\CmsPackage\Console\Commands\PublishScheduledPagesCommand;
 use Made\CmsPackage\Console\Commands\SitemapCommand;
@@ -173,6 +174,7 @@ class CmsPackageServiceProvider extends ServiceProvider
             CreateEditorCommand::class,
             PrunePagesCommand::class,
             PublishScheduledPagesCommand::class,
+            NoteVersionCommand::class,
             SitemapCommand::class,
             MediaUsageCommand::class,
             MediaThumbnailsCommand::class,
@@ -184,10 +186,13 @@ class CmsPackageServiceProvider extends ServiceProvider
         // With the host's scheduler: deleted pages can be restored for a while and go for good after that, and a
         // planned publication goes live within the minute of its moment. Publishing every minute needs no lock against
         // overlapping runs: a page is published with its row locked and only while it is still planned at that moment.
+        // A deploy is noticed within five minutes, also when nobody opens the CMS; the database notes a version once,
+        // so the owners hear about it once, whatever the number of servers that run the scheduler.
         // The links are checked every night, never twice at once: a round waits on the sites it asks.
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('made-cms:prune')->daily();
             $schedule->command('made-cms:publish-scheduled')->everyMinute();
+            $schedule->command('made-cms:note-version')->everyFiveMinutes();
 
             if (config('made-cms-package.links.check.enabled', true) !== false) {
                 $schedule->command('made-cms:links:check')->dailyAt(CheckLinks::at())->withoutOverlapping();

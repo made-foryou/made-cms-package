@@ -8,8 +8,10 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Made\CmsPackage\Access\Actions\CheckScreenAccess;
 use Made\CmsPackage\Access\Actions\DescribeEditor;
+use Made\CmsPackage\Access\Actions\FindRunningVersion;
 use Made\CmsPackage\Access\Data\LauncherVisitor;
 use Made\CmsPackage\Access\Data\ScreenVisit;
+use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Data\EditMode;
@@ -59,7 +61,11 @@ final class Visitor
     }
 
     /**
-     * @return array{first_name: string|null, initial: string}|null
+     * What the CMS and the launcher show of the logged-in editor: the first name and the initial of the avatar, and for
+     * the account menu the whole name, the e-mail address, the roles in their order and the version of the CMS that
+     * runs (null without notes for editors). Only the editor's own data, so it never reaches a visitor.
+     *
+     * @return array{first_name: string|null, initial: string, name: string|null, email: string, roles: string, version: string|null}|null
      */
     public static function profile(?Editor $editor): ?array
     {
@@ -69,6 +75,16 @@ final class Visitor
 
         $profile = DescribeEditor::run($editor);
 
-        return ['first_name' => $profile->firstName, 'initial' => $profile->initial];
+        return [
+            'first_name' => $profile->firstName,
+            'initial' => $profile->initial,
+            'name' => $profile->name,
+            'email' => $profile->email,
+            'roles' => implode(' · ', array_map(
+                fn (Role $role): string => $role->label(),
+                Role::ordered($editor->roles->all()),
+            )),
+            'version' => FindRunningVersion::run(),
+        ];
     }
 }

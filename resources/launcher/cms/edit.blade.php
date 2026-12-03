@@ -72,7 +72,14 @@
                     </div>
                 </div>
             </details>
-            <span class="avatar" aria-hidden="true">{{ $editor['initial'] ?? '' }}</span>
+            @include('made-cms-package-launcher::partials.account-menu', [
+                'profile' => $editor,
+                'place' => 'edit',
+                'whatsNew' => $whatsNew['url'],
+                'logout' => $logoutUrl,
+                'token' => csrf_token(),
+                'locale' => $locale,
+            ])
         </div>
         {{-- The full text of a refusal of the bar ("Niet opgeslagen: Hero — …"), on a line of its own under the bar. --}}
         <p class="bewerkbalk-melding" role="status" data-slot="bar-notice" hidden></p>
@@ -582,6 +589,7 @@
 <script type="module" src="{{ $editScript }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
 <script type="module" src="{{ $panelScript }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
 <script type="module" src="{{ $barScript }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
+<script type="module" src="{{ $accountScript }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
 <script type="module" src="{{ $structureScript }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
 <script type="module" src="{{ $uploadScript }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
 <script type="module" src="{{ $picker['browser']['script'] }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>

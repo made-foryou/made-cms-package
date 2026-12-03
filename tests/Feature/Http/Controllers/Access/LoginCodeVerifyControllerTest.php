@@ -41,7 +41,10 @@ it('logs the editor in and continues to the done step', function (): void {
 
     $response->assertOk()
         ->assertJsonPath('step', 'done')
-        ->assertJsonPath('data.editor', ['first_name' => 'Menno', 'initial' => 'M'])
+        ->assertJsonPath('data.editor.first_name', 'Menno')
+        ->assertJsonPath('data.editor.initial', 'M')
+        ->assertJsonPath('data.editor.name', 'Menno Tempelaar')
+        ->assertJsonPath('data.editor.roles', 'Contentbeheerder')
         ->assertJsonPath('csrf_token', session()->token());
 
     expect(auth('made-cms')->check())->toBeTrue()

@@ -1167,6 +1167,137 @@ a.knop {
     font: 700 14px/1 var(--font-kop);
 }
 
+/*
+ * The account menu (19.8c): the markup of the CMS (partials/account-menu), always on the night green of the bar, so it
+ * reads on a light site as well. account.js makes the details element a menu; launcher.js fills it in after a login.
+ */
+
+.account {
+    position: relative;
+}
+
+.avatarknop {
+    display: flex;
+    border-radius: 50%;
+    list-style: none;
+    cursor: pointer;
+}
+
+.avatarknop::-webkit-details-marker {
+    display: none;
+}
+
+.avatarknop:focus-visible {
+    outline: 2px solid var(--made-amber-licht);
+    outline-offset: 2px;
+}
+
+.accountmenu {
+    position: absolute;
+    z-index: 1;
+    /* Under the bar: the avatar (32 px) sits in the middle of its 56 px. */
+    top: calc(100% + 12px);
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 300px;
+    max-width: calc(100vw - 32px);
+    padding: 8px;
+    border: 1.5px solid #1b3d36;
+    border-radius: 16px;
+    background: var(--made-balk);
+    color: var(--made-krijt);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 28%);
+    text-align: left;
+    animation: menu-in 200ms var(--ease-uit) backwards;
+}
+
+@keyframes menu-in {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+}
+
+.accountmenu [hidden] {
+    display: none;
+}
+
+.accountmenu-kopje {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px 12px;
+    border-bottom: 1px solid #1b3d36;
+}
+
+.accountmenu-kopje .avatar {
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
+}
+
+.accountmenu-wie {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.accountmenu-naam {
+    font: 700 15px/1.3 var(--font-kop);
+    overflow-wrap: anywhere;
+}
+
+.accountmenu .klein {
+    color: var(--made-mist);
+    font-size: 12.5px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.accountmenu-items {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 6px;
+}
+
+.accountmenu .menuitem {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--made-krijt);
+    font: 700 14px/1.3 var(--font-kop);
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.accountmenu .menuitem:hover,
+.accountmenu .menuitem:focus-visible {
+    background: #1b3d36;
+}
+
+.accountmenu .menuitem:focus-visible {
+    outline: 2px solid var(--made-amber-licht);
+    outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .accountmenu {
+        animation: none;
+    }
+}
+
 @media (max-width: 480px) {
     .balk {
         padding: 0 16px;

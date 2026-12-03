@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Auth\GenericUser;
+use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
 
 it('tells a guest that nobody is logged in and hands out a csrf token', function (): void {
@@ -15,14 +16,26 @@ it('tells a guest that nobody is logged in and hands out a csrf token', function
 });
 
 it('describes the editor who is logged in to the cms', function (): void {
-    $editor = Editor::factory()->create(['name' => 'Menno Tempelaar']);
+    useReleaseNotes(['0.2.0' => releaseNote('2026-12-02', new: ['Meta-overzicht'])]);
+    runningPackage('v0.2.0');
+    $editor = Editor::factory()->withRoles(Role::Admin, Role::ContentManager)->create([
+        'name' => 'Menno Tempelaar',
+        'email' => 'redacteur@example.com',
+    ]);
 
     $this->actingAs($editor, 'made-cms')
         ->getJson('made-cms/session')
         ->assertOk()
         ->assertJsonPath('authenticated', true)
         ->assertJsonPath('view', 'edit_bar')
-        ->assertJsonPath('editor', ['first_name' => 'Menno', 'initial' => 'M']);
+        ->assertJsonPath('editor', [
+            'first_name' => 'Menno',
+            'initial' => 'M',
+            'name' => 'Menno Tempelaar',
+            'email' => 'redacteur@example.com',
+            'roles' => 'Admin · Contentbeheerder',
+            'version' => '0.2.0',
+        ]);
 });
 
 it('ignores a user who is only logged in to the host site', function (): void {

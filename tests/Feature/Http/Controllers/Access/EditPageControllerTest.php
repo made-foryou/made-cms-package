@@ -647,11 +647,12 @@ it('puts the panel of what is new after the shell, with its links in a new tab a
         ->toMatch('/<script type="module" src="\/made-cms\/launcher\/whats-new\.js\?v=[0-9a-f]{12}"/');
 });
 
-it('leaves the line, the panel and its script out of the edit shell without news', function (): void {
+it('leaves the line out of the edit shell without news, but keeps the panel the account menu opens', function (): void {
     expect(editShellAfterSeeing('0.2.0'))
         ->not->toContain('bewerkbalk-nieuws')
-        ->not->toContain('nieuwpaneel')
-        ->not->toContain('whats-new.js');
+        ->not->toContain('data-whats-new-news')
+        ->toContain('<dialog class="nieuwpaneel"')
+        ->toContain('whats-new.js');
 });
 
 it('says in English that the cms was updated', function (): void {

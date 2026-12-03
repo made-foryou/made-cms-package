@@ -36,7 +36,7 @@ final class EditPageResponse
 {
     /**
      * @param  list<Screen>  $screens  the screens of the editor, in menu order (ListScreens)
-     * @param  WhatsNew  $whatsNew  what is new for the editor (DescribeWhatsNew): the line in the bar and the panel it opens
+     * @param  WhatsNew  $whatsNew  what is new for the editor (DescribeWhatsNew): the line in the bar while there is news, and the panel, always there because the account menu opens it
      * @param  list<StripType>  $types  the strip types an editor can add to this page (ListAllowedStripTypes)
      * @param  bool  $headingLevels  whether the editor chooses the level of a heading (Visitor::choosesHeadingLevels)
      * @param  MediaFolder|null  $folder  the folder the editor chose last in the picker (MediaFolderMemory); null for "Alle bestanden"
@@ -141,7 +141,7 @@ final class EditPageResponse
                     ...($headingLevels ? ['headings' => self::headingTexts($locale)] : []),
                 ],
             ],
-        ], whatsNew: $whatsNew);
+        ], whatsNew: $whatsNew, offersWhatsNew: true);
     }
 
     /**

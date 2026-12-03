@@ -134,9 +134,7 @@ return [
         'label' => 'Made CMS bewerkbalk',
         'edit' => 'Bewerken',
         'start' => 'Startpagina',
-        'logout' => 'Uitloggen',
         'home' => 'Home',
-        'editor' => 'Ingelogd als :name',
     ],
     'link' => [
         'title' => 'Inloggen bij :site',

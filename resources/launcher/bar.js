@@ -15,6 +15,7 @@
  * stays, with the strip that failed chosen and the reason on the line under the bar. "Bewerken stoppen" asks what to do
  * with a draft first, in a choice under the button; the editor leaves with "Stoppen zonder publiceren" (the draft is
  * kept) or "Publiceren". The addresses come from the server (`exits` in every state of the draft), which knows what visitors see.
+ * "Uitloggen" in the account menu is a third way out: a plain form that waits for the side panel the same way.
  *
  * A planned publication (`scheduled` in the state) takes the place of "Publiceren": "Gepland · 14 nov 09:00" opens a
  * choice under it with "Toch nu publiceren" and "Moment wijzigen", which leaves for the basics of the page like
@@ -386,8 +387,23 @@ async function discard() {
  * Leaving the shell
  * ------------------------------------------------------------------------------------------------------------ */
 
-/* The geklikte link keeps its width and says what it waits for; the rest of the bar goes dim and a line runs below. */
+/*
+ * The clicked link keeps its width and says what it waits for; the rest of the bar goes dim and a line runs below.
+ * Logging out from the account menu has no link in the bar that waits: only the state says it.
+ */
 function waiting(origin, uploading) {
+    // uploading is what is still on its way ('image' or 'file'), false for nothing.
+    const words = (key) => (uploading === 'file' ? texts[key.replace('uploading', 'uploading_file')] : null) ?? texts[key];
+
+    ui.bar.dataset.waiting = origin;
+    ui.progress.hidden = false;
+    ui.stay.hidden = ! uploading;
+    say(uploading ? words('uploading_state') : texts.waiting, 'busy', uploading ? '' : texts.waiting);
+
+    if (origin === 'logout') {
+        return;
+    }
+
     const link = origin === 'stop' ? ui.stop : ui.pages;
     const text = origin === 'stop' ? ui.stopText : ui.pagesText;
     const mark = origin === 'stop' ? ui.stopWait : ui.pagesWait;
@@ -396,17 +412,10 @@ function waiting(origin, uploading) {
         link.style.minWidth = link.getBoundingClientRect().width + 'px';
     }
 
-    ui.bar.dataset.waiting = origin;
-    ui.progress.hidden = false;
     mark.hidden = false;
     link.setAttribute('aria-busy', 'true');
     link.setAttribute('aria-label', origin === 'stop' ? texts.stop_waiting : texts.pages_waiting);
-    // uploading is what is still on its way ('image' or 'file'), false for nothing.
-    const words = (key) => (uploading === 'file' ? texts[key.replace('uploading', 'uploading_file')] : null) ?? texts[key];
-
     text.textContent = uploading ? words('uploading') : (origin === 'stop' ? texts.saving : texts.waiting);
-    ui.stay.hidden = ! uploading;
-    say(uploading ? words('uploading_state') : texts.waiting, 'busy', uploading ? '' : texts.waiting);
 }
 
 function resting() {
@@ -449,7 +458,7 @@ async function settled(origin) {
     const attempt = { cancelled: false };
     let failed = null;
 
-    leaving = attempt;
+    leaving = { attempt, origin };
     waiting(origin, false);
 
     let stored = false;
@@ -487,14 +496,18 @@ async function settled(origin) {
  */
 const NAVIGATION_GRACE = 10000;
 
-function navigate(url) {
+function away(go) {
     navigating = true;
-    window.location.assign(url);
+    go();
     window.setTimeout(() => {
         navigating = false;
         resting();
         refresh();
     }, NAVIGATION_GRACE);
+}
+
+function navigate(url) {
+    away(() => window.location.assign(url));
 }
 
 async function leave(url, origin) {
@@ -503,14 +516,26 @@ async function leave(url, origin) {
     }
 }
 
+/*
+ * "Uitloggen" in the account menu leaves the shell as well: the panel stores what it holds first, and the draft stays
+ * as it is. The form posts itself without this file; form.submit() fires no submit event, so it never comes back here.
+ */
+async function logOut(form) {
+    if (await settled('logout')) {
+        away(() => form.submit());
+    }
+}
+
 /* A photo that is still uploading lands in the library either way; the editor only goes on editing. */
 function stay() {
+    const origin = leaving?.origin;
+
     if (leaving) {
-        leaving.cancelled = true;
+        leaving.attempt.cancelled = true;
     }
 
     resting();
-    ui.stop.focus();
+    (origin === 'logout' ? shell.querySelector('[data-account-toggle]') : ui.stop)?.focus();
 }
 
 async function stop() {
@@ -611,6 +636,10 @@ if (shell && ui.publish && ui.state) {
         stop();
     });
     ui.stay.addEventListener('click', stay);
+    shell.querySelector('form[data-account-logout]')?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        logOut(event.currentTarget);
+    });
     ui.choiceLeave.addEventListener('click', () => {
         closeChoice();
         leave(exits.stop, 'stop');

@@ -20,6 +20,8 @@ final class DescribeEditor
         return new EditorProfile(
             firstName: $firstName,
             initial: mb_strtoupper(mb_substr($firstName ?? $editor->email, 0, 1)),
+            name: $words === [] ? null : implode(' ', $words),
+            email: $editor->email,
         );
     }
 }

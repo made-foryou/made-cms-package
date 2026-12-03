@@ -24,3 +24,4 @@
 @include('made-cms-package-launcher::partials.edit-bar')
 </template></made-cms-launcher>
 <script type="module" src="{{ $script }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
+<script type="module" src="{{ $accountScript }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>

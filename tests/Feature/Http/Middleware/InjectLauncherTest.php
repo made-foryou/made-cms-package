@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Dom\Element;
+use Dom\HTMLDocument;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\Str;
@@ -9,6 +11,7 @@ use Illuminate\Testing\TestResponse;
 use Illuminate\View\View;
 use Made\CmsPackage\Access\Actions\RememberDevice;
 use Made\CmsPackage\Access\Enums\LoginMethod;
+use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Http\Cookies\EditorDevice;
@@ -230,7 +233,59 @@ it('shows the edit bar instead of the tile to a logged-in editor from any ip add
         ->withServerVariables(['REMOTE_ADDR' => '198.51.100.20'])
         ->get('/')
         ->assertSee('data-view="edit_bar"', false)
-        ->assertSee('<span class="avatar" aria-hidden="true">M</span>', false);
+        ->assertSee('<span class="avatar" aria-hidden="true" data-slot="account-initial">M</span>', false);
+});
+
+/**
+ * The account menu in the edit bar of a page of the host.
+ */
+function siteAccountMenuOf(TestResponse $response): ?Element
+{
+    $markup = Str::betweenFirst((string) $response->getContent(), '<template shadowrootmode="open" shadowrootclonable>', '</template></made-cms-launcher>');
+
+    return HTMLDocument::createFromString('<!DOCTYPE html><body>'.$markup, LIBXML_NOERROR)->querySelector('.balk-rechts > details.account-site[data-account]');
+}
+
+it('puts the account menu in the edit bar in place of the logout link', function (): void {
+    useReleaseNotes(['0.2.0' => releaseNote('2026-12-02', new: ['Meta-overzicht'])]);
+    runningPackage('v0.2.0');
+    $editor = Editor::factory()->withRoles(Role::Admin)->create(['name' => 'Menno Tempelaar', 'email' => 'redacteur@example.com']);
+
+    $response = $this->actingAs($editor, 'made-cms')->get('/');
+    $menu = siteAccountMenuOf($response);
+    $item = $menu?->querySelector('a[data-account-whats-new]');
+
+    expect($menu?->querySelector('summary')?->getAttribute('aria-label'))->toBe('Accountmenu van Menno')
+        ->and($menu?->querySelector('summary')?->getAttribute('data-label'))->toBe('Accountmenu van :name')
+        ->and(trim((string) $menu?->querySelector('[data-slot="account-name"]')?->textContent))->toBe('Menno Tempelaar')
+        ->and(trim((string) $menu?->querySelector('.accountmenu-kopje .klein')?->textContent))->toBe('Admin · redacteur@example.com')
+        ->and($item?->getAttribute('href'))->toBe('/made-cms/whats-new')
+        ->and($item?->hasAttribute('hidden'))->toBeFalse()
+        ->and($item?->hasAttribute('data-whats-new-open'))->toBeFalse()
+        ->and($item?->hasAttribute('target'))->toBeFalse()
+        ->and(trim((string) $item?->querySelector('[data-slot="account-version"]')?->textContent))->toBe('versie 0.2.0')
+        ->and($item?->querySelector('[data-slot="account-version"]')?->getAttribute('data-label'))->toBe('versie :number')
+        ->and($menu?->querySelector('form.uitloggen[data-account-logout]')?->getAttribute('action'))->toBe('/made-cms/logout')
+        ->and($menu?->querySelector('form.uitloggen input[name="_token"]')?->getAttribute('value'))->toBe(session()->token());
+
+    $response->assertDontSee('<button type="submit" class="balk-link">', false)
+        ->assertDontSee('data-slot="editor"', false)
+        ->assertSee('/made-cms/launcher/account.js', false);
+});
+
+it('leaves the account menu of a visitor empty until the launcher fills it in after a login', function (): void {
+    useReleaseNotes(['0.2.0' => releaseNote('2026-12-02', new: ['Meta-overzicht'])]);
+    runningPackage('v0.2.0');
+
+    $response = visitLauncherPageFrom('203.0.113.5');
+    $menu = siteAccountMenuOf($response);
+
+    expect($menu?->querySelector('summary')?->getAttribute('aria-label'))->toBe('')
+        ->and(trim((string) $menu?->querySelector('[data-slot="account-name"]')?->textContent))->toBe('')
+        ->and($menu?->querySelector('a[data-account-whats-new]')?->hasAttribute('hidden'))->toBeTrue()
+        ->and(trim((string) $menu?->querySelector('[data-slot="account-version"]')?->textContent))->toBe('');
+
+    $response->assertDontSee('versie 0.2.0', false);
 });
 
 it('does not inject the launcher in the edit mode', function (): void {

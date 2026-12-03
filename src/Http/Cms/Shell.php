@@ -9,7 +9,6 @@ use Illuminate\Http\Response;
 use Illuminate\Support\ViewErrorBag;
 use Made\CmsPackage\Access\Actions\DescribeWhatsNew;
 use Made\CmsPackage\Access\Data\WhatsNew;
-use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\ListPages;
@@ -83,10 +82,7 @@ final class Shell
             'home' => request()->getBaseUrl().'/',
             'startUrl' => Endpoints::url('made-cms-package.start'),
             'editor' => Visitor::profile($editor),
-            'roles' => implode(' · ', array_map(
-                fn (Role $role): string => $role->label(),
-                Role::ordered($editor->roles->all()),
-            )),
+            'logoutUrl' => Endpoints::url('made-cms-package.logout'),
             'menu' => Menu::groups($screens, $current, $pages, $page),
             'notice' => self::notice(),
             // The form errors of the last request; also when the host's web group does not share them.
@@ -102,6 +98,7 @@ final class Shell
             ],
             'stylesheet' => LauncherAssetController::url('cms.css'),
             'script' => LauncherAssetController::url('cms.js'),
+            'accountScript' => LauncherAssetController::url('account.js'),
             'fonts' => [
                 'heading' => LauncherAssetController::url('nunito-700.woff2'),
                 'text' => LauncherAssetController::url('instrument-sans.woff2'),

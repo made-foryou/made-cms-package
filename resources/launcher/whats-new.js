@@ -59,10 +59,19 @@ function start(dialog, config) {
     }
 
     /**
-     * The focus after the news went: the element that had it while it is still there, else the element the dialog
-     * names to return to (data-return: the title of the page, or the bar of the edit shell).
+     * The focus after the news went: the element that had it while it is still there, or the button of the menu it is
+     * in once that menu closed (the item of the account menu), else the element the dialog names to return to
+     * (data-return: the title of the page, or the bar of the edit shell).
      */
     function settleFocus(element) {
+        const folded = element?.closest('details:not([open])');
+
+        if (folded) {
+            folded.querySelector(':scope > summary')?.focus();
+
+            return;
+        }
+
         if (element?.isConnected) {
             element.focus();
 

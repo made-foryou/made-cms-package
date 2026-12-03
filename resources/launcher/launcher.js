@@ -1114,7 +1114,7 @@ class MadeCmsLauncher extends HTMLElement {
         const editor = this.editor ?? JSON.parse(this.shadowRoot.querySelector('[data-config]')?.textContent ?? '{}').editor;
 
         if (editor) {
-            this.bar.querySelector('.avatar').textContent = editor.initial;
+            this.fillAccount(editor);
         }
 
         // Rendered hidden for a visitor who logs in on this page; the edit shell itself checks who may open it.
@@ -1162,11 +1162,44 @@ class MadeCmsLauncher extends HTMLElement {
         this.bar.classList.remove('uit');
         this.unshiftPage();
         this.editor = null;
+        this.fillAccount(null);
         this.dataset.view = view;
 
         if (view === 'tile') {
             this.tile.classList.add('direct');
             this.tile.focus({ preventScroll: true });
+        }
+    }
+
+    /*
+     * The account menu says who is logged in: the server renders it empty for a visitor, so after a login on this page
+     * the profile of the answer fills it in (the labels with :name and :number come from the markup), and logging out
+     * empties and closes it again.
+     */
+    fillAccount(editor) {
+        const menu = this.bar.querySelector('[data-account]');
+
+        if (!menu) {
+            return;
+        }
+
+        const fill = (name, text) => menu.querySelectorAll('[data-slot="' + name + '"]').forEach((slot) => {
+            slot.textContent = text;
+        });
+        const toggle = menu.querySelector('[data-account-toggle]');
+        const version = menu.querySelector('[data-slot="account-version"]');
+
+        fill('account-initial', editor?.initial ?? '');
+        fill('account-name', editor ? editor.name ?? editor.email : '');
+        fill('account-roles', editor?.roles ?? '');
+        fill('account-email', editor?.email ?? '');
+        toggle.setAttribute('aria-label', editor ? toggle.dataset.label.replace(':name', editor.first_name ?? editor.initial) : '');
+        version.textContent = editor?.version ? version.dataset.label.replace(':number', editor.version) : '';
+        menu.querySelector('[data-account-whats-new]').hidden = !editor?.version;
+
+        if (!editor) {
+            menu.open = false;
+            toggle.setAttribute('aria-expanded', 'false');
         }
     }
 

@@ -18,6 +18,15 @@ const ITEM = '[role="menuitem"]';
 
 let open = null;
 
+/** The menu that is open, forgetting one that another script closed (the launcher, logging out). */
+function current() {
+    if (open !== null && ! open.open) {
+        open = null;
+    }
+
+    return open;
+}
+
 /** The account menu an event happened in, also inside a shadow root, or null. */
 function menuOf(event) {
     return event.composedPath().find((node) => node instanceof Element && node.matches(MENU)) ?? null;
@@ -89,6 +98,8 @@ function move(menu, where) {
 }
 
 document.addEventListener('click', (event) => {
+    current();
+
     const menu = menuOf(event);
     const path = event.composedPath();
 
@@ -118,15 +129,18 @@ document.addEventListener('click', (event) => {
 
         hide(beside, false);
 
-        // A click on nothing that takes the focus leaves it nowhere: then it goes back to the button.
-        if (focused() === null || focused() === document.body) {
+        // A click on nothing to operate leaves the focus nowhere, or on a region that only holds it for a script (the
+        // bar, the title of a screen): then it goes back to the button. A control that took it keeps it.
+        const at = focused();
+
+        if (at === null || at === document.body || at.getAttribute('tabindex') === '-1') {
             buttonOf(beside)?.focus();
         }
     }
 });
 
 document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && open !== null) {
+    if (event.key === 'Escape' && current() !== null) {
         event.preventDefault();
         event.stopPropagation();
         hide(open, true);
@@ -158,14 +172,14 @@ document.addEventListener('keydown', (event) => {
 }, true);
 
 document.addEventListener('focusin', (event) => {
-    if (open !== null && menuOf(event) !== open) {
+    if (current() !== null && menuOf(event) !== open) {
         hide(open, false);
     }
 });
 
 // The frame of the edit shell takes the focus without a focusin here.
 window.addEventListener('blur', () => {
-    if (open !== null) {
+    if (current() !== null) {
         hide(open, false);
     }
 });

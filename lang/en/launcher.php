@@ -134,9 +134,7 @@ return [
         'label' => 'Made CMS edit bar',
         'edit' => 'Edit',
         'start' => 'Start page',
-        'logout' => 'Log out',
         'home' => 'Home',
-        'editor' => 'Logged in as :name',
     ],
     'link' => [
         'title' => 'Log in to :site',

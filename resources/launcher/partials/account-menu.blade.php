@@ -16,7 +16,6 @@
 @php
     $text = fn (string $key, array $replace = []): string => (string) __('made-cms-package::'.$key, $replace, $locale);
     $version = $profile['version'] ?? null;
-    $details = $profile === null ? '' : implode(' · ', array_filter([$profile['roles'], $profile['email']], fn (string $part): bool => $part !== ''));
 @endphp
 <details class="account account-{{ $place }}" data-account>
     <summary class="avatarknop" aria-haspopup="menu" aria-expanded="false" aria-controls="made-cms-account" aria-label="{{ $profile === null ? '' : $text('account.menu.label', ['name' => $profile['first_name'] ?? $profile['initial']]) }}"@if ($place === 'site') data-label="{{ $text('account.menu.label') }}"@endif data-account-toggle>
@@ -33,7 +32,7 @@
             <span class="avatar" aria-hidden="true" data-slot="account-initial">{{ $profile['initial'] ?? '' }}</span>
             <span class="accountmenu-wie">
                 <span class="accountmenu-naam" data-slot="account-name">{{ $profile['name'] ?? $profile['email'] ?? '' }}</span>
-                <span class="klein" data-slot="account-details">{{ $details }}</span>
+                <span class="klein"><span data-slot="account-roles">{{ $profile['roles'] ?? '' }}</span> · <span data-slot="account-email">{{ $profile['email'] ?? '' }}</span></span>
             </span>
         </div>
         <div class="accountmenu-items" role="menu" aria-label="{{ $text('account.menu.title') }}" aria-describedby="made-cms-account-kopje">

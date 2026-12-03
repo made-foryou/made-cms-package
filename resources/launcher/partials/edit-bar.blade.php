@@ -8,11 +8,14 @@
     <div class="balk-rechts">
         @if ($edit ?? null)<a class="balk-link" href="{{ $edit }}" data-edit{{ $editor === null ? ' hidden' : '' }}>{{ $t('bar.edit') }}</a>@endif
         <a class="balk-link" href="{{ $endpoints['start'] }}">{{ $t('bar.start') }}</a>
-        <form class="uitloggen" method="post" action="{{ $endpoints['logout'] }}">
-            @if ($view === 'edit_bar')<input type="hidden" name="_token" value="{{ csrf_token() }}">@endif
-            <button type="submit" class="balk-link">{{ $t('bar.logout') }}</button>
-        </form>
-        <span class="avatar" aria-hidden="true">{{ $editor['initial'] ?? '' }}</span>
-        <span class="sr-only" data-slot="editor">{{ $editor === null ? '' : $t('bar.editor', ['name' => $editor['first_name'] ?? $editor['initial']]) }}</span>
+        {{-- Only the edit bar of a logged-in editor holds who they are and the token; launcher.js fills in the rest. --}}
+        @include('made-cms-package-launcher::partials.account-menu', [
+            'profile' => $view === 'edit_bar' ? $editor : null,
+            'place' => 'site',
+            'whatsNew' => $endpoints['whats_new'],
+            'logout' => $endpoints['logout'],
+            'token' => $view === 'edit_bar' ? csrf_token() : null,
+            'locale' => $locale,
+        ])
     </div>
 </div>

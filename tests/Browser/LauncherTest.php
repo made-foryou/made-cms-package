@@ -36,9 +36,16 @@ it('shows the edit bar after an editor logs in with a password', function (): vo
     // The panel closes, the done step lingers and the bar slides in: wait for the launcher to switch views.
     expect($page->script(waitUntil("document.querySelector('made-cms-launcher')?.dataset.view === 'edit_bar'")))->toBeTrue();
 
+    // The account menu was empty for the visitor: the answer of the login fills it in.
     $page->assertVisible('.balk')
-        ->assertSeeIn('.balk', __('made-cms-package::launcher.bar.logout'))
+        ->click('.balk summary.avatarknop')
+        ->assertSeeIn('.accountmenu', 'Menno Tempelaar')
+        ->assertSeeIn('.accountmenu', 'Admin · editor@example.com')
+        ->assertSeeIn('.accountmenu', __('made-cms-package::whats_new.menu.label'))
+        ->assertSeeIn('.accountmenu', __('made-cms-package::account.logout'))
         ->assertNoJavaScriptErrors();
+
+    expect($page->script("() => document.querySelector('made-cms-launcher').shadowRoot.querySelector('summary.avatarknop').getAttribute('aria-label')"))->toBe('Accountmenu van Menno');
 });
 
 it('shows the edit bar right away to an editor who is logged in', function (): void {
@@ -49,6 +56,6 @@ it('shows the edit bar right away to an editor who is logged in', function (): v
 
     visit('/')
         ->assertVisible('.balk')
-        ->assertSeeIn('.balk', __('made-cms-package::launcher.bar.logout'))
+        ->assertVisible('.balk summary.avatarknop')
         ->assertNoJavaScriptErrors();
 });

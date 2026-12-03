@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Http\Controllers\Access;
 
 use Illuminate\Http\Response;
+use Made\CmsPackage\Access\Actions\DescribeWhatsNew;
 use Made\CmsPackage\Access\Actions\ListScreens;
 use Made\CmsPackage\Content\Actions\CompareDraft;
 use Made\CmsPackage\Content\Actions\FindMediaFolder;
@@ -29,6 +30,7 @@ final class EditPageController
         return EditPageResponse::make(
             $editor,
             ListScreens::run($editor),
+            DescribeWhatsNew::run($editor),
             $page,
             ListEditableStrips::run($page),
             CompareDraft::run($page),

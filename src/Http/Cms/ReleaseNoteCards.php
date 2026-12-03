@@ -64,6 +64,17 @@ final class ReleaseNoteCards
     }
 
     /**
+     * What the line in the edit bar says: the half sentence of the notes of the news for the bar, null as text when a
+     * host's copy has none (the line then only says that the CMS was updated); null without news.
+     *
+     * @return array{text: string|null}|null
+     */
+    public static function bar(WhatsNew $whatsNew): ?array
+    {
+        return $whatsNew->news === null ? null : ['text' => $whatsNew->news->bar];
+    }
+
+    /**
      * @param  list<Screen>  $screens
      * @return array{url: string, label: string}|null
      */

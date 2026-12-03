@@ -3240,6 +3240,63 @@ a.paginabestand:hover .paginabestand-naam {
     content: "";
 }
 
+/* The line of what is new (design 3.1): the same box as the line of a refusal, so the bar is 56 + 40.6 px. It says
+   that the CMS was updated on one line; below 1100 px the half sentence of the notes (.lang) goes. */
+
+.bewerkbalk-nieuws {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 10px 14px;
+    align-self: start;
+    min-width: 0;
+    padding: 9px 0 11px;
+    border-top: 1px solid rgb(243 241 232 / 14%);
+    font-size: 13.5px;
+    line-height: 1.45;
+}
+
+/* A refusal of the bar goes first: while it shows, the line of what is new waits, and comes back once it went. */
+.bewerkbalk-melding:not([hidden]) ~ .bewerkbalk-nieuws {
+    display: none;
+}
+
+.bewerkbalk-nieuws-tekst {
+    min-width: 0;
+    overflow: hidden;
+    color: #a9b6b1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bewerkbalk-nieuws-tekst strong {
+    font-weight: 600;
+    color: var(--made-krijt);
+}
+
+/* A target as large as a finger, without making the line higher than its text. */
+.bewerkbalk-nieuws .bewerkbalk-link {
+    flex-shrink: 0;
+    margin-block: -6px;
+    padding: 6px 4px;
+    font-size: 13.5px;
+}
+
+.bewerkbalk-nieuws .bewerkbalk-nieuws-sluit {
+    margin-left: auto;
+    color: #a9b6b1;
+    text-decoration-color: rgb(243 241 232 / 35%);
+}
+
+.bewerkbalk-nieuws .bewerkbalk-nieuws-sluit:hover {
+    color: var(--made-krijt);
+}
+
+/* The focus rests on the bar once the line went with the news; the bar as a whole needs no ring. */
+#made-cms-balk:focus {
+    outline: none;
+}
+
 /* "Bewerken stoppen" with a draft asks what to do with it, in a surface under the button. */
 
 .bewerkbalk-keuze {
@@ -5013,6 +5070,17 @@ button.tekstlink.alarm {
         left: 16px;
         width: auto;
         margin-top: 8px;
+    }
+
+    /* The line of what is new says it whole, with its links on a row of their own. */
+    .bewerkbalk-nieuws {
+        flex-wrap: wrap;
+    }
+
+    /* The slash (14 px) and the column gap (14 px) stay beside the text on its first row. */
+    .bewerkbalk-nieuws-tekst {
+        flex: 1 1 calc(100% - 28px);
+        white-space: normal;
     }
 
     .bewerkromp {
@@ -10051,7 +10119,8 @@ a.sitemaprij-elders {
 }
 
 .nieuwpil-streep,
-.nieuwkaart-streep {
+.nieuwkaart-streep,
+.bewerkbalk-nieuws-streep {
     flex: none;
     display: block;
     width: 14px;
@@ -10242,11 +10311,19 @@ a.sitemaprij-elders {
 }
 
 .nieuwpaneel-voet a {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     padding: 6px 0;
     font-weight: 600;
     text-decoration-color: var(--made-accent);
     text-underline-offset: 3px;
+}
+
+/* In the edit shell the foot says that opening the CMS in another tab leaves the editing as it is. */
+.nieuwpaneel-voet p {
+    margin: 0;
+    color: var(--made-inhoud-zwak);
 }
 
 /* In the panel the versions follow each other, divided by a line, and every version but the one that runs folds. */

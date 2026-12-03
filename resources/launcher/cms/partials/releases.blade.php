@@ -1,8 +1,12 @@
 {{--
     The versions of Wat is er nieuw (design 1.10), the newest first: $cards from Http\Cms\ReleaseNoteCards, $form "pagina"
     (a card per version, everything open) or "paneel" (the versions under each other in the panel, design 1.2: a version
-    that is not open shows its title and lead, and every version but the one that runs folds with its button).
+    that is not open shows its title and lead, and every version but the one that runs folds with its button). In the edit
+    shell ($editing) a link opens its screen in a new tab, so the editing stays where it is.
 --}}
+@php
+    $editing ??= false;
+@endphp
 <div class="uitgaven uitgaven-{{ $form }}">
     @foreach ($cards as $card)
         @php
@@ -31,7 +35,11 @@
                                         <p class="uitgave-itemtekst">{{ $item['text'] }}</p>
                                     @endif
                                     @if ($item['link'] !== null)
-                                        <a class="uitgave-link" href="{{ $item['link']['url'] }}">{{ $item['link']['label'] }}<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></a>
+                                        @if ($editing)
+                                            <a class="uitgave-link" href="{{ $item['link']['url'] }}" target="_blank" rel="noopener">{{ $item['link']['label'] }}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg><span class="sr-only"> {{ $t('whats_new.panel.new_tab') }}</span></a>
+                                        @else
+                                            <a class="uitgave-link" href="{{ $item['link']['url'] }}">{{ $item['link']['label'] }}<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></a>
+                                        @endif
                                     @endif
                                 </li>
                             @endforeach

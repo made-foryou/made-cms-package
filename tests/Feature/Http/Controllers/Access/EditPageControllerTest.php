@@ -587,3 +587,81 @@ it('opens the shell at the overview Koppen for an editor who chooses the level o
     'another view' => [Role::SeoSpecialist, '?view=structure', null],
     'a list' => [Role::SeoSpecialist, '?view[]=headings', null],
 ]);
+
+/**
+ * The edit shell of a page for an admin who saw the notes up to a version, while 0.2.0 runs.
+ *
+ * @param  array<string, mixed>  $news  what the notes of 0.2.0 hold besides
+ */
+function editShellAfterSeeing(string $seen, array $news = []): string
+{
+    useReleaseNotes([
+        '0.1.0' => [...releaseNote('2026-11-27', new: ['first' => 'Bewerken op de site']), 'title' => 'De eerste versie'],
+        '0.2.0' => [
+            ...releaseNote('2026-12-02', new: ['meta' => ['title' => 'Meta-overzicht', 'screen' => 'meta-tags']]),
+            'bar' => 'Onder meer het Meta-overzicht',
+            ...$news,
+        ],
+    ]);
+    runningPackage('v0.2.0');
+    $page = Page::factory()->at('/over-ons')->create();
+
+    return (string) test()->actingAs(Editor::factory()->withRoles(Role::Admin)->sawWhatsNew($seen)->create(), 'made-cms')
+        ->get('made-cms/pages/'.$page->id.'/edit')
+        ->assertOk()
+        ->getContent();
+}
+
+it('says in a line under the bar that the cms was updated, with the half sentence of the news', function (): void {
+    $html = editShellAfterSeeing('0.1.0');
+    $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+
+    expect($html)
+        ->toContain('<div class="bewerkbalk-nieuws" role="status" data-whats-new-news>')
+        ->toContain('<span class="bewerkbalk-nieuws-tekst"><strong>Made CMS is bijgewerkt.</strong><span class="lang"> Onder meer het Meta-overzicht.</span></span>')
+        ->toContain('<a class="bewerkbalk-link" href="/made-cms/whats-new" target="_blank" rel="noopener" data-whats-new-open>Lees wat er nieuw is</a>')
+        ->toContain('<button type="button" class="bewerkbalk-link bewerkbalk-nieuws-sluit" aria-label="Melding sluiten" data-whats-new-dismiss>Sluiten</button>')
+        // A refusal of the bar goes first: the line follows it, so css hides the line while the refusal shows.
+        ->and($document->querySelector('header#made-cms-balk[tabindex="-1"] > [data-slot="bar-notice"] ~ .bewerkbalk-nieuws'))->not->toBeNull();
+});
+
+it('says only that the cms was updated when the news has no half sentence for the bar', function (): void {
+    expect(editShellAfterSeeing('0.1.0', ['bar' => null]))
+        ->toContain('<span class="bewerkbalk-nieuws-tekst"><strong>Made CMS is bijgewerkt.</strong></span>');
+});
+
+it('puts the panel of what is new after the shell, with its links in a new tab and the focus back on the bar', function (): void {
+    config(['made-cms-package.mail.help_url' => 'https://example.com/hulp']);
+    $html = editShellAfterSeeing('0.1.0');
+    $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    $dialog = $document->querySelector('[data-edit-shell] ~ dialog.nieuwpaneel[data-whats-new]');
+
+    expect($dialog?->getAttribute('data-return'))->toBe('made-cms-balk')
+        ->and($dialog?->querySelector('.uitgave-link')?->getAttribute('target'))->toBe('_blank')
+        ->and($dialog?->querySelector('.uitgave-link')?->getAttribute('rel'))->toBe('noopener')
+        ->and(trim((string) $dialog?->querySelector('.uitgave-link')?->textContent))->toBe('Naar Meta-overzicht (opent in een nieuw tabblad)')
+        ->and($dialog?->querySelector('.nieuwpaneel-voet a')?->getAttribute('target'))->toBe('_blank')
+        ->and(trim((string) $dialog?->querySelector('.nieuwpaneel-voet a')?->textContent))->toBe('Alle versies bekijken (opent in een nieuw tabblad)')
+        ->and(trim((string) $dialog?->querySelector('.nieuwpaneel-voet p')?->textContent))->toBe('Je wijzigingen blijven staan.')
+        ->and($html)->not->toContain('Stuur MADE een bericht')
+        ->toMatch('/<script type="module" src="\/made-cms\/launcher\/whats-new\.js\?v=[0-9a-f]{12}"/');
+});
+
+it('leaves the line, the panel and its script out of the edit shell without news', function (): void {
+    expect(editShellAfterSeeing('0.2.0'))
+        ->not->toContain('bewerkbalk-nieuws')
+        ->not->toContain('nieuwpaneel')
+        ->not->toContain('whats-new.js');
+});
+
+it('says in English that the cms was updated', function (): void {
+    config(['made-cms-package.launcher.locale' => 'en']);
+    $html = editShellAfterSeeing('0.1.0');
+
+    expect($html)
+        ->toContain('<strong>Made CMS was updated.</strong>')
+        ->toContain('data-whats-new-open>Read what’s new</a>')
+        ->toContain('aria-label="Close this notice" data-whats-new-dismiss>Close</button>')
+        ->toContain('(opens in a new tab)')
+        ->toContain('Your changes stay.');
+});

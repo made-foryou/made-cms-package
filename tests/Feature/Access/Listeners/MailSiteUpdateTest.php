@@ -56,6 +56,22 @@ it('mails once, however often the version is noted', function (): void {
     Notification::assertSentOnDemandTimes(SiteUpdatedNotification::class, 1);
 });
 
+it('mails an owner who did not look once, also when a version that only fixes follows', function (): void {
+    useReleaseNotes([
+        '0.2.0' => releaseNote('2026-12-02', new: ['meta' => 'Meta-overzicht']),
+        '0.3.0' => releaseNote('2027-01-12', new: ['nieuw' => 'Wat is er nieuw']),
+        '0.3.1' => releaseNote('2027-01-20', fixed: ['menu' => 'Het menu bleef staan.']),
+    ]);
+    Notification::fake();
+    $this->withoutDefer();
+
+    NoteSiteVersion::run('0.3.0');
+    runningPackage('v0.3.1');
+    NoteSiteVersion::run('0.3.1');
+
+    Notification::assertSentOnDemandTimes(SiteUpdatedNotification::class, 1);
+});
+
 it('mails also when the answer that noted the version went wrong', function (): void {
     Notification::fake();
 

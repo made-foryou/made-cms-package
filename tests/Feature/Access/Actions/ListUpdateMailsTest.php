@@ -8,6 +8,7 @@ use Made\CmsPackage\Access\Data\NewEditor;
 use Made\CmsPackage\Access\Data\UpdateMail;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Access\Models\SiteVersion;
 use Made\CmsPackage\Support\ReleaseNote;
 use Made\CmsPackage\Support\ReleaseNotes;
 
@@ -107,6 +108,35 @@ it('tells a site that skipped versions the version it runs, with the newest news
     expect($mails)->toHaveCount(1)
         ->and($mails[0]->version)->toBe('0.3.1')
         ->and($mails[0]->news->version)->toBe('0.3.0');
+});
+
+it('never tells again the news of a version the site ran already, after a version that only fixes', function (): void {
+    useReleaseNotes([
+        '0.2.0' => releaseNote('2026-12-02', new: ['meta' => 'Meta-overzicht']),
+        '0.3.0' => releaseNote('2027-01-12', new: ['nieuw' => 'Wat is er nieuw']),
+        '0.3.1' => releaseNote('2027-01-20', fixed: ['menu' => 'Het menu bleef staan.']),
+    ]);
+    SiteVersion::factory()->create(['version' => '0.3.0']);
+    runningPackage('v0.3.1');
+    ownerFromBefore();
+
+    expect(ListUpdateMails::run('0.3.1'))->toBe([]);
+});
+
+it('tells the news of the version it runs, also when the site ran an older version with news the owner did not see', function (): void {
+    useReleaseNotes([
+        '0.2.0' => releaseNote('2026-12-02', new: ['meta' => 'Meta-overzicht']),
+        '0.3.0' => releaseNote('2027-01-12', new: ['nieuw' => 'Wat is er nieuw']),
+        '0.4.0' => releaseNote('2027-02-10', new: ['links' => 'Links']),
+    ]);
+    SiteVersion::factory()->create(['version' => '0.3.0']);
+    runningPackage('v0.4.0');
+    ownerFromBefore();
+
+    $mails = ListUpdateMails::run('0.4.0');
+
+    expect($mails)->toHaveCount(1)
+        ->and($mails[0]->news->version)->toBe('0.4.0');
 });
 
 it('tells nothing about a version that no longer runs', function (): void {

@@ -245,10 +245,159 @@ textarea {
     color: var(--made-status);
 }
 
-.wie {
+/*
+ * The account menu (design 1.6, 3.3): a details element whose summary is the button, so it opens without a script;
+ * account.js makes it a menu. The same markup sits in the edit bar on the site, styled by launcher.css.
+ */
+
+.account {
+    position: relative;
+}
+
+.avatarknop {
     display: inline-flex;
     align-items: center;
     gap: 10px;
+    padding: 4px 6px 4px 4px;
+    border-radius: var(--made-radius-pil);
+    color: var(--made-inhoud);
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+}
+
+.avatarknop::-webkit-details-marker {
+    display: none;
+}
+
+.avatarknop:hover,
+.account[open] > .avatarknop {
+    background: var(--made-oppervlak-verhoogd);
+}
+
+.accountmenu {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 8px);
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 300px;
+    max-width: calc(100vw - 32px);
+    padding: 8px;
+    border: 1.5px solid var(--made-rand);
+    border-radius: var(--made-radius-m);
+    background: var(--made-oppervlak-verhoogd);
+    color: var(--made-inhoud);
+    box-shadow: 0 12px 32px rgb(14 43 38 / 18%);
+    font: 400 14px/1.4 var(--font-tekst);
+    text-align: left;
+    white-space: normal;
+    animation: menu-in 200ms var(--ease-uit) backwards;
+}
+
+@keyframes menu-in {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+}
+
+.accountmenu-kopje {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px 12px;
+    border-bottom: 1px solid var(--made-rand);
+}
+
+.accountmenu-kopje .avatar {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
+}
+
+.accountmenu-wie {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.accountmenu-naam {
+    font: 700 15px/1.3 var(--font-kop);
+    overflow-wrap: anywhere;
+}
+
+.accountmenu .klein {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--made-inhoud-subtiel);
+    overflow-wrap: anywhere;
+}
+
+.accountmenu-items {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 6px;
+}
+
+.accountmenu .uitloggen {
+    margin: 0;
+}
+
+.accountmenu .menuitem {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: var(--made-radius-s);
+    background: transparent;
+    color: var(--made-inhoud);
+    font: 700 14px/1.3 var(--font-kop);
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.accountmenu .menuitem:hover,
+.accountmenu .menuitem:focus-visible {
+    background: var(--made-oppervlak);
+}
+
+/* In the bar of the edit shell: only the round avatar (3.3), on the night green of the bar; the menu follows the theme. */
+
+.account-edit .avatarknop {
+    gap: 8px;
+    padding: 0;
+    color: inherit;
+}
+
+.account-edit .avatarknop:hover,
+.account-edit[open] > .avatarknop {
+    background: transparent;
+}
+
+.account-edit .avatarknop:focus-visible {
+    outline-color: var(--made-amber-licht);
+}
+
+.account-edit .accountmenu {
+    z-index: 40;
+    top: calc(100% + 10px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .accountmenu {
+        animation: none;
+    }
 }
 
 .avatar {

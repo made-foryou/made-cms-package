@@ -24,6 +24,7 @@
     @include('made-cms-package-launcher::cms.partials.whats-new-panel', ['panel' => $whatsNew['panel']])
 @endif
 <script type="module" src="{{ $script }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
+<script type="module" src="{{ $accountScript }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
 @if ($whatsNew['panel'] !== null)
     <script type="module" src="{{ $whatsNew['panel']['script'] }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
 @endif

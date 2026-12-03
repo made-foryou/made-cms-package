@@ -46,7 +46,8 @@ it('puts the account menu in the header of the shell, with the name, the roles a
 
     expect($menu?->parentElement?->className)->toBe('kopbalk-rechts')
         ->and($button?->getAttribute('aria-haspopup'))->toBe('menu')
-        ->and($button?->getAttribute('aria-expanded'))->toBe('false')
+        // The browser says whether a summary is expanded; account.js says it from the first time it opens.
+        ->and($button?->hasAttribute('aria-expanded'))->toBeFalse()
         ->and($button?->getAttribute('aria-controls'))->toBe('made-cms-account')
         ->and($button?->getAttribute('aria-label'))->toBe('Accountmenu van Menno')
         ->and(squished($button?->textContent))->toBe('M Menno Admin · Contentbeheerder')

@@ -1,10 +1,11 @@
 {{--
     The account menu (design 1.6, 3.3 and 19.8c): one piece of markup in the header of the shell, in the bar of the edit
-    shell and in the edit bar on the site. A details element, so it opens and Uitloggen posts without a script;
-    account.js makes it a menu button (the arrow keys, Escape, a click beside it). The heading is only to read, the items
-    are menuitems. Wat is er nieuw leads to the page, in the edit shell it opens the panel (whats-new.js); without a
-    version it is left out, and on the site it waits hidden, because the launcher fills in the editor after a login on
-    the page (the slots, the labels with :name and :number).
+    shell and in the edit bar on the site. A details element, so it opens and Uitloggen posts without a script, and the
+    browser says whether the summary is expanded; account.js makes it a menu button (aria-expanded, the arrow keys,
+    Escape, a click beside it). The heading is only to read, the items are menuitems. Wat is er nieuw leads to the
+    page, in the edit shell it opens the panel (whats-new.js); without a version it is left out, and on the site it
+    waits hidden, because the launcher fills in the editor after a login on the page (the slots, the labels with :name
+    and :number).
 
     $profile   Visitor::profile(), null on the site before a login
     $place     shell, edit or site
@@ -18,7 +19,7 @@
     $version = $profile['version'] ?? null;
 @endphp
 <details class="account account-{{ $place }}" data-account>
-    <summary class="avatarknop" aria-haspopup="menu" aria-expanded="false" aria-controls="made-cms-account" aria-label="{{ $profile === null ? '' : $text('account.menu.label', ['name' => $profile['first_name'] ?? $profile['initial']]) }}"@if ($place === 'site') data-label="{{ $text('account.menu.label') }}"@endif data-account-toggle>
+    <summary class="avatarknop" aria-haspopup="menu" aria-controls="made-cms-account" aria-label="{{ $profile === null ? '' : $text('account.menu.label', ['name' => $profile['first_name'] ?? $profile['initial']]) }}"@if ($place === 'site') data-label="{{ $text('account.menu.label') }}"@endif data-account-toggle>
         <span class="avatar" aria-hidden="true" data-slot="account-initial">{{ $profile['initial'] ?? '' }}</span>
         @if ($place === 'shell')
             <span class="wie-tekst" aria-hidden="true">

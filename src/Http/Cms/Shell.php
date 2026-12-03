@@ -92,7 +92,7 @@ final class Shell
             // Below the menu: the page of every version, with "Nieuw" while a version the editor did not see has news.
             'whatsNew' => [
                 'url' => Endpoints::url('made-cms-package.whats-new'),
-                'news' => $whatsNew->hasNews,
+                'news' => $whatsNew->news !== null,
                 'current' => request()->routeIs('made-cms-package.whats-new'),
             ],
             'stylesheet' => LauncherAssetController::url('cms.css'),

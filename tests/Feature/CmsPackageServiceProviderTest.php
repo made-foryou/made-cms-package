@@ -182,6 +182,15 @@ it('registers the command that publishes the planned pages and runs it every min
         ->and($events->first()?->expression)->toBe('* * * * *');
 });
 
+it('registers the command that notes the version this site runs and runs it every five minutes', function (): void {
+    $events = collect(app(Schedule::class)->events())
+        ->filter(fn (Event $event): bool => str_contains((string) $event->command, 'made-cms:note-version'));
+
+    expect(Artisan::all())->toHaveKey('made-cms:note-version')
+        ->and($events)->toHaveCount(1)
+        ->and($events->first()?->expression)->toBe('*/5 * * * *');
+});
+
 /**
  * The scheduled runs of a command of the package, from a scheduler built again with the config of the test.
  *

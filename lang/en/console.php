@@ -19,6 +19,10 @@ return [
         'address_hits' => '{0} No old counts of addresses removed.|{1} 1 old count of an address removed.|[2,*] :count old counts of addresses removed.',
         'not_found_paths' => '{0} No dead doors removed.|{1} 1 dead door no one tried any more removed.|[2,*] :count dead doors no one tried any more removed.',
     ],
+    'version' => [
+        'running' => 'Made CMS :version runs here since :moment.',
+        'none' => 'No version with notes: there is nothing to note.',
+    ],
     'publish' => [
         'published' => '{0} No planned pages published.|{1} 1 planned page published.|[2,*] :count planned pages published.',
         'refused' => '{0} No planned publications stopped.|{1} 1 planned publication stopped by a strip: that page asks for attention.|[2,*] :count planned publications stopped by a strip: those pages ask for attention.',

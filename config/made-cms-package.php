@@ -56,15 +56,19 @@ return [
     | Mail
     |--------------------------------------------------------------------------
     |
-    | The login mail goes out through the host's mailer and from address,
-    | under the sender name below. With a help_url, it links to help with
-    | logging in.
+    | The mails of the CMS go out through the host's mailer and from address,
+    | under the sender name below. With a help_url, they link to help.
+    |
+    | After an update of the package, the owners of the site get one mail
+    | about what is new, only in production and only for a released
+    | version. Set updates to false to send none.
     |
     */
 
     'mail' => [
         'from_name' => 'Made CMS',
         'help_url' => env('MADE_CMS_HELP_URL'),
+        'updates' => env('MADE_CMS_UPDATE_MAIL', true),
     ],
 
     /*

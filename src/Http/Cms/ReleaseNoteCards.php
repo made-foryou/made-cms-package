@@ -60,7 +60,7 @@ final class ReleaseNoteCards
             return null;
         }
 
-        return ['number' => $whatsNew->news->version, 'text' => $whatsNew->news->announcement ?? $whatsNew->news->lead];
+        return ['number' => $whatsNew->news->version, 'text' => $whatsNew->news->announcementOrLead()];
     }
 
     /**

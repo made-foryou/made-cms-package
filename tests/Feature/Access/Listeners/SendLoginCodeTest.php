@@ -100,6 +100,7 @@ it('renders the mail of the design: greeting, code, button, expiry and where it 
             ->toContain('Aangevraagd op 24 oktober om 11:24 vanaf een Mac (Safari).')
             ->toContain('Vroeg jij deze code niet aan?')
             ->toContain('Werkt 10 minuten. Vroeg jij hem niet aan? Negeer deze mail.')
+            ->toContain('MADE</a>: de mensen die je site bouwden, zijn de mensen die je spreekt.')
             ->not->toContain('Hulp bij inloggen');
 
         return true;

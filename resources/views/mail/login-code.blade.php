@@ -34,19 +34,7 @@
 <td align="center" style="padding: 24px 12px;">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width: 100%; max-width: 600px; background-color: #f3f1e8; border: 1px solid #dedbcd; border-radius: 16px; border-collapse: separate; overflow: hidden;">
 
-    {{-- Product logo and site --}}
-    <tr>
-        <td style="padding: 26px 40px 0;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                <tr>
-                    <td style="font-family: {{ $heading }}; font-size: 22px; font-weight: 700; letter-spacing: 0.04em; color: #0e2b26; white-space: nowrap;">
-                        MA<span style="color: #be8a1c;">/</span>DE<span style="color: #6e7f78; font-weight: 400; padding: 0 10px;">|</span><span style="font-size: 15px; letter-spacing: 0.12em;">CMS</span>
-                    </td>
-                    <td align="right" style="font-family: {{ $body }}; font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #47564f;">{{ $site }}</td>
-                </tr>
-            </table>
-        </td>
-    </tr>
+    @include('made-cms-package::mail.partials.brand', ['label' => $site])
 
     {{-- Greeting --}}
     <tr>
@@ -105,20 +93,7 @@
         <td style="padding: 26px 40px 0; font-family: {{ $body }}; font-size: 14px; line-height: 1.55; color: #47564f;">{{ $requested }}</td>
     </tr>
 
-    {{-- Footer --}}
-    <tr>
-        <td style="padding-top: 34px;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #0e2b26;">
-                <tr>
-                    <td style="padding: 22px 40px 26px; font-family: {{ $body }}; font-size: 13px; line-height: 1.5; color: #a9b6b1;">
-                        <p style="margin: 0 0 8px; font-family: {{ $heading }}; font-size: 14px; font-weight: 700; color: #f3f1e8;">Made CMS</p>
-                        <p style="margin: 0 0 8px;">{{ $t('footer_reason', ['site' => $site]) }}</p>
-                        <p style="margin: 0;">{{ $t('footer_built') }} <a href="https://made-foryou.nl" style="color: #d9a63a; text-decoration: underline;">MADE</a> {{ $t('footer_people') }}@if (is_string($helpUrl) && $helpUrl !== '') <a href="{{ $helpUrl }}" style="color: #d9a63a; text-decoration: underline;">{{ $t('help') }}</a>@endif</p>
-                    </td>
-                </tr>
-            </table>
-        </td>
-    </tr>
+    @include('made-cms-package::mail.partials.footer', ['reason' => $t('footer_reason', ['site' => $site]), 'help' => $t('help')])
 </table>
 </td>
 </tr>

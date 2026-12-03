@@ -57,7 +57,7 @@ A site that already had pages before it got the table `cms_media_usages` runs `p
 
 ### Scheduler
 
-The package puts its own commands in the scheduler of the site: `made-cms:publish-scheduled` every minute, which puts a planned publication live within the minute of its moment, `made-cms:prune` every day, which removes deleted pages, older versions and old counts of addresses for good, and `made-cms:links:check` every night at 03:10, which checks whether the addresses the site links to still work (see [Checking links](#checking-links)). They only run when the host runs Laravel's scheduler every minute:
+The package puts its own commands in the scheduler of the site: `made-cms:publish-scheduled` every minute, which puts a planned publication live within the minute of its moment, `made-cms:note-version` every five minutes, which notes the version of the CMS the site runs (see [Mail after an update](#mail-after-an-update)), `made-cms:prune` every day, which removes deleted pages, older versions and old counts of addresses for good, and `made-cms:links:check` every night at 03:10, which checks whether the addresses the site links to still work (see [Checking links](#checking-links)). They only run when the host runs Laravel's scheduler every minute:
 
 ```bash
 * * * * * cd /path-to-your-site && php artisan schedule:run >> /dev/null 2>&1
@@ -197,6 +197,19 @@ Route::get('redirects', RedirectsController::class)->middleware(EnsureScreenAcce
 Once logged in, editors start at `/made-cms/start` (named `made-cms-package.start`): a short note of the day, the question what they want to work on, and four blocks that are the same for every role: where you left off, what needs attention, how your site is doing and quick links. The menu behind the button in the top-left corner lists the screens of the editor's roles, grouped as above; it peeks open once and then stays as the editor left it. The page follows the theme the editor chose in the account menu: Systeem (the light or dark mode of their computer), Licht or Donker.
 
 The blocks still show the static examples of the design for the editor's role (an admin or an editor with several roles gets the combined example). They never link to a screen the editor does not open. Guests are sent to the login page.
+
+## Mail after an update
+
+After an update of the package the owners of the site (the role Eigenaar) get one mail about what is new, with the title, the paragraph and the new items of the notes of that version, and a button to "Wat is er nieuw" (`made-cms/whats-new`). The mail goes:
+
+- **only for news:** a version whose notes have something new or improved; a version that only fixes sends none;
+- **only for a released version:** a tag such as `v0.3.0`, never a branch such as `dev-main`;
+- **only in production:** `APP_ENV=production`, so a local or a staging copy of the site never mails;
+- **once:** to every owner who did not see that version yet, whatever the domain of their address, but not to the owner of a new site. Also with more than one server the mail goes once per version.
+
+It goes right after the request or the command in which the site first runs the version: the command `made-cms:note-version` notes that every five minutes in the scheduler (see [Scheduler](#scheduler)), so the mail also goes on a site nobody opens. It goes through your mail configuration, never through the queue, from `MAIL_FROM_ADDRESS` under the name "Made CMS" (`mail.from_name`), and its links are built from `APP_URL`. Set `MADE_CMS_UPDATE_MAIL=false` to send none. Publish the views (`made-cms-package-views`) to change the mail.
+
+Config key: `mail.updates` (default `true`, env `MADE_CMS_UPDATE_MAIL`).
 
 ## Pages screen
 

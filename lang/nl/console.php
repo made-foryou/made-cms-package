@@ -19,6 +19,10 @@ return [
         'address_hits' => '{0} Geen oude tellingen van adressen opgeruimd.|{1} 1 oude telling van een adres opgeruimd.|[2,*] :count oude tellingen van adressen opgeruimd.',
         'not_found_paths' => '{0} Geen dichte deuren opgeruimd.|{1} 1 dichte deur opgeruimd die niemand meer probeerde.|[2,*] :count dichte deuren opgeruimd die niemand meer probeerde.',
     ],
+    'version' => [
+        'running' => 'Made CMS :version draait hier sinds :moment.',
+        'none' => 'Geen versie met notities: er is niets te noteren.',
+    ],
     'publish' => [
         'published' => '{0} Geen geplande pagina’s gepubliceerd.|{1} 1 geplande pagina gepubliceerd.|[2,*] :count geplande pagina’s gepubliceerd.',
         'refused' => '{0} Geen geplande publicaties tegengehouden.|{1} 1 geplande publicatie tegengehouden door een strook: die pagina vraagt aandacht.|[2,*] :count geplande publicaties tegengehouden door een strook: die pagina’s vragen aandacht.',

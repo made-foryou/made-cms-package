@@ -1,9 +1,19 @@
 <?php
 
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Route;
+use Made\CmsPackage\Access\Data\UpdateMail;
+use Made\CmsPackage\Access\Notifications\LoginCodeNotification;
+use Made\CmsPackage\Access\Notifications\SiteUpdatedNotification;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Support\Locale;
+use Made\CmsPackage\Support\ReleaseNote;
+use Made\CmsPackage\Support\ReleaseNoteItem;
+use Made\CmsPackage\Support\Site;
 
 // The upload field of the CMS on a page of its own, as a host includes it, to try its moments apart from the media
 // library (made-cms/media), which holds it with the crop step. Log in as an editor first; ?folder= sends the files
@@ -12,6 +22,49 @@ Route::get('werkbank/uploadveld', fn (Request $request) => view('upload-field', 
     'folder' => MediaFolder::query()->find($request->integer('folder')),
     'photos' => $request->boolean('fotos'),
 ]));
+
+// The mails of the CMS as a mail app shows them, to look at them in a browser: the login mail (design 1.10) and the
+// mail after an update (design 1.11–1.13), with the draft notes of 0.3.0 of the design. ?vorm=tekst gives the plain
+// text that goes along.
+$mail = function (MailMessage $message, Request $request): mixed {
+    // A notification takes the language of the CMS once it is sent; shown here, it takes it from the app.
+    app()->setLocale(Locale::launcher());
+
+    return $request->query('vorm') === 'tekst'
+        ? response(view($message->view['text'], $message->data())->render(), 200, ['Content-Type' => 'text/plain; charset=utf-8'])
+        : $message->render();
+};
+
+Route::get('werkbank/mail/inlogcode', fn (Request $request) => $mail((new LoginCodeNotification(
+    code: '482917',
+    url: Site::url('made-cms/login/link/voorbeeld'),
+    site: Site::name(),
+    requestedAt: CarbonImmutable::now(),
+    expiresAt: CarbonImmutable::now()->addMinutes(10),
+    firstName: 'Sanne',
+    userAgent: $request->userAgent(),
+))->toMail(new AnonymousNotifiable), $request));
+
+Route::get('werkbank/mail/update', fn (Request $request) => $mail((new SiteUpdatedNotification(
+    mail: new UpdateMail('eigenaar@example.com', 'Sanne', '0.3.0', new ReleaseNote(
+        version: '0.3.0',
+        date: CarbonImmutable::parse('2027-01-12'),
+        title: 'Je ziet zelf wat er nieuw is',
+        lead: 'Vanaf nu vertelt het CMS je na elke update wat er veranderd is, in gewone taal. En rechtsboven staat je eigen accountmenu, met een thema dat bij je past.',
+        announcement: 'Je ziet voortaan zelf wat er nieuw is, en je hebt een eigen accountmenu.',
+        bar: null,
+        new: [
+            new ReleaseNoteItem('Wat is er nieuw', 'na elke update zie je één keer wat er veranderd is, op Start, bovenaan elk scherm en in de bewerkbalk. Daarna vind je het altijd terug onder het menu.', null),
+            new ReleaseNoteItem('Accountmenu', 'rechtsboven op elk scherm en in de bewerkbalk op je site staan je naam, je rollen, Wat is er nieuw en Uitloggen.', null),
+            new ReleaseNoteItem('Licht of donker', 'kies in het accountmenu Systeem, Licht of Donker. Je keuze geldt voor je account, op elk apparaat.', null),
+        ],
+        improved: ['Een verbetering.', 'Nog een verbetering.'],
+        fixed: ['Een reparatie, die niet in de mail staat.'],
+    )),
+    site: Site::name(),
+    host: Site::host(),
+    url: Site::url(route('made-cms-package.whats-new', [], false)),
+))->toMail(new AnonymousNotifiable), $request));
 
 // Routes of the site go above this line: the CMS pages take every address that is left.
 Route::madeCms(fn (Page $page) => view('page', ['page' => $page]));

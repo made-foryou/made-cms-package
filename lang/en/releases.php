@@ -17,6 +17,32 @@ declare(strict_types=1);
 */
 
 return [
+    '0.3.0' => [
+        'date' => '2026-12-03',
+        'title' => 'You see for yourself what is new',
+        'lead' => 'From now on the CMS tells you after every update what changed, in plain words. And at the top right you have an account menu of your own, with a theme that suits you.',
+        'announcement' => 'From now on you see for yourself what is new, and you have an account menu of your own.',
+        'bar' => 'Among other things your own account menu and a dark theme',
+        'new' => [
+            'whats-new' => [
+                'title' => 'What’s new',
+                'text' => 'After every update you see once what changed, on Start, at the top of every screen and in the edit bar. After that you always find it below the menu.',
+            ],
+            'account-menu' => [
+                'title' => 'Account menu',
+                'text' => 'At the top right of every screen and in the edit bar on your site you find your name, your roles, What’s new and Log out.',
+            ],
+            'theme' => [
+                'title' => 'Light or dark',
+                'text' => 'Choose System, Light or Dark in the account menu. Your choice holds for your account, on every device.',
+            ],
+        ],
+        'improved' => [
+            'update-mail' => 'As an owner of the site you get an e-mail after an update with something new, also when you do not log in. Until now MADE sent it by hand.',
+        ],
+        'fixed' => [],
+    ],
+
     '0.2.0' => [
         'date' => '2026-12-02',
         'title' => 'Your site is easier to find',

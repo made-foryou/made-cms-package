@@ -24,6 +24,8 @@
             'place' => 'shell',
             'whatsNew' => $whatsNew['url'],
             'logout' => $logoutUrl,
+            'themeAction' => $themeUrl,
+            'theme' => $appearance['theme'],
             'token' => csrf_token(),
             'locale' => $locale,
         ])

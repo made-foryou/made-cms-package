@@ -8,15 +8,26 @@
  * gives the button the focus only when nothing else took it; the focus leaving the menu (Tab, a click in the frame of
  * the edit shell) closes it where the focus went. Choosing an item closes it.
  *
+ * The theme is three menuitemradios in a form that posts without this script. With it a choice applies the look of its
+ * button (data-appearance, made by the server) at once to the document or the shadow root the menu is in, never to the
+ * site, stores it with fetch and leaves the menu open; when the newest choice is refused, the theme last stored comes
+ * back. After a login on the site launcher.js sends made-cms:theme with the theme of the profile, applied the same way.
+ *
  * One script for the three places: it listens on the document and finds the menu in the path of an event, so it also
  * reaches into the open shadow root of the launcher, also one built after this script ran. Escape stops at the menu
  * while it is open, so it never closes the side menu or a choice of the bar at the same time.
  */
 
 const MENU = 'details[data-account]';
-const ITEM = '[role="menuitem"]';
+const ITEM = '[role="menuitem"], [role="menuitemradio"]';
+const CLOSES = '[role="menuitem"]';
+const CHOICE = '[data-account-theme] [role="menuitemradio"]';
 
 let open = null;
+let choices = 0;
+
+/** Per form of the theme: the button of the theme the server stored last. */
+const stored = new WeakMap();
 
 /** The menu that is open, forgetting one that another script closed (the launcher, logging out). */
 function current() {
@@ -97,6 +108,80 @@ function move(menu, where) {
     items[next].focus();
 }
 
+/**
+ * Shows a theme in the root the menu is in: on a document its root, the meta tags and the dark styles; in the shadow
+ * root of the launcher its host and its dark styles, so the site itself never changes. The buttons say which is chosen.
+ */
+function apply(root, look) {
+    if (root instanceof ShadowRoot) {
+        root.host.dataset.madeCmsTheme = look.theme;
+    } else {
+        root.documentElement.dataset.theme = look.theme;
+        root.querySelector('meta[name="color-scheme"]')?.setAttribute('content', look.scheme);
+        root.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+            meta.setAttribute('content', (meta.getAttribute('media') ?? '').includes('dark') ? look.colors.dark : look.colors.light);
+        });
+    }
+
+    root.querySelectorAll('link[data-theme-dark]').forEach((link) => {
+        link.media = look.dark;
+    });
+
+    root.querySelectorAll(CHOICE).forEach((choice) => {
+        choice.setAttribute('aria-checked', String(choice.value === look.theme));
+    });
+}
+
+function lookOf(choice) {
+    return JSON.parse(choice.dataset.appearance);
+}
+
+/** Applies a theme at once and stores it; only a refusal of the newest choice brings back the theme stored last. */
+async function choose(choice) {
+    const form = choice.closest('form');
+    const root = choice.getRootNode();
+    const choosing = ++choices;
+
+    if (! stored.has(form)) {
+        stored.set(form, form.querySelector('[aria-checked="true"]'));
+    }
+
+    apply(root, lookOf(choice));
+    // Safari gives a button no focus on a click: the focus stays in the menu, on the theme just chosen.
+    choice.focus();
+
+    try {
+        const response = await fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form, choice),
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+        });
+
+        if (! response.ok) {
+            throw new Error(`The theme was not stored (${response.status}).`);
+        }
+
+        stored.set(form, choice);
+    } catch {
+        const last = stored.get(form);
+
+        if (choosing === choices && last) {
+            apply(root, lookOf(last));
+        }
+    }
+}
+
+document.addEventListener('made-cms:theme', (event) => {
+    const root = event.composedPath()[0]?.getRootNode?.();
+    const choice = root ? [...root.querySelectorAll(CHOICE)].find((button) => button.value === event.detail?.theme) : null;
+
+    if (choice) {
+        stored.set(choice.closest('form'), choice);
+        apply(root, lookOf(choice));
+    }
+});
+
 document.addEventListener('click', (event) => {
     current();
 
@@ -115,9 +200,18 @@ document.addEventListener('click', (event) => {
         return;
     }
 
+    const choice = menu === null ? null : path.find((node) => node instanceof Element && node.matches(CHOICE));
+
+    if (choice) {
+        event.preventDefault();
+        choose(choice);
+
+        return;
+    }
+
     if (menu !== null && menu === open) {
         // An item does what it does (a link, the panel of Wat is er nieuw, the logout form); the menu goes.
-        if (path.some((node) => node instanceof Element && node.matches(ITEM))) {
+        if (path.some((node) => node instanceof Element && node.matches(CLOSES))) {
             hide(menu, false);
         }
 

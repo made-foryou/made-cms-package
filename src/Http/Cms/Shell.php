@@ -15,6 +15,7 @@ use Made\CmsPackage\Content\Actions\ListPages;
 use Made\CmsPackage\Content\Data\PageTree;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
+use Made\CmsPackage\Http\Launcher\Appearance;
 use Made\CmsPackage\Http\Launcher\Endpoints;
 use Made\CmsPackage\Http\Launcher\Visitor;
 use Made\CmsPackage\Support\Locale;
@@ -83,6 +84,7 @@ final class Shell
             'startUrl' => Endpoints::url('made-cms-package.start'),
             'editor' => Visitor::profile($editor),
             'logoutUrl' => Endpoints::url('made-cms-package.logout'),
+            'themeUrl' => Endpoints::url('made-cms-package.account.theme'),
             'menu' => Menu::groups($screens, $current, $pages, $page),
             'notice' => self::notice(),
             // The form errors of the last request; also when the host's web group does not share them.
@@ -97,6 +99,8 @@ final class Shell
                 'panel' => self::whatsNewPanel($whatsNew, $screens, $locale, $offersWhatsNew),
             ],
             'stylesheet' => LauncherAssetController::url('cms.css'),
+            'darkStylesheet' => LauncherAssetController::url('cms-dark.css'),
+            'appearance' => Appearance::of(Visitor::themeOf($editor)),
             'script' => LauncherAssetController::url('cms.js'),
             'accountScript' => LauncherAssetController::url('account.js'),
             'fonts' => [

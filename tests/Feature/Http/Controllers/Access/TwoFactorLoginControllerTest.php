@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Sleep;
+use Made\CmsPackage\Access\Enums\Theme;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Database\Factories\Access\EditorFactory;
 use Made\CmsPackage\Http\Cookies\EditorDevice;
+use Made\CmsPackage\Http\Cookies\ThemeCookie;
 use PragmaRX\Google2FA\Google2FA;
 
 beforeEach(function (): void {
@@ -100,4 +102,13 @@ it('limits the attempts per editor across ip addresses', function (): void {
         ->assertTooManyRequests();
 
     expect(auth('made-cms')->check())->toBeFalse();
+});
+
+it('gives this browser the theme of the account after the second factor', function (): void {
+    $this->editor->forceFill(['theme' => Theme::Light])->save();
+    passwordThenTwoFactor(remember: false);
+
+    $this->postJson('made-cms/login/two-factor', ['code' => (new Google2FA)->getCurrentOtp(EditorFactory::TWO_FACTOR_SECRET)])
+        ->assertOk()
+        ->assertCookie(ThemeCookie::NAME, 'light');
 });

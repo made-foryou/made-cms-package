@@ -1,0 +1,35 @@
+/*
+ * Made CMS launcher in the dark: every rule of the dark theme, in the order of launcher.css, and nothing else.
+ * Loaded right after launcher.css in the shadow root; its media is the theme of the editor or of this browser
+ * (Http\Launcher\Appearance). A dark rule never goes in launcher.css.
+ */
+
+:host {
+    --made-oppervlak: #0e2b26;
+    --made-oppervlak-verhoogd: #1b3d36;
+    --made-inhoud: #f3f1e8;
+    --made-inhoud-zwak: #a9b6b1;
+    --made-rand: #1b3d36;
+    --made-rand-sterk: #6e7f78;
+    --made-woord: #f3f1e8;
+    --made-slash: #d9a63a;
+    --made-stap-huidig: #f3f1e8;
+    --made-stap-rest: #1b3d36;
+    --made-fout: #e0705e;
+    --made-link: #d9a63a;
+    --made-pil-vlak: #d9a63a;
+    --made-pil-tekst: #0e2b26;
+    --made-balk: #0a211c;
+    --made-status: #45a876;
+}
+
+/* The panel and the login page */
+
+.paneel,
+.pagina {
+    color-scheme: dark;
+}
+
+.paneel::backdrop {
+    background: rgba(10, 33, 28, .8);
+}

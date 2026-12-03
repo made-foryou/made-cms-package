@@ -1197,6 +1197,11 @@ class MadeCmsLauncher extends HTMLElement {
         version.textContent = editor?.version ? version.dataset.label.replace(':number', editor.version) : '';
         menu.querySelector('[data-account-whats-new]').hidden = !editor?.version;
 
+        // The theme of the account: account.js applies it to this shadow root, as it does a choice in the menu.
+        if (editor?.theme) {
+            menu.dispatchEvent(new CustomEvent('made-cms:theme', { bubbles: true, composed: true, detail: { theme: editor.theme } }));
+        }
+
         if (!editor) {
             menu.open = false;
             toggle.setAttribute('aria-expanded', 'false');
@@ -1242,7 +1247,7 @@ class MadeCmsLauncher extends HTMLElement {
         }
     }
 
-    /* The host page and the no-script logout form both need the token the session has now. */
+    /* The host page and the forms of the account menu (the theme, the no-script logout) need the token the session has now. */
     shareToken(token) {
         if (!token) {
             return;
@@ -1250,17 +1255,18 @@ class MadeCmsLauncher extends HTMLElement {
 
         shareToken(token);
 
-        const form = this.shadowRoot.querySelector('.uitloggen');
-        let input = form.querySelector('input[name="_token"]');
+        this.shadowRoot.querySelectorAll('[data-account] form').forEach((form) => {
+            let input = form.querySelector('input[name="_token"]');
 
-        if (!input) {
-            input = document.createElement('input');
-            input.type = 'hidden';
-            input.name = '_token';
-            form.prepend(input);
-        }
+            if (!input) {
+                input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = '_token';
+                form.prepend(input);
+            }
 
-        input.value = token;
+            input.value = token;
+        });
     }
 
     /* The bar covers the top 56 px, so the page moves down underneath it; hosts with a fixed header can use the variable. */

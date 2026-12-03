@@ -8,23 +8,31 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Made\CmsPackage\Access\Actions\ShowLauncher;
+use Made\CmsPackage\Access\Enums\Theme;
+use Made\CmsPackage\Http\Cookies\ThemeCookie;
 use Made\CmsPackage\Http\Launcher\Visitor;
 
 /**
- * After logging out: a new csrf token and what the launcher shows now; without javascript back to the page.
+ * After logging out: a new csrf token and what the launcher shows now; without javascript back to the page. The editor
+ * who logged out leaves this browser the theme of the account, so the login looks like the CMS they left.
  */
 final class LoggedOutResponse
 {
-    public static function make(Request $request): JsonResponse|RedirectResponse
+    public static function make(Request $request, ?Theme $theme = null): JsonResponse|RedirectResponse
     {
         $request->session()->regenerateToken();
 
         if (! $request->expectsJson()) {
-            return redirect()->back();
+            $response = redirect()->back();
+        } else {
+            $visitor = Visitor::of($request);
+            $response = SessionResponse::make($request, $visitor, ShowLauncher::run($visitor));
         }
 
-        $visitor = Visitor::of($request);
+        if ($theme !== null) {
+            $response->headers->setCookie(ThemeCookie::make($theme));
+        }
 
-        return SessionResponse::make($request, $visitor, ShowLauncher::run($visitor));
+        return $response;
     }
 }

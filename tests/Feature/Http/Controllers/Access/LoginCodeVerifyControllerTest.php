@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Sleep;
+use Made\CmsPackage\Access\Enums\Theme;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Access\Notifications\LoginCodeNotification;
 use Made\CmsPackage\Http\Cookies\EditorDevice;
+use Made\CmsPackage\Http\Cookies\ThemeCookie;
 
 beforeEach(function (): void {
     Sleep::fake();
@@ -132,4 +134,13 @@ it('limits the number of attempts', function (): void {
     }
 
     $this->postJson('made-cms/login/code/verify', ['code' => '000000'])->assertTooManyRequests();
+});
+
+it('gives this browser the theme of the account when the code logs in', function (): void {
+    Editor::factory()->withTheme(Theme::Dark)->create(['email' => 'redacteur@example.com']);
+    $code = requestCodeFor('redacteur@example.com');
+
+    $this->postJson('made-cms/login/code/verify', ['code' => $code])
+        ->assertOk()
+        ->assertCookie(ThemeCookie::NAME, 'dark');
 });

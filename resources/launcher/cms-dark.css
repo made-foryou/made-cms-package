@@ -1,0 +1,171 @@
+/*
+ * Made CMS pages in the dark: every rule of the dark theme, in the order of cms.css, and nothing else.
+ * Loaded right after cms.css; its media is the theme of the editor (Http\Launcher\Appearance): the dark mode of the
+ * computer for Systeem, all for Donker, not all for Licht. A dark rule never goes in cms.css.
+ */
+
+:root {
+    color-scheme: dark;
+    --made-oppervlak: #0e2b26;
+    --made-oppervlak-verhoogd: #1b3d36;
+    --made-inhoud: #f3f1e8;
+    --made-inhoud-zwak: #a9b6b1;
+    --made-inhoud-subtiel: #8fa09a;
+    --made-rand: #1b3d36;
+    --made-rand-sterk: #6e7f78;
+    --made-link: #d9a63a;
+    --made-status: #45a876;
+    --made-alarm: #e0705e;
+    --made-woord: #f3f1e8;
+    --made-slash: #d9a63a;
+    --made-oppervlak-nadruk: #f3f1e8;
+    --made-inhoud-op-nadruk: #0e2b26;
+    --made-inhoud-zwak-op-nadruk: #47564f;
+    --made-accent-op-nadruk: #8a6210;
+    --made-rand-op-nadruk: #dedbcd;
+    --made-pil-vlak: #d9a63a;
+    --made-pil-tekst: #0e2b26;
+}
+
+/* Buttons */
+
+/* The light red of the dark theme takes dark text: chalk on it does not reach 4.5:1. */
+.knop.gevaar {
+    color: var(--made-nachtgroen);
+}
+
+/* How Google sees a page */
+
+.google {
+    background: #fbfaf5;
+}
+
+/* How a link is shared */
+
+.deellink {
+    background: #fbfaf5;
+}
+
+/* The media element of the side panel */
+
+/* Night green is the surface here: the thumbnail takes the raised green of 14.2. */
+.beeldkaart-voorbeeld {
+    background: var(--made-oppervlak-verhoogd);
+}
+
+/* The catalogue of the opbouw */
+
+/* A light veil on the dark card while a picture loads; the screenshot itself stays as the site shows it (22.2). */
+.soortkaart-beeld {
+    background: rgb(243 241 232 / .08);
+}
+
+/* The edit shell */
+
+.bewerkbalk {
+    background: #0a211c;
+}
+
+/* The upload field */
+
+.upload[data-drag] .upload-vlak {
+    background: rgb(217 166 58 / .14);
+}
+
+/* A row is as dark as the border token here, so the track takes the page behind it. */
+.upload-balk {
+    background: var(--made-oppervlak);
+}
+
+/* The list of the library and the picker */
+
+/* Night green is the surface here: thumbnails take the raised green of 14.4. */
+.tegel-beeld,
+.kiezer-mini {
+    background: var(--made-oppervlak-verhoogd);
+}
+
+/* The media library */
+
+.bibliotheek-drop {
+    background: rgb(14 43 38 / .9);
+}
+
+/* A row of the list lies on the raised green: its photo takes night green, or it falls away. */
+.mediabrowser-bibliotheek[data-view="list"] .tegel[data-kind="image"] .tegel-beeld {
+    background: var(--made-nachtgroen);
+}
+
+.tegel[data-kind="document"] .tegel-beeld,
+.bibliotheek-mini[data-kind="document"],
+.kiezer-mini[data-kind="document"],
+.beeldkaart[data-kind="document"] .beeldkaart-voorbeeld,
+.paginabestand-beeld[data-kind="document"] {
+    background: #f3f1e8;
+    color: #0e2b26;
+}
+
+/* The line between the pages: the border of the dark theme is the surface of the column. */
+.bibliotheek-pagina,
+.bibliotheek-voet {
+    border-top-color: rgb(243 241 232 / .16);
+}
+
+.bibliotheek-skelet {
+    background: var(--made-rand-sterk);
+}
+
+/* The crop step */
+
+/* Night green is the surface here: the stage takes the deeper green, so the photo stands out from the dialog. */
+.bijsnijden-doek {
+    background: #0a211c;
+}
+
+/* Meta-overzicht */
+
+/* In the dark the border colour is the colour of the cards (design 10.1, 18.1), so the track of a bar and the marks
+   still to come take the strong border, or they would not show. */
+.metabalk-spoor,
+.metavoortgang .stap {
+    fill: var(--made-rand-sterk);
+    background: var(--made-rand-sterk);
+}
+
+/* Alt-teksten */
+
+/* In the dark the border colour is the colour of the cards, so the lines between the rows take the strong border. */
+.altnakijk {
+    border-bottom-color: var(--made-rand-sterk);
+}
+
+/* Sitemap */
+
+/* In the dark the border colour is the colour of the cards (design 10.5, 18.3), so the lines between the pages take a
+   veil of the light text, or they would not show. */
+.sitemaprij {
+    border-bottom-color: rgba(243, 241, 232, .12);
+}
+
+/* robots.txt */
+
+.robotsregels {
+    border-color: rgba(243, 241, 232, .16);
+}
+
+.robotsregel,
+.robotsformulier {
+    border-color: rgba(243, 241, 232, .12);
+}
+
+/* Wat is er nieuw */
+
+/* In the dark the pill is amber: its slash night green, chalk when it is pointed at or open. */
+.nieuwpil .nieuwpil-streep {
+    background: var(--made-nachtgroen);
+}
+
+.nieuwpil:hover,
+.nieuwpil[aria-expanded="true"] {
+    background: var(--made-krijt);
+}

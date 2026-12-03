@@ -9,6 +9,7 @@ use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Access\Models\LoginCode;
 use Made\CmsPackage\Access\Notifications\LoginCodeNotification;
 use Made\CmsPackage\Http\Cookies\EditorDevice;
+use Made\CmsPackage\Http\Cookies\ThemeCookie;
 
 beforeEach(function (): void {
     Sleep::fake();
@@ -99,4 +100,11 @@ it('explains that a used or expired link no longer works', function (): void {
     $this->post($link)
         ->assertStatus(410)
         ->assertSee('Deze link werkt niet meer.');
+});
+
+it('gives this browser the theme of the account when the link logs in', function (): void {
+    Editor::query()->update(['theme' => 'dark']);
+    $link = requestLinkFor('/over-ons');
+
+    $this->post($link)->assertRedirect('/over-ons')->assertCookie(ThemeCookie::NAME, 'dark');
 });

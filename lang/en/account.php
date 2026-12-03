@@ -15,6 +15,7 @@ return [
             'light' => 'Light',
             'dark' => 'Dark',
         ],
+        'invalid' => 'Choose System, Light or Dark.',
     ],
     'whats_new_version' => 'version :number',
     'logout' => 'Log out',

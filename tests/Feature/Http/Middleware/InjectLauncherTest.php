@@ -12,9 +12,11 @@ use Illuminate\View\View;
 use Made\CmsPackage\Access\Actions\RememberDevice;
 use Made\CmsPackage\Access\Enums\LoginMethod;
 use Made\CmsPackage\Access\Enums\Role;
+use Made\CmsPackage\Access\Enums\Theme;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Http\Cookies\EditorDevice;
+use Made\CmsPackage\Http\Cookies\ThemeCookie;
 use Made\CmsPackage\Http\Middleware\InjectLauncher;
 
 function launcherTestPage(): string
@@ -394,4 +396,45 @@ it('keeps the csrf token and the greeting out of the page of a visitor', functio
     $response->assertSee('data-view="tile"', false)
         ->assertDontSee(session()->token(), false)
         ->assertDontSee('Menno');
+});
+
+it('gives the launcher on the site the theme of the cookie of a visitor, and leaves the root of the site alone', function (?string $cookie, string $theme, string $media): void {
+    $request = $cookie === null ? $this : $this->withCookie(ThemeCookie::NAME, $cookie);
+    $content = (string) $request->withServerVariables(['REMOTE_ADDR' => '203.0.113.5'])->get('/')->getContent();
+
+    expect($content)->toContain('<made-cms-launcher lang="nl" data-made-cms-theme="'.$theme.'"')
+        ->toMatch('/<link rel="stylesheet" href="\/made-cms\/launcher\/launcher-dark\.css\?v=[0-9a-f]{12}" data-theme-dark media="'.preg_quote($media, '/').'">/')
+        ->toStartWith('<!DOCTYPE html><html><head>')
+        ->not->toContain('data-theme=');
+})->with([
+    'no cookie' => [null, 'system', '(prefers-color-scheme: dark)'],
+    'light' => ['light', 'light', 'not all'],
+    'dark' => ['dark', 'dark', 'all'],
+]);
+
+it('gives the edit bar on the site the theme of the account of the editor', function (): void {
+    $editor = Editor::factory()->withTheme(Theme::Dark)->create();
+
+    $content = (string) $this->actingAs($editor, 'made-cms')->withCookie(ThemeCookie::NAME, 'light')->get('/')->getContent();
+
+    expect($content)->toContain('data-made-cms-theme="dark"')
+        ->toMatch('/launcher-dark\.css\?v=[0-9a-f]{12}" data-theme-dark media="all">/');
+});
+
+it('offers the theme in the menu of the edit bar on the site, with the token of the session', function (): void {
+    $editor = Editor::factory()->withTheme(Theme::Light)->create();
+
+    $form = siteAccountMenuOf($this->actingAs($editor, 'made-cms')->get('/'))?->querySelector('form[data-account-theme]');
+
+    expect($form?->getAttribute('action'))->toBe('/made-cms/account/theme')
+        ->and($form?->querySelector('[aria-checked="true"]')?->getAttribute('value'))->toBe('light')
+        ->and($form?->querySelector('input[name="_token"]')?->getAttribute('value'))->toBe(session()->token());
+});
+
+it('leaves the token of the theme to the launcher for a visitor, and checks the theme of the cookie', function (): void {
+    $form = siteAccountMenuOf($this->withCookie(ThemeCookie::NAME, 'dark')->withServerVariables(['REMOTE_ADDR' => '203.0.113.5'])->get('/'))
+        ?->querySelector('form[data-account-theme]');
+
+    expect($form?->querySelector('input[name="_token"]'))->toBeNull()
+        ->and($form?->querySelector('[aria-checked="true"]')?->getAttribute('value'))->toBe('dark');
 });

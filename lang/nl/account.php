@@ -15,6 +15,7 @@ return [
             'light' => 'Licht',
             'dark' => 'Donker',
         ],
+        'invalid' => 'Kies Systeem, Licht of Donker.',
     ],
     'whats_new_version' => 'versie :number',
     'logout' => 'Uitloggen',

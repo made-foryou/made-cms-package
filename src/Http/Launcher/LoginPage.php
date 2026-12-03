@@ -34,6 +34,8 @@ final class LoginPage
             'recent' => self::recent($home),
             'helpUrl' => config('made-cms-package.mail.help_url'),
             'stylesheet' => LauncherAssetController::url('launcher.css'),
+            'darkStylesheet' => LauncherAssetController::url('launcher-dark.css'),
+            'appearance' => Appearance::of(Visitor::theme($request)),
             'script' => LauncherAssetController::url('launcher.js'),
             'fonts' => [
                 'heading' => LauncherAssetController::url('nunito-700.woff2'),

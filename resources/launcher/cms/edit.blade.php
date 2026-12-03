@@ -7,7 +7,7 @@
     $title = $t('cms.edit.title', ['page' => $page['title']]);
 @endphp
 <!DOCTYPE html>
-<html lang="{{ $locale }}">
+<html lang="{{ $locale }}" data-theme="{{ $appearance['theme'] }}">
 <head>
 @include('made-cms-package-launcher::cms.partials.head')
 </head>
@@ -77,6 +77,8 @@
                 'place' => 'edit',
                 'whatsNew' => $whatsNew['url'],
                 'logout' => $logoutUrl,
+                'themeAction' => $themeUrl,
+                'theme' => $appearance['theme'],
                 'token' => csrf_token(),
                 'locale' => $locale,
             ])

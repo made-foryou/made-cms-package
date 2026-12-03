@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Database\Factories\Access;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 use Made\CmsPackage\Access\Enums\Role;
+use Made\CmsPackage\Access\Enums\Theme;
 use Made\CmsPackage\Access\Models\Editor;
 
 /**
@@ -39,6 +40,7 @@ final class EditorFactory extends Factory
             'password' => self::PASSWORD,
             'roles' => [Role::ContentManager],
             'remember_token' => Str::random(10),
+            'theme' => Theme::System,
         ];
     }
 
@@ -59,6 +61,16 @@ final class EditorFactory extends Factory
     {
         return $this->state(fn (): array => [
             'whats_new_seen' => $version,
+        ]);
+    }
+
+    /**
+     * An editor who chose this theme for the CMS (ChooseTheme).
+     */
+    public function withTheme(Theme $theme): self
+    {
+        return $this->state(fn (): array => [
+            'theme' => $theme,
         ]);
     }
 

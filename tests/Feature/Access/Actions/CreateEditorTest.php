@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Hash;
 use Made\CmsPackage\Access\Actions\CreateEditor;
 use Made\CmsPackage\Access\Data\NewEditor;
 use Made\CmsPackage\Access\Enums\Role;
+use Made\CmsPackage\Access\Enums\Theme;
 use Made\CmsPackage\Access\Events\EditorCreated;
 use Made\CmsPackage\Access\Exceptions\EditorAlreadyExists;
 use Made\CmsPackage\Access\Exceptions\RolesRejected;
@@ -85,4 +86,11 @@ it('starts a new editor without a version when there are no notes', function ():
     $editor = CreateEditor::run(new NewEditor(email: 'redacteur@example.com', name: 'Redacteur', password: null, roles: [Role::ContentManager]));
 
     expect(Editor::query()->findOrFail($editor->id)->whats_new_seen)->toBeNull();
+});
+
+it('starts a new editor at the theme of the computer, also on the model it gives back', function (): void {
+    $editor = CreateEditor::run(new NewEditor(email: 'redacteur@example.com', name: 'Redacteur', password: null, roles: [Role::ContentManager]));
+
+    expect($editor->theme)->toBe(Theme::System)
+        ->and(Editor::query()->findOrFail($editor->id)->theme)->toBe(Theme::System);
 });

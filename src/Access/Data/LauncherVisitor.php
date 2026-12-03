@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Access\Data;
 
+use Made\CmsPackage\Access\Enums\Theme;
 use Made\CmsPackage\Access\Models\Editor;
 
 /**
@@ -17,5 +18,7 @@ final readonly class LauncherVisitor
         public ?Editor $editor = null,
         /** The page is shown in the edit mode, inside the frame of the CMS. */
         public bool $editing = false,
+        /** The theme this browser remembers from the last login or choice (the cookie), null without one. */
+        public ?Theme $browserTheme = null,
     ) {}
 }

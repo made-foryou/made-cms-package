@@ -22,3 +22,14 @@ it('falls back to the e-mail address for an editor without a name', function ():
     expect($profile->firstName)->toBeNull()
         ->and($profile->initial)->toBe('M');
 });
+
+it('gives the whole name and the e-mail address of an editor', function (string $name, ?string $wholeName): void {
+    $profile = DescribeEditor::run(Editor::factory()->make(['name' => $name, 'email' => 'redacteur@example.com']));
+
+    expect($profile->name)->toBe($wholeName)
+        ->and($profile->email)->toBe('redacteur@example.com');
+})->with([
+    'full name' => ['Menno Tempelaar', 'Menno Tempelaar'],
+    'extra spaces' => ['  Émile   Zola ', 'Émile Zola'],
+    'no name' => [' ', null],
+]);

@@ -64,7 +64,7 @@ it('takes a logged-in editor straight on to where they were', function (): void 
         ->get('made-cms')
         ->assertOk()
         ->assertSee('data-start="continue"', false)
-        ->assertSee('"editor":{"first_name":"Menno","initial":"M"}', false);
+        ->assertSee('"editor":{"first_name":"Menno","initial":"M","name":"Menno Tempelaar",', false);
 });
 
 it('links from where the editor was to the start page of the cms', function (): void {

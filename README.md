@@ -194,7 +194,7 @@ Route::get('redirects', RedirectsController::class)->middleware(EnsureScreenAcce
 
 ## Start page
 
-Once logged in, editors start at `/made-cms/start` (named `made-cms-package.start`): a short note of the day, the question what they want to work on, and four blocks that are the same for every role: where you left off, what needs attention, how your site is doing and quick links. The menu behind the button in the top-left corner lists the screens of the editor's roles, grouped as above; it peeks open once and then stays as the editor left it. The page follows the editor's light or dark mode.
+Once logged in, editors start at `/made-cms/start` (named `made-cms-package.start`): a short note of the day, the question what they want to work on, and four blocks that are the same for every role: where you left off, what needs attention, how your site is doing and quick links. The menu behind the button in the top-left corner lists the screens of the editor's roles, grouped as above; it peeks open once and then stays as the editor left it. The page follows the theme the editor chose in the account menu: Systeem (the light or dark mode of their computer), Licht or Donker.
 
 The blocks still show the static examples of the design for the editor's role (an admin or an editor with several roles gets the combined example). They never link to a screen the editor does not open. Guests are sent to the login page.
 
@@ -1321,12 +1321,16 @@ Keep in mind:
 - Pages with the tile are sent as `Cache-Control: private, no-store`. A full-page cache in front of the application (a CDN "cache everything" rule, `spatie/laravel-responsecache`) can still store a page with the tile and show it to everyone; exclude those pages or disable the launcher.
 - With a Content Security Policy, allow `'self'` for `script-src`, `style-src`, `font-src` and `connect-src`. A Vite CSP nonce is added to the script automatically. When the media library stores its files on another domain, such as a Space, allow that domain in `img-src` (and `media-src` for video) too; see [DigitalOcean Spaces and other S3 disks](#digitalocean-spaces-and-other-s3-disks).
 
+### Light or dark
+
+Every editor chooses a theme in the account menu: Systeem (the light or dark mode of their computer), Licht or Donker. It works at once and holds for their account on every device. The encrypted `made_cms_theme` cookie keeps it in the browser, so the tile, the panel and the login page look the same before a login; a login and a logout set it to the theme of the account. On your site the theme stays inside the shadow root of the launcher (`data-made-cms-theme` on `<made-cms-launcher>`): your page and its `<html>` never change, also not in the frame of the edit mode.
+
 ## Logging in
 
 Editors log in through one of two doors:
 
 - **from the website:** the panel the tile opens, over the page they are on; once logged in, the page gets the edit bar;
-- **with a direct link:** the login page at `/made-cms` (the `routes.prefix`), for an invitation mail or a bookmark. It opens for every visitor, also without the tile, and follows the visitor's light or dark mode. Once logged in it ends at "Verder waar je was" (still a static example for now), with a link to the start page. An editor who is already logged in lands there straight away.
+- **with a direct link:** the login page at `/made-cms` (the `routes.prefix`), for an invitation mail or a bookmark. It opens for every visitor, also without the tile, and follows the theme this browser had last (see [Light or dark](#light-or-dark)), else the visitor's light or dark mode. Once logged in it ends at "Verder waar je was" (still a static example for now), with a link to the start page. An editor who is already logged in lands there straight away.
 
 Both doors take the same three steps:
 
@@ -1334,7 +1338,7 @@ Both doors take the same three steps:
 2. a login code by mail (with a link that logs in the same browser) or their password;
 3. the code from the mail, or after a password the code from their authenticator app when they added one.
 
-After a password login without an authenticator app, the panel offers to add one: scan a QR code, confirm a code and save the recovery codes. Once logged in, the page gets an edit bar with the name of the page, a link to the start page and a logout button.
+After a password login without an authenticator app, the panel offers to add one: scan a QR code, confirm a code and save the recovery codes. Once logged in, the page gets an edit bar with the name of the page, a link to the start page and the account menu behind the avatar, with the theme and the logout.
 
 How it is protected:
 

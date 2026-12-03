@@ -3318,6 +3318,7 @@ a.paginabestand:hover .paginabestand-naam {
 .bewerkbalk[data-waiting] .bewerkbalk-knop,
 .bewerkbalk[data-waiting] .bewerkbalk-weggooien,
 .bewerkbalk[data-waiting] .bewerkbalk-gepland,
+.bewerkbalk[data-waiting] .account,
 .bewerkbalk[data-waiting="stop"] .bewerkbalk-terug,
 .bewerkbalk[data-waiting="pages"] .bewerkbalk-stop {
     opacity: .45;
@@ -3471,7 +3472,7 @@ a.paginabestand:hover .paginabestand-naam {
     font-size: 13px;
 }
 
-.bewerkbalk .avatar {
+.bewerkbalk .avatarknop .avatar {
     width: 32px;
     height: 32px;
     font-size: 14px;
@@ -5175,10 +5176,10 @@ button.tekstlink.alarm {
         padding: 0 16px;
     }
 
+    /* The avatar stays: Uitloggen is in its menu. */
     .bewerkbalk-site,
     .bewerkbalk-slash,
-    .bewerkbalk-pagina,
-    .bewerkbalk .avatar {
+    .bewerkbalk-pagina {
         display: none;
     }
 
@@ -5218,6 +5219,20 @@ button.tekstlink.alarm {
         right: 16px;
         left: 16px;
         width: auto;
+        margin-top: 8px;
+    }
+
+    /* The account menu too: under the whole bar, as wide as the choice. */
+    .account-edit {
+        position: static;
+    }
+
+    .account-edit .accountmenu {
+        top: 100%;
+        right: 16px;
+        left: 16px;
+        width: auto;
+        max-width: none;
         margin-top: 8px;
     }
 

@@ -6,6 +6,7 @@ use Dom\HTMLDocument;
 use Dom\HTMLElement;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Models\Page;
 
 beforeEach(function (): void {
     useReleaseNotes([
@@ -102,4 +103,40 @@ it('says the account menu in English', function (): void {
     expect($menu?->querySelector('summary')?->getAttribute('aria-label'))->toBe('Account menu of Menno')
         ->and(squished($menu?->querySelector('[data-account-whats-new]')?->textContent))->toBe('What’s new version 0.2.0')
         ->and(squished($menu?->querySelector('form[data-account-logout]')?->textContent))->toBe('Log out everywhere on this device');
+});
+
+function accountEditShell(): string
+{
+    $page = Page::factory()->at('/over-ons')->create();
+
+    return (string) test()->actingAs(accountEditor(), 'made-cms')->get('made-cms/pages/'.$page->id.'/edit')->assertOk()->getContent();
+}
+
+it('puts the account menu in the bar of the edit shell, with only the round avatar', function (): void {
+    $html = accountEditShell();
+    $menu = accountMenuOf($html);
+
+    expect($menu?->className)->toBe('account account-edit')
+        ->and($menu?->parentElement?->className)->toBe('bewerkbalk-rechts')
+        ->and(squished($menu?->querySelector('summary')?->textContent))->toBe('M')
+        ->and($menu?->querySelector('summary')?->getAttribute('aria-label'))->toBe('Accountmenu van Menno')
+        ->and(squished($menu?->querySelector('.accountmenu-kopje .klein')?->textContent))->toBe('Admin · Contentbeheerder · redacteur@example.com')
+        ->and($menu?->querySelector('form[data-account-logout]')?->getAttribute('action'))->toBe('/made-cms/logout')
+        ->and($menu?->querySelector('form[data-account-logout] input[name="_token"]')?->getAttribute('value'))->toBe(session()->token())
+        ->and($html)->toMatch('/<script type="module" src="\/made-cms\/launcher\/account\.js\?v=[0-9a-f]{12}"/');
+});
+
+it('opens the panel of what is new from the menu of the edit shell, also without news', function (): void {
+    $html = accountEditShell();
+    $item = accountMenuOf($html)?->querySelector('a[data-account-whats-new]');
+
+    expect($item?->getAttribute('href'))->toBe('/made-cms/whats-new')
+        ->and($item?->hasAttribute('data-whats-new-open'))->toBeTrue()
+        ->and($item?->getAttribute('target'))->toBe('_blank')
+        ->and($item?->getAttribute('rel'))->toBe('noopener')
+        ->and(squished($item?->textContent))->toBe('Wat is er nieuw versie 0.2.0')
+        // The editor saw 0.2.0: no line in the bar, but the panel the item opens is there.
+        ->and($html)->not->toContain('bewerkbalk-nieuws')
+        ->toContain('<dialog class="nieuwpaneel"')
+        ->toMatch('/<script type="module" src="\/made-cms\/launcher\/whats-new\.js\?v=[0-9a-f]{12}"/');
 });

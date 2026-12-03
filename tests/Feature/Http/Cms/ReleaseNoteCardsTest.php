@@ -47,9 +47,9 @@ it('announces nothing without news', function (): void {
     expect(ReleaseNoteCards::announcement(DescribeWhatsNew::run(Editor::factory()->sawWhatsNew('0.2.0')->create())))->toBeNull();
 });
 
-it('says in the edit bar the version with news and its half sentence', function (): void {
+it('says in the edit bar the half sentence of the news', function (): void {
     expect(ReleaseNoteCards::bar(DescribeWhatsNew::run(Editor::factory()->sawWhatsNew('0.1.0')->create())))
-        ->toBe(['number' => '0.2.0', 'text' => 'Onder meer iets nieuws']);
+        ->toBe(['text' => 'Onder meer iets nieuws']);
 });
 
 it('says only that the cms was updated when a version has no half sentence for the bar', function (): void {
@@ -57,7 +57,7 @@ it('says only that the cms was updated when a version has no half sentence for t
     runningPackage('v0.2.0');
 
     expect(ReleaseNoteCards::bar(DescribeWhatsNew::run(Editor::factory()->sawWhatsNew('0.1.0')->create())))
-        ->toBe(['number' => '0.2.0', 'text' => null]);
+        ->toBe(['text' => null]);
 });
 
 it('says nothing in the edit bar without news', function (): void {

@@ -64,18 +64,14 @@ final class ReleaseNoteCards
     }
 
     /**
-     * What the line in the edit bar says: the version of the news with the half sentence of its notes for the bar, null
-     * as text when a host's copy has none (the line then only says that the CMS was updated); null without news.
+     * What the line in the edit bar says: the half sentence of the notes of the news for the bar, null as text when a
+     * host's copy has none (the line then only says that the CMS was updated); null without news.
      *
-     * @return array{number: string, text: string|null}|null
+     * @return array{text: string|null}|null
      */
     public static function bar(WhatsNew $whatsNew): ?array
     {
-        if ($whatsNew->news === null) {
-            return null;
-        }
-
-        return ['number' => $whatsNew->news->version, 'text' => $whatsNew->news->bar];
+        return $whatsNew->news === null ? null : ['text' => $whatsNew->news->bar];
     }
 
     /**

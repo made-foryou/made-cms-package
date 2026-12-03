@@ -3,8 +3,11 @@
 declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Made\CmsPackage\Access\Actions\NoteSiteVersion;
+use Made\CmsPackage\Access\Events\SiteVersionNoted;
 use Made\CmsPackage\Access\Models\SiteVersion;
 
 it('notes the moment this site first ran a version', function (): void {
@@ -39,4 +42,41 @@ it('writes nothing when the version is noted already', function (): void {
     NoteSiteVersion::run('0.3.0');
 
     expect(DB::getQueryLog())->toHaveCount(1);
+});
+
+it('says once that this site runs a version it never ran', function (): void {
+    Event::fake([SiteVersionNoted::class]);
+
+    NoteSiteVersion::run('0.3.0');
+    NoteSiteVersion::run('0.3.0');
+
+    Event::assertDispatchedTimes(SiteVersionNoted::class, 1);
+    Event::assertDispatched(SiteVersionNoted::class, fn (SiteVersionNoted $event): bool => $event->version === '0.3.0');
+});
+
+it('says it again for the next version', function (): void {
+    Event::fake([SiteVersionNoted::class]);
+
+    NoteSiteVersion::run('0.2.0');
+    NoteSiteVersion::run('0.3.0');
+
+    Event::assertDispatched(SiteVersionNoted::class, fn (SiteVersionNoted $event): bool => $event->version === '0.2.0');
+    Event::assertDispatched(SiteVersionNoted::class, fn (SiteVersionNoted $event): bool => $event->version === '0.3.0');
+});
+
+it('leaves it to the server that noted the version first, also between its read and its insert', function (): void {
+    Event::fake([SiteVersionNoted::class]);
+    $otherServer = true;
+
+    DB::listen(function (QueryExecuted $query) use (&$otherServer): void {
+        if ($otherServer && str_starts_with(strtolower($query->sql), 'select') && str_contains($query->sql, 'cms_site_versions')) {
+            $otherServer = false;
+            DB::table('cms_site_versions')->insert(['version' => '0.3.0', 'first_ran_at' => now()]);
+        }
+    });
+
+    NoteSiteVersion::run('0.3.0');
+
+    expect(SiteVersion::query()->count())->toBe(1);
+    Event::assertNotDispatched(SiteVersionNoted::class);
 });

@@ -133,6 +133,19 @@ it('shows the menu of the shell on its own surface in the light and the dark the
     'dark' => [true, 'rgb(27, 61, 54)'],
 ]);
 
+it('hangs the menu of the shell under the whole header on a phone, inside the screen', function (): void {
+    $screen = visit('/made-cms/start')->resize(390, 800);
+    waitForAccountScript($screen);
+
+    $screen->click('summary.avatarknop');
+    $screen->script(waitUntil("document.querySelector('.accountmenu').getAnimations().length === 0"));
+
+    $box = $screen->script("() => { const box = document.querySelector('.accountmenu').getBoundingClientRect(); return [Math.round(box.left), Math.round(box.right), Math.round(box.top - document.querySelector('.kopbalk').getBoundingClientRect().bottom)]; }");
+
+    // 8 px under the header, of which its line at the bottom takes 1.
+    expect($box)->toBe([16, 374, 7]);
+});
+
 it('opens the panel of what is new from the menu of the edit shell, with the focus back on the button after it', function (): void {
     $shell = visit('/made-cms/pages/'.$this->page->id.'/edit')->resize(1280, 800);
     waitForAccountScript($shell);

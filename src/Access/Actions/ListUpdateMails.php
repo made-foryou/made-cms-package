@@ -15,6 +15,12 @@ final class ListUpdateMails
 {
     use AsAction;
 
+    /**
+     * The domains of mail.updates_skip_domains for a site whose published config is older than the key: Laravel merges
+     * only the top level of the config, so its mail array holds none, and the addresses of MADE would hear of it.
+     */
+    public const array SKIP_DOMAINS = ['made-foryou.nl'];
+
     public function __construct(
         private readonly InstalledPackage $package,
     ) {}
@@ -60,6 +66,16 @@ final class ListUpdateMails
     {
         $domain = mb_strtolower(substr($email, (int) strrpos($email, '@') + 1));
 
-        return in_array($domain, array_map(mb_strtolower(...), ConfiguredStrings::of('made-cms-package.mail.updates_skip_domains')), true);
+        return in_array($domain, array_map(mb_strtolower(...), self::skippedDomains()), true);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function skippedDomains(): array
+    {
+        return config()->has('made-cms-package.mail.updates_skip_domains')
+            ? ConfiguredStrings::of('made-cms-package.mail.updates_skip_domains')
+            : self::SKIP_DOMAINS;
     }
 }

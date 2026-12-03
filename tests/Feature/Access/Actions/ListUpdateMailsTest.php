@@ -64,7 +64,15 @@ it('tells no editor without the role of owner', function (Role $role): void {
 })->with([Role::Admin, Role::Webmaster, Role::ContentManager, Role::SeoSpecialist]);
 
 it('never mails an address of MADE itself, whatever its capitals', function (): void {
-    ownerFromBefore('Menno@Made-Foryou.NL');
+    ownerFromBefore('Voorbeeld@Made-Foryou.NL');
+    ownerFromBefore('eigenaar@example.com');
+
+    expect(updateMailAddresses())->toBe(['eigenaar@example.com']);
+});
+
+it('never mails an address of MADE itself on a site whose published config is older than the list of domains', function (): void {
+    config(['made-cms-package.mail' => ['from_name' => 'Made CMS', 'help_url' => null]]);
+    ownerFromBefore('voorbeeld@made-foryou.nl');
     ownerFromBefore('eigenaar@example.com');
 
     expect(updateMailAddresses())->toBe(['eigenaar@example.com']);
@@ -74,9 +82,9 @@ it('skips the domains the site lists, and only those', function (): void {
     config(['made-cms-package.mail.updates_skip_domains' => ['Example.com']]);
     ownerFromBefore('eigenaar@example.com');
     ownerFromBefore('eigenaar@sub.example.com');
-    ownerFromBefore('menno@made-foryou.nl');
+    ownerFromBefore('voorbeeld@made-foryou.nl');
 
-    expect(updateMailAddresses())->toBe(['eigenaar@sub.example.com', 'menno@made-foryou.nl']);
+    expect(updateMailAddresses())->toBe(['eigenaar@sub.example.com', 'voorbeeld@made-foryou.nl']);
 });
 
 it('tells no owner who saw the version already', function (): void {

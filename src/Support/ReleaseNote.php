@@ -29,4 +29,13 @@ final readonly class ReleaseNote
         public array $improved,
         public array $fixed,
     ) {}
+
+    /**
+     * What announces this version on Start and in the mail after an update: its announcement, or its lead when a
+     * host's copy has none.
+     */
+    public function announcementOrLead(): string
+    {
+        return $this->announcement ?? $this->lead;
+    }
 }

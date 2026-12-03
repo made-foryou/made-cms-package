@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Made\CmsPackage\Support\Device;
+use Made\CmsPackage\Support\MailFrom;
 
 /**
  * The mail with the login code and the link that logs in the browser that asked for it (design 1.10).
@@ -36,7 +37,8 @@ final class LoginCodeNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $halves = $this->halves();
-        $message = (new MailMessage)
+
+        return MailFrom::apply(new MailMessage)
             ->subject((string) __('made-cms-package::mail.login_code.subject', ['code' => implode(' ', $halves), 'site' => $this->site]))
             ->view(
                 ['html' => 'made-cms-package::mail.login-code', 'text' => 'made-cms-package::mail.login-code-text'],
@@ -52,14 +54,6 @@ final class LoginCodeNotification extends Notification
                     'helpUrl' => config('made-cms-package.mail.help_url'),
                 ],
             );
-
-        $from = config('mail.from.address');
-
-        if (is_string($from) && $from !== '') {
-            $message->from($from, config()->string('made-cms-package.mail.from_name', 'Made CMS'));
-        }
-
-        return $message;
     }
 
     /**

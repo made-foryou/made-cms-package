@@ -20,8 +20,10 @@ final class LauncherAssetController
      */
     private const array ASSETS = [
         'launcher.css' => ['launcher.css', 'text/css; charset=utf-8'],
+        'launcher-dark.css' => ['launcher-dark.css', 'text/css; charset=utf-8'],
         'launcher.js' => ['launcher.js', 'text/javascript; charset=utf-8'],
         'cms.css' => ['cms.css', 'text/css; charset=utf-8'],
+        'cms-dark.css' => ['cms-dark.css', 'text/css; charset=utf-8'],
         'cms.js' => ['cms.js', 'text/javascript; charset=utf-8'],
         'edit.js' => ['edit.js', 'text/javascript; charset=utf-8'],
         'panel.js' => ['panel.js', 'text/javascript; charset=utf-8'],

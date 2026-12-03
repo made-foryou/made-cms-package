@@ -2,21 +2,25 @@
     The account menu (design 1.6, 3.3 and 19.8c): one piece of markup in the header of the shell, in the bar of the edit
     shell and in the edit bar on the site. A details element, so it opens and Uitloggen posts without a script, and the
     browser says whether the summary is expanded; account.js makes it a menu button (aria-expanded, the arrow keys,
-    Escape, a click beside it). The heading is only to read, the items are menuitems. Wat is er nieuw leads to the
-    page, in the edit shell it opens the panel (whats-new.js); without a version it is left out, and on the site it
-    waits hidden, because the launcher fills in the editor after a login on the page (the slots, the labels with :name
-    and :number).
+    Escape, a click beside it). The heading is only to read, the items are menuitems. The theme is a form of three
+    menuitemradios that posts without a script; account.js chooses with fetch and applies the look of the button
+    (data-appearance, Http\Launcher\Appearance) at once, and the menu stays open. Wat is er nieuw leads to the page, in
+    the edit shell it opens the panel (whats-new.js); without a version it is left out, and on the site it waits hidden,
+    because the launcher fills in the editor after a login on the page (the slots, the labels with :name and :number).
 
-    $profile   Visitor::profile(), null on the site before a login
-    $place     shell, edit or site
-    $whatsNew  the address of the page of Wat is er nieuw
-    $logout    the address of the logout
-    $token     the csrf token, null when the launcher fills it in
+    $profile      Visitor::profile(), null on the site before a login
+    $place        shell, edit or site
+    $whatsNew     the address of the page of Wat is er nieuw
+    $logout       the address of the logout
+    $themeAction  the address that stores the theme
+    $theme        the theme the page shows (Appearance), which the profile of an editor holds too
+    $token        the csrf token, null when the launcher fills it in
     $locale
 --}}
 @php
     $text = fn (string $key, array $replace = []): string => (string) __('made-cms-package::'.$key, $replace, $locale);
     $version = $profile['version'] ?? null;
+    $chosen = $profile['theme'] ?? $theme;
 @endphp
 <details class="account account-{{ $place }}" data-account>
     <summary class="avatarknop" aria-haspopup="menu" aria-controls="made-cms-account" aria-label="{{ $profile === null ? '' : $text('account.menu.label', ['name' => $profile['first_name'] ?? $profile['initial']]) }}"@if ($place === 'site') data-label="{{ $text('account.menu.label') }}"@endif data-account-toggle>
@@ -37,6 +41,17 @@
             </span>
         </div>
         <div class="accountmenu-items" role="menu" aria-label="{{ $text('account.menu.title') }}" aria-describedby="made-cms-account-kopje">
+            <form class="accountmenu-thema" method="post" action="{{ $themeAction }}" role="none" data-account-theme>
+                @if ($token !== null)<input type="hidden" name="_token" value="{{ $token }}">@endif
+                <input type="hidden" name="_method" value="PUT">
+                <span class="accountmenu-eyebrow" aria-hidden="true">{{ $text('account.theme.title') }}</span>
+                <div class="themakeuzes" role="group" aria-label="{{ $text('account.theme.title') }}" aria-describedby="made-cms-account-thema">
+                    @foreach (\Made\CmsPackage\Access\Enums\Theme::cases() as $option)
+                        <button type="submit" class="themaknop" name="theme" value="{{ $option->value }}" role="menuitemradio" aria-checked="{{ $chosen === $option->value ? 'true' : 'false' }}" data-appearance="{{ json_encode(\Made\CmsPackage\Http\Launcher\Appearance::of($option), JSON_THROW_ON_ERROR) }}">{{ $text('account.theme.options.'.$option->value) }}</button>
+                    @endforeach
+                </div>
+                <span class="klein" id="made-cms-account-thema" aria-hidden="true">{{ $text('account.theme.hint') }}</span>
+            </form>
             @if ($version !== null || $place === 'site')
                 <a class="menuitem" role="menuitem" href="{{ $whatsNew }}"@if ($place === 'edit') data-whats-new-open target="_blank" rel="noopener"@endif data-account-whats-new{{ $version === null ? ' hidden' : '' }}>{{ $text('whats_new.menu.label') }} <span class="klein" data-slot="account-version"@if ($place === 'site') data-label="{{ $text('account.whats_new_version') }}"@endif>{{ $version === null ? '' : $text('account.whats_new_version', ['number' => $version]) }}</span></a>
             @endif

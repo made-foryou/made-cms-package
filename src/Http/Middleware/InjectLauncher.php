@@ -19,6 +19,7 @@ use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
 use Made\CmsPackage\Http\Cookies\EditorDevice;
+use Made\CmsPackage\Http\Launcher\Appearance;
 use Made\CmsPackage\Http\Launcher\Endpoints;
 use Made\CmsPackage\Http\Launcher\Visitor;
 use Made\CmsPackage\Support\Locale;
@@ -138,6 +139,8 @@ final class InjectLauncher
             'endpoints' => Endpoints::all(),
             'site' => Site::name(),
             'stylesheet' => LauncherAssetController::url('launcher.css'),
+            'darkStylesheet' => LauncherAssetController::url('launcher-dark.css'),
+            'appearance' => Appearance::of(Visitor::theme($request)),
             'script' => LauncherAssetController::url('launcher.js'),
             'accountScript' => LauncherAssetController::url('account.js'),
             'fonts' => [

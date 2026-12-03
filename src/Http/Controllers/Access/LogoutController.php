@@ -19,11 +19,12 @@ final class LogoutController
     public function __invoke(Request $request): JsonResponse|RedirectResponse
     {
         $editor = Visitor::editor($request);
+        $theme = $editor === null ? null : Visitor::themeOf($editor);
 
         if ($editor !== null) {
             LogOutEditor::run($editor);
         }
 
-        return LoggedOutResponse::make($request);
+        return LoggedOutResponse::make($request, $theme);
     }
 }

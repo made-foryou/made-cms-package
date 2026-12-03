@@ -10,12 +10,13 @@ use Illuminate\Http\Request;
 use Made\CmsPackage\Access\Actions\RememberDevice;
 use Made\CmsPackage\Access\Data\LoginResult;
 use Made\CmsPackage\Http\Cookies\EditorDevice;
+use Made\CmsPackage\Http\Cookies\ThemeCookie;
 use Made\CmsPackage\Http\Launcher\Visitor;
 use Made\CmsPackage\Http\Session\LoginSession;
 
 /**
- * The answer after an editor logged in: a new csrf token, the login in progress forgotten
- * and the device remembered (when asked).
+ * The answer after an editor logged in: a new csrf token, the login in progress forgotten, the device remembered (when
+ * asked) and the theme of the account for this browser, so the login looks like the CMS next time.
  */
 final class LoggedInResponse
 {
@@ -62,6 +63,8 @@ final class LoggedInResponse
         if ($remember) {
             $response->headers->setCookie(EditorDevice::make(RememberDevice::run($result->editor, $result->method)));
         }
+
+        $response->headers->setCookie(ThemeCookie::make(Visitor::themeOf($result->editor)));
 
         return $response;
     }

@@ -1,7 +1,7 @@
 /*
  * Made CMS pages: the frame with the header and the menu, the start page and the screens.
  * Values come from the MADE design system and the design "Made CMS — Inloggen" (7.1–7.6, 8.x).
- * Light and dark follow the editor's system setting.
+ * Only the light theme lives here: every dark rule is in cms-dark.css, whose media follows the theme the editor chose.
  */
 
 :root {
@@ -41,31 +41,7 @@
     --made-radius-pil: 999px;
     --ease-uit: cubic-bezier(.2, .8, .2, 1);
     --menu-breedte: 264px;
-    color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-    :root {
-        --made-oppervlak: #0e2b26;
-        --made-oppervlak-verhoogd: #1b3d36;
-        --made-inhoud: #f3f1e8;
-        --made-inhoud-zwak: #a9b6b1;
-        --made-inhoud-subtiel: #8fa09a;
-        --made-rand: #1b3d36;
-        --made-rand-sterk: #6e7f78;
-        --made-link: #d9a63a;
-        --made-status: #45a876;
-        --made-alarm: #e0705e;
-        --made-woord: #f3f1e8;
-        --made-slash: #d9a63a;
-        --made-oppervlak-nadruk: #f3f1e8;
-        --made-inhoud-op-nadruk: #0e2b26;
-        --made-inhoud-zwak-op-nadruk: #47564f;
-        --made-accent-op-nadruk: #8a6210;
-        --made-rand-op-nadruk: #dedbcd;
-        --made-pil-vlak: #d9a63a;
-        --made-pil-tekst: #0e2b26;
-    }
+    color-scheme: light;
 }
 
 *,
@@ -349,6 +325,53 @@ textarea {
     margin: 0;
 }
 
+/* The theme (design 1.6): three segments that work at once; the menu stays open while the editor chooses. */
+.accountmenu-thema {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: -6px 0 4px;
+    padding: 12px 12px 10px;
+    border-bottom: 1px solid var(--made-rand);
+}
+
+.accountmenu-eyebrow {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--made-inhoud-zwak);
+}
+
+.themakeuzes {
+    display: inline-flex;
+    align-self: flex-start;
+    gap: 3px;
+    padding: 3px;
+    border: 2px solid var(--made-rand-sterk);
+    border-radius: var(--made-radius-pil);
+}
+
+.themaknop {
+    padding: 7px 12px;
+    border: 0;
+    border-radius: var(--made-radius-pil);
+    background: transparent;
+    color: var(--made-inhoud-zwak);
+    font: 700 13px/1 var(--font-kop);
+    cursor: pointer;
+    transition: background-color 160ms ease, color 160ms ease;
+}
+
+.themaknop:hover {
+    color: var(--made-inhoud);
+}
+
+.themaknop[aria-checked="true"] {
+    background: var(--made-pil-vlak);
+    color: var(--made-pil-tekst);
+}
+
 .accountmenu .menuitem {
     display: flex;
     align-items: center;
@@ -397,6 +420,10 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
     .accountmenu {
         animation: none;
+    }
+
+    .themaknop {
+        transition: none;
     }
 }
 
@@ -1165,13 +1192,6 @@ h2 {
     border-color: var(--made-alarm);
     background: var(--made-alarm);
     color: var(--made-krijt);
-}
-
-/* The light red of the dark theme takes dark text: chalk on it does not reach 4.5:1. */
-@media (prefers-color-scheme: dark) {
-    .knop.gevaar {
-        color: var(--made-nachtgroen);
-    }
 }
 
 .knop[disabled] {
@@ -2250,12 +2270,6 @@ a.paginabestand:hover .paginabestand-naam {
     font-style: italic;
 }
 
-@media (prefers-color-scheme: dark) {
-    .google {
-        background: #fbfaf5;
-    }
-}
-
 /* How a shared link shows the page (design 23, dark 24): the look of a link in an app, so light in the dark too. The
    image takes the shape a link gives it, 1,91 : 1, cut in its middle; the description stays on two lines. */
 .deellink-blok {
@@ -2335,12 +2349,6 @@ a.paginabestand:hover .paginabestand-naam {
     color: var(--made-inhoud-zwak);
     font-size: 13.5px;
     line-height: 1.5;
-}
-
-@media (prefers-color-scheme: dark) {
-    .deellink {
-        background: #fbfaf5;
-    }
 }
 
 /* The image of the card: the file it holds with what a link cuts away dimmed, or that it has none; the buttons below. */
@@ -4031,13 +4039,6 @@ a.paginabestand:hover .paginabestand-naam {
     }
 }
 
-@media (prefers-color-scheme: dark) {
-    /* Night green is the surface here: the thumbnail takes the raised green of 14.2. */
-    .beeldkaart-voorbeeld {
-        background: var(--made-oppervlak-verhoogd);
-    }
-}
-
 .paneel .schakelrij {
     padding: 12px 14px;
 }
@@ -5057,13 +5058,6 @@ a.paginabestand:hover .paginabestand-naam {
     border-color: var(--made-accent);
 }
 
-@media (prefers-color-scheme: dark) {
-    /* A light veil on the dark card while a picture loads; the screenshot itself stays as the site shows it (22.2). */
-    .soortkaart-beeld {
-        background: rgb(243 241 232 / .08);
-    }
-}
-
 .strook-nav {
     display: flex;
     flex-wrap: wrap;
@@ -5137,12 +5131,6 @@ button.tekstlink.alarm {
 
     .strookrij.tilt {
         transform: none;
-    }
-}
-
-@media (prefers-color-scheme: dark) {
-    .bewerkbalk {
-        background: #0a211c;
     }
 }
 
@@ -5676,17 +5664,6 @@ button.tekstlink.alarm {
     align-items: center;
     gap: 10px 14px;
     padding-top: 4px;
-}
-
-@media (prefers-color-scheme: dark) {
-    .upload[data-drag] .upload-vlak {
-        background: rgb(217 166 58 / .14);
-    }
-
-    /* A row is as dark as the border token here, so the track takes the page behind it. */
-    .upload-balk {
-        background: var(--made-oppervlak);
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -6388,14 +6365,6 @@ button.tekstlink.alarm {
 .tegel-meta {
     font-size: 11.5px;
     color: var(--made-inhoud-zwak);
-}
-
-@media (prefers-color-scheme: dark) {
-    /* Night green is the surface here: thumbnails take the raised green of 14.4. */
-    .tegel-beeld,
-    .kiezer-mini {
-        background: var(--made-oppervlak-verhoogd);
-    }
 }
 
 /* On a phone the picker takes the screen and the folders go above the tiles. */
@@ -7457,36 +7426,6 @@ button.tekstlink.alarm {
     cursor: progress;
 }
 
-@media (prefers-color-scheme: dark) {
-    .bibliotheek-drop {
-        background: rgb(14 43 38 / .9);
-    }
-
-    /* A row of the list lies on the raised green: its photo takes night green, or it falls away. */
-    .mediabrowser-bibliotheek[data-view="list"] .tegel[data-kind="image"] .tegel-beeld {
-        background: var(--made-nachtgroen);
-    }
-
-    .tegel[data-kind="document"] .tegel-beeld,
-    .bibliotheek-mini[data-kind="document"],
-    .kiezer-mini[data-kind="document"],
-    .beeldkaart[data-kind="document"] .beeldkaart-voorbeeld,
-    .paginabestand-beeld[data-kind="document"] {
-        background: #f3f1e8;
-        color: #0e2b26;
-    }
-
-    /* The line between the pages: the border of the dark theme is the surface of the column. */
-    .bibliotheek-pagina,
-    .bibliotheek-voet {
-        border-top-color: rgb(243 241 232 / .16);
-    }
-
-    .bibliotheek-skelet {
-        background: var(--made-rand-sterk);
-    }
-}
-
 @media (max-width: 860px) {
     .bibliotheek {
         grid-template-areas:
@@ -8349,13 +8288,6 @@ button.tekstlink.alarm {
     display: none;
 }
 
-@media (prefers-color-scheme: dark) {
-    /* Night green is the surface here: the stage takes the deeper green, so the photo stands out from the dialog. */
-    .bijsnijden-doek {
-        background: #0a211c;
-    }
-}
-
 /* On a phone the step takes the screen and the fields go below the photo. */
 @media (max-width: 720px) {
     .bijsnijden {
@@ -8706,16 +8638,6 @@ button.tekstlink.alarm {
     font-weight: 700;
 }
 
-/* In the dark the border colour is the colour of the cards (design 10.1, 18.1), so the track of a bar and the marks
-   still to come take the strong border, or they would not show. */
-@media (prefers-color-scheme: dark) {
-    .metabalk-spoor,
-    .metavoortgang .stap {
-        fill: var(--made-rand-sterk);
-        background: var(--made-rand-sterk);
-    }
-}
-
 @media (max-width: 720px) {
     .metapaneel,
     .metaklaar {
@@ -9034,13 +8956,6 @@ button.tekstlink.alarm {
 
 .altnakijk .altklein {
     font-size: 13px;
-}
-
-/* In the dark the border colour is the colour of the cards, so the lines between the rows take the strong border. */
-@media (prefers-color-scheme: dark) {
-    .altnakijk {
-        border-bottom-color: var(--made-rand-sterk);
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -9362,14 +9277,6 @@ a.sitemaprij-elders {
     color: var(--made-inhoud-zwak);
 }
 
-/* In the dark the border colour is the colour of the cards (design 10.5, 18.3), so the lines between the pages take a
-   veil of the light text, or they would not show. */
-@media (prefers-color-scheme: dark) {
-    .sitemaprij {
-        border-bottom-color: rgba(243, 241, 232, .12);
-    }
-}
-
 @media (max-width: 720px) {
     .sitemaprij-datum,
     .sitemaprij-reden {
@@ -9609,17 +9516,6 @@ a.sitemaprij-elders {
     letter-spacing: .14em;
     text-transform: uppercase;
     color: var(--made-inhoud-subtiel);
-}
-
-@media (prefers-color-scheme: dark) {
-    .robotsregels {
-        border-color: rgba(243, 241, 232, .16);
-    }
-
-    .robotsregel,
-    .robotsformulier {
-        border-color: rgba(243, 241, 232, .12);
-    }
 }
 
 @media (max-width: 720px) {
@@ -10538,18 +10434,6 @@ a.sitemaprij-elders {
 
 .uitgave-meer[aria-expanded="true"] svg {
     transform: rotate(180deg);
-}
-
-/* In the dark the pill is amber: its slash night green, chalk when it is pointed at or open. */
-@media (prefers-color-scheme: dark) {
-    .nieuwpil .nieuwpil-streep {
-        background: var(--made-nachtgroen);
-    }
-
-    .nieuwpil:hover,
-    .nieuwpil[aria-expanded="true"] {
-        background: var(--made-krijt);
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {

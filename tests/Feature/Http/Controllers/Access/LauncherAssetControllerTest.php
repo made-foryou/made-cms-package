@@ -16,8 +16,10 @@ it('serves the launcher assets with their content type', function (string $asset
         ->and($response->headers->hasCacheControlDirective('public'))->toBeTrue();
 })->with([
     ['launcher.css', 'text/css; charset=utf-8'],
+    ['launcher-dark.css', 'text/css; charset=utf-8'],
     ['launcher.js', 'text/javascript; charset=utf-8'],
     ['cms.css', 'text/css; charset=utf-8'],
+    ['cms-dark.css', 'text/css; charset=utf-8'],
     ['cms.js', 'text/javascript; charset=utf-8'],
     ['edit.js', 'text/javascript; charset=utf-8'],
     ['panel.js', 'text/javascript; charset=utf-8'],
@@ -61,8 +63,10 @@ it('versions each asset url with a hash of its contents', function (string $asse
     $this->get($url)->assertOk();
 })->with([
     ['launcher.css', 'launcher.css'],
+    ['launcher-dark.css', 'launcher-dark.css'],
     ['launcher.js', 'launcher.js'],
     ['cms.css', 'cms.css'],
+    ['cms-dark.css', 'cms-dark.css'],
     ['cms.js', 'cms.js'],
     ['edit.js', 'edit.js'],
     ['panel.js', 'panel.js'],

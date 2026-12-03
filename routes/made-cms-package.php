@@ -6,6 +6,7 @@ use Illuminate\Http\Middleware\SetCacheHeaders;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
 use Made\CmsPackage\Access\Enums\Screen;
+use Made\CmsPackage\Http\Controllers\Access\ChooseThemeController;
 use Made\CmsPackage\Http\Controllers\Access\EditPageController;
 use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
 use Made\CmsPackage\Http\Controllers\Access\LoginCodeController;
@@ -140,6 +141,7 @@ Route::prefix($prefix)
             Route::get('start', StartPageController::class)->middleware(EnsureEditor::class)->name('start');
             Route::get('whats-new', WhatsNewController::class)->middleware(EnsureEditor::class)->name('whats-new');
             Route::post('whats-new/seen', MarkWhatsNewSeenController::class)->middleware(EnsureEditor::class)->name('whats-new.seen');
+            Route::put('account/theme', ChooseThemeController::class)->middleware(EnsureEditor::class)->name('account.theme');
 
             // Every screen opens at its own address; until a screen is built, it shows that it is coming. A built screen
             // leaves the loop and keeps the name screens.<screen>, which the menu links to.

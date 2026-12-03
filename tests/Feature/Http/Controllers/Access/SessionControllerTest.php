@@ -35,6 +35,7 @@ it('describes the editor who is logged in to the cms', function (): void {
             'email' => 'redacteur@example.com',
             'roles' => 'Admin · Contentbeheerder',
             'version' => '0.2.0',
+            'theme' => 'system',
         ]);
 });
 

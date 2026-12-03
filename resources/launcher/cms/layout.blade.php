@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ $locale }}">
+<html lang="{{ $locale }}" data-theme="{{ $appearance['theme'] }}">
 <head>
 @include('made-cms-package-launcher::cms.partials.head')
 {{-- Before the first paint: the menu as the editor left it (closed the first time, and always on a phone). Without script it stays open. --}}

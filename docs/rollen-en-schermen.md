@@ -52,7 +52,7 @@ Pagina's, Media, het Meta-overzicht, Alt-teksten, Redirects en Sitemap zijn gebo
 - **Wat is er nieuw** (`made-cms/whats-new`): voor elke ingelogde redacteur (`EnsureEditor`), zonder `Screen`-case. Het staat onderaan het menu, met "Nieuw" zolang er iets te melden is. Een item van een versie linkt alleen naar een scherm dat de redacteur opent. Zie #207, #211.
 - **De launcher en het inloggen:** voor iedereen; het zichtbaar zijn van de launcher is geen autorisatie.
 - **Het accountmenu en je account** (`made-cms/account`, nog niet gebouwd): voor elke ingelogde redacteur (`EnsureEditor`), zonder `Screen`-case. Je eigen naam, thema, wachtwoord, tweestapsverificatie en e-mailadres; je rollen zie je er alleen. Gevoelige handelingen vragen eerst om bevestiging. Zie #105, #106.
-  - Het accountmenu zelf is gebouwd (#209), in de schil, de bewerkschil en de bewerkbalk op de site: je naam, rollen en e-mailadres (alleen te lezen), Wat is er nieuw en Uitloggen. Het thema (#210) en de pagina "Je account" (#105) volgen.
+  - Het accountmenu zelf is gebouwd (#209), in de schil, de bewerkschil en de bewerkbalk op de site: je naam, rollen en e-mailadres (alleen te lezen), het thema (#210: Systeem, Licht of Donker, voor je eigen account), Wat is er nieuw en Uitloggen. De pagina "Je account" (#105) volgt.
 
 ## Toegang die bij een ander scherm hoort
 

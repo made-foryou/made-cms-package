@@ -6,15 +6,18 @@
 @php
     use Made\CmsPackage\Http\Cms\UploadField;
     use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
+    use Made\CmsPackage\Http\Launcher\Appearance;
+    use Made\CmsPackage\Http\Launcher\Visitor;
 
     $upload = $photos ? UploadField::images($folder) : UploadField::make($folder);
+    $appearance = Appearance::of(Visitor::theme(request()));
 @endphp
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="nl" data-theme="{{ $appearance['theme'] }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light dark">
+    <meta name="color-scheme" content="{{ $appearance['scheme'] }}">
     <title>Uploadveld · Made CMS Workbench</title>
     <style>
         @font-face { font-family: "Made CMS Nunito"; src: url("{{ LauncherAssetController::url('nunito-700.woff2') }}") format("woff2"); font-weight: 700; font-display: swap; }
@@ -25,6 +28,7 @@
         @media (max-width: 520px) { .werkbank { padding: 28px 18px 48px; } }
     </style>
     <link rel="stylesheet" href="{{ LauncherAssetController::url('cms.css') }}">
+    <link rel="stylesheet" href="{{ LauncherAssetController::url('cms-dark.css') }}" data-theme-dark media="{{ $appearance['dark'] }}">
 </head>
 <body>
     <main class="werkbank">

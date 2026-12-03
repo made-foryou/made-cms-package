@@ -21,6 +21,7 @@ final class Endpoints
         'logout' => 'made-cms-package.logout',
         'start' => 'made-cms-package.start',
         'whats_new' => 'made-cms-package.whats-new',
+        'account_theme' => 'made-cms-package.account.theme',
     ];
 
     /**

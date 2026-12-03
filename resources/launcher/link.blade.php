@@ -2,17 +2,20 @@
     $t = fn (string $key, array $replace = []): string => __('made-cms-package::launcher.'.$key, $replace, $locale);
 @endphp
 <!DOCTYPE html>
-<html lang="{{ $locale }}">
+<html lang="{{ $locale }}" data-theme="{{ $appearance['theme'] }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="{{ $appearance['scheme'] }}">
+<meta name="theme-color" content="{{ $appearance['colors']['light'] }}" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="{{ $appearance['colors']['dark'] }}" media="(prefers-color-scheme: dark)">
 <title>{{ $t('link.title', ['site' => $site]) }}</title>
 </head>
 <body>
-<made-cms-launcher lang="{{ $locale }}" data-view="page" data-font-heading="{{ $fonts['heading'] }}" data-font-text="{{ $fonts['text'] }}"><template shadowrootmode="open" shadowrootclonable>
+<made-cms-launcher lang="{{ $locale }}" data-made-cms-theme="{{ $appearance['theme'] }}" data-view="page" data-font-heading="{{ $fonts['heading'] }}" data-font-text="{{ $fonts['text'] }}"><template shadowrootmode="open" shadowrootclonable>
 <link rel="stylesheet" href="{{ $stylesheet }}"@if ($nonce) nonce="{{ $nonce }}"@endif>
+<link rel="stylesheet" href="{{ $darkStylesheet }}" data-theme-dark media="{{ $appearance['dark'] }}"@if ($nonce) nonce="{{ $nonce }}"@endif>
 <main class="pagina">
     <div class="pagina-inhoud">
         @include('made-cms-package-launcher::partials.head')

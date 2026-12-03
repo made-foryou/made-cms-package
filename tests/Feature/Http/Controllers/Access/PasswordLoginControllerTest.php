@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use Illuminate\Support\Sleep;
 use Illuminate\Testing\TestResponse;
+use Made\CmsPackage\Access\Enums\Theme;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Database\Factories\Access\EditorFactory;
 use Made\CmsPackage\Http\Cookies\EditorDevice;
+use Made\CmsPackage\Http\Cookies\ThemeCookie;
 
 beforeEach(function (): void {
     Sleep::fake();
@@ -142,4 +144,14 @@ it('does not share its limits with the code login', function (): void {
 
     wrongPasswordFrom('203.0.113.5')->assertTooManyRequests();
     $this->postJson('made-cms/login/code/verify', ['code' => '000000'])->assertUnprocessable();
+});
+
+it('gives this browser the theme of the account, also without remembering the device', function (): void {
+    Editor::factory()->withTheme(Theme::Dark)->create(['email' => 'redacteur@example.com']);
+    enterEmail('redacteur@example.com');
+
+    $this->postJson('made-cms/login/password', ['password' => EditorFactory::PASSWORD, 'remember' => false])
+        ->assertOk()
+        ->assertJsonPath('data.editor.theme', 'dark')
+        ->assertCookie(ThemeCookie::NAME, 'dark');
 });

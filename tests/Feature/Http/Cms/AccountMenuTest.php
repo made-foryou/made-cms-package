@@ -5,8 +5,10 @@ declare(strict_types=1);
 use Dom\HTMLDocument;
 use Dom\HTMLElement;
 use Made\CmsPackage\Access\Enums\Role;
+use Made\CmsPackage\Access\Enums\Theme;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Http\Launcher\Appearance;
 
 beforeEach(function (): void {
     useReleaseNotes([
@@ -140,4 +142,58 @@ it('opens the panel of what is new from the menu of the edit shell, also without
         ->and($html)->not->toContain('bewerkbalk-nieuws')
         ->toContain('<dialog class="nieuwpaneel"')
         ->toMatch('/<script type="module" src="\/made-cms\/launcher\/whats-new\.js\?v=[0-9a-f]{12}"/');
+});
+
+it('lets the editor choose the theme in the menu of the shell, with a form that works without a script', function (): void {
+    $editor = Editor::factory()->withRoles(Role::Admin)->withTheme(Theme::Dark)->create(['email' => 'redacteur@example.com']);
+    $menu = accountMenuOf((string) $this->actingAs($editor, 'made-cms')->get('made-cms/start')->getContent());
+    $form = $menu?->querySelector('[role="menu"] > form.accountmenu-thema[data-account-theme]');
+    $group = $form?->querySelector('.themakeuzes');
+    $choices = [];
+
+    foreach ($group?->querySelectorAll('button.themaknop') ?? [] as $button) {
+        $choices[] = [
+            'text' => squished($button->textContent),
+            'value' => $button->getAttribute('value'),
+            'role' => $button->getAttribute('role'),
+            'checked' => $button->getAttribute('aria-checked'),
+            'look' => json_decode((string) $button->getAttribute('data-appearance'), true),
+        ];
+    }
+
+    expect($form?->getAttribute('method'))->toBe('post')
+        ->and($form?->getAttribute('action'))->toBe('/made-cms/account/theme')
+        ->and($form?->getAttribute('role'))->toBe('none')
+        ->and($form?->hasAttribute('class') && ! str_contains((string) $form->getAttribute('class'), 'uitloggen'))->toBeTrue()
+        ->and($form?->querySelector('input[name="_method"]')?->getAttribute('value'))->toBe('PUT')
+        ->and($form?->querySelector('input[name="_token"]')?->getAttribute('value'))->toBe(session()->token())
+        ->and(squished($form?->querySelector('.accountmenu-eyebrow')?->textContent))->toBe('Thema')
+        ->and($group?->getAttribute('role'))->toBe('group')
+        ->and($group?->getAttribute('aria-label'))->toBe('Thema')
+        ->and($group?->getAttribute('aria-describedby'))->toBe('made-cms-account-thema')
+        ->and(squished($menu?->querySelector('#made-cms-account-thema')?->textContent))->toBe('Werkt meteen en geldt voor je account, op elk apparaat.')
+        ->and($menu?->querySelector('#made-cms-account-thema')?->getAttribute('aria-hidden'))->toBe('true')
+        ->and($choices)->toBe([
+            ['text' => 'Systeem', 'value' => 'system', 'role' => 'menuitemradio', 'checked' => 'false', 'look' => Appearance::of(Theme::System)],
+            ['text' => 'Licht', 'value' => 'light', 'role' => 'menuitemradio', 'checked' => 'false', 'look' => Appearance::of(Theme::Light)],
+            ['text' => 'Donker', 'value' => 'dark', 'role' => 'menuitemradio', 'checked' => 'true', 'look' => Appearance::of(Theme::Dark)],
+        ]);
+});
+
+it('offers the theme in the menu of the edit shell too', function (): void {
+    $html = accountEditShell();
+    $form = accountMenuOf($html)?->querySelector('form[data-account-theme]');
+
+    expect($form?->getAttribute('action'))->toBe('/made-cms/account/theme')
+        ->and($form?->querySelector('[aria-checked="true"]')?->getAttribute('value'))->toBe('system')
+        ->and($form?->querySelector('input[name="_token"]')?->getAttribute('value'))->toBe(session()->token());
+});
+
+it('says the theme in English', function (): void {
+    config(['made-cms-package.launcher.locale' => 'en']);
+
+    $menu = accountMenuOf((string) $this->actingAs(accountEditor(), 'made-cms')->get('made-cms/start')->getContent());
+
+    expect(squished($menu?->querySelector('.themakeuzes')?->textContent))->toBe('System Light Dark')
+        ->and(squished($menu?->querySelector('#made-cms-account-thema')?->textContent))->toBe('Works at once and holds for your account, on every device.');
 });

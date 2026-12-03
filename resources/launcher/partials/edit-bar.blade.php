@@ -14,6 +14,8 @@
             'place' => 'site',
             'whatsNew' => $endpoints['whats_new'],
             'logout' => $endpoints['logout'],
+            'themeAction' => $endpoints['account_theme'],
+            'theme' => $appearance['theme'],
             'token' => $view === 'edit_bar' ? csrf_token() : null,
             'locale' => $locale,
         ])

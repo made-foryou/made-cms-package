@@ -1111,7 +1111,7 @@ class MadeCmsLauncher extends HTMLElement {
     }
 
     showBar({ animate }) {
-        const editor = this.editor ?? JSON.parse(this.shadowRoot.querySelector('[data-config]')?.textContent ?? '{}').editor;
+        const editor = this.editor ?? this.renderedEditor();
 
         if (editor) {
             this.fillAccount(editor);
@@ -1128,6 +1128,16 @@ class MadeCmsLauncher extends HTMLElement {
         if (animate) {
             this.bar.focus({ preventScroll: true });
         }
+    }
+
+    /*
+     * The editor as the server rendered this element, null for a visitor. A page that Turbo or Livewire restores holds
+     * the profile of its first render, so the theme comes from the host, which account.js keeps at the theme chosen since.
+     */
+    renderedEditor() {
+        const editor = JSON.parse(this.shadowRoot.querySelector('[data-config]')?.textContent ?? '{}').editor;
+
+        return editor ? { ...editor, theme: this.dataset.madeCmsTheme ?? editor.theme } : null;
     }
 
     /* Logging out keeps the page: the bar slides away and the tile (if this visitor gets one) comes back. */
@@ -1197,6 +1207,11 @@ class MadeCmsLauncher extends HTMLElement {
         version.textContent = editor?.version ? version.dataset.label.replace(':number', editor.version) : '';
         menu.querySelector('[data-account-whats-new]').hidden = !editor?.version;
 
+        // The theme of the account: account.js applies it to this shadow root, as it does a choice in the menu.
+        if (editor?.theme) {
+            menu.dispatchEvent(new CustomEvent('made-cms:theme', { bubbles: true, composed: true, detail: { theme: editor.theme } }));
+        }
+
         if (!editor) {
             menu.open = false;
             toggle.setAttribute('aria-expanded', 'false');
@@ -1242,7 +1257,7 @@ class MadeCmsLauncher extends HTMLElement {
         }
     }
 
-    /* The host page and the no-script logout form both need the token the session has now. */
+    /* The host page and the forms of the account menu (the theme, the no-script logout) need the token the session has now. */
     shareToken(token) {
         if (!token) {
             return;
@@ -1250,17 +1265,18 @@ class MadeCmsLauncher extends HTMLElement {
 
         shareToken(token);
 
-        const form = this.shadowRoot.querySelector('.uitloggen');
-        let input = form.querySelector('input[name="_token"]');
+        this.shadowRoot.querySelectorAll('[data-account] form').forEach((form) => {
+            let input = form.querySelector('input[name="_token"]');
 
-        if (!input) {
-            input = document.createElement('input');
-            input.type = 'hidden';
-            input.name = '_token';
-            form.prepend(input);
-        }
+            if (!input) {
+                input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = '_token';
+                form.prepend(input);
+            }
 
-        input.value = token;
+            input.value = token;
+        });
     }
 
     /* The bar covers the top 56 px, so the page moves down underneath it; hosts with a fixed header can use the variable. */

@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Access\Actions;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Access\Data\NewEditor;
 use Made\CmsPackage\Access\Enums\Role;
+use Made\CmsPackage\Access\Enums\Theme;
 use Made\CmsPackage\Access\Events\EditorCreated;
 use Made\CmsPackage\Access\Exceptions\EditorAlreadyExists;
 use Made\CmsPackage\Access\Exceptions\RolesRejected;
@@ -36,6 +37,7 @@ final class CreateEditor
             'roles' => $roles,
             // Nothing was updated for someone who just starts: the version that runs counts as seen.
             'whats_new_seen' => FindRunningVersion::run(),
+            'theme' => Theme::System,
         ]);
 
         EditorCreated::dispatch($editor);

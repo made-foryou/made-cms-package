@@ -2,6 +2,7 @@
  * Made CMS launcher: the MADE tile in the bottom-right corner and the login panel it opens.
  * Lives in a shadow root, so nothing here leaks into the host site and nothing from the site leaks in.
  * Values come from the MADE design system and the motion spec (design "Made CMS — Inloggen", 1.1 and 1.9).
+ * Only the light theme lives here: every dark rule is in launcher-dark.css, whose media follows the chosen theme.
  */
 
 :host {
@@ -38,27 +39,6 @@
     --ease-uit: cubic-bezier(.2, .8, .2, 1);
     --rechts: calc(24px + env(safe-area-inset-right, 0px));
     --onder: calc(24px + env(safe-area-inset-bottom, 0px));
-}
-
-@media (prefers-color-scheme: dark) {
-    :host {
-        --made-oppervlak: #0e2b26;
-        --made-oppervlak-verhoogd: #1b3d36;
-        --made-inhoud: #f3f1e8;
-        --made-inhoud-zwak: #a9b6b1;
-        --made-rand: #1b3d36;
-        --made-rand-sterk: #6e7f78;
-        --made-woord: #f3f1e8;
-        --made-slash: #d9a63a;
-        --made-stap-huidig: #f3f1e8;
-        --made-stap-rest: #1b3d36;
-        --made-fout: #e0705e;
-        --made-link: #d9a63a;
-        --made-pil-vlak: #d9a63a;
-        --made-pil-tekst: #0e2b26;
-        --made-balk: #0a211c;
-        --made-status: #45a876;
-    }
 }
 
 *,
@@ -230,7 +210,7 @@ svg {
     color: var(--made-inhoud);
     font: 400 16px/1.5 var(--font-tekst);
     -webkit-font-smoothing: antialiased;
-    color-scheme: light dark;
+    color-scheme: light;
     transform-origin: calc(100% - 24px - var(--rechts)) calc(100% - 24px - var(--onder));
     will-change: transform;
 }
@@ -253,12 +233,6 @@ svg {
 .paneel::backdrop {
     background: rgba(14, 43, 38, .72);
     animation: fade-in 240ms ease-out both;
-}
-
-@media (prefers-color-scheme: dark) {
-    .paneel::backdrop {
-        background: rgba(10, 33, 28, .8);
-    }
 }
 
 .inhoud {
@@ -1264,6 +1238,58 @@ a.knop {
     padding-top: 6px;
 }
 
+/* The theme (19.8c with design 1.6): on the night green of the bar whatever the theme, like the rest of the menu. */
+.accountmenu-thema {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: -6px 0 4px;
+    padding: 12px 12px 10px;
+    border-bottom: 1px solid #1b3d36;
+}
+
+.accountmenu-eyebrow {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--made-mist);
+}
+
+.themakeuzes {
+    display: inline-flex;
+    align-self: flex-start;
+    gap: 3px;
+    padding: 3px;
+    border: 2px solid #6e7f78;
+    border-radius: 999px;
+}
+
+.themaknop {
+    padding: 7px 12px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--made-mist);
+    font: 700 13px/1 var(--font-kop);
+    cursor: pointer;
+    transition: background-color 160ms ease, color 160ms ease;
+}
+
+.themaknop:hover {
+    color: var(--made-krijt);
+}
+
+.themaknop[aria-checked="true"] {
+    background: var(--made-amber-licht);
+    color: var(--made-nachtgroen);
+}
+
+.themaknop:focus-visible {
+    outline: 2px solid var(--made-amber-licht);
+    outline-offset: 2px;
+}
+
 .accountmenu .menuitem {
     display: flex;
     align-items: center;
@@ -1295,6 +1321,10 @@ a.knop {
 @media (prefers-reduced-motion: reduce) {
     .accountmenu {
         animation: none;
+    }
+
+    .themaknop {
+        transition: none;
     }
 }
 
@@ -1337,7 +1367,7 @@ a.knop {
     color: var(--made-inhoud);
     font: 400 16px/1.5 var(--font-tekst);
     -webkit-font-smoothing: antialiased;
-    color-scheme: light dark;
+    color-scheme: light;
 }
 
 .pagina-inhoud {

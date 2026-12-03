@@ -40,6 +40,8 @@ final class LinkPage
             'minutes' => config()->integer('made-cms-package.login_code.ttl_minutes'),
             'action' => $request->getBaseUrl().route('made-cms-package.login.link.confirm', ['token' => $token], false),
             'stylesheet' => LauncherAssetController::url('launcher.css'),
+            'darkStylesheet' => LauncherAssetController::url('launcher-dark.css'),
+            'appearance' => Appearance::of(Visitor::theme($request)),
             'script' => LauncherAssetController::url('launcher.js'),
             'fonts' => [
                 'heading' => LauncherAssetController::url('nunito-700.woff2'),

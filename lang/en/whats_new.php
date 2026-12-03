@@ -32,4 +32,11 @@ return [
         'open' => 'Read what was in :number',
         'close' => 'Show less',
     ],
+    'card' => [
+        'eyebrow' => 'New · version :number',
+        'title' => 'Made CMS was updated',
+        'read' => 'Read what’s new',
+        'dismiss' => 'Close this notice',
+    ],
+    'running' => 'You work with Made CMS :version, updated on :date.',
 ];

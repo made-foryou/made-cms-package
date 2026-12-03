@@ -37,7 +37,7 @@ function panelVersion(string $panel, string $number): string
     return $card[0] ?? '';
 }
 
-it('puts the panel and its script beside a screen while there is news', function (): void {
+it('puts the pill, the panel and its script on a screen while there is news', function (): void {
     $html = pagesScreenOf(Editor::factory()->withRoles(Role::Admin)->sawWhatsNew('0.1.0')->create());
     $panel = whatsNewPanelOf($html);
 
@@ -48,14 +48,16 @@ it('puts the panel and its script beside a screen while there is news', function
         ->toContain('aria-label="Sluiten" data-whats-new-close')
         ->toContain('&quot;seen_url&quot;:&quot;\/made-cms\/whats-new\/seen&quot;')
         ->toContain('&quot;csrf_token&quot;')
-        ->and($html)->toMatch('/<script type="module" src="\/made-cms\/launcher\/whats-new\.js\?v=[0-9a-f]{12}"/');
+        ->and($html)->toMatch('/<script type="module" src="\/made-cms\/launcher\/whats-new\.js\?v=[0-9a-f]{12}"/')
+        ->toContain('<a class="nieuwpil" href="/made-cms/whats-new" data-whats-new-open data-whats-new-news>');
 });
 
-it('leaves the panel and its script out without news', function (string $seen): void {
+it('leaves the pill, the panel and its script out without news', function (string $seen): void {
     $html = pagesScreenOf(Editor::factory()->withRoles(Role::Admin)->sawWhatsNew($seen)->create());
 
     expect(whatsNewPanelOf($html))->toBeNull()
-        ->and($html)->not->toContain('whats-new.js');
+        ->and($html)->not->toContain('whats-new.js')
+        ->not->toContain('nieuwpil');
 })->with([
     'every version seen' => '0.2.1',
     'only a fix not seen' => '0.2.0',

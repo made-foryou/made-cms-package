@@ -209,7 +209,6 @@ final class StartPageSample
                     self::attention('high', '3 gebroken links, waarvan 2 in het menu', 'Bezoekers komen op een 404.', 'Herstellen', Screen::Pages),
                     self::attention('high', 'Contactformulier: 1 verzending mislukt', 'SMTP weigerde vannacht om 02:14; het bericht staat in de wachtrij.', 'Opnieuw sturen', Screen::Forms),
                     self::attention('medium', 'Beheerder Piet is 90 dagen niet ingelogd', 'Overweeg zijn toegang in te trekken.', 'Toegang nakijken', Screen::Editors),
-                    self::attention('low', 'Made CMS 1.4 is beschikbaar', 'Wordt in overleg met MADE geïnstalleerd.', 'Lees wat er nieuw is', Screen::Log),
                 ],
                 'attention_footer' => 'Certificaat geldig tot 14 maart 2027. Laatste back-up: vannacht 03:00.',
                 'figures' => [

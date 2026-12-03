@@ -32,4 +32,11 @@ return [
         'open' => 'Lees wat er in :number zat',
         'close' => 'Minder tonen',
     ],
+    'card' => [
+        'eyebrow' => 'Nieuw · versie :number',
+        'title' => 'Made CMS is bijgewerkt',
+        'read' => 'Lees wat er nieuw is',
+        'dismiss' => 'Melding sluiten',
+    ],
+    'running' => 'Je werkt met Made CMS :version, bijgewerkt op :date.',
 ];

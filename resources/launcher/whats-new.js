@@ -2,8 +2,8 @@
  * Made CMS: the panel of Wat is er nieuw (design 1.2, dark 2.2, phone 1.8).
  *
  * Every link with data-whats-new-open (the pill in the header, the card and the line at the foot of Start) goes to the
- * page of every version, the way without a script; a plain click opens the panel beside the page instead, as a modal
- * dialog. Opening it is reading it: the version is noted as seen at once (POST made-cms/whats-new/seen, keepalive, so
+ * page of every version, the way without a script; the script makes them say that they open a dialog, and a plain
+ * click opens the panel beside the page instead, as a modal dialog. Opening it is reading it: the version is noted as seen at once (POST made-cms/whats-new/seen, keepalive, so
  * following a link in the panel does not stop it), and once that is stored, closing the panel takes away what announced
  * the news (data-whats-new-news: the card, the pill and the badge in the menu). The focus goes back to the link that
  * opened the panel, or to the title of the page when that link went with the news.
@@ -98,6 +98,11 @@ function start(dialog, config) {
 
         return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
     }
+
+    document.querySelectorAll('a[data-whats-new-open]').forEach((link) => {
+        link.setAttribute('aria-haspopup', 'dialog');
+        link.setAttribute('aria-expanded', 'false');
+    });
 
     document.addEventListener('click', (event) => {
         const link = event.target instanceof Element ? event.target.closest('a[data-whats-new-open]') : null;

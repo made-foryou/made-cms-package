@@ -110,7 +110,7 @@ final readonly class RichTextParser implements ParserInterface
         $foot = [];
 
         // A thead shows at the top and a tfoot at the bottom, wherever they stand in the markup.
-        foreach (iterator_to_array($table->children) as $part) {
+        foreach ($this->childElementsOf($table) as $part) {
             if ($part->localName === 'caption') {
                 $this->paragraphBefore($document, $table, $part);
             } elseif ($part->localName === 'thead') {
@@ -155,7 +155,7 @@ final readonly class RichTextParser implements ParserInterface
      */
     private function rowsOf(Element $group): array
     {
-        return array_values(array_filter(iterator_to_array($group->children), static fn (Element $child): bool => $child->localName === 'tr'));
+        return array_values(array_filter($this->childElementsOf($group), static fn (Element $child): bool => $child->localName === 'tr'));
     }
 
     /**
@@ -164,9 +164,25 @@ final readonly class RichTextParser implements ParserInterface
     private function cellsOf(Element $row): array
     {
         return array_values(array_filter(
-            iterator_to_array($row->children),
+            $this->childElementsOf($row),
             static fn (Element $child): bool => $child->localName === 'td' || $child->localName === 'th',
         ));
+    }
+
+    /**
+     * The elements right below the parent, in order. Walks the siblings, since `children` arrived in PHP 8.5.
+     *
+     * @return list<Element>
+     */
+    private function childElementsOf(Element $parent): array
+    {
+        $elements = [];
+
+        for ($child = $parent->firstElementChild; $child !== null; $child = $child->nextElementSibling) {
+            $elements[] = $child;
+        }
+
+        return $elements;
     }
 
     private function holdsHeaderCellsOnly(Element $row): bool

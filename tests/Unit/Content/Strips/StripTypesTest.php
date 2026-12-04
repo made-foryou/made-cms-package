@@ -12,6 +12,8 @@ use Made\CmsPackage\Content\Strips\Fields\File;
 use Made\CmsPackage\Content\Strips\Fields\Heading;
 use Made\CmsPackage\Content\Strips\Fields\Image;
 use Made\CmsPackage\Content\Strips\Fields\Items;
+use Made\CmsPackage\Content\Strips\Fields\Money;
+use Made\CmsPackage\Content\Strips\Fields\Number;
 use Made\CmsPackage\Content\Strips\Fields\Text;
 use Made\CmsPackage\Content\Strips\StripType;
 use Made\CmsPackage\Content\Strips\StripTypes;
@@ -162,7 +164,30 @@ it('refuses a definition that breaks the rules', function (string $key, Closure 
     'a file without kinds' => ['downloads', fn (): array => [File::make('bestand')->kinds()], 'field [bestand] is a file that takes no kind or an image'],
     'a file that takes images' => ['downloads', fn (): array => [File::make('bestand')->kinds(MediaKind::Document, MediaKind::Image)], 'field [bestand] is a file that takes no kind or an image'],
     'a list with a default that holds a file' => ['hero', fn (): array => [Items::make('fotos', [Image::make('foto')])->default([['foto' => 7]])], 'field [fotos] has a default that holds a file of the media library'],
+    'a number with a minimum above its maximum' => ['hero', fn (): array => [Number::make('leden')->min(5)->max(4)], 'field [leden] has an invalid min or max'],
+    'a number with a default that is no number' => ['hero', fn (): array => [Number::make('leden')->default('veel')], 'field [leden] has a default it would refuse from an editor'],
+    'a number with a default below its minimum' => ['hero', fn (): array => [Number::make('leden')->min(1)->default(0)], 'field [leden] has a default it would refuse from an editor'],
+    'a number with a default in an item above its maximum' => ['hero', fn (): array => [Items::make('teams', [Number::make('spelers')->max(6)->default(7)])], 'field [spelers] has a default it would refuse from an editor'],
+    'an amount with a minimum above its maximum' => ['hero', fn (): array => [Money::make('prijs')->min(10)->max(9.99)], 'field [prijs] has an invalid min or max'],
+    'an amount with a default that is no amount' => ['hero', fn (): array => [Money::make('prijs')->default('gratis')], 'field [prijs] has a default it would refuse from an editor'],
+    'an amount with a default with cents it does not take' => ['hero', fn (): array => [Money::make('prijs')->withoutCents()->default('27,50')], 'field [prijs] has a default it would refuse from an editor'],
+    'an amount with a default above its maximum' => ['hero', fn (): array => [Money::make('prijs')->max(25)->default(30)], 'field [prijs] has a default it would refuse from an editor'],
+    'an amount in a currency without its code' => ['hero', fn (): array => [Money::make('prijs')->currency('euro')], 'field [prijs] has the currency [euro]; use its code of three capitals, such as EUR'],
 ]);
+
+it('takes a number and an amount with a default within their limits', function (): void {
+    $catalogue = new StripTypes([new InlineStripType('contributie', [
+        Number::make('leden')->min(0)->max(500)->default(120),
+        Money::make('prijs')->withoutCents()->min(0)->max(100)->default(25),
+        Money::make('korting')->currency('USD')->min(-10)->default('-2,50'),
+    ])]);
+
+    expect($catalogue->find('contributie')->defaults())->toBe([
+        'leden' => 120,
+        'prijs' => ['cents' => 2500, 'currency' => 'EUR'],
+        'korting' => ['cents' => -250, 'currency' => 'USD'],
+    ]);
+});
 
 it('allows the names type and visible inside an item', function (): void {
     $catalogue = new StripTypes([new InlineStripType('hero', [Items::make('kaarten', [Text::make('type'), Text::make('visible')])])]);

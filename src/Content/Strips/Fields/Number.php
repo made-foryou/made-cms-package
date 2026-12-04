@@ -74,6 +74,28 @@ final class Number extends Field
         return $field;
     }
 
+    /**
+     * The default as a whole number, also when it is given as a text, so a new strip and a new item get it as stored.
+     */
+    public function getDefault(): mixed
+    {
+        return self::whole($this->default);
+    }
+
+    /**
+     * Whether an editor could give the default: there is none, or it is a whole number within the limits.
+     */
+    public function hasValidDefault(): bool
+    {
+        if ($this->default === null) {
+            return true;
+        }
+
+        $number = self::whole($this->default);
+
+        return $number !== null && ($this->min === null || $number >= $this->min) && ($this->max === null || $number <= $this->max);
+    }
+
     public function getMin(): ?int
     {
         return $this->min;

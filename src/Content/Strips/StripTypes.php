@@ -15,6 +15,8 @@ use Made\CmsPackage\Content\Strips\Fields\File;
 use Made\CmsPackage\Content\Strips\Fields\Heading;
 use Made\CmsPackage\Content\Strips\Fields\Image;
 use Made\CmsPackage\Content\Strips\Fields\Items;
+use Made\CmsPackage\Content\Strips\Fields\Money;
+use Made\CmsPackage\Content\Strips\Fields\Number;
 use Made\CmsPackage\Support\ClassesInFolder;
 
 /**
@@ -229,6 +231,10 @@ final class StripTypes
                 self::checkFile($type, $field);
             }
 
+            if ($field instanceof Number || $field instanceof Money) {
+                self::checkNumber($type, $field);
+            }
+
             if ($field instanceof Items) {
                 self::checkItems($type, $field, $inItems);
 
@@ -252,6 +258,29 @@ final class StripTypes
 
         if ($file->getKinds() === [] || in_array(MediaKind::Image, $file->getKinds(), true)) {
             throw InvalidStripType::fileKinds($type, $key);
+        }
+    }
+
+    /**
+     * @throws InvalidStripType
+     */
+    private static function checkNumber(string $type, Number|Money $field): void
+    {
+        $key = $field->getKey();
+
+        if ($field instanceof Money && preg_match('/^[A-Z]{3}$/', $field->getCurrency()) !== 1) {
+            throw InvalidStripType::currency($type, $key, $field->getCurrency());
+        }
+
+        $min = $field->getMin();
+        $max = $field->getMax();
+
+        if ($min !== null && $max !== null && $min > $max) {
+            throw InvalidStripType::range($type, $key);
+        }
+
+        if (! $field->hasValidDefault()) {
+            throw InvalidStripType::invalidDefault($type, $key);
         }
     }
 

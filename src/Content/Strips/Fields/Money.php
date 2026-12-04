@@ -108,6 +108,22 @@ final class Money extends Field
     }
 
     /**
+     * The default as a stored amount, also when it is given in euros, so a new strip and a new item get it as stored.
+     */
+    public function getDefault(): mixed
+    {
+        return $this->normalize($this->default);
+    }
+
+    /**
+     * Whether an editor could give the default: there is none, or it is an amount the field takes.
+     */
+    public function hasValidDefault(): bool
+    {
+        return $this->default === null || $this->refusal($this->default) === null;
+    }
+
+    /**
      * The lowest amount, in cents.
      */
     public function getMin(): ?int
@@ -196,18 +212,38 @@ final class Money extends Field
     private function amount(): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail): void {
-            $cents = self::cents($value);
+            $refusal = $this->refusal($value);
 
-            if ($cents === null) {
-                $fail(self::message('money'));
-            } elseif (! $this->cents && $cents % 100 !== 0) {
-                $fail(self::message('money_whole'));
-            } elseif ($this->min !== null && $cents < $this->min) {
-                $fail(self::message('min_numeric', ['min' => $this->limit($this->min)]));
-            } elseif ($this->max !== null && $cents > $this->max) {
-                $fail(self::message('max_numeric', ['max' => $this->limit($this->max)]));
+            if ($refusal !== null) {
+                $fail($refusal);
             }
         };
+    }
+
+    /**
+     * Why the field refuses a value: the message an editor gets, null when it takes the value.
+     */
+    private function refusal(mixed $value): ?string
+    {
+        $cents = self::cents($value);
+
+        if ($cents === null) {
+            return self::message('money');
+        }
+
+        if (! $this->cents && $cents % 100 !== 0) {
+            return self::message('money_whole');
+        }
+
+        if ($this->min !== null && $cents < $this->min) {
+            return self::message('min_numeric', ['min' => $this->limit($this->min)]);
+        }
+
+        if ($this->max !== null && $cents > $this->max) {
+            return self::message('max_numeric', ['max' => $this->limit($this->max)]);
+        }
+
+        return null;
     }
 
     /**

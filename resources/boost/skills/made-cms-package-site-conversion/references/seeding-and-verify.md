@@ -29,7 +29,9 @@ PublishPage::run($page);
 
 - `AddStrip` adds a strip of a type at a position and returns it; `UpdateStrip` fills it. Pass `chooseLevels: true` so
   the heading levels of the design are stored, otherwise a heading keeps its default level.
-- Values are the stored form: a `Heading` is `{text, tag}` (or a plain text for the default level), a `Link` is given as
+- Values are the stored form: a `Heading` is `{text, tag}` (or a plain text for the default level), with `styles()`
+  `{text, tag, style}`: give `style` the level the page had (the `tag` of the scan), so it keeps the look of the
+  design. A `Link` is given as
   `{"url": "…"}`, `{"page": id}`, `{"email": "…", "subject": "…"}` or `{"tel": "…"}` (the package makes it a destination,
   `{"link": id}`), a `Button` is `{text, link}`, an `Image` or a `File` is the id of a media file, `Items` is a list
   of items. A page link is better than a url for pages of the site, because it survives a changed path. A seeder that

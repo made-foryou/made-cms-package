@@ -67,6 +67,10 @@ Leaving these out is a feature. Each field is something an editor must understan
   `kop_accent` for the coloured part: it splits one sentence in two for the editor.
 - Style headings by class, never by tag (`h2 {}`), because the level is a value of the field. A sub-heading inside
   rich text (`->headings()`) has no class: style it through the class of the strip (`.tekst h3`).
+- Add `->styles(['h2', 'h3'])` only when the design shows the same heading in more than one look (a section heading
+  that is large on one page and smaller on the next), so the editor chooses how it looks apart from its level. List
+  the looks the design has, h1 to h6, and give the look of the design with `->style()` when it is not the level.
+  Without `styles()` the class of the view decides the look and the editor sees no style.
 - Emphasis in rich text is an `<em>` from the button "Nadruk"; style `.tekst em` the way the design shows emphasis.
 - `->emphasis()` is also available on `Text`, for example for a label with one highlighted word.
 

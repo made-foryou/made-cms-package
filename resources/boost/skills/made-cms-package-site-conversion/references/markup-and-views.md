@@ -51,7 +51,7 @@ element that holds exactly that value.
 | `RichText` | Prints the HTML unescaped (`{!! !!}`, `dangerouslySetInnerHTML`, `v-html`). Its sub-headings show in "Koppen" with the strip they stand in. |
 | `Link` | An element with the address in `href`; in Blade `<x-made-cms::link :link="$kaart['link']" field="link">Lees meer</x-made-cms::link>`, which adds `target` and `rel` and prints nothing for `null`. |
 | `Button` | Holds only the text and has the address of its link in `href` (`<x-made-cms::link :link="$knop['link']" field="knop">{{ $knop['text'] }}</x-made-cms::link>`). Show it only when the rendered value is not `null`. |
-| `Heading` | The element of its level, holding only the text. In Blade use `<x-made-cms::heading :heading="$strip->kop" field="kop" class="…" />`; in React or Vue use the tag from the value (`const Kop = strip.kop?.tag`, `<component :is="strip.kop.tag">`). |
+| `Heading` | The element of its level, holding only the text. In Blade use `<x-made-cms::heading :heading="$strip->kop" field="kop" class="…" />`; in React or Vue use the tag from the value (`const Kop = strip.kop?.tag`, `<component :is="strip.kop.tag">`). With `styles()` the component adds `data-heading-style="h1"`; in React or Vue print it from `strip.kop.style`. Style the looks on it (`.kaarten__kop[data-heading-style="h3"]`), never on the element. |
 | `File` | The `<a>` with the url in its `href` and the link text (a `Text` of the item, else `description`, else `name`). Not patched: the frame reloads, which is fine. |
 | `Image` | The `<img>` that shows it, not inside `<picture>`; size an icon with css. Print `srcset` from the value when it is not `null`, with a `sizes` that says how wide the design shows the image (`(max-width: 720px) 100vw, 720px`); the shell sets the new `srcset` and leaves `sizes`. A background-image is not patched: the frame reloads, which is fine. Use `focal` as `object-position` with `object-fit: cover`. |
 | `Number` | Holds only its digits (`{{ $strip->leden }}`). A number the view writes another way (`1.500`) gets no `data-cms-field`: the frame reloads. |
@@ -122,6 +122,8 @@ the odd places as `<em>`.
 
 - Putting `data-cms-field` on a wrapper that also holds an icon or other text: the shell would overwrite both.
 - Hard-coding `<h2>` for a `Heading` field: the editor can change the level; print the tag from the value.
+- Leaving out `data-heading-style` for a heading with `styles()`: the frame reloads after every save and "Koppen"
+  cannot say which level it looks like.
 - Printing a `Text` with `{!! !!}` to get emphasis: use `<x-made-cms::emphasis>` or the `emphasis` attribute.
 - Skipping `data-cms-strip` on a strip that renders only in the browser: it is still required; the console reports it.
 - Showing a part of the design with hard-coded copy next to editable fields, so the editor changes the field and sees

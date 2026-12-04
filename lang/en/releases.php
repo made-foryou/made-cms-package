@@ -17,6 +17,37 @@ declare(strict_types=1);
 */
 
 return [
+    '0.4.0' => [
+        'date' => '2026-12-04',
+        'title' => 'More room to edit',
+        'lead' => 'From now on you edit a long text in a large window, and the side panel can do more: tables, numbers and amounts, and fields that only appear when they belong to your choice. And the header and the menu stay in place while you scroll.',
+        'announcement' => 'You now edit a long text in a large window, and the side panel can do more.',
+        'bar' => 'Among other things a large window for long texts, and tables',
+        'new' => [
+            'expand' => [
+                'title' => 'Enlarge',
+                'text' => 'Click Enlarge beside the name of a long or formatted text. You then edit the text in a large window instead of in the narrow side panel.',
+            ],
+            'tables' => [
+                'title' => 'Tables',
+                'text' => 'When a text on your site allows tables, you insert one with Table and add or remove rows and columns. A table you paste from Excel or Word stays a table.',
+            ],
+            'numbers' => [
+                'title' => 'Numbers and amounts',
+                'text' => 'When a field asks for a number or an amount, the side panel only takes a valid number, with its unit beside it, such as € or per year.',
+            ],
+            'variants' => [
+                'title' => 'Fields that belong to your choice',
+                'text' => 'When a strip has variants, such as one, two or three columns, the side panel only shows the fields of the variant you choose.',
+            ],
+        ],
+        'improved' => [
+            'sticky-header' => 'The header and the menu stay in place while you scroll through a screen. When the menu is longer than your screen, it scrolls on its own.',
+            'whats-new-folded' => 'On the page What’s new only the version you work with now stands open. You unfold an earlier version yourself.',
+        ],
+        'fixed' => [],
+    ],
+
     '0.3.0' => [
         'date' => '2026-12-03',
         'title' => 'You see for yourself what is new',

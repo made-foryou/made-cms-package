@@ -5,6 +5,9 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Validator;
 use Made\CmsPackage\Content\Data\LinkPlace;
 use Made\CmsPackage\Content\Enums\LinkTextSource;
+use Made\CmsPackage\Content\Enums\PageStatus;
+use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\Route;
 use Made\CmsPackage\Content\Strips\Fields\Choice;
 use Made\CmsPackage\Content\Strips\Fields\Heading;
 use Made\CmsPackage\Content\Strips\Fields\Image;
@@ -17,6 +20,7 @@ use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
 use Made\CmsPackage\Tests\Fixtures\Strips\Columns;
 use Made\CmsPackage\Tests\Fixtures\Strips\InlineStripType;
 use Made\CmsPackage\Tests\Fixtures\Strips\Teaser;
+use Made\CmsPackage\Tests\Fixtures\Strips\Trail;
 use Made\CmsPackage\Tests\Fixtures\Strips\Valid\Hero;
 use Made\CmsPackage\Tests\Fixtures\Strips\Valid\Nested\Cards;
 
@@ -48,7 +52,8 @@ it('falls back to a label from the class name and no description, category, prev
         ->and($hero->category())->toBeNull()
         ->and($hero->preview())->toBeNull()
         ->and($hero->view())->toBeNull()
-        ->and($hero->with(['kop' => 'Welkom']))->toBe([]);
+        ->and($hero->with(['kop' => 'Welkom']))->toBe([])
+        ->and($hero->withPage(['kop' => 'Welkom'], new Page))->toBe([]);
 });
 
 it('lets the site override its label, description, view and extra data', function (): void {
@@ -295,6 +300,26 @@ it('hands the extra data the rendered values and lets it override a field', func
         'lees_meer' => ['href' => '/nieuws', 'target' => null, 'rel' => null],
         'doel' => ['href' => '/nieuws', 'target' => null, 'rel' => null],
         'type' => 'overschreven',
+    ]);
+});
+
+it('hands the extra data of a site that only overrides with() the same values on a page', function (): void {
+    $values = ['kop' => 'Van de redacteur', 'lees_meer' => ['url' => '/nieuws']];
+
+    expect((new Teaser)->render($values, page: new Page))->toBe((new Teaser)->render($values))
+        ->and((new Teaser)->withPage(['lees_meer' => '/nieuws'], new Page))->toBe(['kop' => 'Uit with', 'doel' => '/nieuws', 'type' => 'overschreven']);
+});
+
+it('hands the extra data the page the strip is on, and renders without it when there is no page', function (): void {
+    $services = (new Page(['title' => 'Diensten']))->setRelation('parent', null)->setRelation('route', new Route(['path' => '/diensten']));
+    $services->status = PageStatus::Published;
+    $page = (new Page(['title' => 'Webapplicatie']))->setRelation('parent', $services);
+
+    expect((new Trail)->render(['kop' => ['text' => 'Webapplicatie', 'tag' => 'h1']], page: $page))->toBe([
+        'kop' => ['text' => 'Webapplicatie', 'tag' => 'h1'],
+        'kruimelpad' => [['titel' => 'Diensten', 'href' => '/diensten']],
+    ])->and((new Trail)->render(['kop' => ['text' => 'Webapplicatie', 'tag' => 'h1']]))->toBe([
+        'kop' => ['text' => 'Webapplicatie', 'tag' => 'h1'],
     ]);
 });
 

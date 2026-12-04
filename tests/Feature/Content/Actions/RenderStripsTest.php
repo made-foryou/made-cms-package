@@ -19,6 +19,7 @@ use Made\CmsPackage\Tests\Fixtures\Strips\Downloads;
 use Made\CmsPackage\Tests\Fixtures\Strips\Membership;
 use Made\CmsPackage\Tests\Fixtures\Strips\Poster;
 use Made\CmsPackage\Tests\Fixtures\Strips\Teaser;
+use Made\CmsPackage\Tests\Fixtures\Strips\Trail;
 
 beforeEach(function (): void {
     useStripTypes();
@@ -187,6 +188,35 @@ it('keeps the id and type of a strip when the extra data of the site uses those 
 
     expect(RenderStrips::run($page)->toArray())->toBe([
         ['id' => 'a', 'type' => 'teaser', 'kop' => 'Uit with', 'lees_meer' => ['href' => '/nieuws', 'target' => null, 'rel' => null], 'doel' => ['href' => '/nieuws', 'target' => null, 'rel' => null]],
+    ]);
+});
+
+it('hands the extra data of the site the page the strip is on', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Trail]));
+    $home = Page::factory()->create(['title' => 'Over ons']);
+    $services = Page::factory()->published()->under($home)->at('/diensten')->create(['title' => 'Diensten']);
+    $page = Page::factory()->published()->under($services)->at('/diensten/webapplicatie')->withStrips([
+        storedStrip('kruimelpad', ['kop' => ['text' => 'Webapplicatie', 'tag' => 'h1']], id: 'a'),
+    ])->create(['title' => 'Webapplicatie']);
+
+    // A page above it that is still a draft keeps its name in the breadcrumb, but a visitor cannot open it.
+    expect(RenderStrips::run($page)->strips[0]->kruimelpad)->toBe([
+        ['titel' => 'Over ons', 'href' => null],
+        ['titel' => 'Diensten', 'href' => '/diensten'],
+    ]);
+});
+
+it('hands the extra data the page of the route in the edit mode, with the strips of the draft', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Trail]));
+    app()->instance(EditMode::class, EditMode::on());
+    $services = Page::factory()->published()->at('/diensten')->create(['title' => 'Diensten']);
+    $page = Page::factory()->published()->under($services)->at('/diensten/webapplicatie')
+        ->withStrips([storedStrip('kruimelpad', ['kop' => ['text' => 'Live', 'tag' => 'h1']], id: 'a')])
+        ->withDraft([storedStrip('kruimelpad', ['kop' => ['text' => 'Concept', 'tag' => 'h1']], id: 'a')])
+        ->create(['title' => 'Webapplicatie']);
+
+    expect(RenderStrips::run($page)->toArray())->toBe([
+        ['id' => 'a', 'type' => 'kruimelpad', 'kop' => ['text' => 'Concept', 'tag' => 'h1'], 'kruimelpad' => [['titel' => 'Diensten', 'href' => '/diensten']]],
     ]);
 });
 

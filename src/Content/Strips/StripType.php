@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Made\CmsPackage\Content\Data\LinkDestinations;
 use Made\CmsPackage\Content\Data\LinkPlace;
 use Made\CmsPackage\Content\Data\MediaFiles;
+use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\Fields\Field;
 use Made\CmsPackage\Content\Strips\Fields\Heading;
 use Made\CmsPackage\Content\Strips\Fields\Items;
@@ -81,6 +82,7 @@ abstract class StripType
     /**
      * Extra data from the site to render the strip with, such as the latest news.
      * Its keys land next to the fields and override a field with the same name.
+     * A strip that needs the page it is on, such as a breadcrumb, overrides withPage() instead.
      *
      * @param  array<string, mixed>  $values  the rendered values of the strip: every field, links as {href, target, rel}
      * @return array<string, mixed>
@@ -88,6 +90,20 @@ abstract class StripType
     public function with(array $values): array
     {
         return [];
+    }
+
+    /**
+     * Extra data from the site to render the strip with on the page it is on, such as the pages above it for a
+     * breadcrumb. The page is the one of the route, also in the edit mode, where only the strips are the draft.
+     * Its keys land next to the fields as those of with() do; by default it is with(), so override one of the two.
+     *
+     * @param  array<string, mixed>  $values  the rendered values of the strip: every field, links as {href, target, rel}
+     * @param  Page  $page  the page the strip is on
+     * @return array<string, mixed>
+     */
+    public function withPage(array $values, Page $page): array
+    {
+        return $this->with($values);
     }
 
     /**
@@ -534,15 +550,16 @@ abstract class StripType
     /**
      * The values as the site renders them: every field in the order of the definition,
      * a missing one from its default, one a choice hides empty (null, a list without items), links as
-     * {href, target, rel} from their destinations, images from the files of the library, and the extra data of with()
-     * on top.
+     * {href, target, rel} from their destinations, images from the files of the library, and the extra data of
+     * withPage() on top, or of with() without a page.
      *
      * @param  array<string, mixed>  $values  stored values
      * @param  MediaFiles|null  $media  the files the strip uses (FindMedia); without them an image renders as null
      * @param  LinkDestinations|null  $links  the destinations its links go to (FindLinks); without them a link to one renders as null
+     * @param  Page|null  $page  the page the strip is on (RenderStrips); without it the extra data comes from with()
      * @return array<string, mixed>
      */
-    final public function render(array $values, ?MediaFiles $media = null, ?LinkDestinations $links = null): array
+    final public function render(array $values, ?MediaFiles $media = null, ?LinkDestinations $links = null, ?Page $page = null): array
     {
         $values = $this->shown($values);
         $rendered = [];
@@ -552,6 +569,6 @@ abstract class StripType
             $rendered[$key] = $field->render(array_key_exists($key, $values) ? $values[$key] : $field->getDefault(), $media, $links);
         }
 
-        return [...$rendered, ...$this->with($rendered)];
+        return [...$rendered, ...($page === null ? $this->with($rendered) : $this->withPage($rendered, $page))];
     }
 }

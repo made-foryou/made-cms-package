@@ -267,7 +267,7 @@ function rendered(field, value) {
             return null;
         case 'rich_text': {
             // edit.js puts rich text into the site as HTML, so it only ever gets the markup the panel builds itself.
-            const html = typeof value === 'string' ? richHtml(new DOMParser().parseFromString(value, 'text/html').body) : '';
+            const html = typeof value === 'string' ? richHtml(new DOMParser().parseFromString(value, 'text/html').body, field.tables === true) : '';
 
             return html === '' ? null : html;
         }
@@ -603,7 +603,7 @@ function control(state, field, owner, path, follow = null) {
             input.addEventListener('input', () => set(input.value === '' ? null : input.value));
             break;
         case 'rich_text':
-            richText(element, input, owner[key], set);
+            richText(element, input, owner[key], set, field.tables === true);
             break;
         case 'link':
             linkControl(element, input, owner[key], set);
@@ -1649,7 +1649,7 @@ function linkControl(element, input, value, set) {
 
 /* ---------------------------------------------------------------------------------------------------------------
  * Rich text: a contenteditable with a fixed toolbar. Before a value leaves the panel it is turned into the markup
- * the field keeps (p, strong, em, a, ul, ol, li); the server cleans it again.
+ * the field keeps (p, strong, em, a, ul, ol, li, and tables when it takes them); the server cleans it again.
  * ------------------------------------------------------------------------------------------------------------ */
 
 const BLOCKS = new Set(['P', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'PRE', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER', 'TABLE', 'TR', 'FIGURE']);
@@ -1711,7 +1711,114 @@ function inline(node) {
     }
 }
 
-function richHtml(root) {
+/*
+ * Elements that end the words before them; in a cell of a table they become spaces (RichTextParser::ENDS_WORDS).
+ */
+const ENDS_WORDS = ['ADDRESS', 'ARTICLE', 'ASIDE', 'BLOCKQUOTE', 'BR', 'CAPTION', 'DD', 'DIV', 'DL', 'DT', 'FIGCAPTION', 'FIGURE', 'FOOTER', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'HEADER', 'HR', 'LI', 'MAIN', 'NAV', 'OL', 'P', 'PRE', 'SECTION', 'TABLE', 'TBODY', 'TD', 'TFOOT', 'TH', 'THEAD', 'TR', 'UL'];
+
+/*
+ * The words of a cell or caption with their bold, italic and links, as RichTextParser keeps them: blocks become
+ * spaces, every run of spaces one, without spaces at the start or the end.
+ */
+function words(element) {
+    const copy = element.cloneNode(true);
+
+    for (const block of copy.querySelectorAll(ENDS_WORDS.join(','))) {
+        block.replaceWith(' ', ...block.childNodes, ' ');
+    }
+
+    for (const dropped of copy.querySelectorAll([...DROP].join(','))) {
+        dropped.remove();
+    }
+
+    copy.normalize();
+    const walker = copy.ownerDocument.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+    const texts = [];
+
+    while (walker.nextNode()) {
+        texts.push(walker.currentNode);
+    }
+
+    for (const text of texts) {
+        text.data = text.data.replaceAll(' ', ' ').replace(/[ \t\n\r\f]+/g, ' ');
+    }
+
+    for (const text of texts) {
+        text.data = text.data.replace(/^ +/, '');
+
+        if (text.data !== '') {
+            break;
+        }
+    }
+
+    for (const text of texts.toReversed()) {
+        text.data = text.data.replace(/ +$/, '');
+
+        if (text.data !== '') {
+            break;
+        }
+    }
+
+    return [...copy.childNodes].map(inline).join('');
+}
+
+function rowsIn(group) {
+    return [...group.children].filter((child) => child.tagName === 'TR');
+}
+
+function cellsIn(row) {
+    return [...row.children].filter((child) => child.tagName === 'TD' || child.tagName === 'TH');
+}
+
+/*
+ * A table in the one shape the server keeps (RichTextParser): a header row in a thead when its first row was one and
+ * other rows follow, then the rows in a tbody; a footer becomes its last rows and a caption a paragraph before it. In
+ * the panel every row also gets as many cells as the longest, so the editor always edits a whole grid.
+ */
+function tableHtml(table) {
+    const head = [];
+    const rows = [];
+    const foot = [];
+    let before = '';
+
+    // A thead shows at the top and a tfoot at the bottom, wherever they stand in the markup.
+    for (const part of table.children) {
+        if (part.tagName === 'CAPTION') {
+            const caption = words(part);
+            before += caption === '' ? '' : '<p>' + caption + '</p>';
+        } else if (part.tagName === 'THEAD') {
+            head.push(...rowsIn(part));
+        } else if (part.tagName === 'TBODY') {
+            rows.push(...rowsIn(part));
+        } else if (part.tagName === 'TFOOT') {
+            foot.push(...rowsIn(part));
+        } else if (part.tagName === 'TR') {
+            rows.push(part);
+        }
+    }
+
+    const all = [...head, ...rows, ...foot].filter((row) => cellsIn(row).length > 0);
+
+    if (all.length === 0) {
+        return before;
+    }
+
+    const width = Math.max(...all.map((row) => cellsIn(row).length));
+    const header = all.length > 1 && (head.includes(all[0]) || cellsIn(all[0]).every((cell) => cell.tagName === 'TH'));
+    const row = (tr, kind) => {
+        const cells = cellsIn(tr).map(words);
+        const whole = [...cells, ...Array(width - cells.length).fill('')];
+
+        return '<tr>' + whole.map((html) => '<' + kind + '>' + html + '</' + kind + '>').join('') + '</tr>';
+    };
+
+    return before + '<table>'
+        + (header ? '<thead>' + row(all[0], 'th') + '</thead>' : '')
+        + '<tbody>' + all.slice(header ? 1 : 0).map((tr) => row(tr, 'td')).join('') + '</tbody>'
+        + '</table>';
+}
+
+function richHtml(root, tables = false) {
     const blocks = [];
     let paragraph = '';
 
@@ -1725,7 +1832,10 @@ function richHtml(root) {
 
     const walk = (parent) => {
         for (const node of parent.childNodes) {
-            if (node.nodeType === Node.ELEMENT_NODE && (node.tagName === 'UL' || node.tagName === 'OL')) {
+            if (tables && node.nodeType === Node.ELEMENT_NODE && node.tagName === 'TABLE') {
+                flush();
+                blocks.push(tableHtml(node));
+            } else if (node.nodeType === Node.ELEMENT_NODE && (node.tagName === 'UL' || node.tagName === 'OL')) {
                 flush();
                 const items = [...node.children]
                     .filter((child) => child.tagName === 'LI')
@@ -1737,7 +1847,8 @@ function richHtml(root) {
                     const tag = node.tagName.toLowerCase();
                     blocks.push('<' + tag + '>' + items.join('') + '</' + tag + '>');
                 }
-            } else if (node.nodeType === Node.ELEMENT_NODE && BLOCKS.has(node.tagName)) {
+            } else if (node.nodeType === Node.ELEMENT_NODE && (BLOCKS.has(node.tagName) || (tables && ! DROP.has(node.tagName) && node.querySelector('table')))) {
+                // A wrapper around a table (a spreadsheet puts one around what it copies) is a block of its own.
                 flush();
                 walk(node);
                 flush();
@@ -1752,31 +1863,80 @@ function richHtml(root) {
     walk(root);
     flush();
 
-    return blocks.join('');
+    return blocks.filter((block) => block !== '').join('');
 }
 
-function richText(element, editor, value, set) {
+/*
+ * What a paste brings into rich text that takes tables: its tables as tables, the rest as plain paragraphs, as a paste
+ * without a table brings only its text.
+ */
+function pastedHtml(html) {
+    const pasted = new DOMParser().parseFromString(richHtml(new DOMParser().parseFromString(html, 'text/html').body, true), 'text/html').body;
+
+    for (const mark of pasted.querySelectorAll('strong, em, a')) {
+        if (! mark.closest('table')) {
+            mark.replaceWith(...mark.childNodes);
+        }
+    }
+
+    for (const list of pasted.querySelectorAll(':scope > ul, :scope > ol')) {
+        list.replaceWith(...[...list.children].map((item) => Object.assign(document.createElement('p'), { innerHTML: item.innerHTML })));
+    }
+
+    return pasted.innerHTML;
+}
+
+function richText(element, editor, value, set, tables = false) {
     const toolbar = slot('toolbar', element);
     const linkBox = slot('link', element);
     const linkInput = slot('link-input', element);
+    const tableBar = slot('table', element);
+    const tableButton = toolbar.querySelector('[data-command="table"]');
     let range = null;
+    // The cell the caret was in last: the buttons of a table work on it, also when they have the focus.
+    let cell = null;
 
     slot('link-label', element).htmlFor = linkInput.id = 'paneel-' + (++uid);
+    tableButton.hidden = ! tables;
 
     // The value comes from the server already cleaned; it is cleaned once more before it enters the panel.
-    editor.innerHTML = richHtml(new DOMParser().parseFromString(value ?? '', 'text/html').body);
+    editor.innerHTML = richHtml(new DOMParser().parseFromString(value ?? '', 'text/html').body, tables);
 
     const update = () => {
-        const html = richHtml(editor);
+        const html = richHtml(editor, tables);
 
         set(html === '' ? null : html);
     };
 
+    const cellAt = (node) => {
+        const found = (node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement)?.closest('td, th') ?? null;
+
+        return found !== null && editor.contains(found) ? found : null;
+    };
+
     const pressed = () => {
-        const inside = editor.contains(document.getSelection()?.anchorNode ?? null);
+        const anchor = document.getSelection()?.anchorNode ?? null;
+        const inside = editor.contains(anchor);
 
         for (const [command, state] of [['bold', 'bold'], ['italic', 'italic'], ['list', 'insertUnorderedList']]) {
             toolbar.querySelector('[data-command="' + command + '"]').setAttribute('aria-pressed', String(inside && document.queryCommandState(state)));
+        }
+
+        if (inside) {
+            cell = tables ? cellAt(anchor) : null;
+        } else if (cell !== null && ! editor.contains(cell)) {
+            cell = null;
+        }
+
+        const table = cell?.closest('table') ?? null;
+
+        tableButton.setAttribute('aria-pressed', String(cell !== null));
+        tableBar.hidden = cell === null;
+
+        if (table !== null) {
+            tableBar.querySelector('[data-command="row-above"]').disabled = cell.parentElement.parentElement.tagName === 'THEAD';
+            tableBar.querySelector('[data-command="header"]').setAttribute('aria-pressed', String(table.tHead !== null));
+            tableBar.querySelector('[data-command="header"]').disabled = table.tHead === null && table.rows.length < 2;
         }
     };
 
@@ -1804,6 +1964,229 @@ function richText(element, editor, value, set) {
         }
     };
 
+    /* The caret at the start or the end of an element, or its whole content selected. */
+    const putCaret = (target, where) => {
+        const selection = document.getSelection();
+        const caret = document.createRange();
+
+        caret.selectNodeContents(target);
+
+        if (where !== 'whole') {
+            caret.collapse(where === 'start');
+        }
+
+        editor.focus();
+        selection.removeAllRanges();
+        selection.addRange(caret);
+    };
+
+    const emptyCell = (kind) => {
+        const fresh = document.createElement(kind);
+        // A cell without content gets no caret in every browser.
+        fresh.append(document.createElement('br'));
+
+        return fresh;
+    };
+
+    /*
+     * The editor keeps an empty paragraph before, between and after tables where they touch the edge of the text or
+     * each other, so there is always room to type around a table. The value leaves empty paragraphs out.
+     */
+    const keepParagraphs = () => {
+        for (const table of editor.querySelectorAll(':scope > table')) {
+            if (table.previousElementSibling === null || table.previousElementSibling.tagName === 'TABLE') {
+                table.before(Object.assign(document.createElement('p'), { innerHTML: '<br>' }));
+            }
+
+            if (table.nextElementSibling === null || table.nextElementSibling.tagName === 'TABLE') {
+                table.after(Object.assign(document.createElement('p'), { innerHTML: '<br>' }));
+            }
+        }
+    };
+
+    /* Rows as long as the longest, also after Backspace or cutting took a cell away. */
+    const keepGrids = () => {
+        for (const table of editor.querySelectorAll('table')) {
+            const rows = [...table.rows];
+
+            if (rows.length === 0) {
+                table.remove();
+                continue;
+            }
+
+            const width = Math.max(...rows.map((row) => row.cells.length));
+
+            for (const row of rows) {
+                while (row.cells.length < width) {
+                    row.append(emptyCell(row.parentElement.tagName === 'THEAD' ? 'th' : 'td'));
+                }
+            }
+        }
+    };
+
+    const changedTable = (target, where) => {
+        keepGrids();
+        keepParagraphs();
+
+        if (target !== null && editor.contains(target)) {
+            putCaret(target, where);
+        }
+
+        update();
+        pressed();
+    };
+
+    const insertTable = () => {
+        const before = new Set(editor.querySelectorAll('table'));
+        const row = (kind) => '<tr>' + ('<' + kind + '><br></' + kind + '>').repeat(3) + '</tr>';
+
+        editor.focus();
+        document.execCommand('insertHTML', false, '<table><thead>' + row('th') + '</thead><tbody>' + row('td').repeat(2) + '</tbody></table>');
+
+        const table = [...editor.querySelectorAll('table')].find((found) => ! before.has(found)) ?? null;
+
+        changedTable(table?.rows[0]?.cells[0] ?? null, 'start');
+    };
+
+    /* The kind of cell of a row: a header cell in the header row. */
+    const kindOf = (row) => row.parentElement.tagName === 'THEAD' ? 'th' : 'td';
+
+    const addRow = (below) => {
+        const table = cell.closest('table');
+        const row = cell.parentElement;
+        const fresh = document.createElement('tr');
+        const width = Math.max(...[...table.rows].map((each) => each.cells.length));
+
+        for (let i = 0; i < width; i++) {
+            fresh.append(emptyCell('td'));
+        }
+
+        if (row.parentElement.tagName === 'THEAD') {
+            // Below the header row is the first row of the table.
+            table.tBodies[0].prepend(fresh);
+        } else if (below) {
+            row.after(fresh);
+        } else {
+            row.before(fresh);
+        }
+
+        changedTable(fresh.cells[Math.min(cell.cellIndex, width - 1)], 'start');
+    };
+
+    const addColumn = (right) => {
+        const index = cell.cellIndex;
+        let target = null;
+
+        for (const row of cell.closest('table').rows) {
+            const fresh = emptyCell(kindOf(row));
+            const beside = row.cells[index] ?? null;
+
+            if (beside === null) {
+                row.append(fresh);
+            } else if (right) {
+                beside.after(fresh);
+            } else {
+                beside.before(fresh);
+            }
+
+            target = row === cell.parentElement ? fresh : target;
+        }
+
+        changedTable(target, 'start');
+    };
+
+    const removeTable = () => {
+        const table = cell.closest('table');
+        const after = table.nextElementSibling;
+        const before = table.previousElementSibling;
+
+        table.remove();
+        cell = null;
+        editor.focus();
+        changedTable(after ?? before, after === null ? 'end' : 'start');
+    };
+
+    const removeRow = () => {
+        const table = cell.closest('table');
+        const rows = [...table.rows];
+        const row = cell.parentElement;
+
+        if (rows.length === 1) {
+            removeTable();
+
+            return;
+        }
+
+        const next = rows[rows.indexOf(row) + 1] ?? rows[rows.indexOf(row) - 1];
+        const index = cell.cellIndex;
+
+        if (row.parentElement.tagName === 'THEAD') {
+            table.deleteTHead();
+        } else {
+            row.remove();
+        }
+
+        // A header row without rows below it is a row itself, as the server keeps it.
+        if (table.tHead !== null && table.tBodies[0].rows.length === 0) {
+            toBody(table);
+        }
+
+        changedTable(next.cells[Math.min(index, next.cells.length - 1)], 'start');
+    };
+
+    const removeColumn = () => {
+        const table = cell.closest('table');
+        const index = cell.cellIndex;
+        const row = cell.parentElement;
+
+        if (Math.max(...[...table.rows].map((each) => each.cells.length)) === 1) {
+            removeTable();
+
+            return;
+        }
+
+        for (const each of table.rows) {
+            each.cells[index]?.remove();
+        }
+
+        changedTable(row.cells[Math.min(index, row.cells.length - 1)], 'start');
+    };
+
+    /* Replaces every cell of the row by one of the kind, with what it held. */
+    const recast = (row, kind) => {
+        for (const old of [...row.cells]) {
+            const fresh = document.createElement(kind);
+
+            fresh.append(...old.childNodes);
+            old.replaceWith(fresh);
+        }
+    };
+
+    const toBody = (table) => {
+        const row = table.tHead.rows[0];
+
+        recast(row, 'td');
+        table.tBodies[0].prepend(row);
+        table.deleteTHead();
+    };
+
+    const toggleHeader = () => {
+        const table = cell.closest('table');
+        const index = cell.cellIndex;
+        const first = table.rows[0];
+
+        if (table.tHead !== null) {
+            toBody(table);
+        } else {
+            recast(first, 'th');
+            table.createTHead().append(first);
+        }
+
+        const row = cell.isConnected ? cell.parentElement : table.rows[0];
+
+        changedTable(row.cells[Math.min(index, row.cells.length - 1)], 'end');
+    };
+
     const command = (name) => {
         editor.focus();
         document.execCommand('defaultParagraphSeparator', false, 'p');
@@ -1812,6 +2195,13 @@ function richText(element, editor, value, set) {
             document.execCommand(name);
         } else if (name === 'list') {
             document.execCommand('insertUnorderedList');
+        } else if (name === 'table') {
+            // There is no table in a cell: in a table the button only shows where the caret is.
+            if (cell === null) {
+                insertTable();
+            }
+
+            return;
         } else if (name === 'link') {
             const selection = document.getSelection();
 
@@ -1825,6 +2215,23 @@ function richText(element, editor, value, set) {
 
         update();
         pressed();
+    };
+
+    const tableCommand = (name) => {
+        if (cell === null || ! editor.contains(cell)) {
+            return;
+        }
+
+        ({
+            'row-above': () => addRow(false),
+            'row-below': () => addRow(true),
+            'row-remove': removeRow,
+            'column-left': () => addColumn(false),
+            'column-right': () => addColumn(true),
+            'column-remove': removeColumn,
+            header: toggleHeader,
+            'table-remove': removeTable,
+        })[name]?.();
     };
 
     const applyLink = () => {
@@ -1844,12 +2251,24 @@ function richText(element, editor, value, set) {
         update();
     };
 
-    toolbar.addEventListener('mousedown', (event) => event.preventDefault());
+    for (const bar of [toolbar, tableBar]) {
+        // A button keeps the selection in the text, so it knows where to work.
+        bar.addEventListener('mousedown', (event) => event.preventDefault());
+    }
+
     toolbar.addEventListener('click', (event) => {
         const name = event.target.closest('[data-command]')?.dataset.command;
 
         if (name) {
             command(name);
+        }
+    });
+
+    tableBar.addEventListener('click', (event) => {
+        const name = event.target.closest('[data-command]:not(:disabled)')?.dataset.command;
+
+        if (name) {
+            tableCommand(name);
         }
     });
 
@@ -1885,15 +2304,77 @@ function richText(element, editor, value, set) {
         }
     });
 
-    // Pasting from Word or another site brings only its text; the toolbar adds the markup.
+    /*
+     * In a cell Tab goes to the next cell and Shift+Tab to the one before; from the last and the first cell they leave
+     * the table as always, so the keyboard never gets stuck in it. Enter goes to the cell below, from the last row to
+     * the paragraph below the table.
+     */
+    editor.addEventListener('keydown', (event) => {
+        const here = tables && ! event.isComposing && ! event.altKey && ! event.ctrlKey && ! event.metaKey ? cellAt(document.getSelection()?.anchorNode) : null;
+
+        if (here === null) {
+            return;
+        }
+
+        const table = here.closest('table');
+
+        if (event.key === 'Tab') {
+            const cells = [...table.querySelectorAll('th, td')];
+            const next = cells[cells.indexOf(here) + (event.shiftKey ? -1 : 1)];
+
+            if (next !== undefined) {
+                event.preventDefault();
+                putCaret(next, 'whole');
+                pressed();
+            }
+        } else if (event.key === 'Enter') {
+            event.preventDefault();
+            const rows = [...table.rows];
+            const below = rows[rows.indexOf(here.parentElement) + 1] ?? null;
+
+            keepParagraphs();
+            const target = below === null ? table.nextElementSibling : below.cells[Math.min(here.cellIndex, below.cells.length - 1)];
+
+            if (target) {
+                putCaret(target, 'end');
+            }
+
+            pressed();
+        }
+    });
+
+    // Pasting from Word or another site brings only its text; the toolbar adds the markup. A field that takes tables
+    // keeps a pasted table, outside a cell: a cell holds no table.
     editor.addEventListener('paste', (event) => {
         event.preventDefault();
-        document.execCommand('insertText', false, event.clipboardData?.getData('text/plain') ?? '');
+        const html = event.clipboardData?.getData('text/html') ?? '';
+        const inCell = cellAt(document.getSelection()?.anchorNode) !== null;
+
+        if (tables && ! inCell && /<table[\s>]/i.test(html)) {
+            document.execCommand('insertHTML', false, pastedHtml(html));
+            changedTable(null, 'start');
+
+            return;
+        }
+
+        const text = event.clipboardData?.getData('text/plain') ?? '';
+
+        document.execCommand('insertText', false, inCell ? text.replace(/[ \t\r\n]+/g, ' ').trim() : text);
     });
-    editor.addEventListener('input', update);
+    editor.addEventListener('input', () => {
+        if (tables) {
+            keepGrids();
+        }
+
+        update();
+    });
     editor.addEventListener('keyup', pressed);
     editor.addEventListener('mouseup', pressed);
     editor.addEventListener('focus', () => document.execCommand('defaultParagraphSeparator', false, 'p'));
+
+    if (tables) {
+        keepParagraphs();
+    }
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
@@ -2023,8 +2504,16 @@ function summary(field, value) {
             return field.emphasis === true ? withoutEmphasis(value ?? '') : (value ?? '');
         case 'long_text':
             return value ?? '';
-        case 'rich_text':
-            return new DOMParser().parseFromString(value ?? '', 'text/html').body.textContent.trim();
+        case 'rich_text': {
+            // A table is no running text, as the summary of the server says.
+            const body = new DOMParser().parseFromString(value ?? '', 'text/html').body;
+
+            for (const table of field.tables === true ? body.querySelectorAll('table') : []) {
+                table.remove();
+            }
+
+            return body.textContent.trim();
+        }
         case 'button':
             return value?.text ?? '';
         case 'heading':

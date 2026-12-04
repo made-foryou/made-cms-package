@@ -452,6 +452,44 @@ it('gives long and rich text a button beside their label that enlarges the field
         ->and($control->querySelector('.veld > [data-slot="error"]'))->not->toBeNull();
 })->with(['long text' => 'long_text', 'rich text' => 'rich_text']);
 
+it('gives rich text a hidden button for a table and the buttons of a table below its toolbar', function (): void {
+    $page = Page::factory()->at('/over-ons')->create();
+
+    $response = $this->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages/'.$page->id.'/edit');
+    $document = HTMLDocument::createFromString((string) $response->getContent(), LIBXML_NOERROR);
+    $control = HTMLDocument::createFromString('<!doctype html><body>'.$document->querySelector('template[data-field="rich_text"]')?->innerHTML, LIBXML_NOERROR);
+    $button = $control->querySelector('.opmaak > [data-slot="toolbar"] > button[data-command="table"]');
+    $bar = $control->querySelector('.opmaak > [data-slot="table"]');
+    $label = static fn (string $command): ?string => $bar?->querySelector('[data-command="'.$command.'"]')?->getAttribute('aria-label');
+
+    expect($button?->hasAttribute('hidden'))->toBeTrue()
+        ->and($button?->getAttribute('aria-pressed'))->toBe('false')
+        ->and(trim((string) $button?->textContent))->toBe('Tabel')
+        // The buttons of a table stand between the toolbar and the text, so Shift+Tab from the first cell reaches them.
+        ->and($bar?->previousElementSibling?->getAttribute('data-slot'))->toBe('toolbar')
+        ->and($bar?->nextElementSibling?->getAttribute('data-slot'))->toBe('input')
+        ->and($bar?->hasAttribute('hidden'))->toBeTrue()
+        ->and($bar?->getAttribute('role'))->toBe('toolbar')
+        ->and($bar?->getAttribute('aria-label'))->toBe('Tabel bewerken')
+        ->and(array_map(
+            static fn (Element $group): ?string => $group->getAttribute('aria-label'),
+            iterator_to_array($bar?->querySelectorAll('[role="group"]') ?? []),
+        ))->toBe(['Rij', 'Kolom'])
+        ->and($label('row-above'))->toBe('Rij erboven toevoegen')
+        ->and($label('row-below'))->toBe('Rij eronder toevoegen')
+        ->and($label('row-remove'))->toBe('Rij weghalen')
+        ->and($label('column-left'))->toBe('Kolom links toevoegen')
+        ->and($label('column-right'))->toBe('Kolom rechts toevoegen')
+        ->and($label('column-remove'))->toBe('Kolom weghalen')
+        ->and($bar?->querySelector('[data-command="header"]')?->getAttribute('aria-pressed'))->toBe('false')
+        ->and(trim((string) $bar?->querySelector('[data-command="table-remove"]')?->textContent))->toBe('Tabel weghalen')
+        // The panel is a form: none of these buttons may send it.
+        ->and(array_map(
+            static fn (Element $each): string => $each->getAttribute('type') ?? '',
+            iterator_to_array($bar?->querySelectorAll('button') ?? []),
+        ))->each->toBe('button');
+});
+
 it('puts the large window of a field in the shell, after the crop step', function (): void {
     $page = Page::factory()->at('/over-ons')->create();
 

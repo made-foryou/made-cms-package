@@ -324,6 +324,26 @@
                 <button type="button" class="opmaak-knop" data-command="italic" aria-pressed="false" aria-label="{{ $t('cms.edit.italic') }}" title="{{ $t('cms.edit.italic') }}"><em aria-hidden="true">I</em></button>
                 <button type="button" class="opmaak-knop" data-command="link" aria-pressed="false">{{ $t('cms.edit.link') }}</button>
                 <button type="button" class="opmaak-knop" data-command="list" aria-pressed="false"><span aria-hidden="true">•</span> {{ $t('cms.edit.list') }}</button>
+                <button type="button" class="opmaak-knop" data-command="table" aria-pressed="false" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/></svg> {{ $t('cms.edit.table') }}</button>
+            </div>
+            {{-- The buttons of a table, while the caret is in one; panel.js shows them. --}}
+            <div class="opmaak-tabel" role="toolbar" aria-label="{{ $t('cms.edit.table_tools') }}" data-slot="table" hidden>
+                <div class="opmaak-groep" role="group" aria-label="{{ $t('cms.edit.table_row') }}">
+                    <span class="opmaak-groep-naam" aria-hidden="true">{{ $t('cms.edit.table_row') }}</span>
+                    <button type="button" class="opmaak-knop" data-command="row-above" aria-label="{{ $t('cms.edit.table_row_above') }}" title="{{ $t('cms.edit.table_row_above') }}">{{ $t('cms.edit.table_above') }}</button>
+                    <button type="button" class="opmaak-knop" data-command="row-below" aria-label="{{ $t('cms.edit.table_row_below') }}" title="{{ $t('cms.edit.table_row_below') }}">{{ $t('cms.edit.table_below') }}</button>
+                    <button type="button" class="opmaak-knop" data-command="row-remove" aria-label="{{ $t('cms.edit.table_row_remove') }}" title="{{ $t('cms.edit.table_row_remove') }}">{{ $t('cms.edit.table_delete') }}</button>
+                </div>
+                <div class="opmaak-groep" role="group" aria-label="{{ $t('cms.edit.table_column') }}">
+                    <span class="opmaak-groep-naam" aria-hidden="true">{{ $t('cms.edit.table_column') }}</span>
+                    <button type="button" class="opmaak-knop" data-command="column-left" aria-label="{{ $t('cms.edit.table_column_left') }}" title="{{ $t('cms.edit.table_column_left') }}">{{ $t('cms.edit.table_left') }}</button>
+                    <button type="button" class="opmaak-knop" data-command="column-right" aria-label="{{ $t('cms.edit.table_column_right') }}" title="{{ $t('cms.edit.table_column_right') }}">{{ $t('cms.edit.table_right') }}</button>
+                    <button type="button" class="opmaak-knop" data-command="column-remove" aria-label="{{ $t('cms.edit.table_column_remove') }}" title="{{ $t('cms.edit.table_column_remove') }}">{{ $t('cms.edit.table_delete') }}</button>
+                </div>
+                <div class="opmaak-groep">
+                    <button type="button" class="opmaak-knop" data-command="header" aria-pressed="false">{{ $t('cms.edit.table_header') }}</button>
+                    <button type="button" class="opmaak-knop" data-command="table-remove">{{ $t('cms.edit.table_remove') }}</button>
+                </div>
             </div>
             <div class="opmaak-tekst" contenteditable="true" role="textbox" aria-multiline="true" data-slot="input"></div>
             <div class="opmaak-link" data-slot="link" hidden>

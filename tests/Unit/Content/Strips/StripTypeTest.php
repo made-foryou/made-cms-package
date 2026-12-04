@@ -318,6 +318,7 @@ it('hands the extra data the page the strip is on, and renders without it when t
     expect((new Trail)->render(['kop' => ['text' => 'Webapplicatie', 'tag' => 'h1']], page: $page))->toBe([
         'kop' => ['text' => 'Webapplicatie', 'tag' => 'h1'],
         'kruimelpad' => [['titel' => 'Diensten', 'href' => '/diensten']],
+        'pagina' => 'Webapplicatie',
     ])->and((new Trail)->render(['kop' => ['text' => 'Webapplicatie', 'tag' => 'h1']]))->toBe([
         'kop' => ['text' => 'Webapplicatie', 'tag' => 'h1'],
     ]);

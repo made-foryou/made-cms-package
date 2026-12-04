@@ -10,8 +10,9 @@ use Made\CmsPackage\Content\Strips\Fields\Heading;
 use Made\CmsPackage\Content\Strips\StripType;
 
 /**
- * A strip type that knows the page it is on: its breadcrumb is the pages above it, from the top down, as the README
- * shows it. A page above it that is no longer published keeps its name but links nowhere.
+ * A strip type that knows the page it is on, as the README shows it: its breadcrumb is the pages above it, from the
+ * top down, and the name of the page itself. A page above it that is no longer published keeps its name but links
+ * nowhere.
  */
 final class Trail extends StripType
 {
@@ -31,7 +32,7 @@ final class Trail extends StripType
             ];
         }
 
-        return ['kruimelpad' => array_reverse($trail)];
+        return ['kruimelpad' => array_reverse($trail), 'pagina' => $page->title];
     }
 
     public function fields(): array

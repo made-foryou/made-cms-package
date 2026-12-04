@@ -203,7 +203,7 @@ it('hands the extra data of the site the page the strip is on', function (): voi
     expect(RenderStrips::run($page)->strips[0]->kruimelpad)->toBe([
         ['titel' => 'Over ons', 'href' => null],
         ['titel' => 'Diensten', 'href' => '/diensten'],
-    ]);
+    ])->and(RenderStrips::run($page)->strips[0]->pagina)->toBe('Webapplicatie');
 });
 
 it('hands the extra data the page of the route in the edit mode, with the strips of the draft', function (): void {
@@ -216,7 +216,7 @@ it('hands the extra data the page of the route in the edit mode, with the strips
         ->create(['title' => 'Webapplicatie']);
 
     expect(RenderStrips::run($page)->toArray())->toBe([
-        ['id' => 'a', 'type' => 'kruimelpad', 'kop' => ['text' => 'Concept', 'tag' => 'h1'], 'kruimelpad' => [['titel' => 'Diensten', 'href' => '/diensten']]],
+        ['id' => 'a', 'type' => 'kruimelpad', 'kop' => ['text' => 'Concept', 'tag' => 'h1'], 'kruimelpad' => [['titel' => 'Diensten', 'href' => '/diensten']], 'pagina' => 'Webapplicatie'],
     ]);
 });
 

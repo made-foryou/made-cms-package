@@ -306,7 +306,7 @@ final class Hero extends StripType
 }
 ```
 
-`key()` is stored with every strip, so it never changes once content uses it, also not when you rename the class. It uses lowercase letters, digits and dashes. Optionally override `label()` (the name in the catalogue, by default the class name), `description()`, `view()` (the Blade view, by default `strips.{key}`) and `with(array $values)` (extra data to render with, such as the latest news). `with()` receives the rendered values: every field, links as `{href, target, rel}`. Its keys land next to the fields and override a field with the same name, never `id` or `type`.
+`key()` is stored with every strip, so it never changes once content uses it, also not when you rename the class. It uses lowercase letters, digits and dashes. Optionally override `label()` (the name in the catalogue, by default the class name), `description()`, `view()` (the Blade view, by default `strips.{key}`) and `with(array $values)` (extra data to render with, such as the latest news). `with()` receives the rendered values: every field, links as `{href, target, rel}`. Its keys land next to the fields and override a field with the same name, never `id` or `type`. Extra data that depends on the page the strip is on, such as a breadcrumb, comes from `withPage(array $values, Page $page)` instead (see [The page a strip is on](#the-page-a-strip-is-on)); by default it returns `with()`, so override one of the two.
 
 | Field | Stored value | Rendered value | Notes |
 |---|---|---|---|
@@ -851,7 +851,7 @@ A link is `{href, target, rel}`: a link to a page has the path of its address in
 <x-made-cms::strips :page="$page" />
 ```
 
-The component renders every strip with the view of its strip type, `strips.{key}` (`resources/views/strips/hero.blade.php`) or the name `view()` returns, and passes the strip as `$strip`. Read its values as properties; an unknown name is `null`. Print text escaped and rich text unescaped:
+The component renders every strip with the view of its strip type, `strips.{key}` (`resources/views/strips/hero.blade.php`) or the name `view()` returns, and passes the strip as `$strip` and the page it is on as `$page` (see [The page a strip is on](#the-page-a-strip-is-on)). Read its values as properties; an unknown name is `null`. Print text escaped and rich text unescaped:
 
 ```blade
 {{-- resources/views/strips/hero.blade.php --}}
@@ -899,6 +899,64 @@ function Hero({ strip }) {
   <div data-cms-field="intro" v-html="strip.intro" />
 </section>
 ```
+
+### The page a strip is on
+
+Every strip view gets the page it is on as `$page`, next to `$strip`, and a strip type gets it in `withPage()`, so a strip can show where it stands: a breadcrumb in the hero, or the current page marked in a list of pages. It is the page of the route, the same `Page` your responder gets. In the [edit mode](#edit-mode) only the strips are the draft; the name, address and place of the page are saved at once, so the frame shows the same breadcrumb as the site.
+
+Build what depends on the page in `withPage()`, so a Blade view and a React or Vue page get the same data. A breadcrumb holds the pages above, from the top down, and the name of the page itself; a page above that is not published keeps its name but links nowhere:
+
+```php
+use Made\CmsPackage\Content\Enums\PageStatus;
+use Made\CmsPackage\Content\Models\Page;
+
+final class ServiceHero extends StripType
+{
+    public function withPage(array $values, Page $page): array
+    {
+        $trail = [];
+
+        for ($parent = $page->parent; $parent !== null; $parent = $parent->parent) {
+            $trail[] = [
+                'titel' => $parent->title,
+                'href' => $parent->status === PageStatus::Published ? $parent->route?->path : null,
+            ];
+        }
+
+        return ['kruimelpad' => array_reverse($trail), 'pagina' => $page->title];
+    }
+}
+```
+
+```blade
+{{-- resources/views/strips/dienst-hero.blade.php --}}
+<nav aria-label="Kruimelpad">
+    @foreach ($strip->kruimelpad as $schakel)
+        @if ($schakel['href']) <a href="{{ $schakel['href'] }}">{{ $schakel['titel'] }}</a> @else {{ $schakel['titel'] }} @endif ›
+    @endforeach
+    <span aria-current="page">{{ $strip->pagina }}</span>
+</nav>
+```
+
+```tsx
+<nav aria-label="Kruimelpad">
+  {strip.kruimelpad.map((schakel) => (
+    <Fragment key={schakel.titel}>{schakel.href ? <a href={schakel.href}>{schakel.titel}</a> : schakel.titel} › </Fragment>
+  ))}
+  <span aria-current="page">{strip.pagina}</span>
+</nav>
+```
+
+```vue
+<nav aria-label="Kruimelpad">
+  <template v-for="schakel in strip.kruimelpad" :key="schakel.titel">
+    <a v-if="schakel.href" :href="schakel.href">{{ schakel.titel }}</a><template v-else>{{ schakel.titel }}</template> ›
+  </template>
+  <span aria-current="page">{{ strip.pagina }}</span>
+</nav>
+```
+
+A Blade view can also read the page itself (`{{ $page->title }}`); a React or Vue page only gets what you hand it, so keep it in `withPage()`. The path of a page is its address in `cms_routes`, without the prefix of a surrounding route group, as for links. To mark the current page in a list of pages, compare in `withPage()` (`'huidig' => $dienst->id === $page->id`), not in the view. A site that shared the page with every view itself (`View::share('page', $page)`) can drop that. Without a page, as when you call `$type->render($values)` yourself, the extra data comes from `with()`.
 
 ### Headings
 

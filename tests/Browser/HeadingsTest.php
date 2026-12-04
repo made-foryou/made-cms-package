@@ -256,6 +256,9 @@ it('says of a heading that looks like another level which level it looks like, a
         'H2 | Contact | vast in de site | 2 | fixed',
     ])->and($shell->script(headingSignals()))->toBe([]);
 
+    // "als H3" is a quiet word after the text, not a box of its own.
+    expect($shell->script("getComputedStyle(document.querySelector('{$styled} [data-slot=\"headings-style\"]')).borderTopStyle"))->toBe('none');
+
     $shell->assertSeeIn($styled.' [data-slot="headings-style"]', 'als H3')
         ->assertAttribute($styled.' button', 'aria-label', 'H2 als H3, Trainingstijden, Tekst')
         ->assertMissing('[data-slot="headings-list"] li:nth-child(1) [data-slot="headings-style"]')

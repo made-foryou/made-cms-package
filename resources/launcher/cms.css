@@ -5025,7 +5025,7 @@ a.paginabestand:hover .paginabestand-naam {
 }
 
 /* The level a heading looks like, after its text: "als H3". The badge stays the element, which Google reads. */
-.koprij .opmaak {
+.koprij .kopopmaak {
     flex-shrink: 0;
     color: var(--made-inhoud-zwak);
     font: 700 11px/1 var(--font-kop);

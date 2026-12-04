@@ -643,10 +643,10 @@
 @if ($headingLevels)
     {{-- The parts of the overview of the headings. headings.js clones them for every heading and signal. --}}
     <template data-part="heading-row">
-        <li class="kopitem"><button type="button" class="koprij" data-slot="headings-open"><span class="kopbadge" data-slot="headings-level"></span><span class="tekst" data-slot="headings-text"></span><span class="opmaak" data-slot="headings-style" hidden></span><span class="bron" data-slot="headings-source"></span></button></li>
+        <li class="kopitem"><button type="button" class="koprij" data-slot="headings-open"><span class="kopbadge" data-slot="headings-level"></span><span class="tekst" data-slot="headings-text"></span><span class="kopopmaak" data-slot="headings-style" hidden></span><span class="bron" data-slot="headings-source"></span></button></li>
     </template>
     <template data-part="heading-fixed">
-        <li class="kopitem"><span class="koprij vast"><span class="kopbadge" data-slot="headings-level"></span><span class="tekst" data-slot="headings-text"></span><span class="opmaak" data-slot="headings-style" hidden></span><span class="bron" data-slot="headings-source"></span></span></li>
+        <li class="kopitem"><span class="koprij vast"><span class="kopbadge" data-slot="headings-level"></span><span class="tekst" data-slot="headings-text"></span><span class="kopopmaak" data-slot="headings-style" hidden></span><span class="bron" data-slot="headings-source"></span></span></li>
     </template>
     <template data-part="heading-signal">
         <div class="kopsignaal"><span class="bol" aria-hidden="true"></span><span class="kopsignaal-tekst"><span class="kopsignaal-titel" data-slot="headings-signal-title"></span><span class="veld-hint" data-slot="headings-signal-meta"></span></span><button type="button" class="tekstlink klein" data-slot="headings-signal-action" hidden></button></div>

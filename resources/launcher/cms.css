@@ -4294,6 +4294,64 @@ a.paginabestand:hover .paginabestand-naam {
     gap: 12px;
 }
 
+.opmaak-knop svg {
+    vertical-align: -2px;
+}
+
+.opmaak-knop:disabled {
+    background: transparent;
+    color: var(--made-inhoud-subtiel);
+    cursor: default;
+}
+
+/* The buttons of a table, below the toolbar while the caret is in one. */
+
+.opmaak-tabel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    padding: 6px;
+    border-bottom: 1px solid var(--made-rand);
+    background: var(--made-oppervlak);
+}
+
+.opmaak-groep {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+}
+
+.opmaak-groep-naam {
+    padding: 0 4px 0 3px;
+    color: var(--made-inhoud-zwak);
+    font: 600 12px/1 var(--font-tekst);
+}
+
+/* A table in the text: a grid as wide as its cells need, that scrolls on its own when the text is narrower. */
+
+.opmaak-tekst table {
+    display: block;
+    max-width: 100%;
+    margin: 0 0 .6em;
+    overflow-x: auto;
+    border-collapse: collapse;
+}
+
+.opmaak-tekst th,
+.opmaak-tekst td {
+    min-width: 4.5em;
+    padding: 5px 8px;
+    border: 1px solid var(--made-rand-sterk);
+    text-align: left;
+    vertical-align: top;
+}
+
+.opmaak-tekst th {
+    background: var(--made-oppervlak);
+    font-weight: 700;
+}
+
 /* A link: suggestions from the pages of the site below the input. */
 
 .koppeling {

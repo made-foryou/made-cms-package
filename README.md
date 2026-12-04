@@ -312,7 +312,7 @@ final class Hero extends StripType
 |---|---|---|---|
 | `Text::make('kop')` | string | string | One line, at most 255 characters. Print it escaped. With `->emphasis()` an editor marks words with asterisks; print it with `<x-made-cms::emphasis>`, see [Emphasis](#emphasis). |
 | `LongText::make('intro')` | string | string | Plain text over several lines. Print it escaped, e.g. `{!! nl2br(e($strip->intro)) !!}`. |
-| `RichText::make('tekst')` | HTML | HTML | Only `p`, `strong`, `em`, `ul`, `ol`, `li` and `a href` (http, https, mailto, tel, relative, but not `//`). Other markup keeps its text but loses its tags; scripts, styles and embeds disappear. Cleaned when it is stored and again when it is rendered, so print it unescaped. |
+| `RichText::make('tekst')` | HTML | HTML | Only `p`, `strong`, `em`, `ul`, `ol`, `li` and `a href` (http, https, mailto, tel, relative, but not `//`). Other markup keeps its text but loses its tags; scripts, styles and embeds disappear. Cleaned when it is stored and again when it is rendered, so print it unescaped. With `->tables()` it also takes `table`, `thead`, `tbody`, `tr`, `th` and `td`, in one shape (see [Tables in rich text](#tables-in-rich-text)). |
 | `Link::make('gaat_naar')` | `{"link": 7}`, with `"new_tab"` and `"rel"` where the place differs from its destination | `{"href": "…", "target": "_blank" or null, "rel": "noopener nofollow" or null}` or `null` | A [destination](#links): a page of the site, which keeps working when its path changes, an address (`https://`, `/path` or `#anchor`), an email with its subject or a phone number. It takes `{"page": 12}`, `{"url": "…"}` (`mailto:` and `tel:` too), `{"email": "…", "subject": "…"}` or `{"tel": "…"}`, which the package makes a destination when the page is saved. A page renders as its current path, `null` when it is gone or not published; an address the validation would refuse, e.g. from a seeder, renders as `null` too. Print it with `<x-made-cms::link>`. |
 | `Button::make('knop')` | `{"text": "…", "link": {…}}` | `{"text": "…", "link": {"href": "…", "target": …, "rel": …}}` or `null` | A text and a link; `null` without a text or a link a visitor can open, so a view shows a button or nothing. |
 | `Heading::make('kop')` | `{"text": "…", "tag": "h2"}` | `{"text": "…", "tag": "h2"}` or `null` | A text (as a `Text`) with its level: `h1` to `h6`, or `span` for a text that is no heading for search engines. `->tag('h1')` gives the level of the design (`h2` by default), `->tags(['h1', 'h2', 'h3'])` limits the levels to choose from (all seven by default). A text stored before the field became a `Heading`, and a level no longer in `tags()`, count as the default level. `null` without a text. `->emphasis()` as for a `Text`. See [Headings](#headings). |
@@ -501,7 +501,7 @@ Choosing a strip shows its fields, built from its strip type, with the values of
 |---|---|
 | `Text` | One line. With `->emphasis()`, a line below it says how to give a word emphasis: "Zet een woord tussen sterretjes voor nadruk, zoals \*handen\*." |
 | `LongText` | A text area, with "Vergroten" beside its name. |
-| `RichText` | A text with a fixed toolbar: bold, italic, link and list, and "Vergroten" beside its name. Pasted text arrives without its markup; the package cleans the HTML again when it stores it. |
+| `RichText` | A text with a fixed toolbar: bold, italic, link and list, with `->tables()` also "Tabel", and "Vergroten" beside its name. Pasted text arrives without its markup, except a table in a field that takes tables; the package cleans the HTML again when it stores it. |
 | `Link` | One input that suggests the pages of the site. A chosen page, or the exact address of a page, is stored as that page and follows it when its address changes; anything else is stored as an address, an email (`mailto:`) or a phone number (`tel:`). |
 | `Button` | Its text and its link side by side. |
 | `Heading` | Its text, with its level next to its name. An editor who opens Meta-overzicht (the SEO specialist and the admin) chooses the level from the levels of the field, each with what it means; anyone else sees the level as a label, and saving keeps it for them. With `->emphasis()` the line about emphasis stands below its text, as for a `Text`. |
@@ -513,6 +513,7 @@ Choosing a strip shows its fields, built from its strip type, with the values of
 - Every change is saved as the draft: a moment after the editor stops typing, when a field loses focus, when another strip is chosen and with "Opslaan als concept". The panel always sends every field of the strip to `UpdateStrip`. A field with [`data-cms-field`](#the-data-cms-attributes) already shows on the site while the editor types; for any other change the frame reloads at the same scroll position. Visitors keep seeing the published version until the page is published.
 - A value the strip type refuses is not saved. Its message appears under the field once the editor leaves it (or presses "Opslaan als concept"), and the panel says how many fields still need a fix. The shell warns before it is closed with changes that were not saved.
 - "Vergroten" opens a `LongText` or `RichText` in a large window over the shell, with the name of the field and its place ("Kaarten › Item 2") at the top and the text about seventy characters wide over the height of the screen; on a phone it takes the screen. It is the same field, not a copy: it saves, the site follows and its message shows as in the panel. "Klaar", the cross, Escape or a click beside the window close it, which counts as leaving the field, and the focus goes back to "Vergroten".
+- In a `RichText` with `->tables()`, "Tabel" inserts a table with a header row, two rows and three columns, with the caret in its first cell. While the caret is in a table, a line below the toolbar adds a row above or below it and a column left or right of it, removes the row or the column, turns the header row on or off ("Kopregel") and removes the table. Tab and Shift+Tab go from cell to cell and leave the table at its first and last cell; Enter goes to the cell below, and from the last row to the text below the table. There is always a line above and below a table to type on. A table pasted from a spreadsheet, a word processor or another site stays a table; pasting in a cell gives its words. A wide table scrolls sideways in the panel; the large window gives it the most room.
 - "Strook zichtbaar op de site" shows or hides the strip (`SetStripVisibility`). A hidden strip is not on the site in the edit mode either; the opbouw lists it so the editor can choose it and show it again.
 - "Ongedaan maken" takes the last saved change of the chosen strip back, one step per click: its fields or its visibility. Something typed and not saved yet goes back to what is stored. The steps last as long as the shell is open.
 - The panel, the opbouw and the bar talk JSON, under the same `Screen::Pages` access as the shell. The host adds nothing for them.
@@ -980,6 +981,31 @@ const euros = new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR
 With `ext-intl` Laravel writes it as well: `Number::currency($strip->prijs['cents'] / 100, in: $strip->prijs['currency'], locale: 'nl')`. The field and Laravel's helper share a name: a PHP file that uses both gives one of them an alias (`use Illuminate\Support\Number as Format;`).
 
 A site that kept a price or a count in a `Text` field changes it to a `Number` or a `Money` without a migration. A stored text that is exactly a number or an amount (`"1850"`, `"1850,50"`) is read as one by the side panel and when the strip renders, and gets its new form when an editor saves the strip. Any other text (`"€ 1.850"`, `"60+"`) is empty: check the stored texts before you switch, because a required field then asks for a value before the page can be published, and an optional one shows nothing.
+
+### Tables in rich text
+
+A `RichText` with `->tables()` takes tables: an editor makes one with "Tabel" in the side panel or pastes one from a spreadsheet, a word processor or another site. Every table reaches the site in one shape, without attributes:
+
+```html
+<table>
+    <thead><tr><th>Groep</th><th>Dag</th></tr></thead>
+    <tbody>
+        <tr><td>Jeugd</td><td>Dinsdag</td></tr>
+        <tr><td>Senioren</td><td><strong>Donderdag</strong></td></tr>
+    </tbody>
+</table>
+```
+
+The `thead` holds one row of header cells and is there when the editor turned "Kopregel" on; the other rows are in the `tbody`. A cell holds words with bold, italic and links, never a paragraph, a list or another table. A pasted table loses its merged cells, alignment and colours, and its caption becomes a paragraph above it. A table is no running text: the summary of a strip, the proposed description of a page and the text around an image leave it out.
+
+Style it through the class of the strip. On a phone a wide table has to fit the screen; this example gives every column the same width and breaks a long word off (with a hyphen in the language of `<html lang>`):
+
+```css
+.tekst table { width: 100%; table-layout: fixed; border-collapse: collapse; overflow-wrap: anywhere; hyphens: auto; }
+.tekst th, .tekst td { padding: .4em .6em; border-bottom: 1px solid #dedbcd; text-align: left; vertical-align: top; }
+```
+
+Without `->tables()` a table keeps its words and loses its tags, as any other markup; turning it off again leaves the words of the tables that are stored.
 
 ### Links
 

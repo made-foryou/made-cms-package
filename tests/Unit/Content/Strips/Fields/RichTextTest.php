@@ -26,6 +26,133 @@ it('keeps the text of markup that is not allowed', function (): void {
         ->toBe('Kop<p>Tekst vet</p>');
 });
 
+it('keeps the text of a table and not the table when it does not take tables', function (): void {
+    $table = '<table><thead><tr><th>Dag</th><th>Open</th></tr></thead><tbody><tr><td>Maandag</td><td>9:00</td></tr></tbody></table>';
+
+    expect(RichText::make('tekst')->normalize($table))->toBe('DagOpenMaandag9:00')
+        ->and(RichText::make('tekst')->render($table))->toBe('DagOpenMaandag9:00');
+});
+
+it('takes no tables by default and takes them as a changed copy', function (): void {
+    $field = RichText::make('tekst');
+    $tables = $field->tables();
+
+    expect($field->hasTables())->toBeFalse()
+        ->and($tables->hasTables())->toBeTrue()
+        ->and($tables->tables(false)->hasTables())->toBeFalse()
+        ->and($field->describe()['tables'])->toBeFalse()
+        ->and($tables->describe()['tables'])->toBeTrue();
+});
+
+it('gives a table the one shape it keeps', function (string $html, string $stored): void {
+    $field = RichText::make('tekst')->tables();
+
+    expect($field->normalize($html))->toBe($stored)
+        ->and($field->render($html))->toBe($stored)
+        ->and($field->normalize($stored))->toBe($stored);
+})->with([
+    'a header row and rows' => [
+        '<table><thead><tr><th>Dag</th><th>Open</th></tr></thead><tbody><tr><td>Maandag</td><td>9:00</td></tr></tbody></table>',
+        '<table><thead><tr><th>Dag</th><th>Open</th></tr></thead><tbody><tr><td>Maandag</td><td>9:00</td></tr></tbody></table>',
+    ],
+    'rows only' => [
+        '<table><tr><td>Maandag</td><td>9:00</td></tr></table>',
+        '<table><tbody><tr><td>Maandag</td><td>9:00</td></tr></tbody></table>',
+    ],
+    'without its attributes' => [
+        '<table class="prijzen" border="1"><tr style="height:20px"><td colspan="2" style="color:red" onclick="evil()">Maandag</td></tr></table>',
+        '<table><tbody><tr><td>Maandag</td></tr></tbody></table>',
+    ],
+    'a first row of header cells as its header row' => [
+        '<table><tr><th>Dag</th><th>Open</th></tr><tr><td>Maandag</td><td>9:00</td></tr></table>',
+        '<table><thead><tr><th>Dag</th><th>Open</th></tr></thead><tbody><tr><td>Maandag</td><td>9:00</td></tr></tbody></table>',
+    ],
+    'a header cell in a row as a cell' => [
+        '<table><tr><td>Dag</td><td>Open</td></tr><tr><th>Maandag</th><td>9:00</td></tr></table>',
+        '<table><tbody><tr><td>Dag</td><td>Open</td></tr><tr><td>Maandag</td><td>9:00</td></tr></tbody></table>',
+    ],
+    'a second header row as a row' => [
+        '<table><thead><tr><th>Dag</th></tr><tr><th>Week 1</th></tr></thead><tbody><tr><td>Maandag</td></tr></tbody></table>',
+        '<table><thead><tr><th>Dag</th></tr></thead><tbody><tr><td>Week 1</td></tr><tr><td>Maandag</td></tr></tbody></table>',
+    ],
+    'a footer as its last row' => [
+        '<table><tfoot><tr><td>Totaal</td></tr></tfoot><tbody><tr><td>Jeugd</td></tr></tbody></table>',
+        '<table><tbody><tr><td>Jeugd</td></tr><tr><td>Totaal</td></tr></tbody></table>',
+    ],
+    'a header row without rows as a row' => [
+        '<table><thead><tr><th>Dag</th><th>Open</th></tr></thead></table>',
+        '<table><tbody><tr><td>Dag</td><td>Open</td></tr></tbody></table>',
+    ],
+    'a caption as a paragraph before it' => [
+        '<table><caption>Openingstijden</caption><tr><td>Maandag</td></tr></table>',
+        '<p>Openingstijden</p><table><tbody><tr><td>Maandag</td></tr></tbody></table>',
+    ],
+    'blocks in a cell as words' => [
+        '<table><tr><td><p>Jeugd</p><p>tot 18 jaar</p></td><td>9:00<br>17:00</td><td><ul><li>dinsdag</li><li>donderdag</li></ul></td></tr></table>',
+        '<table><tbody><tr><td>Jeugd tot 18 jaar</td><td>9:00 17:00</td><td>dinsdag donderdag</td></tr></tbody></table>',
+    ],
+    'bold, italic and links in a cell' => [
+        '<table><tr><td><strong>Jeugd</strong> <em>tot 18</em> <a href="/lid-worden">aanmelden</a></td></tr></table>',
+        '<table><tbody><tr><td><strong>Jeugd</strong> <em>tot 18</em> <a href="/lid-worden">aanmelden</a></td></tr></tbody></table>',
+    ],
+    'a table in a cell as words' => [
+        '<table><tr><td>Jeugd<table><tr><td>dinsdag</td><td>donderdag</td></tr></table></td></tr></table>',
+        '<table><tbody><tr><td>Jeugd dinsdag donderdag</td></tr></tbody></table>',
+    ],
+    'the space between its parts left out' => [
+        "<table>\n <tr>\n  <td>\n   Maandag\n  </td>\n  <td> 9:00 </td>\n </tr>\n</table>",
+        '<table><tbody><tr><td>Maandag</td><td>9:00</td></tr></tbody></table>',
+    ],
+    'a shorter row as it is' => [
+        '<table><tr><td>Maandag</td><td>9:00</td></tr><tr><td>Zondag</td></tr></table>',
+        '<table><tbody><tr><td>Maandag</td><td>9:00</td></tr><tr><td>Zondag</td></tr></tbody></table>',
+    ],
+    'an empty table that has cells' => [
+        '<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td></td><td></td></tr></tbody></table>',
+        '<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td></td><td></td></tr></tbody></table>',
+    ],
+    'a table without cells left out' => [
+        '<p>Voor</p><table><tr></tr></table><table></table><p>Na</p>',
+        '<p>Voor</p><p>Na</p>',
+    ],
+    'a script in a cell left out' => [
+        '<table><tr><td>Maandag<script>alert(1)</script></td></tr></table>',
+        '<table><tbody><tr><td>Maandag</td></tr></tbody></table>',
+    ],
+]);
+
+it('makes a table of a table pasted from an office program', function (string $fixture, string $stored): void {
+    $field = RichText::make('tekst')->tables();
+    $html = (string) file_get_contents(__DIR__.'/../../../../Fixtures/RichText/'.$fixture);
+
+    // The line breaks between the blocks of the clipboard stay, as they do outside a table.
+    expect(str_replace("\n", '', (string) $field->normalize($html)))->toBe($stored)
+        ->and($field->normalize($stored))->toBe($stored);
+})->with([
+    'Excel' => [
+        'excel.html',
+        '<table><tbody><tr><td>Openingstijden</td></tr><tr><td>Maandag</td><td>9:00 – 17:00</td></tr><tr><td>Zaterdag</td><td>Gesloten</td></tr></tbody></table>',
+    ],
+    'Word' => [
+        'word.html',
+        '<p>Wat lid worden kost:</p>'
+        .'<table><tbody><tr><td>Groep</td><td>Per jaar</td></tr><tr><td>Jeugd tot 18 jaar</td><td>€ 120</td></tr><tr><td>Senioren</td><td></td></tr></tbody></table>'
+        .'<p></p>',
+    ],
+]);
+
+it('leaves a table out of its summary and running text', function (): void {
+    $field = RichText::make('tekst')->tables();
+    $html = '<p>Wij trainen twee keer per week.</p>'
+        .'<table><thead><tr><th>Dag</th><th>Tijd</th></tr></thead><tbody><tr><td>Dinsdag</td><td>19:00</td></tr></tbody></table>'
+        .'<p>Kom gerust langs.</p>';
+
+    expect($field->summary($html))->toBe('Wij trainen twee keer per week. Kom gerust langs.')
+        ->and($field->prose($html))->toBe("Wij trainen twee keer per week.\nKom gerust langs.")
+        ->and($field->summary('<table><tbody><tr><td>Dinsdag</td></tr></tbody></table>'))->toBeNull()
+        ->and($field->prose('<table><tbody><tr><td>Dinsdag</td></tr></tbody></table>'))->toBeNull();
+});
+
 it('removes scripts, styles and embeds with their content', function (): void {
     expect(RichText::make('tekst')->normalize(
         '<p>Hallo</p><script>alert(1)</script><style>p{}</style><title>T</title>'

@@ -154,7 +154,7 @@ class DatabaseSeeder extends Seeder
         ])->create(['title' => 'Competitie', 'slug' => 'competitie', 'meta_description' => 'De uitslagen en standen van onze teams.']);
 
         // Lid worden shows numbers and amounts (MADE-179): the price of the youth is a text a former text field stored,
-        // which the panel shows as an amount.
+        // which the panel shows as an amount. Its training times are a table in rich text (MADE-241).
         Page::factory()->published()->atPosition(7)->at('/lid-worden')->withStrips([
             $this->strip('hero', ['kop' => 'Lid worden']),
             $this->strip('contributie', [
@@ -165,6 +165,14 @@ class DatabaseSeeder extends Seeder
                     ['groep' => 'Senioren', 'bedrag' => ['cents' => 18750, 'currency' => 'EUR']],
                     ['groep' => 'Jeugd', 'bedrag' => '95,50'],
                 ],
+            ]),
+            $this->strip('tekst', [
+                'kop' => ['text' => 'Trainingstijden', 'tag' => 'h2'],
+                'tekst' => '<p>Je bent welkom op elke training, ook om eerst mee te doen.</p>'
+                    .'<table><thead><tr><th>Groep</th><th>Dag</th><th>Tijd</th></tr></thead><tbody>'
+                    .'<tr><td>Jeugd</td><td>Dinsdag</td><td>18:30 – 20:00</td></tr>'
+                    .'<tr><td>Senioren</td><td>Donderdag</td><td>20:00 – 22:30</td></tr>'
+                    .'</tbody></table>',
             ]),
         ])->create(['title' => 'Lid worden', 'slug' => 'lid-worden']);
 

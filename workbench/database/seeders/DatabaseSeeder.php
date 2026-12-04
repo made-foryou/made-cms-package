@@ -60,7 +60,7 @@ class DatabaseSeeder extends Seeder
         // Logs in with a code (see storage/logs) or with the password "password".
         $this->editor = CreateEditor::run(new NewEditor(email: 'editor@example.com', name: 'Menno Tempelaar', password: 'password', roles: [Role::Admin]))->id;
 
-        // Served by Route::madeCms() in workbench/routes/web.php: "/", "/over-ons", "/over-ons/team", "/fotos" and "/downloads" open. "/concept" is
+        // Served by Route::madeCms() in workbench/routes/web.php: "/", "/over-ons", "/over-ons/team", "/fotos", "/downloads" and "/lid-worden" open. "/concept" is
         // a draft and answers 404, except to a logged-in editor in the edit mode of the CMS: "/concept?made-cms=edit".
         // The positions give the order of the menu and of the pages screen.
         // The first photo clears the files of the library of an earlier build, so it goes before every other one.
@@ -152,6 +152,21 @@ class DatabaseSeeder extends Seeder
                 ],
             ]),
         ])->create(['title' => 'Competitie', 'slug' => 'competitie', 'meta_description' => 'De uitslagen en standen van onze teams.']);
+
+        // Lid worden shows numbers and amounts (MADE-179): the price of the youth is a text a former text field stored,
+        // which the panel shows as an amount.
+        Page::factory()->published()->atPosition(7)->at('/lid-worden')->withStrips([
+            $this->strip('hero', ['kop' => 'Lid worden']),
+            $this->strip('contributie', [
+                'kop' => 'Contributie 2027',
+                'leden' => 142,
+                'inschrijfgeld' => ['cents' => 1500, 'currency' => 'EUR'],
+                'tarieven' => [
+                    ['groep' => 'Senioren', 'bedrag' => ['cents' => 18750, 'currency' => 'EUR']],
+                    ['groep' => 'Jeugd', 'bedrag' => '95,50'],
+                ],
+            ]),
+        ])->create(['title' => 'Lid worden', 'slug' => 'lid-worden']);
 
         // The factories write the strips without the Actions, so the library learns from them where its photo is.
         RebuildMediaUsage::run();

@@ -29,6 +29,10 @@ return [
             'span' => 'Ziet er hetzelfde uit, maar Google leest het niet als kop.',
         ],
     ],
+    'money' => [
+        'decimal_separator' => ',',
+        'thousands_separator' => '.',
+    ],
     'validation' => [
         'required' => 'Vul :attribute in.',
         'string' => ':attribute moet tekst zijn.',
@@ -43,6 +47,8 @@ return [
         'integer' => 'Vul bij :attribute een heel getal in.',
         'min_numeric' => ':attribute moet minstens :min zijn.',
         'max_numeric' => ':attribute mag hoogstens :max zijn.',
+        'money' => 'Vul bij :attribute een bedrag in, zoals 1850 of 1850,50.',
+        'money_whole' => 'Vul bij :attribute een bedrag zonder centen in.',
         'link' => 'Kies bij :attribute een pagina of vul een adres in.',
         'link_page' => 'De gekozen pagina bij :attribute bestaat niet.',
         'link_url' => 'Het adres bij :attribute is ongeldig. Begin met https://, mailto:, tel:, / of #.',

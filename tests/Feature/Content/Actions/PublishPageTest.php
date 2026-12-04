@@ -18,6 +18,7 @@ use Made\CmsPackage\Content\Models\PageVersion;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
 use Made\CmsPackage\Tests\Fixtures\Strips\Downloads;
+use Made\CmsPackage\Tests\Fixtures\Strips\Membership;
 
 beforeEach(function (): void {
     useStripTypes();
@@ -137,6 +138,24 @@ it('dispatches an event for the published page', function (): void {
     PublishPage::run($page);
 
     Event::assertDispatched(PagePublished::class, fn (PagePublished $event): bool => $event->page->is($page));
+});
+
+it('publishes a number and an amount stored as text, and refuses a required number stored as a text that is no number', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Membership]));
+    $page = Page::factory()->withDraft([storedStrip('membership', ['leden' => '120', 'inschrijfgeld' => '25'], id: 'a')])->create();
+    $broken = Page::factory()->withDraft([storedStrip('membership', ['leden' => '60+', 'inschrijfgeld' => '25'], id: 'b')])->create();
+
+    PublishPage::run($page);
+
+    try {
+        PublishPage::run($broken);
+        $this->fail('The draft was published.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toBe(['strips.b.leden' => ['Vul Leden in.']]);
+    }
+
+    expect(Page::query()->findOrFail($page->id)->status)->toBe(PageStatus::Published)
+        ->and(Page::query()->findOrFail($broken->id)->draft_strips)->not->toBeNull();
 });
 
 it('refuses to publish a page that is already published without a draft', function (): void {

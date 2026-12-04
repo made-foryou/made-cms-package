@@ -140,6 +140,9 @@ it('shows a card that its address points to below the header', function (): void
 
     $shell = visit('/made-cms/pages/'.$page->id.'#made-cms-share')->resize(1280, 800);
 
+    // The screen slides in: scrolled to while it moves, the card would end as high as the slide had left to go.
+    expect($shell->script(waitUntil("document.querySelector('.inhoud').getAnimations().length === 0")))->toBeTrue();
+
     $shell->script("() => document.getElementById('made-cms-share').scrollIntoView()");
 
     $place = $shell->script(menuPlace());

@@ -9,6 +9,8 @@ use Made\CmsPackage\Content\Strips\Fields\Heading;
 use Made\CmsPackage\Content\Strips\Fields\Items;
 use Made\CmsPackage\Content\Strips\Fields\Link;
 use Made\CmsPackage\Content\Strips\Fields\LongText;
+use Made\CmsPackage\Content\Strips\Fields\Money;
+use Made\CmsPackage\Content\Strips\Fields\Number;
 use Made\CmsPackage\Content\Strips\Fields\RichText;
 use Made\CmsPackage\Content\Strips\Fields\Text;
 
@@ -23,6 +25,8 @@ it('names its type for the side panel', function (Field $field, string $type): v
     'button' => [fn (): Field => Button::make('actie'), 'button'],
     'heading' => [fn (): Field => Heading::make('kop'), 'heading'],
     'choice' => [fn (): Field => Choice::make('stijl', ['Primair']), 'choice'],
+    'number' => [fn (): Field => Number::make('leden'), 'number'],
+    'money' => [fn (): Field => Money::make('prijs'), 'money'],
     'items' => [fn (): Field => Items::make('knoppen', [Text::make('tekst')]), 'items'],
 ]);
 
@@ -77,6 +81,8 @@ it('sums up its value as a short text for the lists of the CMS', function (Field
     'heading by its text' => [Heading::make('kop'), ['text' => 'Welkom bij de club', 'tag' => 'h1'], 'Welkom bij de club'],
     'link' => [Link::make('gaat_naar'), ['url' => '/lid'], null],
     'choice' => [Choice::make('stijl', ['groot' => 'Groot']), 'groot', null],
+    'number with its units' => [Number::make('leden')->suffix('leden'), 120, '120 leden'],
+    'amount with its units' => [Money::make('contributie')->suffix('per jaar'), ['cents' => 2750, 'currency' => 'EUR'], '€ 27,50 per jaar'],
     'items by their titles' => [
         Items::make('teams', [Choice::make('klasse', ['a' => 'A']), Heading::make('naam'), Text::make('captain')]),
         [['klasse' => 'a', 'naam' => ['text' => 'Merwestad 1', 'tag' => 'h3'], 'captain' => 'Piet'], ['naam' => '', 'captain' => 'Klaas'], ['naam' => null]],

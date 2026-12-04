@@ -479,7 +479,8 @@ function setImage(node, value) {
  * An empty value is never patched: a view usually leaves an empty field out, and the server fills in a default.
  * A choice or a list decides more than one element shows, so it reloads the frame as well. A heading changes its text
  * while the element is its level; another level needs another element, which only the site makes, so it reloads.
- * A text or heading with emphasis shows the words between asterisks as an <em>.
+ * A text or heading with emphasis shows the words between asterisks as an <em>. A number is its digits; an amount
+ * reloads, because the site writes it as it likes.
  */
 function patch(node, type, value, emphasis = false) {
     if (value === null || value === '') {
@@ -507,6 +508,8 @@ function patch(node, type, value, emphasis = false) {
             return node.localName === value.tag && write(node, value.text);
         case 'image':
             return setImage(node, value);
+        case 'number':
+            return setText(node, String(value));
         default:
             return false;
     }

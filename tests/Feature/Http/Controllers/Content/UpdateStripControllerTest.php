@@ -7,6 +7,7 @@ use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
+use Made\CmsPackage\Tests\Fixtures\Strips\Membership;
 
 beforeEach(function (): void {
     useStripTypes();
@@ -101,6 +102,69 @@ it('refuses values that break the strip type, with a message per field', functio
     'items: too few' => [['knoppen' => []], 'knoppen', 'Knoppen heeft er minstens 1 nodig.'],
     'items: too many' => [['knoppen' => array_fill(0, 3, ['tekst' => 'Ga', 'gaat_naar' => ['url' => '/']])], 'knoppen', 'Knoppen mag er niet meer dan 2 hebben.'],
     'items: unknown field' => [['knoppen' => [['tekst' => 'Ga', 'gaat_naar' => ['url' => '/'], 'kleur' => 'rood']]], 'knoppen.0', 'Item heeft niet de juiste vorm.'],
+]);
+
+/**
+ * Valid values for every field of the fixture Membership, as the side panel sends them.
+ *
+ * @return array<string, mixed>
+ */
+function panelMembership(): array
+{
+    return [
+        'kop' => 'Lid worden',
+        'leden' => 120,
+        'inschrijfgeld' => '25',
+        'tarieven' => [['groep' => 'Senioren', 'bedrag' => '187,50']],
+    ];
+}
+
+function membershipPage(): Page
+{
+    app()->instance(StripTypes::class, new StripTypes([new Membership]));
+
+    return Page::factory()->published()->withStrips([storedStrip('membership', ['kop' => 'Lid worden', 'leden' => 100], id: 'm')])->create();
+}
+
+it('stores a number as a number and an amount in cents, typed or as the panel got it', function (): void {
+    $page = membershipPage();
+
+    $this->putJson('made-cms/pages/'.$page->id.'/strips/m', ['values' => [
+        ...panelMembership(),
+        'tarieven' => [['groep' => 'Senioren', 'bedrag' => '187,5'], ['groep' => 'Jeugd', 'bedrag' => ['cents' => 9500, 'currency' => 'EUR']]],
+    ]])
+        ->assertOk()
+        ->assertJsonPath('strip.values.leden', 120)
+        ->assertJsonPath('strip.values.inschrijfgeld', ['cents' => 2500, 'currency' => 'EUR'])
+        ->assertJsonPath('strip.values.tarieven.0.bedrag', ['cents' => 18750, 'currency' => 'EUR'])
+        ->assertJsonPath('strip.values.tarieven.1.bedrag', ['cents' => 9500, 'currency' => 'EUR']);
+
+    $values = $page->refresh()->draft_strips[0]['values'] ?? [];
+
+    expect($values['leden'] ?? null)->toBe(120)
+        ->and($values['inschrijfgeld'] ?? null)->toBeStoredAs(['cents' => 2500, 'currency' => 'EUR']);
+});
+
+it('refuses a number or an amount that breaks the strip type, with a message per field', function (array $change, string $path, string $message): void {
+    $page = membershipPage();
+
+    $this->putJson('made-cms/pages/'.$page->id.'/strips/m', ['values' => [...panelMembership(), ...$change]])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors([$path => $message]);
+
+    expect($page->refresh()->draft_strips)->toBeNull();
+})->with([
+    'number: required' => [['leden' => null], 'leden', 'Vul Leden in.'],
+    'number: text' => [['leden' => 'veel'], 'leden', 'Vul bij Leden een heel getal in.'],
+    'number: a fraction' => [['leden' => '12,5'], 'leden', 'Vul bij Leden een heel getal in.'],
+    'number: too low' => [['leden' => -1], 'leden', 'Leden moet minstens 0 zijn.'],
+    'number: too high' => [['leden' => 5001], 'leden', 'Leden mag hoogstens 5000 zijn.'],
+    'amount: text' => [['inschrijfgeld' => 'gratis'], 'inschrijfgeld', 'Vul bij Inschrijfgeld een bedrag in, zoals 1850 of 1850,50.'],
+    'amount: a dot between the thousands' => [['inschrijfgeld' => '1.850'], 'inschrijfgeld', 'Vul bij Inschrijfgeld een bedrag in, zoals 1850 of 1850,50.'],
+    'amount: cents' => [['inschrijfgeld' => '25,50'], 'inschrijfgeld', 'Vul bij Inschrijfgeld een bedrag zonder centen in.'],
+    'amount: too low' => [['inschrijfgeld' => '-5'], 'inschrijfgeld', 'Inschrijfgeld moet minstens € 0 zijn.'],
+    'amount in a list: required' => [['tarieven' => [['groep' => 'Jeugd', 'bedrag' => null]]], 'tarieven.0.bedrag', 'Vul Bedrag in.'],
+    'amount in a list: too high' => [['tarieven' => [['groep' => 'Jeugd', 'bedrag' => '1000,01']]], 'tarieven.0.bedrag', 'Bedrag mag hoogstens € 1.000 zijn.'],
 ]);
 
 it('wants the values of the strip', function (): void {

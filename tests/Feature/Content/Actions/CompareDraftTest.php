@@ -6,6 +6,7 @@ use Made\CmsPackage\Content\Actions\CompareDraft;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
+use Made\CmsPackage\Tests\Fixtures\Strips\Membership;
 
 beforeEach(function (): void {
     useStripTypes();
@@ -183,6 +184,23 @@ it('counts only another level of a heading as a change, not the form it was stor
     'a level the field no longer offers' => [['text' => 'Welkom', 'tag' => 'h5'], ['text' => 'Welkom', 'tag' => 'h2'], false],
     'a heading emptied at its default level' => [null, ['text' => null, 'tag' => 'h2'], false],
     'a level chosen before the text' => [null, ['text' => null, 'tag' => 'h3'], true],
+]);
+
+it('counts only another number or amount as a change, not the form it was stored in', function (array $published, array $draft, bool $changed): void {
+    app()->instance(StripTypes::class, new StripTypes([new Membership]));
+    $page = Page::factory()->published()
+        ->withStrips([storedStrip('membership', $published, id: 'a')])
+        ->withDraft([storedStrip('membership', $draft, id: 'a')])
+        ->create();
+
+    expect(CompareDraft::run($page)->changed)->toBe($changed ? ['a'] : []);
+})->with([
+    'another number' => [['leden' => 120], ['leden' => 121], true],
+    'a number stored as text' => [['leden' => '120'], ['leden' => 120], false],
+    'another amount' => [['inschrijfgeld' => ['cents' => 2500, 'currency' => 'EUR']], ['inschrijfgeld' => ['cents' => 2600, 'currency' => 'EUR']], true],
+    'an amount stored as text' => [['inschrijfgeld' => '25'], ['inschrijfgeld' => ['cents' => 2500, 'currency' => 'EUR']], false],
+    'an amount stored with its keys in another order' => [['inschrijfgeld' => ['currency' => 'EUR', 'cents' => 2500]], ['inschrijfgeld' => ['cents' => 2500, 'currency' => 'EUR']], false],
+    'a text that is no number' => [['leden' => '60+'], ['leden' => null], false],
 ]);
 
 it('counts a heading in a card that only changes its level as a change', function (): void {

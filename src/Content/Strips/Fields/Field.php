@@ -262,7 +262,7 @@ abstract class Field
 
     /**
      * The value as a short text for the lists of the CMS (the opbouw of a page, what is on a page), or null when the
-     * field holds no text to show there. Only fields with text say something; a link or a choice stays silent.
+     * field holds nothing to show there. Fields with text or a number say something; a link or a choice stays silent.
      */
     public function summary(mixed $value): ?string
     {

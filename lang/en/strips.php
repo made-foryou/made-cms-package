@@ -29,6 +29,10 @@ return [
             'span' => 'Looks the same, but Google does not read it as a heading.',
         ],
     ],
+    'money' => [
+        'decimal_separator' => '.',
+        'thousands_separator' => ',',
+    ],
     'validation' => [
         'required' => 'Fill in :attribute.',
         'string' => ':attribute must be text.',
@@ -40,6 +44,11 @@ return [
         'max_array' => ':attribute may not have more than :max.',
         'min_string' => ':attribute must be at least :min characters long.',
         'min_array' => ':attribute needs at least :min.',
+        'integer' => 'Fill in a whole number for :attribute.',
+        'min_numeric' => ':attribute must be at least :min.',
+        'max_numeric' => ':attribute may be at most :max.',
+        'money' => 'Fill in an amount for :attribute, such as 1850 or 1850.50.',
+        'money_whole' => 'Fill in an amount without cents for :attribute.',
         'link' => 'Choose a page or enter an address for :attribute.',
         'link_page' => 'The chosen page for :attribute does not exist.',
         'link_url' => 'The address for :attribute is invalid. Start with https://, mailto:, tel:, / or #.',

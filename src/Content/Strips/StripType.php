@@ -139,8 +139,9 @@ abstract class StripType
             'list' => $message('list'),
             'in' => $message('in'),
             'uuid' => $message('uuid'),
-            'max' => ['string' => $message('max_string'), 'array' => $message('max_array')],
-            'min' => ['string' => $message('min_string'), 'array' => $message('min_array')],
+            'integer' => $message('integer'),
+            'max' => ['string' => $message('max_string'), 'array' => $message('max_array'), 'numeric' => $message('max_numeric')],
+            'min' => ['string' => $message('min_string'), 'array' => $message('min_array'), 'numeric' => $message('min_numeric')],
         ];
     }
 

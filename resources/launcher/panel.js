@@ -250,7 +250,7 @@ function rendered(field, value) {
             return typeof value?.text === 'string' && value.text !== '' && href !== null ? { text: value.text, link: { href } } : null;
         }
         case 'heading':
-            return typeof value?.text === 'string' && value.text !== '' ? { text: value.text, tag: value.tag ?? field.tag } : null;
+            return typeof value?.text === 'string' && value.text !== '' ? { ...headingValue(field, value), text: value.text } : null;
         case 'items':
             return null;
         case 'number':
@@ -1410,9 +1410,21 @@ function button(state, element, field, owner, path) {
 }
 
 /*
+ * A heading as the field stores it: {text, tag}, and with styles {text, tag, style}. A part it does not hold yet gets
+ * the default of the field, and the changes replace their parts.
+ */
+function headingValue(field, value, changes = {}) {
+    const styled = (field.styles ?? []).length > 0;
+    const heading = { text: value?.text ?? null, tag: value?.tag ?? field.tag, ...changes };
+
+    return styled ? { ...heading, style: changes.style ?? value?.style ?? field.style } : heading;
+}
+
+/*
  * A heading is a text with its level, {text, tag}. The panel edits its text; the heading keeps its level, or gets the
  * default level of the field when it had none. Whoever opens Meta-overzicht (config.heading_levels) chooses the level
- * next to the name of the field; anyone else sees it as a label, and the server keeps it for them.
+ * next to the name of the field; anyone else sees it as a label, and the server keeps it for them. A heading with
+ * styles also has a style, which every editor chooses next to the level.
  */
 function heading(state, element, field, owner, path) {
     const parts = slot('parts', element);
@@ -1421,7 +1433,7 @@ function heading(state, element, field, owner, path) {
     // The text reads and writes the heading through this, so it works like a field of its own.
     const holder = {
         get text() { return owner[key]?.text ?? null; },
-        set text(value) { owner[key] = { text: value, tag: owner[key]?.tag ?? field.tag }; },
+        set text(value) { owner[key] = headingValue(field, owner[key], { text: value }); },
     };
 
     // The frame shows a heading as a whole: its text in the element of its level.
@@ -1433,6 +1445,7 @@ function heading(state, element, field, owner, path) {
     slot('label', text).classList.add('sr-only');
     parts.append(text);
     level(state, element, field, owner, path, follow);
+    look(state, element, field, owner, path, follow);
 
     // The hints below the heading describe its text too.
     const input = slot('input', text);
@@ -1552,6 +1565,7 @@ function level(state, element, field, owner, path, follow) {
     const hint = slot('level-hint', element);
     const current = () => owner[key]?.tag ?? field.tag;
     const name = (tag) => field.tags.find((option) => option.value === tag)?.label ?? tag;
+    const styled = (field.styles ?? []).length > 0;
 
     choice.dataset.path = path + '.tag';
     choice.error = choice.querySelector(':scope > [data-slot="error"]');
@@ -1562,14 +1576,14 @@ function level(state, element, field, owner, path, follow) {
         list.remove();
         fixed.textContent = name(current());
         fixed.setAttribute('aria-label', format(texts.level_fixed, { level: name(current()) }));
-        hint.textContent = format(texts.level_fixed_hint, { level: name(current()) });
+        hint.textContent = format(styled ? texts.level_fixed_style_hint : texts.level_fixed_hint, { level: name(current()) });
 
         return;
     }
 
     fixed.remove();
     choice.input = button;
-    hint.textContent = path.includes('.') ? hint.dataset.item : hint.dataset.choose;
+    hint.textContent = path.includes('.') ? (styled ? hint.dataset.itemStyle : hint.dataset.item) : (styled ? hint.dataset.chooseStyle : hint.dataset.choose);
 
     const show = () => {
         const tag = current();
@@ -1584,7 +1598,7 @@ function level(state, element, field, owner, path, follow) {
         description: (option) => option.description,
         chosen: (tag) => {
             if (tag !== current()) {
-                owner[key] = { text: owner[key]?.text ?? null, tag };
+                owner[key] = headingValue(field, owner[key], { tag });
                 show();
                 follow();
                 changed(state);
@@ -1602,6 +1616,70 @@ function level(state, element, field, owner, path, follow) {
             button.focus();
         } else {
             levels.open(current());
+        }
+    });
+
+    show();
+}
+
+/*
+ * The style of a heading with styles: how it looks on the site, apart from its level. A button next to the level with
+ * a list of the styles the field offers, each with what it looks like, as the level has (design 11.18–11.19), for every
+ * editor: the style does not change what Google reads. Choosing saves at once; the frame reloads after the save. In an
+ * item the style belongs to that item. Without styles the button and its list go.
+ */
+function look(state, element, field, owner, path, follow) {
+    const key = path.split('.').pop();
+    const button = slot('style', element);
+    const list = slot('styles', element);
+    const choice = slot('style-choice', element);
+    const styles = field.styles ?? [];
+
+    if (styles.length === 0) {
+        button.remove();
+        choice.remove();
+
+        return;
+    }
+
+    const current = () => owner[key]?.style ?? field.style;
+    const name = (style) => styles.find((option) => option.value === style)?.label ?? style;
+
+    button.hidden = false;
+    choice.dataset.path = path + '.style';
+    choice.error = choice.querySelector(':scope > [data-slot="error"]');
+    choice.input = button;
+
+    const show = () => {
+        const style = current();
+
+        slot('style-name', button).textContent = format(texts.style_name, { style: name(style) });
+        button.setAttribute('aria-label', format(texts.style_choose, { style: name(style) }));
+        looks.select(style);
+    };
+
+    const looks = listChoice(button, list, styles, {
+        label: (option) => option.label,
+        description: (option) => option.description,
+        chosen: (style) => {
+            if (style !== current()) {
+                owner[key] = headingValue(field, owner[key], { style });
+                show();
+                follow();
+                changed(state);
+                leave(state, path + '.style');
+            }
+
+            button.focus();
+        },
+    });
+
+    button.addEventListener('click', () => {
+        if (looks.opened()) {
+            looks.close();
+            button.focus();
+        } else {
+            looks.open(current());
         }
     });
 

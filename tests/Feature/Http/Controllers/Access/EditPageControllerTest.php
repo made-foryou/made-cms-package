@@ -543,6 +543,42 @@ it('gives rich text a hidden choice of block first in its toolbar, with its list
         ->and($list?->hasAttribute('hidden'))->toBeTrue();
 });
 
+it('gives a heading its level and a hidden style next to its name, with their lists and the style its own error', function (): void {
+    $page = Page::factory()->at('/over-ons')->create();
+
+    $response = $this->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages/'.$page->id.'/edit');
+    $document = HTMLDocument::createFromString((string) $response->getContent(), LIBXML_NOERROR);
+    $control = HTMLDocument::createFromString('<!doctype html><body>'.$document->querySelector('template[data-field="heading"]')?->innerHTML, LIBXML_NOERROR);
+    $slots = static fn (string $selector): array => array_map(
+        static fn (Element $element): ?string => $element->getAttribute('data-slot'),
+        iterator_to_array($control->querySelectorAll($selector)),
+    );
+    $style = $control->querySelector('.kopveld-kop button[data-slot="style"]');
+    $styles = $control->querySelector('[data-slot="style-choice"] > [data-slot="styles"]');
+    $hint = $control->querySelector('[data-slot="level-hint"]');
+
+    expect($slots('.kopveld > *'))->toBe(['choice', 'style-choice', 'parts', 'hint', 'emphasis-hint', 'level-hint', 'error'])
+        ->and($slots('.kopveld-keuze > *'))->toBe([null, 'levels', 'error'])
+        ->and($slots('.kopveld-kop > *'))->toBe(['label', null])
+        ->and($slots('.kopveld-pillen > *'))->toBe(['level', 'level-fixed', 'style'])
+        ->and($slots('[data-slot="style-choice"] > *'))->toBe(['styles', 'error'])
+        ->and($style?->hasAttribute('hidden'))->toBeTrue()
+        ->and($style?->getAttribute('type'))->toBe('button')
+        ->and($style?->getAttribute('aria-haspopup'))->toBe('listbox')
+        ->and($style?->getAttribute('aria-expanded'))->toBe('false')
+        ->and($style?->querySelector('[data-slot="style-name"]'))->not->toBeNull()
+        ->and($styles?->getAttribute('role'))->toBe('listbox')
+        ->and($styles?->getAttribute('aria-label'))->toBe('Opmaak van de kop')
+        ->and($styles?->hasAttribute('hidden'))->toBeTrue()
+        ->and($hint?->getAttribute('data-choose-style'))->toBe('Het niveau is voor Google en schermlezers. De opmaak bepaalt hoe de kop op de site eruitziet.')
+        ->and($hint?->getAttribute('data-item-style'))->toBe('Geldt voor dit item. Het niveau is voor Google en schermlezers; de opmaak bepaalt hoe de kop eruitziet.')
+        ->and(editShellConfig((string) $response->getContent())['texts']['panel'])->toMatchArray([
+            'style_name' => 'Opmaak :style',
+            'style_choose' => 'Opmaak van de kop: :style. Wijzigen',
+            'level_fixed_style_hint' => 'Het niveau (:level) stelt de SEO-specialist in. De tekst en de opmaak kies je zelf.',
+        ]);
+});
+
 it('puts the large window of a field in the shell, after the crop step', function (): void {
     $page = Page::factory()->at('/over-ons')->create();
 

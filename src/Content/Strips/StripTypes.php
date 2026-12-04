@@ -197,6 +197,7 @@ final class StripTypes
     private static function checkFields(string $type, array $fields, bool $inItems): void
     {
         $seen = [];
+        $choices = [];
 
         foreach ($fields as $field) {
             $key = $field->getKey();
@@ -215,8 +216,14 @@ final class StripTypes
 
             $seen[$key] = true;
 
+            self::checkShowWhen($type, $field, $choices);
+
             if ($field instanceof Choice && $field->getOptions() === []) {
                 throw InvalidStripType::emptyChoice($type, $key);
+            }
+
+            if ($field instanceof Choice) {
+                $choices[$key] = $field;
             }
 
             if ($field instanceof Heading) {
@@ -241,6 +248,37 @@ final class StripTypes
                 if ($field->media($field->getDefault()) !== []) {
                     throw InvalidStripType::defaultWithMedia($type, $key);
                 }
+            }
+        }
+    }
+
+    /**
+     * A field shows for a choice above it in the same list (the strip, or one item of a list), so it never depends on
+     * itself or on a field that depends on it, and only for values that choice has.
+     *
+     * @param  array<string, Choice>  $choices  the choices above the field, by key
+     *
+     * @throws InvalidStripType
+     */
+    private static function checkShowWhen(string $type, Field $field, array $choices): void
+    {
+        $showWhen = $field->getShowWhen();
+
+        if ($showWhen === null) {
+            return;
+        }
+
+        $choice = $choices[$showWhen['field']] ?? throw InvalidStripType::showWhenChoice($type, $field->getKey(), $showWhen['field']);
+
+        if ($showWhen['values'] === []) {
+            throw InvalidStripType::showWhenNoValue($type, $field->getKey(), $showWhen['field']);
+        }
+
+        $options = array_map(strval(...), array_keys($choice->getOptions()));
+
+        foreach ($showWhen['values'] as $value) {
+            if (! in_array($value, $options, true)) {
+                throw InvalidStripType::showWhenValue($type, $field->getKey(), $showWhen['field'], $value);
             }
         }
     }

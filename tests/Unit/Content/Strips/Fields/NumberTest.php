@@ -19,6 +19,7 @@ it('is a whole number without limits or units by default', function (): void {
             'hint' => null,
             'required' => false,
             'default' => null,
+            'show_when' => null,
             'min' => null,
             'max' => null,
             'prefix' => null,

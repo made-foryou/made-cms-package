@@ -17,6 +17,7 @@ use Made\CmsPackage\Content\Strips\Fields\Number;
 use Made\CmsPackage\Content\Strips\Fields\Text;
 use Made\CmsPackage\Content\Strips\StripType;
 use Made\CmsPackage\Content\Strips\StripTypes;
+use Made\CmsPackage\Tests\Fixtures\Strips\ButtonStyle;
 use Made\CmsPackage\Tests\Fixtures\Strips\InlineStripType;
 use Made\CmsPackage\Tests\Fixtures\Strips\Valid\Hero;
 use Made\CmsPackage\Tests\Fixtures\Strips\Valid\Nested\Cards;
@@ -173,7 +174,34 @@ it('refuses a definition that breaks the rules', function (string $key, Closure 
     'an amount with a default with cents it does not take' => ['hero', fn (): array => [Money::make('prijs')->withoutCents()->default('27,50')], 'field [prijs] has a default it would refuse from an editor'],
     'an amount with a default above its maximum' => ['hero', fn (): array => [Money::make('prijs')->max(25)->default(30)], 'field [prijs] has a default it would refuse from an editor'],
     'an amount in a currency without its code' => ['hero', fn (): array => [Money::make('prijs')->currency('euro')], 'field [prijs] has the currency [euro]; use its code of three capitals, such as EUR'],
+    'a field shown by an unknown field' => ['kolommen', fn (): array => [Text::make('kolom_3')->showWhen('aantal', '3')], 'field [kolom_3] shows for the field [aantal], which is no choice above it'],
+    'a field shown by a field that is no choice' => ['kolommen', fn (): array => [Text::make('aantal'), Text::make('kolom_3')->showWhen('aantal', '3')], 'field [kolom_3] shows for the field [aantal], which is no choice above it'],
+    'a field shown by a choice below it' => ['kolommen', fn (): array => [Text::make('kolom_3')->showWhen('aantal', '3'), Choice::make('aantal', ['1', '2', '3'])], 'field [kolom_3] shows for the field [aantal], which is no choice above it'],
+    'a choice shown by itself' => ['kolommen', fn (): array => [Choice::make('aantal', ['1', '2', '3'])->showWhen('aantal', '3')], 'field [aantal] shows for the field [aantal], which is no choice above it'],
+    'a field in an item shown by a choice outside it' => ['kolommen', fn (): array => [
+        Choice::make('soort', ['pagina', 'bestand']),
+        Items::make('knoppen', [Text::make('tekst')->showWhen('soort', 'pagina')]),
+    ], 'field [tekst] shows for the field [soort], which is no choice above it'],
+    'a field shown by a value that is no option' => ['kolommen', fn (): array => [Choice::make('aantal', ['1', '2', '3']), Text::make('kolom_4')->showWhen('aantal', ['3', '4'])], 'field [kolom_4] shows for the value [4], which is no option of [aantal]'],
+    'a field shown by no value' => ['kolommen', fn (): array => [Choice::make('aantal', ['1', '2', '3']), Text::make('kolom_3')->showWhen('aantal', [])], 'field [kolom_3] shows for no value of [aantal]'],
+    'a field in an item shown by a value that is no option' => ['kolommen', fn (): array => [
+        Items::make('knoppen', [Choice::make('soort', ['pagina' => 'Naar een pagina']), Text::make('bestand')->showWhen('soort', 'bestand')]),
+    ], 'field [bestand] shows for the value [bestand], which is no option of [soort]'],
 ]);
+
+it('takes a field shown by a choice above it, also in an item and for a list', function (): void {
+    $catalogue = new StripTypes([new InlineStripType('kolommen', [
+        Choice::make('aantal', ['1', '2', '3']),
+        Choice::make('soort', ButtonStyle::class)->showWhen('aantal', [2, 3]),
+        Text::make('kolom_3')->showWhen('soort', ButtonStyle::Secondary),
+        Items::make('knoppen', [
+            Choice::make('soort', ['pagina' => 'Naar een pagina', 'bestand' => 'Een bestand']),
+            Text::make('adres')->showWhen('soort', 'pagina'),
+        ])->showWhen('aantal', '3'),
+    ])]);
+
+    expect($catalogue->has('kolommen'))->toBeTrue();
+});
 
 it('takes a number and an amount with a default within their limits', function (): void {
     $catalogue = new StripTypes([new InlineStripType('contributie', [

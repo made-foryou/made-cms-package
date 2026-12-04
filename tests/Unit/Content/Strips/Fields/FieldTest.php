@@ -13,6 +13,7 @@ use Made\CmsPackage\Content\Strips\Fields\Money;
 use Made\CmsPackage\Content\Strips\Fields\Number;
 use Made\CmsPackage\Content\Strips\Fields\RichText;
 use Made\CmsPackage\Content\Strips\Fields\Text;
+use Made\CmsPackage\Tests\Fixtures\Strips\ButtonStyle;
 
 it('names its type for the side panel', function (Field $field, string $type): void {
     expect($field->type())->toBe($type)
@@ -39,6 +40,7 @@ it('describes its key, label, hint, whether it is required and its default', fun
             'hint' => 'Kort en krachtig.',
             'required' => true,
             'default' => 'Welkom',
+            'show_when' => null,
             'max_length' => 255,
             'emphasis' => false,
         ]);
@@ -52,8 +54,30 @@ it('describes a field without a label, hint or default', function (): void {
         'hint' => null,
         'required' => false,
         'default' => null,
+        'show_when' => null,
     ]);
 });
+
+it('shows always by default and only for some values of a choice as a changed copy', function (): void {
+    $field = Text::make('kolom_3');
+    $changed = $field->showWhen('aantal', ['2', '3']);
+
+    expect($field->getShowWhen())->toBeNull()
+        ->and($field->describe()['show_when'])->toBeNull()
+        ->and($changed)->not->toBe($field)
+        ->and($changed->getShowWhen())->toBe(['field' => 'aantal', 'values' => ['2', '3']])
+        ->and($changed->describe()['show_when'])->toBe(['field' => 'aantal', 'values' => ['2', '3']]);
+});
+
+it('takes the values of a choice as texts, whatever form they come in', function (mixed $values, array $texts): void {
+    expect(Text::make('kolom_3')->showWhen('aantal', $values)->getShowWhen())->toBe(['field' => 'aantal', 'values' => $texts]);
+})->with([
+    'one text' => ['3', ['3']],
+    'a number' => [3, ['3']],
+    'a case of an enum' => [ButtonStyle::Primary, ['primary']],
+    'a list of all of them' => [[2, '3', ButtonStyle::Secondary], ['2', '3', 'secondary']],
+    'a value twice' => [['3', 3], ['3']],
+]);
 
 it('tells the panel how long a text may be', function (Field $field, int $length): void {
     expect($field->describe()['max_length'])->toBe($length);

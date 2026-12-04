@@ -56,6 +56,21 @@ final class InvalidStripType extends RuntimeException
         return new self("Strip type [{$type}] field [{$field}] has an invalid min or max.");
     }
 
+    public static function showWhenChoice(string $type, string $field, string $choice): self
+    {
+        return new self("Strip type [{$type}] field [{$field}] shows for the field [{$choice}], which is no choice above it in the same strip or item.");
+    }
+
+    public static function showWhenNoValue(string $type, string $field, string $choice): self
+    {
+        return new self("Strip type [{$type}] field [{$field}] shows for no value of [{$choice}]; give at least one of its options.");
+    }
+
+    public static function showWhenValue(string $type, string $field, string $choice, string $value): self
+    {
+        return new self("Strip type [{$type}] field [{$field}] shows for the value [{$value}], which is no option of [{$choice}].");
+    }
+
     public static function emptyChoice(string $type, string $field): self
     {
         return new self("Strip type [{$type}] field [{$field}] has no options.");

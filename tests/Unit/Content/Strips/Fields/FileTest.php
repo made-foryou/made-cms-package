@@ -47,6 +47,7 @@ it('is a file the side panel knows by its type and the kinds it takes', function
             'hint' => 'Een pdf.',
             'required' => true,
             'default' => null,
+            'show_when' => null,
             'kinds' => ['document'],
         ]);
 });

@@ -10651,6 +10651,11 @@ a.sitemaprij-elders {
     background: var(--made-oppervlak-verhoogd);
 }
 
+/* On the page the card itself is raised, so the button lowers on hover. */
+.uitgaven-pagina .uitgave-meer:hover {
+    background: var(--made-oppervlak);
+}
+
 .uitgave-meer svg {
     transition: transform 200ms var(--ease-uit);
 }

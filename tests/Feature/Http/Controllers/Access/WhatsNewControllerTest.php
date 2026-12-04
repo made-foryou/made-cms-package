@@ -81,6 +81,43 @@ it('marks the version that runs and dates every version by its notes', function 
         ->toContain('<span class="uitgavemeta">27 november 2026</span>');
 });
 
+it('opens only the version that runs and folds every earlier version with its button, its title and lead in view', function (): void {
+    $html = whatsNewPageFor(Editor::factory()->create());
+    preg_match('/aria-label="Versie 0.2.0">(.*?)<\/section>/s', $html, $running);
+    preg_match('/aria-label="Versie 0.1.0">(.*?)<\/section>/s', $html, $earlier);
+
+    expect($running[1])
+        ->toContain('<div class="uitgave-inhoud" id="made-cms-versie-0-2-0">')
+        ->toContain('Alle titels op één plek.')
+        ->not->toContain('data-whats-new-fold')
+        ->and($earlier[1])
+        ->toContain('<h3 class="uitgavetitel">De eerste versie</h3>')
+        ->toContain('<div class="uitgave-inhoud" id="made-cms-versie-0-1-0" hidden >')
+        ->toContain('<button type="button" class="uitgave-meer" aria-expanded="false" aria-controls="made-cms-versie-0-1-0" data-whats-new-fold data-text-folded="Lees wat er in 0.1.0 zat" data-text-open="Minder tonen" hidden><span>Lees wat er in 0.1.0 zat</span>');
+});
+
+it('folds a version the editor did not see before, because opening the page is reading it', function (): void {
+    $html = whatsNewPageFor(Editor::factory()->sawWhatsNew('0.0.1')->create());
+
+    expect($html)
+        ->toContain('<div class="uitgave-inhoud" id="made-cms-versie-0-2-0">')
+        ->toContain('<div class="uitgave-inhoud" id="made-cms-versie-0-1-0" hidden >');
+});
+
+it('loads the script that opens and closes an earlier version next to the script of the cms', function (): void {
+    $html = whatsNewPageFor(Editor::factory()->create());
+
+    expect($html)
+        ->toContain('<script type="module" src="/made-cms/launcher/cms.js?v=')
+        ->and(substr_count($html, '<script type="module" src="/made-cms/launcher/whats-new.js?v='))->toBe(1);
+});
+
+it('loads no script for the versions without notes', function (): void {
+    useReleaseNotes([]);
+
+    expect(whatsNewPageFor(Editor::factory()->create()))->not->toContain('whats-new.js');
+});
+
 it('leaves out a group a version has nothing in', function (): void {
     $html = whatsNewPageFor(Editor::factory()->create());
     preg_match('/aria-label="Versie 0.1.0">(.*?)<\/section>/s', $html, $first);

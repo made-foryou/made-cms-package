@@ -10,9 +10,10 @@
  * the bar of the edit shell, where the line in the bar opened it.
  *
  * The panel closes with its cross, Escape and a click beside it: pressed and let go on the dialog itself, which the
- * head, the versions and the foot fill. A folded version opens with its button (data-whats-new-fold). "Melding sluiten"
- * on the card (form[data-whats-new-dismiss]) notes the version as seen without the panel and falls back to the form
- * when the request fails. "Sluiten" on the line in the edit bar is a button (button[data-whats-new-dismiss]) that never
+ * head, the versions and the foot fill. A folded version opens with its button (data-whats-new-fold), in the panel and
+ * on the page of every version, which loads this script for that alone. "Melding sluiten" on the card
+ * (form[data-whats-new-dismiss]) notes the version as seen without the panel and falls back to the form when the
+ * request fails. "Sluiten" on the line in the edit bar is a button (button[data-whats-new-dismiss]) that never
  * falls back: a form would reload the shell before the side panel stored what it holds, so the line simply stays.
  *
  * Its config is JSON on the dialog: the token and the address that notes a version as seen.
@@ -155,24 +156,6 @@ function start(dialog, config) {
         }
 
         pressedBackdrop = false;
-
-        const fold = event.target instanceof Element ? event.target.closest('[data-whats-new-fold]') : null;
-        const contents = fold === null ? null : document.getElementById(fold.getAttribute('aria-controls') ?? '');
-
-        if (fold === null || contents === null) {
-            return;
-        }
-
-        const opens = fold.getAttribute('aria-expanded') !== 'true';
-
-        fold.setAttribute('aria-expanded', String(opens));
-        contents.hidden = ! opens;
-
-        const text = fold.querySelector('span');
-
-        if (text) {
-            text.textContent = opens ? fold.dataset.textOpen : fold.dataset.textFolded;
-        }
     });
 
     dialog.addEventListener('close', () => {
@@ -203,6 +186,39 @@ function start(dialog, config) {
         }
     });
 }
+
+/**
+ * The versions fold in the panel and on the page alike: the server renders an earlier version folded with its button
+ * hidden, so a page without a script shows no button that does nothing; the script shows the buttons and opens and
+ * closes what each one controls.
+ */
+function startFolds() {
+    document.querySelectorAll('[data-whats-new-fold]').forEach((fold) => {
+        fold.hidden = false;
+    });
+
+    document.addEventListener('click', (event) => {
+        const fold = event.target instanceof Element ? event.target.closest('[data-whats-new-fold]') : null;
+        const contents = fold === null ? null : document.getElementById(fold.getAttribute('aria-controls') ?? '');
+
+        if (fold === null || contents === null) {
+            return;
+        }
+
+        const opens = fold.getAttribute('aria-expanded') !== 'true';
+
+        fold.setAttribute('aria-expanded', String(opens));
+        contents.hidden = ! opens;
+
+        const text = fold.querySelector('span');
+
+        if (text) {
+            text.textContent = opens ? fold.dataset.textOpen : fold.dataset.textFolded;
+        }
+    });
+}
+
+startFolds();
 
 const dialog = document.querySelector('dialog[data-whats-new]');
 const config = dialog ? configOf(dialog) : null;

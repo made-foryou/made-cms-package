@@ -18,6 +18,7 @@ use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
 use Made\CmsPackage\Tests\Fixtures\Strips\Columns;
 use Made\CmsPackage\Tests\Fixtures\Strips\InlineStripType;
 use Made\CmsPackage\Tests\Fixtures\Strips\Membership;
+use Made\CmsPackage\Tests\Fixtures\Strips\Poster;
 
 beforeEach(function (): void {
     useStripTypes();
@@ -138,6 +139,18 @@ it('describes a heading stored as text as a text with its level', function (): v
         'label' => null,
         'kaarten' => [['id' => 'k1', 'titel' => ['text' => 'Teams', 'tag' => 'h3']]],
     ]);
+});
+
+it('describes a heading stored before its styles with the default style, and its styles for the side panel', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Poster]));
+    $page = Page::factory()->withDraft([storedStrip('poster', ['kop' => ['text' => 'Welkom', 'tag' => 'span']], id: 'a')])->create();
+    $description = DescribeStrip::run($page, 'a');
+    $field = $description->fields[0];
+
+    expect($description->values['kop'])->toBe(['text' => 'Welkom', 'tag' => 'span', 'style' => 'h1'])
+        ->and($field['style'])->toBe('h1')
+        ->and(array_column($field['styles'], 'value'))->toBe(['h1', 'h2', 'h3'])
+        ->and(array_column($description->fields[1]['fields'][0]['styles'], 'value'))->toBe(['h2', 'h3']);
 });
 
 it('describes a number and an amount stored as text in their stored form, and a text that is neither as nothing', function (): void {

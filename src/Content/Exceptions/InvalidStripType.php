@@ -96,6 +96,26 @@ final class InvalidStripType extends RuntimeException
         return new self("Strip type [{$type}] field [{$field}] has the default level [{$tag}] outside its levels.");
     }
 
+    public static function headingStyle(string $type, string $field, string $style): self
+    {
+        return new self("Strip type [{$type}] field [{$field}] has the heading style [{$style}]; use h1 to h6.");
+    }
+
+    public static function headingWithoutStyles(string $type, string $field): self
+    {
+        return new self("Strip type [{$type}] field [{$field}] has no heading styles; give one or more of h1 to h6, or leave styles() out.");
+    }
+
+    public static function headingStyleWithoutStyles(string $type, string $field): self
+    {
+        return new self("Strip type [{$type}] field [{$field}] has a default style without styles; give its styles with styles().");
+    }
+
+    public static function defaultHeadingStyle(string $type, string $field, string $style): self
+    {
+        return new self("Strip type [{$type}] field [{$field}] has the default style [{$style}] outside its styles.");
+    }
+
     public static function richTextHeading(string $type, string $field, string $level): self
     {
         return new self("Strip type [{$type}] field [{$field}] takes the heading level [{$level}] in its text; use h2 to h6, the page has its own h1.");

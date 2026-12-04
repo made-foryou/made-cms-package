@@ -363,6 +363,28 @@ final class StripTypes
         if (! in_array($heading->getTag(), $heading->getTags(), true)) {
             throw InvalidStripType::defaultHeadingTag($type, $key, $heading->getTag());
         }
+
+        if (! $heading->hasStyles()) {
+            if ($heading->hasOwnStyle()) {
+                throw InvalidStripType::headingStyleWithoutStyles($type, $key);
+            }
+
+            return;
+        }
+
+        if ($heading->getStyles() === []) {
+            throw InvalidStripType::headingWithoutStyles($type, $key);
+        }
+
+        foreach ($heading->getStyles() as $style) {
+            if (! in_array($style, Heading::STYLES, true)) {
+                throw InvalidStripType::headingStyle($type, $key, $style);
+            }
+        }
+
+        if (! in_array($heading->getStyle(), $heading->getStyles(), true)) {
+            throw InvalidStripType::defaultHeadingStyle($type, $key, $heading->getStyle());
+        }
     }
 
     /**

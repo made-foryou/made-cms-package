@@ -8,6 +8,7 @@ use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
 use Made\CmsPackage\Tests\Fixtures\Strips\Columns;
 use Made\CmsPackage\Tests\Fixtures\Strips\Membership;
+use Made\CmsPackage\Tests\Fixtures\Strips\Poster;
 
 beforeEach(function (): void {
     useStripTypes();
@@ -185,6 +186,21 @@ it('counts only another level of a heading as a change, not the form it was stor
     'a level the field no longer offers' => [['text' => 'Welkom', 'tag' => 'h5'], ['text' => 'Welkom', 'tag' => 'h2'], false],
     'a heading emptied at its default level' => [null, ['text' => null, 'tag' => 'h2'], false],
     'a level chosen before the text' => [null, ['text' => null, 'tag' => 'h3'], true],
+]);
+
+it('counts only another style of a heading as a change, not a heading stored before its styles', function (mixed $published, mixed $draft, bool $changed): void {
+    app()->instance(StripTypes::class, new StripTypes([new Poster]));
+    $page = Page::factory()->published()
+        ->withStrips([storedStrip('poster', ['kop' => $published], id: 'a')])
+        ->withDraft([storedStrip('poster', ['kop' => $draft], id: 'a')])
+        ->create();
+
+    expect(CompareDraft::run($page)->changed)->toBe($changed ? ['a'] : []);
+})->with([
+    'another style' => [['text' => 'Welkom', 'tag' => 'h1', 'style' => 'h1'], ['text' => 'Welkom', 'tag' => 'h1', 'style' => 'h2'], true],
+    'a heading stored before its styles' => [['text' => 'Welkom', 'tag' => 'h1'], ['text' => 'Welkom', 'tag' => 'h1', 'style' => 'h1'], false],
+    'a style the field no longer offers' => [['text' => 'Welkom', 'tag' => 'h1', 'style' => 'h6'], ['text' => 'Welkom', 'tag' => 'h1', 'style' => 'h1'], false],
+    'a style chosen before the text' => [null, ['text' => null, 'tag' => 'h1', 'style' => 'h3'], true],
 ]);
 
 it('counts only another number or amount as a change, not the form it was stored in', function (array $published, array $draft, bool $changed): void {

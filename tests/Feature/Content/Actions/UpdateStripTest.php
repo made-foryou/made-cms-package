@@ -15,6 +15,7 @@ use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
 use Made\CmsPackage\Tests\Fixtures\Strips\Columns;
 use Made\CmsPackage\Tests\Fixtures\Strips\Membership;
+use Made\CmsPackage\Tests\Fixtures\Strips\Poster;
 
 beforeEach(function (): void {
     useStripTypes();
@@ -395,6 +396,50 @@ it('changes the level of a heading for an editor who chooses levels, also in a l
     expect($strip->values['kop'])->toBe(['text' => 'Welkom', 'tag' => 'h1'])
         ->and($strip->values['kaarten'][0]['titel'])->toBe(['text' => 'Spelen', 'tag' => 'h3']);
 });
+
+/**
+ * A published poster whose heading is no heading for search engines but looks like an h1, with a card whose title
+ * looks like an h2.
+ *
+ * @return array{0: Page, 1: string}
+ */
+function styledPoster(): array
+{
+    app()->instance(StripTypes::class, new StripTypes([new Poster]));
+    $card = (string) Str::uuid();
+    $page = Page::factory()->published()->withStrips([
+        storedStrip('poster', ['kop' => ['text' => 'Welkom', 'tag' => 'span', 'style' => 'h1'], 'kaarten' => [['id' => $card, 'titel' => ['text' => 'Spelen', 'tag' => 'h3', 'style' => 'h2']]]], id: 'a'),
+    ])->create();
+
+    return [$page, $card];
+}
+
+it('changes the style of a heading for an editor who does not choose levels, and keeps its level, also in a list', function (): void {
+    [$page, $card] = styledPoster();
+
+    $strip = UpdateStrip::run($page, 'a', [
+        'kop' => ['text' => 'Welkom', 'tag' => 'h1', 'style' => 'h3'],
+        'kaarten' => [['id' => $card, 'titel' => ['text' => 'Spelen', 'tag' => 'h2', 'style' => 'h3']]],
+    ], chooseLevels: false);
+
+    expect($strip->values['kop'])->toBe(['text' => 'Welkom', 'tag' => 'span', 'style' => 'h3'])
+        ->and($strip->values['kaarten'][0]['titel'])->toBe(['text' => 'Spelen', 'tag' => 'h3', 'style' => 'h3'])
+        ->and(Page::query()->findOrFail($page->id)->draft_strips[0]['values']['kop'] ?? null)->toBeStoredAs(['text' => 'Welkom', 'tag' => 'span', 'style' => 'h3']);
+});
+
+it('refuses a style its heading does not offer', function (array $values, string $path): void {
+    [$page] = styledPoster();
+
+    try {
+        UpdateStrip::run($page, 'a', $values, chooseLevels: false);
+        $this->fail('The values were accepted.');
+    } catch (ValidationException $exception) {
+        expect(array_keys($exception->errors()))->toBe([$path]);
+    }
+})->with([
+    'its own heading' => [['kop' => ['text' => 'Welkom', 'tag' => 'span', 'style' => 'h4']], 'kop.style'],
+    'a heading in a card' => [['kaarten' => [['titel' => ['text' => 'Spelen', 'tag' => 'h3', 'style' => 'h1']]]], 'kaarten.0.titel.style'],
+]);
 
 it('stores an image as the id of its file', function (): void {
     $media = Media::factory()->create();

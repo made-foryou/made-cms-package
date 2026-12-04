@@ -10,6 +10,7 @@ use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
 use Made\CmsPackage\Tests\Fixtures\Strips\InlineStripType;
 use Made\CmsPackage\Tests\Fixtures\Strips\Membership;
+use Made\CmsPackage\Tests\Fixtures\Strips\Poster;
 
 beforeEach(function (): void {
     useStripTypes();
@@ -280,6 +281,21 @@ it('changes the level of a heading for an editor who opens Meta-overzicht, also 
 })->with([
     'seo specialist' => [Role::SeoSpecialist],
     'admin' => [Role::Admin],
+]);
+
+it('changes the style of a heading for every editor, and its level only for one who opens Meta-overzicht', function (Role $role, string $tag): void {
+    app()->instance(StripTypes::class, new StripTypes([new Poster]));
+    $this->actingAs(Editor::factory()->withRoles($role)->create(), 'made-cms');
+    $page = Page::factory()->published()->withStrips([
+        storedStrip('poster', ['kop' => ['text' => 'Welkom', 'tag' => 'h1', 'style' => 'h1']], id: 'a'),
+    ])->create();
+
+    $this->putJson('made-cms/pages/'.$page->id.'/strips/a', ['values' => ['kop' => ['text' => 'Welkom', 'tag' => 'span', 'style' => 'h3'], 'kaarten' => []]])
+        ->assertOk()
+        ->assertJsonPath('strip.values.kop', ['text' => 'Welkom', 'tag' => $tag, 'style' => 'h3']);
+})->with([
+    'content manager' => [Role::ContentManager, 'h1'],
+    'seo specialist' => [Role::SeoSpecialist, 'span'],
 ]);
 
 it('notes the editor who saves the strip', function (): void {

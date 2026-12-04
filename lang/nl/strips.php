@@ -10,6 +10,8 @@ return [
     'heading' => [
         'text' => 'Tekst',
         'tag' => 'Niveau',
+        'style' => 'Opmaak',
+        'style_description' => 'Zoals een :style eruitziet op deze site.',
         'tags' => [
             'h1' => 'H1',
             'h2' => 'H2',

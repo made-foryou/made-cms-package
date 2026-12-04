@@ -13,6 +13,7 @@ use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\ReleaseNoteCards;
 use Made\CmsPackage\Http\Cms\Shell;
+use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
 use Made\CmsPackage\Support\Locale;
 
 /**
@@ -22,7 +23,8 @@ final class WhatsNewResponse
 {
     /**
      * The page with every version up to the one that runs (design 1.5): which version this site runs and since when,
-     * then a card per version, the newest first.
+     * then a card per version, the newest first, and the script that opens and closes an earlier version. The page
+     * notes the version as seen before it is read, so only the version that runs stands open.
      *
      * @param  list<Screen>  $screens  the screens of the editor, in menu order (ListScreens)
      */
@@ -34,6 +36,7 @@ final class WhatsNewResponse
             'version' => $whatsNew->version,
             'updated' => $whatsNew->since === null ? null : Day::date($whatsNew->since, $locale),
             'cards' => ReleaseNoteCards::of($whatsNew, $screens, $locale),
+            'foldScript' => LauncherAssetController::url('whats-new.js'),
         ], whatsNew: $whatsNew);
     }
 

@@ -71,7 +71,7 @@ it('opens the version that runs and the versions the editor did not see, and fol
         ->not->toContain('data-whats-new-fold')
         ->and(panelVersion($panel, '0.2.0'))
         ->toContain('<div class="uitgave-inhoud" id="made-cms-versie-0-2-0">')
-        ->toContain('<button type="button" class="uitgave-meer" aria-expanded="true" aria-controls="made-cms-versie-0-2-0" data-whats-new-fold data-text-folded="Lees wat er in 0.2.0 zat" data-text-open="Minder tonen"><span>Minder tonen</span>')
+        ->toContain('<button type="button" class="uitgave-meer" aria-expanded="true" aria-controls="made-cms-versie-0-2-0" data-whats-new-fold data-text-folded="Lees wat er in 0.2.0 zat" data-text-open="Minder tonen" hidden><span>Minder tonen</span>')
         ->and(panelVersion($panel, '0.1.0'))
         ->toContain('De eerste versie')
         ->toContain('<div class="uitgave-inhoud" id="made-cms-versie-0-1-0" hidden >')
@@ -98,7 +98,7 @@ it('leaves the panel out of the page of what is new, which shows every version i
         ->getContent();
 
     expect(whatsNewPanelOf($html))->toBeNull()
-        ->and($html)->not->toContain('whats-new.js');
+        ->and($html)->not->toContain('data-whats-new-open');
 });
 
 it('speaks English when the launcher does', function (): void {

@@ -24,6 +24,9 @@
         @else
             <h2 class="nieuw-alle">{{ $t('whats_new.all_versions') }}</h2>
             @include('made-cms-package-launcher::cms.partials.releases', ['cards' => $cards, 'form' => 'pagina'])
+            @push('scripts')
+                <script type="module" src="{{ $foldScript }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
+            @endpush
         @endif
         @if ($helpUrl !== null)
             <p class="nieuw-hulp">{{ $t('whats_new.help') }} <a href="{{ $helpUrl }}">{{ $t('whats_new.help_link') }}</a></p>

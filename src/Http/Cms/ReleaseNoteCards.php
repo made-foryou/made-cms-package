@@ -11,9 +11,10 @@ use Made\CmsPackage\Support\ReleaseNoteItem;
 
 /**
  * What a card of a version shows, the one place that turns the notes into it for the page and the panel of Wat is er
- * nieuw: the version that runs marked, every version dated by its notes, open in the panel while it runs or the editor
- * did not see it, and an item linked to its screen only for an editor who opens that screen. A screen the notes name
- * that does not exist (a typo in a host's copy) gives no link.
+ * nieuw: the version that runs marked, every version dated by its notes, open while it runs or the editor did not see
+ * it (on the page, which notes the version as seen before it is read, that leaves the version that runs), and an item
+ * linked to its screen only for an editor who opens that screen. A screen the notes name that does not exist (a typo in
+ * a host's copy) gives no link.
  *
  * @phpstan-type Card array{number: string, date: string, current: bool, open: bool, title: string, lead: string, new: list<array{title: string, text: string, link: array{url: string, label: string}|null}>, improved: list<string>, fixed: list<string>}
  */

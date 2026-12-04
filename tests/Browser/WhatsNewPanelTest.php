@@ -102,3 +102,33 @@ it('closes the notice on the card without the panel and without leaving Start', 
         ->and($screen->script('() => document.activeElement.id'))->toBe('made-cms-titel')
         ->and($editor->fresh()?->whats_new_seen)->toBe('0.2.0');
 });
+
+it('opens and closes an earlier version on the page of every version, with the focus on its button', function (): void {
+    editorWhoSaw('0.1.0');
+    $screen = visit('/made-cms/whats-new')->resize(1280, 800);
+
+    $screen->assertSee('Je site wordt beter gevonden')
+        ->assertSee('De eerste versie')
+        ->assertNoJavaScriptErrors();
+
+    expect($screen->script(waitUntil("document.querySelector('[data-whats-new-fold]').hidden === false")))->toBeTrue()
+        ->and($screen->script("() => document.getElementById('made-cms-versie-0-1-0').hidden"))->toBeTrue()
+        ->and($screen->script("() => document.getElementById('made-cms-versie-0-2-0').hidden"))->toBeFalse()
+        ->and($screen->script("() => document.querySelectorAll('[data-whats-new-fold]').length"))->toBe(1);
+
+    $screen->click('[data-whats-new-fold]');
+
+    expect($screen->script("() => document.getElementById('made-cms-versie-0-1-0').hidden"))->toBeFalse()
+        ->and($screen->script("() => document.querySelector('[data-whats-new-fold]').getAttribute('aria-expanded')"))->toBe('true')
+        ->and($screen->script("() => document.querySelector('[data-whats-new-fold]').textContent.trim()"))->toBe('Minder tonen')
+        ->and($screen->script("() => document.activeElement.matches('[data-whats-new-fold]')"))->toBeTrue();
+
+    $screen->assertSeeIn('#made-cms-versie-0-1-0', 'Bewerken op de site')
+        ->click('[data-whats-new-fold]');
+
+    expect($screen->script("() => document.getElementById('made-cms-versie-0-1-0').hidden"))->toBeTrue()
+        ->and($screen->script("() => document.querySelector('[data-whats-new-fold]').getAttribute('aria-expanded')"))->toBe('false')
+        ->and($screen->script("() => document.querySelector('[data-whats-new-fold]').textContent.trim()"))->toBe('Lees wat er in 0.1.0 zat');
+
+    $screen->assertNoJavaScriptErrors();
+});

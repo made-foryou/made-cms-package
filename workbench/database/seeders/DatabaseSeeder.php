@@ -71,8 +71,17 @@ class DatabaseSeeder extends Seeder
         $youth = $this->drawnPhoto('Teamfoto jeugd.jpg', [[28, 61, 90], [190, 138, 28], [28, 61, 90]], null, null);
         $camera = $this->drawnPhoto('IMG_4821.jpg', [[243, 241, 232], [190, 138, 28]], null, null);
 
+        // Its columns show the fields of a choice (MADE-240): Kolommen shows the second and third column, the kind of a
+        // button its page or its document.
         $about = Page::factory()->published()->atPosition(1)->at('/over-ons')->withStrips([
             $this->strip('hero', ['kop' => 'Over ons', 'intro' => '<p>Onze jeugd traint op woensdag en speelt op zaterdag de competitie.</p>', 'foto' => $youth->id]),
+            $this->strip('kolommen', [
+                'kop' => ['text' => 'Wat we doen', 'tag' => 'h2'],
+                'aantal' => '2',
+                'kolom_1' => '<p>We trainen twee avonden per week, voor jeugd en senioren.</p>',
+                'kolom_2' => '<p>Op zaterdag spelen onze teams de competitie, thuis en uit.</p>',
+                'knoppen' => [['tekst' => 'Lid worden', 'soort' => 'pagina', 'link' => ['url' => '/lid-worden']]],
+            ]),
         ])->create(['title' => 'Over ons', 'slug' => 'over-ons']);
 
         Page::factory()->published()->under($about)->at('/over-ons/team')->withStrips([

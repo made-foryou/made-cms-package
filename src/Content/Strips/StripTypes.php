@@ -17,6 +17,7 @@ use Made\CmsPackage\Content\Strips\Fields\Image;
 use Made\CmsPackage\Content\Strips\Fields\Items;
 use Made\CmsPackage\Content\Strips\Fields\Money;
 use Made\CmsPackage\Content\Strips\Fields\Number;
+use Made\CmsPackage\Content\Strips\Fields\RichText;
 use Made\CmsPackage\Support\ClassesInFolder;
 
 /**
@@ -230,6 +231,10 @@ final class StripTypes
                 self::checkHeading($type, $field);
             }
 
+            if ($field instanceof RichText) {
+                self::checkRichText($type, $field);
+            }
+
             if ($field instanceof Image && $field->getDefault() !== null) {
                 throw InvalidStripType::imageDefault($type, $key);
             }
@@ -319,6 +324,26 @@ final class StripTypes
 
         if (! $field->hasValidDefault()) {
             throw InvalidStripType::invalidDefault($type, $key);
+        }
+    }
+
+    /**
+     * Sub-headings in a text sit below the h1 of the page, at one level or more.
+     *
+     * @throws InvalidStripType
+     */
+    private static function checkRichText(string $type, RichText $text): void
+    {
+        $levels = $text->getHeadings();
+
+        if ($levels === []) {
+            throw InvalidStripType::richTextWithoutHeadings($type, $text->getKey());
+        }
+
+        foreach ($levels ?? [] as $level) {
+            if (! in_array($level, RichText::LEVELS, true)) {
+                throw InvalidStripType::richTextHeading($type, $text->getKey(), $level);
+            }
         }
     }
 

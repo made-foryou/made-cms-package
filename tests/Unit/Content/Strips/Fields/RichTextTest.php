@@ -48,6 +48,85 @@ it('makes a heading a paragraph with its words when it takes no headings', funct
     'a heading in a wrapper the cleaning removes' => ['<b id="docs-internal-guid-1"><h2>Kop</h2><p>Tekst</p></b>', '<p>Kop</p><p>Tekst</p>'],
 ]);
 
+it('takes no sub-headings by default and takes them as a changed copy', function (): void {
+    $field = RichText::make('tekst');
+    $headings = $field->headings(['h3', 'h2', 'h3']);
+
+    expect($field->hasHeadings())->toBeFalse()
+        ->and($field->getHeadings())->toBeNull()
+        ->and($headings->hasHeadings())->toBeTrue()
+        ->and($headings->getHeadings())->toBe(['h2', 'h3'])
+        ->and(RichText::make('tekst')->headings(['h7', 'h4', 'h1'])->getHeadings())->toBe(['h1', 'h4', 'h7']);
+});
+
+it('tells the side panel its blocks and what a heading becomes', function (): void {
+    $paragraphs = array_fill_keys(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'], 'p');
+
+    expect(RichText::make('tekst')->describe())->toMatchArray(['blocks' => [], 'heading_map' => $paragraphs])
+        ->and(RichText::make('tekst')->headings(['h2', 'h3', 'h4'])->describe())->toMatchArray([
+            'blocks' => [
+                ['value' => 'p', 'label' => 'Alinea', 'level' => null],
+                ['value' => 'h2', 'label' => 'Tussenkop', 'level' => 'H2'],
+                ['value' => 'h3', 'label' => 'Kleine tussenkop', 'level' => 'H3'],
+                ['value' => 'h4', 'label' => 'Kleine tussenkop', 'level' => 'H4'],
+            ],
+            'heading_map' => ['h1' => 'h2', 'h2' => 'h2', 'h3' => 'h3', 'h4' => 'h4', 'h5' => 'h4', 'h6' => 'h4'],
+        ]);
+});
+
+it('makes a heading the first level it takes at or below its own, or else its lowest', function (array $levels, array $map): void {
+    expect(RichText::make('tekst')->headings($levels)->headingMap())->toBe($map);
+})->with([
+    'h2 and h3' => [['h2', 'h3'], ['h1' => 'h2', 'h2' => 'h2', 'h3' => 'h3', 'h4' => 'h3', 'h5' => 'h3', 'h6' => 'h3']],
+    'h3 and h5' => [['h5', 'h3'], ['h1' => 'h3', 'h2' => 'h3', 'h3' => 'h3', 'h4' => 'h5', 'h5' => 'h5', 'h6' => 'h5']],
+    'only h4' => [['h4'], ['h1' => 'h4', 'h2' => 'h4', 'h3' => 'h4', 'h4' => 'h4', 'h5' => 'h4', 'h6' => 'h4']],
+    'every level it can take' => [['h2', 'h3', 'h4', 'h5', 'h6'], ['h1' => 'h2', 'h2' => 'h2', 'h3' => 'h3', 'h4' => 'h4', 'h5' => 'h5', 'h6' => 'h6']],
+]);
+
+it('keeps the sub-headings it takes in their one shape', function (string $html, string $stored): void {
+    $field = RichText::make('tekst')->headings(['h2', 'h3']);
+
+    expect($field->normalize($html))->toBe($stored)
+        ->and($field->render($html))->toBe($stored)
+        ->and($field->normalize($stored))->toBe($stored);
+})->with([
+    'its levels' => ['<h2>Over ons</h2><p>Wij trainen.</p><h3>Waar</h3><p>In de hal.</p>', '<h2>Over ons</h2><p>Wij trainen.</p><h3>Waar</h3><p>In de hal.</p>'],
+    'other levels to the nearest it takes' => ['<h1>Een</h1><h2>Twee</h2><h3>Drie</h3><h4>Vier</h4><h6>Zes</h6>', '<h2>Een</h2><h2>Twee</h2><h3>Drie</h3><h3>Vier</h3><h3>Zes</h3>'],
+    'its attributes go' => ['<h2 id="over" class="kop" style="color:red" onclick="x()">Over ons</h2>', '<h2>Over ons</h2>'],
+    'bold, emphasis and a link stay' => ['<h3>Over <strong>ons</strong> en <em>de</em> <a href="/club">club</a></h3>', '<h3>Over <strong>ons</strong> en <em>de</em> <a href="/club">club</a></h3>'],
+    'blocks inside become spaces' => ['<h2><p>Over</p><ul><li>ons</li></ul></h2>', '<h2>Over ons</h2>'],
+    'an anchor without words goes' => ['<h2><a name="_Toc1"></a>Jaarverslag</h2>', '<h2>Jaarverslag</h2>'],
+    'a heading without words goes' => ['<h2>&nbsp;</h2><h3><br></h3><p>Tekst</p>', '<p>Tekst</p>'],
+    'a heading in an item of a list keeps only its words' => ['<ol><li>Eerst<h3>Kop</h3></li></ol>', '<ol><li>EerstKop</li></ol>'],
+    'a heading in a link keeps only its words' => ['<a href="/club"><h2>Club</h2></a>', '<a href="/club">Club</a>'],
+    'a heading in a wrapper the cleaning removes' => ['<div><section><h4>Kop</h4></section></div>', '<h3>Kop</h3>'],
+]);
+
+it('keeps sub-headings next to tables, and only the words of a heading in a cell', function (): void {
+    $field = RichText::make('tekst')->tables()->headings(['h2']);
+    $html = '<h2>Tijden</h2><table><tbody><tr><td><h3>Dag</h3>maandag</td></tr></tbody></table><h3>Feestdagen</h3>';
+
+    expect($field->normalize($html))->toBe('<h2>Tijden</h2><table><tbody><tr><td>Dag maandag</td></tr></tbody></table><h2>Feestdagen</h2>')
+        ->and(RichText::make('tekst')->headings(['h2'])->normalize($html))->toBe('<h2>Tijden</h2><h2>Dag</h2>maandag<h2>Feestdagen</h2>');
+});
+
+it('keeps the sub-headings of a text pasted from an office program', function (string $fixture, string $stored): void {
+    $field = RichText::make('tekst')->headings(['h2', 'h3']);
+    $html = (string) file_get_contents(__DIR__.'/../../../../Fixtures/RichText/'.$fixture);
+
+    expect(str_replace("\n", '', (string) $field->normalize($html)))->toBe($stored)
+        ->and($field->normalize($stored))->toBe($stored);
+})->with([
+    'Word' => [
+        'word-headings.html',
+        '<h2>Jaarverslag</h2><p>Het was een goed jaar voor de club.</p><h2>Inleiding</h2><p>We hebben vier nieuwe teams.</p><h3>Cijfers</h3><h3>Leden per team</h3><p></p>',
+    ],
+    'Google Docs' => [
+        'google-docs-headings.html',
+        '<h2>Openingstijden</h2><p>We zijn open van maandag tot en met zaterdag.</p><h3>Feestdagen</h3><p>Op feestdagen zijn we dicht.</p>',
+    ],
+]);
+
 it('takes a heading in a table cell as words of the cell', function (): void {
     expect(RichText::make('tekst')->tables()->normalize('<table><tbody><tr><td><h2>Dag</h2>maandag</td></tr></tbody></table>'))
         ->toBe('<table><tbody><tr><td>Dag maandag</td></tr></tbody></table>');

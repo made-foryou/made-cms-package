@@ -12,16 +12,22 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerAction;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 /**
- * Text with a fixed set of markup: paragraphs, bold, italic, links and lists, and tables when it takes them.
+ * Text with a fixed set of markup: paragraphs, bold, italic, links and lists, and sub-headings and tables when it
+ * takes them.
  *
  * It is stored as cleaned HTML and cleaned again when it renders, so every stack prints it as it is. Common text
  * markup outside the set (divs, spans, tables it does not take …) loses its tags but keeps its text; everything else,
- * such as scripts, styles and embeds, disappears with its content. A heading becomes a paragraph with its words. A
- * table it takes has the one shape RichTextParser gives it.
+ * such as scripts, styles and embeds, disappears with its content. A heading becomes a sub-heading it takes, or else a
+ * paragraph, with its words (headingMap()). A table it takes has the one shape RichTextParser gives it.
  */
 final class RichText extends Field
 {
     public const int MAX_LENGTH = 65535;
+
+    /**
+     * Every level a sub-heading can have: the page has its own h1.
+     */
+    public const array LEVELS = ['h2', 'h3', 'h4', 'h5', 'h6'];
 
     /**
      * Elements whose tags are removed while their text stays, e.g. when pasting from Word or another site.
@@ -49,13 +55,18 @@ final class RichText extends Field
     private const string ENDS_BLOCK = '/<(?:\/?(?:p|li|ul|ol|h[1-6])|br)\b[^>]*>/i';
 
     /**
-     * One sanitizer without tables (false) and one with them (true), each made once.
+     * One sanitizer per combination of tables and sub-heading levels, each made once.
      *
-     * @var array<int, HtmlSanitizer>
+     * @var array<string, HtmlSanitizer>
      */
     private static array $sanitizers = [];
 
     private bool $tables = false;
+
+    /**
+     * @var list<string>|null
+     */
+    private ?array $headings = null;
 
     public static function make(string $key): self
     {
@@ -84,9 +95,111 @@ final class RichText extends Field
         return $this->tables;
     }
 
+    /**
+     * Lets an editor make sub-headings at these levels, h2 to h6. A heading at another level, pasted or stored, becomes
+     * one of them (headingMap()).
+     *
+     * @param  list<string>  $levels
+     */
+    public function headings(array $levels): self
+    {
+        $field = clone $this;
+        $field->headings = array_values(array_unique($levels));
+
+        return $field;
+    }
+
+    /**
+     * The levels of its sub-headings from high to low, a level that is no heading last for the catalogue to refuse;
+     * null when it takes no sub-headings.
+     *
+     * @return list<string>|null
+     */
+    public function getHeadings(): ?array
+    {
+        if ($this->headings === null) {
+            return null;
+        }
+
+        $order = array_flip(self::HEADINGS);
+        $levels = $this->headings;
+
+        usort($levels, static fn (string $a, string $b): int => ($order[$a] ?? PHP_INT_MAX) <=> ($order[$b] ?? PHP_INT_MAX));
+
+        return $levels;
+    }
+
+    public function hasHeadings(): bool
+    {
+        return $this->levels() !== [];
+    }
+
+    /**
+     * What a heading of each level becomes, the one rule for it: the first level it takes at or below its own, or else
+     * its lowest; a paragraph when it takes no sub-headings. The parser applies it, the side panel gets it.
+     *
+     * @return array<string, string>
+     */
+    public function headingMap(): array
+    {
+        $levels = $this->levels();
+        $map = [];
+
+        foreach (self::HEADINGS as $heading) {
+            $map[$heading] = $levels === []
+                ? 'p'
+                : array_find($levels, static fn (string $level): bool => $level >= $heading) ?? $levels[count($levels) - 1];
+        }
+
+        return $map;
+    }
+
+    /**
+     * Whether it takes tables, the blocks an editor chooses from (a paragraph and each level, empty without
+     * sub-headings) and what a heading becomes.
+     */
     protected function details(): array
     {
-        return ['max_length' => self::MAX_LENGTH, 'tables' => $this->tables];
+        return [
+            'max_length' => self::MAX_LENGTH,
+            'tables' => $this->tables,
+            'blocks' => $this->blocks(),
+            'heading_map' => $this->headingMap(),
+        ];
+    }
+
+    /**
+     * @return list<array{value: string, label: string, level: string|null}>
+     */
+    private function blocks(): array
+    {
+        $levels = $this->levels();
+
+        if ($levels === []) {
+            return [];
+        }
+
+        $blocks = [['value' => 'p', 'label' => (string) __('made-cms-package::strips.rich_text.paragraph'), 'level' => null]];
+
+        foreach ($levels as $index => $level) {
+            $blocks[] = [
+                'value' => $level,
+                'label' => (string) __('made-cms-package::strips.rich_text.'.($index === 0 ? 'heading' : 'subheading')),
+                'level' => (string) __('made-cms-package::strips.heading.tags.'.$level),
+            ];
+        }
+
+        return $blocks;
+    }
+
+    /**
+     * The levels of its sub-headings it can have, from high to low.
+     *
+     * @return list<string>
+     */
+    private function levels(): array
+    {
+        return array_values(array_intersect(self::LEVELS, $this->headings ?? []));
     }
 
     /**
@@ -143,16 +256,6 @@ final class RichText extends Field
     }
 
     /**
-     * What a heading of each level becomes: a paragraph.
-     *
-     * @return array<string, string>
-     */
-    public function headingMap(): array
-    {
-        return array_fill_keys(self::HEADINGS, 'p');
-    }
-
-    /**
      * The HTML with every table in its place replaced by the separator; only a field that takes tables stores them.
      */
     private function withoutTables(string $html, string $separator): string
@@ -162,11 +265,15 @@ final class RichText extends Field
 
     private function sanitizer(): HtmlSanitizer
     {
-        $tables = $this->tables;
+        $levels = $this->levels();
+        $key = ($this->tables ? 'tables' : 'text').':'.implode(',', $levels);
 
-        if (array_key_exists((int) $tables, self::$sanitizers)) {
-            return self::$sanitizers[(int) $tables];
+        if (array_key_exists($key, self::$sanitizers)) {
+            return self::$sanitizers[$key];
         }
+
+        // Blocking an element it allows would undo allowing it.
+        $allowed = [...($this->tables ? self::TABLE : []), ...$levels];
 
         $config = (new HtmlSanitizerConfig)
             ->defaultAction(HtmlSanitizerAction::Drop)
@@ -184,17 +291,17 @@ final class RichText extends Field
             ->withMaxInputLength(-1);
 
         foreach (self::KEEP_TEXT_OF as $element) {
-            if (! $tables || ! in_array($element, self::TABLE, true)) {
+            if (! in_array($element, $allowed, true)) {
                 $config = $config->blockElement($element);
             }
         }
 
-        foreach ($tables ? self::TABLE : [] as $element) {
+        foreach ($allowed as $element) {
             $config = $config->allowElement($element);
         }
 
-        $parser = new RichTextParser($tables, [...self::KEEP_TEXT_OF, 'a', 'em', 'strong'], $this->headingMap());
+        $parser = new RichTextParser($this->tables, [...self::KEEP_TEXT_OF, 'a', 'em', 'strong'], $this->headingMap());
 
-        return self::$sanitizers[(int) $tables] = new HtmlSanitizer($config, $parser);
+        return self::$sanitizers[$key] = new HtmlSanitizer($config, $parser);
     }
 }

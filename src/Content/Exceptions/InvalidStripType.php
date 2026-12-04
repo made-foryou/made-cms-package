@@ -96,6 +96,16 @@ final class InvalidStripType extends RuntimeException
         return new self("Strip type [{$type}] field [{$field}] has the default level [{$tag}] outside its levels.");
     }
 
+    public static function richTextHeading(string $type, string $field, string $level): self
+    {
+        return new self("Strip type [{$type}] field [{$field}] takes the heading level [{$level}] in its text; use h2 to h6, the page has its own h1.");
+    }
+
+    public static function richTextWithoutHeadings(string $type, string $field): self
+    {
+        return new self("Strip type [{$type}] field [{$field}] takes sub-headings at no level; give one or more of h2 to h6, or leave headings() out.");
+    }
+
     public static function imageDefault(string $type, string $field): self
     {
         return new self("Strip type [{$type}] field [{$field}] is an image and cannot have a default; the id of a file differs per database.");

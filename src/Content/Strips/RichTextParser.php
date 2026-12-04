@@ -272,8 +272,8 @@ final readonly class RichTextParser implements ParserInterface
     }
 
     /**
-     * Leaves only words with their inline markup in the element: blocks become spaces, what the sanitizer drops goes
-     * now, and every run of spaces becomes one, without spaces at the start or the end.
+     * Leaves only words with their inline markup in the element: blocks become spaces, what the sanitizer drops and
+     * markup without words go now, and every run of spaces becomes one, without spaces at the start or the end.
      */
     private function keepWords(Element $element): void
     {
@@ -282,7 +282,8 @@ final readonly class RichTextParser implements ParserInterface
         }
 
         foreach (iterator_to_array($element->querySelectorAll('*')) as $inline) {
-            if (! in_array($inline->localName, $this->keepsText, true)) {
+            // Markup without words, such as the anchor Word puts in a heading, holds nothing to keep.
+            if (! in_array($inline->localName, $this->keepsText, true) || $inline->textContent === '') {
                 $inline->remove();
             }
         }

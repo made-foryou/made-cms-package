@@ -15,6 +15,7 @@ use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
 use Made\CmsPackage\Tests\Fixtures\Strips\Downloads;
+use Made\CmsPackage\Tests\Fixtures\Strips\Membership;
 use Made\CmsPackage\Tests\Fixtures\Strips\Teaser;
 
 beforeEach(function (): void {
@@ -197,6 +198,19 @@ it('renders a heading as its text and level, also one stored as text', function 
     expect(RenderStrips::run($page)->toArray())->toBe([
         ['id' => 'a', 'type' => 'banner', 'kop' => ['text' => 'Welkom', 'tag' => 'h1'], 'label' => null, 'kaarten' => [['id' => 'k1', 'titel' => ['text' => 'Teams', 'tag' => 'h3']]]],
         ['id' => 'b', 'type' => 'banner', 'kop' => ['text' => 'Agenda', 'tag' => 'h2'], 'label' => null, 'kaarten' => []],
+    ]);
+});
+
+it('renders a number as an int and an amount as its cents and currency, also one stored as text, and a text that is neither as null', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Membership]));
+    $page = Page::factory()->published()->withStrips([
+        storedStrip('membership', ['leden' => 120, 'inschrijfgeld' => ['cents' => 2500, 'currency' => 'EUR'], 'tarieven' => [['id' => 'k1', 'bedrag' => '187,50']]], id: 'a'),
+        storedStrip('membership', ['leden' => '60+', 'inschrijfgeld' => '25'], id: 'b'),
+    ])->create();
+
+    expect(RenderStrips::run($page)->toArray())->toBe([
+        ['id' => 'a', 'type' => 'membership', 'kop' => null, 'leden' => 120, 'inschrijfgeld' => ['cents' => 2500, 'currency' => 'EUR'], 'tarieven' => [['id' => 'k1', 'groep' => null, 'bedrag' => ['cents' => 18750, 'currency' => 'EUR']]]],
+        ['id' => 'b', 'type' => 'membership', 'kop' => null, 'leden' => null, 'inschrijfgeld' => ['cents' => 2500, 'currency' => 'EUR'], 'tarieven' => []],
     ]);
 });
 

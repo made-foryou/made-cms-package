@@ -13,6 +13,7 @@ use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
+use Made\CmsPackage\Tests\Fixtures\Strips\Membership;
 
 beforeEach(function (): void {
     useStripTypes();
@@ -287,6 +288,35 @@ it('stores a heading that was stored as text as a text with its level when anoth
 
     expect($strip->values['kop'])->toBe(['text' => 'Welkom', 'tag' => 'h2'])
         ->and($strip->values['kaarten'])->toBe([['id' => $card, 'titel' => ['text' => 'Spelen', 'tag' => 'h3']]]);
+});
+
+it('stores a number and an amount that were stored as text in their stored form when another field changes', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Membership]));
+    $rate = (string) Str::uuid();
+    $page = Page::factory()->published()->withStrips([
+        storedStrip('membership', ['kop' => 'Lid worden', 'leden' => ' 120 ', 'inschrijfgeld' => '25', 'tarieven' => [['id' => $rate, 'groep' => 'Jeugd', 'bedrag' => '95,5']]], id: 'a'),
+    ])->create();
+
+    $strip = UpdateStrip::run($page, 'a', ['kop' => 'Word lid'], chooseLevels: true);
+
+    expect($strip->values['leden'])->toBe(120)
+        ->and($strip->values['inschrijfgeld'])->toBe(['cents' => 2500, 'currency' => 'EUR'])
+        ->and($strip->values['tarieven'])->toBe([['id' => $rate, 'groep' => 'Jeugd', 'bedrag' => ['cents' => 9550, 'currency' => 'EUR']]]);
+});
+
+it('asks again for a required number that was stored as a text that is no number', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Membership]));
+    $draft = [storedStrip('membership', ['kop' => 'Lid worden', 'leden' => '60+'], id: 'a')];
+    $page = Page::factory()->withDraft($draft)->create();
+
+    try {
+        UpdateStrip::run($page, 'a', ['kop' => 'Word lid'], chooseLevels: true);
+        $this->fail('The values were accepted.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toBe(['leden' => ['Vul Leden in.']]);
+    }
+
+    expect(Page::query()->findOrFail($page->id)->draft_strips)->toBeStoredAs($draft);
 });
 
 it('refuses a level its heading does not offer', function (array $values, string $path): void {

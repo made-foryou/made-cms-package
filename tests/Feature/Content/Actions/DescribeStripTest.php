@@ -13,6 +13,7 @@ use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
+use Made\CmsPackage\Tests\Fixtures\Strips\Membership;
 
 beforeEach(function (): void {
     useStripTypes();
@@ -99,6 +100,18 @@ it('describes a heading stored as text as a text with its level', function (): v
         'kop' => ['text' => 'Welkom', 'tag' => 'h2'],
         'label' => null,
         'kaarten' => [['id' => 'k1', 'titel' => ['text' => 'Teams', 'tag' => 'h3']]],
+    ]);
+});
+
+it('describes a number and an amount stored as text in their stored form, and a text that is neither as nothing', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Membership]));
+    $page = Page::factory()->withDraft([storedStrip('membership', ['leden' => '120', 'inschrijfgeld' => 'gratis', 'tarieven' => [['id' => 'k1', 'bedrag' => '95,50']]], id: 'a')])->create();
+
+    expect(DescribeStrip::run($page, 'a')->values)->toBe([
+        'kop' => null,
+        'leden' => 120,
+        'inschrijfgeld' => null,
+        'tarieven' => [['id' => 'k1', 'bedrag' => ['cents' => 9550, 'currency' => 'EUR']]],
     ]);
 });
 

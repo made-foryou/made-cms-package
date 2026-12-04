@@ -173,7 +173,7 @@ it('cleans the values after validation, also inside items', function (): void {
 
     expect($normalized)->toBe([
         'kop' => '<b>Welkom</b>',
-        'tekst' => 'Over<p>Wij <strong>spelen</strong>.</p>',
+        'tekst' => '<p>Over</p><p>Wij <strong>spelen</strong>.</p>',
         'actie' => ['text' => 'Ga', 'link' => ['page' => 4]],
         'knoppen' => [['id' => '6f1d2c3b-4a5e-4f60-8b7c-1d2e3f4a5b6c', 'tekst' => 'Ga', 'gaat_naar' => ['url' => '/lid-worden']]],
     ]);
@@ -314,6 +314,20 @@ it('names the fields that are headings for the overview of the headings, a headi
         ['path' => 'kop', 'list' => null],
         ['path' => 'kaarten.*.titel', 'list' => 'Kaarten'],
     ])->and((new Hero)->headings())->toBe([]);
+});
+
+it('names the rich text that takes sub-headings for the overview of the headings, one in a list with its list', function (): void {
+    $type = new InlineStripType('tekst', [
+        RichText::make('tekst')->headings(['h2', 'h3']),
+        RichText::make('noot'),
+        Items::make('groepen', [RichText::make('uitleg')->headings(['h4'])])->label('Groepen'),
+    ]);
+
+    expect($type->headingTexts())->toBe([
+        ['path' => 'tekst', 'list' => null],
+        ['path' => 'groepen.*.uitleg', 'list' => 'Groepen'],
+    ])->and($type->headings())->toBe([])
+        ->and((new Banner)->headingTexts())->toBe([]);
 });
 
 it('validates with messages of its own, in the language of the CMS', function (array $values, string $path, string $message): void {

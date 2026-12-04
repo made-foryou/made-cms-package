@@ -8,8 +8,9 @@
  * than one H1, a level skipped and an empty heading. A heading the site hides with css counts too, because search
  * engines read it; a hidden strip is not in the frame, so neither are its headings.
  *
- * A heading of a field opens that field (made-cms:choose with the field, through edit.js and made-cms:select); a
- * heading the site or the view prints is fixed and cannot be clicked. The markup and every text come from the server
+ * A heading of a field opens that field (made-cms:choose with the field, through edit.js and made-cms:select), a
+ * sub-heading in rich text that text at that heading; a heading the site or the view prints is fixed and cannot be
+ * clicked. The markup and every text come from the server
  * (cms/edit.blade.php and lang/); this file never holds copy.
  */
 
@@ -95,7 +96,12 @@ function join(parts) {
 }
 
 function keyOf(heading) {
-    return heading.strip + '\n' + heading.field;
+    return heading.strip + '\n' + heading.field + '\n' + (heading.nth ?? '');
+}
+
+/* A sub-heading in rich text: the editor chooses another kind of heading in the text itself. */
+function inText(heading) {
+    return heading.nth !== null && heading.nth !== undefined && clickable(heading);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
@@ -139,12 +145,13 @@ function signalsOf(list) {
         if (after > before + 1) {
             const missing = levels['h' + (before + 1)];
             const chooses = heading.heading && clickable(heading);
+            const meta = chooses ? texts.skipped_meta : (inText(heading) ? texts.skipped_text_meta : texts.skipped_fixed_meta);
 
             flagged.add(heading);
             signals.push(signal(
                 format(texts.skipped, { before: levels['h' + before], after: levels['h' + after], missing }),
-                format(chooses ? texts.skipped_meta : texts.skipped_fixed_meta, { text: quote(heading), missing }),
-                chooses ? heading : null,
+                format(meta, { text: quote(heading), missing }),
+                chooses || inText(heading) ? heading : null,
             ));
         }
     }
@@ -169,7 +176,7 @@ function signalsOf(list) {
 
 function open(heading) {
     opened = keyOf(heading);
-    shell.dispatchEvent(new CustomEvent('made-cms:choose', { detail: { id: heading.strip, field: heading.field, count: heading.count } }));
+    shell.dispatchEvent(new CustomEvent('made-cms:choose', { detail: { id: heading.strip, field: heading.field, count: heading.count, heading: heading.nth ?? null } }));
 }
 
 function signalElement(entry) {

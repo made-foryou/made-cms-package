@@ -23,6 +23,10 @@ use Symfony\Component\HtmlSanitizer\Parser\ParserInterface;
  * cells; a footer becomes its last rows and a caption a paragraph before it. A cell holds words with bold, italic
  * and links: its blocks and line breaks become spaces, a table in it its words. A table without a cell disappears.
  * Rows keep their own length: making them as long as the longest could turn a short text into a huge one.
+ *
+ * A heading becomes the element its level maps to, a sub-heading the field takes or a paragraph, holding its words
+ * with bold, italic and links: blocks in it become spaces and its attributes go. A heading without words disappears,
+ * and one inside a list, a link, bold or italic keeps only its words where it stands.
  */
 final readonly class RichTextParser implements ParserInterface
 {
@@ -37,15 +41,24 @@ final readonly class RichTextParser implements ParserInterface
         'section', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr', 'ul',
     ];
 
+    /**
+     * Elements in which a heading keeps only its words: a block of its own cannot stand there.
+     */
+    private const string HOLDS_WORDS_ONLY = 'li, ul, ol, a, strong, em';
+
     private NativeParser $parser;
 
     /**
      * @param  list<string>  $keepsText  with tables: the elements whose text the sanitizer keeps; in a cell every other
-     *                                   element goes with its text before the words of the cell are trimmed
+     *                                   element goes with its text before the words of the cell are trimmed; the
+     *                                   same holds for the words of a heading
+     * @param  array<string, string>  $headings  h1 to h6 => the element a heading of that level becomes; empty leaves
+     *                                           headings to the sanitizer
      */
     public function __construct(
         private bool $tables = false,
         private array $keepsText = [],
+        private array $headings = [],
     ) {
         $this->parser = new NativeParser;
     }
@@ -94,7 +107,45 @@ final readonly class RichTextParser implements ParserInterface
             }
         }
 
+        if ($this->headings !== [] && $root instanceof Element) {
+            $this->shapeHeadings($root);
+        }
+
         return $root;
+    }
+
+    /**
+     * Gives every heading the element its level maps to. Runs after the tables, so a heading in a cell is words already.
+     */
+    private function shapeHeadings(Element $root): void
+    {
+        foreach (iterator_to_array($root->querySelectorAll(implode(', ', array_keys($this->headings)))) as $heading) {
+            // A heading inside another one became words of that one.
+            if ($heading->parentNode === null) {
+                continue;
+            }
+
+            if ($heading->parentElement?->closest(self::HOLDS_WORDS_ONLY) !== null) {
+                $heading->replaceWith(...iterator_to_array($heading->childNodes));
+
+                continue;
+            }
+
+            $this->keepWords($heading);
+
+            if (preg_match('/[^\s\x{a0}]/u', $heading->textContent ?? '') !== 1) {
+                $heading->remove();
+
+                continue;
+            }
+
+            $shaped = $heading->ownerDocument?->createElement($this->headings[$heading->localName] ?? 'p');
+
+            if ($shaped instanceof Element) {
+                $shaped->append(...iterator_to_array($heading->childNodes));
+                $heading->replaceWith($shaped);
+            }
+        }
     }
 
     private function shape(Element $table): void
@@ -221,8 +272,8 @@ final readonly class RichTextParser implements ParserInterface
     }
 
     /**
-     * Leaves only words with their inline markup in the element: blocks become spaces, what the sanitizer drops goes
-     * now, and every run of spaces becomes one, without spaces at the start or the end.
+     * Leaves only words with their inline markup in the element: blocks become spaces, what the sanitizer drops and
+     * markup without words go now, and every run of spaces becomes one, without spaces at the start or the end.
      */
     private function keepWords(Element $element): void
     {
@@ -231,7 +282,8 @@ final readonly class RichTextParser implements ParserInterface
         }
 
         foreach (iterator_to_array($element->querySelectorAll('*')) as $inline) {
-            if (! in_array($inline->localName, $this->keepsText, true)) {
+            // Markup without words, such as the anchor Word puts in a heading, holds nothing to keep.
+            if (! in_array($inline->localName, $this->keepsText, true) || $inline->textContent === '') {
                 $inline->remove();
             }
         }

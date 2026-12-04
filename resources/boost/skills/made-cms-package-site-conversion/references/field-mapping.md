@@ -20,6 +20,7 @@ Read this when you decide the fields of a strip type. Field types live in
 | A heading | `Heading::make('kop')` | Stored as `{text, tag}`. Set `->tag()` to the level the design uses; see below. |
 | One sentence or a short blurb, no formatting | `Text` (one line) or `LongText` (several lines, plain) | `LongText` is printed escaped with `nl2br`. |
 | Text with bold, a list, two or more paragraphs, or an inline link | `RichText` | Only `p`, `strong`, `em`, `ul`, `ol`, `li` and `a href` survive. Use it for body copy, never for a title. |
+| Sub-headings inside body copy (a long text, legal pages, a text divided in parts) | `RichText::make('tekst')->headings(['h3'])` | The levels below the heading of the strip (`h3` under an `h2`, a second level only when the design has one); never `h1`. Without `->headings()` a heading in the text becomes a paragraph. Style them through the class of the strip (`.tekst h3`). |
 | A table (prices, opening hours, a comparison) inside body copy | `RichText::make('tekst')->tables()` | Rows, columns and a header row; no merged cells, alignment or colours. Style it through the class of the strip, also on a phone (see the README). |
 | One button or call to action | `Button::make('knop')` | Text and link together; renders as `{text, link: {href, target, rel}}` or `null`. |
 | Two or more buttons | `Items::make('knoppen', [Button::make('knop')->required()])->max(2)` | A list of buttons; use `max()` to match the design. |
@@ -64,7 +65,9 @@ Leaving these out is a feature. Each field is something an editor must understan
 - If the design colours or italicises a word inside a heading ("Meer dan alleen *tafeltennis*"), use
   `Heading::make('kop')->emphasis()` and print it so the `<em>` styles it. Do not add a second field such as
   `kop_accent` for the coloured part: it splits one sentence in two for the editor.
-- Style headings by class, never by tag (`h2 {}`), because the level is a value of the field.
+- Style headings by class, never by tag (`h2 {}`), because the level is a value of the field. A sub-heading inside
+  rich text (`->headings()`) has no class: style it through the class of the strip (`.tekst h3`).
+- Emphasis in rich text is an `<em>` from the button "Nadruk"; style `.tekst em` the way the design shows emphasis.
 - `->emphasis()` is also available on `Text`, for example for a label with one highlighted word.
 
 ## Labels, hints, required and defaults

@@ -88,6 +88,20 @@ it('stores a table in rich text that takes tables, and only its words in rich te
         ->assertJsonPath('strip.values.noot', 'GroepPer jaar<p>Jeugd</p>€ 120');
 });
 
+it('stores the sub-headings of rich text that takes them, and paragraphs in rich text that does not', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new InlineStripType('tekst', [
+        RichText::make('tekst')->headings(['h2', 'h3']),
+        RichText::make('noot'),
+    ])]));
+    $page = Page::factory()->published()->withStrips([storedStrip('tekst', id: 'a')])->create();
+    $html = '<h1 class="titel">Jaarverslag</h1><p>Een goed jaar.</p><h4>Leden</h4>';
+
+    $this->putJson('made-cms/pages/'.$page->id.'/strips/a', ['values' => ['tekst' => $html, 'noot' => $html]])
+        ->assertOk()
+        ->assertJsonPath('strip.values.tekst', '<h2>Jaarverslag</h2><p>Een goed jaar.</p><h3>Leden</h3>')
+        ->assertJsonPath('strip.values.noot', '<p>Jaarverslag</p><p>Een goed jaar.</p><p>Leden</p>');
+});
+
 it('stores a link to a page of the site', function (): void {
     $about = Page::factory()->create();
     $page = heroPage();

@@ -93,6 +93,24 @@ it('tells which rich text takes tables, also in an item of a list', function ():
         ->and($fields[2]['fields'][0]['tables'] ?? null)->toBeTrue();
 });
 
+it('tells which rich text takes sub-headings and what a heading becomes, also in an item of a list', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new InlineStripType('tarieven', [
+        RichText::make('tekst')->headings(['h2', 'h3']),
+        RichText::make('noot'),
+        Items::make('groepen', [RichText::make('uitleg')->headings(['h4'])]),
+    ])]));
+    $page = Page::factory()->withDraft([storedStrip('tarieven', id: 'a')])->create();
+
+    $fields = DescribeStrip::run($page, 'a')->fields;
+
+    expect(array_column($fields[0]['blocks'] ?? [], 'value'))->toBe(['p', 'h2', 'h3'])
+        ->and($fields[0]['heading_map']['h1'] ?? null)->toBe('h2')
+        ->and($fields[1]['blocks'] ?? null)->toBe([])
+        ->and($fields[1]['heading_map']['h2'] ?? null)->toBe('p')
+        ->and(array_column($fields[2]['fields'][0]['blocks'] ?? [], 'label'))->toBe(['Alinea', 'Tussenkop'])
+        ->and($fields[2]['fields'][0]['heading_map']['h2'] ?? null)->toBe('h4');
+});
+
 it('leaves out stored values of fields the type no longer has', function (): void {
     $page = Page::factory()->withDraft([storedStrip('cards', ['kaarten' => [], 'oud' => 'weg'], id: 'a')])->create();
 

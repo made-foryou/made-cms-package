@@ -5,10 +5,12 @@ declare(strict_types=1);
 use Carbon\CarbonImmutable;
 use Dom\Element;
 use Dom\HTMLDocument;
+use Dom\Node;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Strips\Fields\RichText;
 use Made\CmsPackage\Content\Strips\Fields\Text;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
@@ -279,8 +281,8 @@ it('hands the strips of the working copy and the texts to the script', function 
         ->getContent());
 
     expect($config['strips'])->toBe([
-        ['id' => 'a', 'type' => 'hero', 'label' => 'Hero', 'visible' => true, 'known' => true, 'fields' => '7 velden', 'summary' => 'Welkom', 'headings' => []],
-        ['id' => 'b', 'type' => 'cards', 'label' => 'Kaarten', 'visible' => false, 'known' => true, 'fields' => '1 veld', 'summary' => null, 'headings' => []],
+        ['id' => 'a', 'type' => 'hero', 'label' => 'Hero', 'visible' => true, 'known' => true, 'fields' => '7 velden', 'summary' => 'Welkom', 'headings' => [], 'heading_texts' => []],
+        ['id' => 'b', 'type' => 'cards', 'label' => 'Kaarten', 'visible' => false, 'known' => true, 'fields' => '1 veld', 'summary' => null, 'headings' => [], 'heading_texts' => []],
     ])->and($config['counts'])->toBe('2 stroken, 1 verborgen')
         ->and($config['texts'])->toMatchArray([
             'position' => 'Strook :n van :m',
@@ -465,8 +467,9 @@ it('gives rich text a hidden button for a table and the buttons of a table below
     expect($button?->hasAttribute('hidden'))->toBeTrue()
         ->and($button?->getAttribute('aria-pressed'))->toBe('false')
         ->and(trim((string) $button?->textContent))->toBe('Tabel')
-        // The buttons of a table stand between the toolbar and the text, so Shift+Tab from the first cell reaches them.
-        ->and($bar?->previousElementSibling?->getAttribute('data-slot'))->toBe('toolbar')
+        // The buttons of a table stand between the toolbar with the blocks and the text, so Shift+Tab from the first
+        // cell reaches them.
+        ->and($bar?->previousElementSibling?->getAttribute('data-slot'))->toBe('blocks')
         ->and($bar?->nextElementSibling?->getAttribute('data-slot'))->toBe('input')
         ->and($bar?->hasAttribute('hidden'))->toBeTrue()
         ->and($bar?->getAttribute('role'))->toBe('toolbar')
@@ -488,6 +491,56 @@ it('gives rich text a hidden button for a table and the buttons of a table below
             static fn (Element $each): string => $each->getAttribute('type') ?? '',
             iterator_to_array($bar?->querySelectorAll('button') ?? []),
         ))->each->toBe('button');
+});
+
+it('names the buttons of rich text after what they mean, not after how the site shows them', function (): void {
+    $page = Page::factory()->at('/over-ons')->create();
+
+    $response = $this->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages/'.$page->id.'/edit');
+    $document = HTMLDocument::createFromString((string) $response->getContent(), LIBXML_NOERROR);
+    $control = HTMLDocument::createFromString('<!doctype html><body>'.$document->querySelector('template[data-field="rich_text"]')?->innerHTML, LIBXML_NOERROR);
+    $button = static fn (string $command): ?Element => $control->querySelector('.opmaak > [data-slot="toolbar"] > button[data-command="'.$command.'"]');
+    // What an editor reads on a button, without the marker in front of it.
+    $words = static fn (string $command): string => trim(implode('', array_map(
+        static fn (Node $node): string => $node instanceof Element && $node->hasAttribute('aria-hidden') ? '' : (string) $node->textContent,
+        iterator_to_array($button($command)?->childNodes ?? []),
+    )));
+
+    expect(array_map(
+        static fn (Element $each): ?string => $each->getAttribute('data-command'),
+        iterator_to_array($control->querySelectorAll('.opmaak > [data-slot="toolbar"] > button[data-command]')),
+    ))->toBe(['bold', 'emphasis', 'link', 'bullets', 'numbers', 'table'])
+        ->and($button('emphasis')?->getAttribute('aria-label'))->toBe('Nadruk')
+        ->and($button('emphasis')?->getAttribute('title'))->toBe('Nadruk: de site bepaalt hoe dat eruitziet.')
+        // The panel gives the explanation an id and points the button at it.
+        ->and(trim((string) $button('emphasis')?->querySelector('[data-slot="emphasis-explained"]')?->textContent))->toBe('De site bepaalt hoe nadruk eruitziet.')
+        ->and($button('emphasis')?->getAttribute('aria-pressed'))->toBe('false')
+        ->and($words('bullets'))->toBe('Opsomming')
+        ->and($words('numbers'))->toBe('Genummerde lijst')
+        ->and($button('numbers')?->getAttribute('aria-pressed'))->toBe('false')
+        ->and($button('numbers')?->getAttribute('type'))->toBe('button');
+});
+
+it('gives rich text a hidden choice of block first in its toolbar, with its list below the toolbar', function (): void {
+    $page = Page::factory()->at('/over-ons')->create();
+
+    $response = $this->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages/'.$page->id.'/edit');
+    $document = HTMLDocument::createFromString((string) $response->getContent(), LIBXML_NOERROR);
+    $control = HTMLDocument::createFromString('<!doctype html><body>'.$document->querySelector('template[data-field="rich_text"]')?->innerHTML, LIBXML_NOERROR);
+    $button = $control->querySelector('.opmaak > [data-slot="toolbar"] > button[data-slot="block"]');
+    $list = $control->querySelector('.opmaak > [data-slot="blocks"]');
+
+    expect($button?->previousElementSibling)->toBeNull()
+        ->and($button?->hasAttribute('hidden'))->toBeTrue()
+        ->and($button?->getAttribute('type'))->toBe('button')
+        ->and($button?->getAttribute('aria-haspopup'))->toBe('listbox')
+        ->and($button?->getAttribute('aria-expanded'))->toBe('false')
+        ->and($button?->getAttribute('data-disabled-title'))->toBe('In een lijst of tabel staat alleen gewone tekst.')
+        ->and($button?->querySelector('[data-slot="block-name"]'))->not->toBeNull()
+        ->and($list?->previousElementSibling?->getAttribute('data-slot'))->toBe('toolbar')
+        ->and($list?->getAttribute('role'))->toBe('listbox')
+        ->and($list?->getAttribute('aria-label'))->toBe('Soort tekst')
+        ->and($list?->hasAttribute('hidden'))->toBeTrue();
 });
 
 it('puts the large window of a field in the shell, after the crop step', function (): void {
@@ -598,6 +651,17 @@ it('hands the edit shell the fields of every strip that are headings', function 
         ['path' => 'kop', 'list' => null],
         ['path' => 'kaarten.*.titel', 'list' => 'Kaarten'],
     ]);
+});
+
+it('hands the edit shell the rich text of every strip that takes sub-headings', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new InlineStripType('tekst', [RichText::make('tekst')->headings(['h3'])])]));
+    $page = Page::factory()->at('/over-ons')->withDraft([storedStrip('tekst', id: 'a')])->create();
+
+    $config = editShellConfig((string) $this->actingAs(Editor::factory()->create(), 'made-cms')
+        ->get('made-cms/pages/'.$page->id.'/edit')
+        ->getContent());
+
+    expect($config['strips'][0]['heading_texts'])->toBe([['path' => 'tekst', 'list' => null]]);
 });
 
 it('gives whoever opens Meta-overzicht the tab Koppen next to the opbouw, with its texts and script', function (Role $role): void {

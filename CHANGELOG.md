@@ -2,6 +2,16 @@
 
 ## [Unreleased](https://github.com/made-foryou/made-cms-package/compare/v0.4.0...main)
 
+### Added
+
+- Sub-headings in rich text (MADE-234): `RichText::make('tekst')->headings(['h2', 'h3'])` lets an editor make sub-headings at the levels the strip type gives, h2 to h6; an h1 never, the page has its own. Every editor with Pagina's makes them, for they are the structure of the text. A heading at another level, pasted from Word or Google Docs or stored before, becomes the first level the field takes at or below its own, or else its lowest: with h2 and h3 an h1 becomes an h2 and an h4 an h3. A sub-heading holds words with bold, italic and links, without attributes; one inside a list or a link keeps only its words. The catalogue refuses an h1, a level that is no heading and an empty list. In the side panel the first button of the toolbar shows the kind of text the caret is in and chooses another: "Alinea", "Tussenkop" for the first level and "Kleine tussenkop" for each next one, with its level; it is off in a list and a table, which hold plain text only, and works in the large window too. A pasted heading stays a sub-heading, outside a list and a table. Koppen lists a sub-heading with its strip and opens the text with the caret in it; a level it skips says to choose another kind of heading in the text.
+- A numbered list in rich text (MADE-234): the toolbar has "Genummerde lijst" next to "Opsomming", for every rich text field. The server already kept an `<ol>`.
+
+### Changed
+
+- A heading in rich text without sub-headings becomes a paragraph with its words, also when it is stored or rendered (MADE-234). Before, the server kept only its text, loose before the next block: `<h2>Over ons</h2><p>Wij trainen.</p>` was stored as `Over ons<p>Wij trainen.</p>` and is now `<p>Over ons</p><p>Wij trainen.</p>`, as the side panel already made it. A text a site seeded or imported with headings renders its headings as paragraphs. The summary of a strip and its running text (the proposed description, the text around an image) give every heading a line of its own.
+- The toolbar of rich text names its buttons after what they mean (MADE-234): "Cursief" is now "Nadruk", for it makes an `<em>` and the site decides how that looks (Ctrl/Cmd+I still gives it); "Lijst" is now "Opsomming". The translation keys `cms.edit.italic` and `cms.edit.list` are replaced by `cms.edit.emphasis`, `cms.edit.emphasis_title`, `cms.edit.emphasis_explained`, `cms.edit.bullets` and `cms.edit.numbers`: a host that published the translations of the package removes the old keys from its copy.
+
 ## [v0.4.0](https://github.com/made-foryou/made-cms-package/releases/tag/v0.4.0) - 2026-12-04
 
 ### Added

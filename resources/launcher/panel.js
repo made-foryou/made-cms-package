@@ -267,7 +267,7 @@ function rendered(field, value) {
             return null;
         case 'rich_text': {
             // edit.js puts rich text into the site as HTML, so it only ever gets the markup the panel builds itself.
-            const html = typeof value === 'string' ? richHtml(new DOMParser().parseFromString(value, 'text/html').body, field.tables === true) : '';
+            const html = typeof value === 'string' ? richHtml(new DOMParser().parseFromString(value, 'text/html').body, field) : '';
 
             return html === '' ? null : html;
         }
@@ -659,7 +659,7 @@ function control(state, field, owner, path, follow = null) {
             input.addEventListener('input', () => set(input.value === '' ? null : input.value));
             break;
         case 'rich_text':
-            richText(element, input, owner[key], set, field.tables === true);
+            richText(element, input, owner[key], set, field);
             break;
         case 'link':
             linkControl(element, input, owner[key], set);
@@ -1705,11 +1705,18 @@ function linkControl(element, input, value, set) {
 
 /* ---------------------------------------------------------------------------------------------------------------
  * Rich text: a contenteditable with a fixed toolbar. Before a value leaves the panel it is turned into the markup
- * the field keeps (p, strong, em, a, ul, ol, li, and tables when it takes them); the server cleans it again.
+ * the field keeps (p, strong, em, a, ul, ol, li, the sub-headings it takes and tables when it takes them); the server
+ * cleans it again.
  * ------------------------------------------------------------------------------------------------------------ */
 
-const BLOCKS = new Set(['P', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'PRE', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER', 'TABLE', 'TR', 'FIGURE']);
+const BLOCKS = new Set(['P', 'DIV', 'BLOCKQUOTE', 'PRE', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER', 'TABLE', 'TR', 'FIGURE']);
+const HEADINGS = 'h1, h2, h3, h4, h5, h6';
+// The marks a heading inside keeps only its words, as RichTextParser::HOLDS_WORDS_ONLY.
+const MARKS = new Set(['A', 'STRONG', 'EM']);
 const DROP = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'IFRAME', 'OBJECT', 'EMBED', 'NOSCRIPT']);
+
+// The buttons of the toolbar that format with the browser: their command, and the state that presses them.
+const TOOLBAR_COMMANDS = { bold: 'bold', emphasis: 'italic', bullets: 'insertUnorderedList', numbers: 'insertOrderedList' };
 
 function escapeHtml(text) {
     return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
@@ -1874,7 +1881,13 @@ function tableHtml(table) {
         + '</table>';
 }
 
-function richHtml(root, tables = false) {
+/*
+ * The markup of rich text as the field keeps it. A heading becomes the element its level maps to (heading_map of the
+ * field, from RichText::headingMap()): a sub-heading the field takes or a paragraph, holding its words.
+ */
+function richHtml(root, field = {}) {
+    const tables = field.tables === true;
+    const headings = field.heading_map ?? {};
     const blocks = [];
     let paragraph = '';
 
@@ -1903,8 +1916,17 @@ function richHtml(root, tables = false) {
                     const tag = node.tagName.toLowerCase();
                     blocks.push('<' + tag + '>' + items.join('') + '</' + tag + '>');
                 }
-            } else if (node.nodeType === Node.ELEMENT_NODE && (BLOCKS.has(node.tagName) || (tables && ! DROP.has(node.tagName) && node.querySelector('table')))) {
-                // A wrapper around a table (a spreadsheet puts one around what it copies) is a block of its own.
+            } else if (node.nodeType === Node.ELEMENT_NODE && node.matches(HEADINGS)) {
+                flush();
+                const tag = headings[node.localName] ?? 'p';
+                const content = words(node);
+
+                if (content !== '') {
+                    blocks.push('<' + tag + '>' + content + '</' + tag + '>');
+                }
+            } else if (node.nodeType === Node.ELEMENT_NODE && (BLOCKS.has(node.tagName) || (! DROP.has(node.tagName) && ((tables && node.querySelector('table')) || (! MARKS.has(node.tagName) && node.querySelector(HEADINGS)))))) {
+                // A wrapper around a table or a heading (a spreadsheet or Google Docs puts one around what it copies)
+                // is a block of its own.
                 flush();
                 walk(node);
                 flush();
@@ -1923,11 +1945,11 @@ function richHtml(root, tables = false) {
 }
 
 /*
- * What a paste brings into rich text that takes tables: its tables as tables, the rest as plain paragraphs, as a paste
- * without a table brings only its text.
+ * What a paste with a table or a heading brings into rich text: its tables when the field takes them, its headings as
+ * the sub-headings the field makes of them, the rest as plain paragraphs, as a paste without them brings only its text.
  */
-function pastedHtml(html) {
-    const pasted = new DOMParser().parseFromString(richHtml(new DOMParser().parseFromString(html, 'text/html').body, true), 'text/html').body;
+function pastedHtml(html, field) {
+    const pasted = new DOMParser().parseFromString(richHtml(new DOMParser().parseFromString(html, 'text/html').body, field), 'text/html').body;
 
     for (const mark of pasted.querySelectorAll('strong, em, a')) {
         if (! mark.closest('table')) {
@@ -1942,7 +1964,160 @@ function pastedHtml(html) {
     return pasted.innerHTML;
 }
 
-function richText(element, editor, value, set, tables = false) {
+/*
+ * The kind of block the caret is in, for rich text with sub-headings: a button first in the toolbar with a list of the
+ * blocks the field offers, "Alinea" and its sub-headings, each with its level (design 11.18–11.19). A list or a table
+ * holds plain text only, so there the button is off and says "Alinea". Choosing makes every block of the selection
+ * that kind through the browser, so its undo takes it back, and the editor keeps typing where it was. Returns the step
+ * that shows the block of the caret.
+ */
+function blockChoice(element, editor, field, changed) {
+    const button = slot('block', element);
+    const list = slot('blocks', element);
+    const choices = field.blocks ?? [];
+
+    if (choices.length === 0) {
+        return () => {};
+    }
+
+    button.hidden = false;
+    list.id = 'paneel-' + (++uid);
+    button.setAttribute('aria-controls', list.id);
+
+    let active = 0;
+    // The selection in the text when the list opened: the list takes the focus, choosing puts it back.
+    let saved = null;
+
+    const options = choices.map((choice) => {
+        const item = template('data-part="level"');
+
+        item.id = 'paneel-' + (++uid);
+        slot('level-label', item).textContent = choice.level ?? '';
+        slot('level-description', item).textContent = choice.label;
+        // The list keeps the focus, so choosing with the pointer does not close it before the click.
+        item.addEventListener('mousedown', (event) => event.preventDefault());
+        item.addEventListener('click', () => choose(choice.value));
+
+        return item;
+    });
+
+    list.replaceChildren(...options);
+
+    const selected = () => {
+        const selection = document.getSelection();
+        const range = selection?.rangeCount > 0 ? selection.getRangeAt(0) : null;
+
+        return range !== null && editor.contains(range.commonAncestorContainer) ? range : null;
+    };
+
+    // A heading as the field makes it, anything else a paragraph.
+    const current = (range) => {
+        const node = range?.startContainer ?? null;
+        const heading = (node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement)?.closest(HEADINGS) ?? null;
+
+        return heading !== null && editor.contains(heading) ? (field.heading_map?.[heading.localName] ?? 'p') : 'p';
+    };
+
+    const plainOnly = (range) => range !== null && [...editor.querySelectorAll('ul, ol, table')].some((each) => range.intersectsNode(each));
+    const name = (value) => (choices.find((choice) => choice.value === value) ?? choices[0]).label;
+
+    const show = () => {
+        const range = selected();
+        const off = plainOnly(range);
+        const value = off ? 'p' : current(range);
+
+        slot('block-name', button).textContent = name(value);
+        button.disabled = off;
+        button.title = off ? button.dataset.disabledTitle : '';
+        button.setAttribute('aria-label', format(texts.block_choose, { block: name(value) }));
+        options.forEach((item, index) => item.setAttribute('aria-selected', String(choices[index].value === value)));
+    };
+
+    const mark = (index) => {
+        active = index;
+        options.forEach((item, position) => item.classList.toggle('actief', position === index));
+        list.setAttribute('aria-activedescendant', options[index].id);
+        options[index].scrollIntoView({ block: 'nearest' });
+    };
+
+    const open = () => {
+        saved = selected()?.cloneRange() ?? null;
+        list.hidden = false;
+        button.setAttribute('aria-expanded', 'true');
+        mark(Math.max(0, choices.findIndex((choice) => choice.value === current(saved))));
+        list.focus();
+    };
+
+    const close = () => {
+        list.hidden = true;
+        button.setAttribute('aria-expanded', 'false');
+        list.removeAttribute('aria-activedescendant');
+    };
+
+    // Back in the text, with the selection it had when the list opened.
+    const back = () => {
+        editor.focus();
+
+        if (saved !== null) {
+            const selection = document.getSelection();
+
+            selection.removeAllRanges();
+            selection.addRange(saved);
+        }
+    };
+
+    const choose = (value) => {
+        close();
+        back();
+
+        if (value !== current(saved)) {
+            document.execCommand('formatBlock', false, '<' + value + '>');
+            changed();
+        }
+    };
+
+    // The toolbar keeps the focus in the text on a press, so the button toggles the list without taking the focus.
+    button.addEventListener('click', () => {
+        if (list.hidden) {
+            open();
+        } else {
+            close();
+            back();
+        }
+    });
+    list.addEventListener('keydown', (event) => {
+        const last = options.length - 1;
+
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            mark(Math.min(last, Math.max(0, active + (event.key === 'ArrowDown' ? 1 : -1))));
+        } else if (event.key === 'Home' || event.key === 'End') {
+            mark(event.key === 'Home' ? 0 : last);
+        } else if (event.key === 'Enter' || event.key === ' ') {
+            choose(choices[active].value);
+        } else if (event.key === 'Escape') {
+            // Only the list closes, not the large window around it.
+            close();
+            button.focus();
+        } else {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+    });
+    list.addEventListener('focusout', (event) => {
+        if (! list.hidden && event.relatedTarget !== button && ! list.contains(event.relatedTarget)) {
+            close();
+        }
+    });
+
+    show();
+
+    return show;
+}
+
+function richText(element, editor, value, set, field) {
+    const tables = field.tables === true;
     const toolbar = slot('toolbar', element);
     const linkBox = slot('link', element);
     const linkInput = slot('link-input', element);
@@ -1953,15 +2128,35 @@ function richText(element, editor, value, set, tables = false) {
     let cell = null;
 
     slot('link-label', element).htmlFor = linkInput.id = 'paneel-' + (++uid);
+    toolbar.querySelector('[data-command="emphasis"]').setAttribute('aria-describedby', slot('emphasis-explained', element).id = 'paneel-' + (++uid));
     tableButton.hidden = ! tables;
 
     // The value comes from the server already cleaned; it is cleaned once more before it enters the panel.
-    editor.innerHTML = richHtml(new DOMParser().parseFromString(value ?? '', 'text/html').body, tables);
+    editor.innerHTML = richHtml(new DOMParser().parseFromString(value ?? '', 'text/html').body, field);
 
     const update = () => {
-        const html = richHtml(editor, tables);
+        const html = richHtml(editor, field);
 
         set(html === '' ? null : html);
+    };
+
+    const showBlock = blockChoice(element, editor, field, () => {
+        update();
+        pressed();
+    });
+
+    // The sub-heading the caret is in, or null.
+    const headingAt = (node) => {
+        const found = (node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement)?.closest(HEADINGS) ?? null;
+
+        return found !== null && editor.contains(found) ? found : null;
+    };
+
+    // A list in a sub-heading would make it hold blocks: it becomes a paragraph first. A table goes below it.
+    const leaveHeading = () => {
+        if (headingAt(document.getSelection()?.anchorNode) !== null) {
+            document.execCommand('formatBlock', false, '<p>');
+        }
     };
 
     const cellAt = (node) => {
@@ -1974,9 +2169,11 @@ function richText(element, editor, value, set, tables = false) {
         const anchor = document.getSelection()?.anchorNode ?? null;
         const inside = editor.contains(anchor);
 
-        for (const [command, state] of [['bold', 'bold'], ['italic', 'italic'], ['list', 'insertUnorderedList']]) {
+        for (const [command, state] of Object.entries(TOOLBAR_COMMANDS)) {
             toolbar.querySelector('[data-command="' + command + '"]').setAttribute('aria-pressed', String(inside && document.queryCommandState(state)));
         }
+
+        showBlock();
 
         if (inside) {
             cell = tables ? cellAt(anchor) : null;
@@ -2247,10 +2444,12 @@ function richText(element, editor, value, set, tables = false) {
         editor.focus();
         document.execCommand('defaultParagraphSeparator', false, 'p');
 
-        if (name === 'bold' || name === 'italic') {
-            document.execCommand(name);
-        } else if (name === 'list') {
-            document.execCommand('insertUnorderedList');
+        if (name === 'bullets' || name === 'numbers') {
+            leaveHeading();
+        }
+
+        if (Object.hasOwn(TOOLBAR_COMMANDS, name)) {
+            document.execCommand(TOOLBAR_COMMANDS[name]);
         } else if (name === 'table') {
             // There is no table in a cell: in a table the button only shows where the caret is.
             if (cell === null) {
@@ -2400,14 +2599,19 @@ function richText(element, editor, value, set, tables = false) {
     });
 
     // Pasting from Word or another site brings only its text; the toolbar adds the markup. A field that takes tables
-    // keeps a pasted table, outside a cell: a cell holds no table.
+    // keeps a pasted table, outside a cell: a cell holds no table. A field with sub-headings keeps a pasted heading as
+    // the sub-heading it makes of it, outside a list and a cell: they hold plain text only.
     editor.addEventListener('paste', (event) => {
         event.preventDefault();
         const html = event.clipboardData?.getData('text/html') ?? '';
-        const inCell = cellAt(document.getSelection()?.anchorNode) !== null;
+        const anchor = document.getSelection()?.anchorNode;
+        const inCell = cellAt(anchor) !== null;
+        const inList = (anchor?.nodeType === Node.ELEMENT_NODE ? anchor : anchor?.parentElement)?.closest('li') ?? null;
+        const table = tables && ! inCell && /<table[\s>]/i.test(html);
+        const heading = (field.blocks ?? []).length > 0 && ! inCell && ! (inList !== null && editor.contains(inList)) && /<h[1-6][\s>]/i.test(html);
 
-        if (tables && ! inCell && /<table[\s>]/i.test(html)) {
-            document.execCommand('insertHTML', false, pastedHtml(html));
+        if (table || heading) {
+            document.execCommand('insertHTML', false, pastedHtml(html, field));
             changedTable(null, 'start');
 
             return;
@@ -2426,6 +2630,21 @@ function richText(element, editor, value, set, tables = false) {
     });
     editor.addEventListener('keyup', pressed);
     editor.addEventListener('mouseup', pressed);
+
+    // Koppen opens the text at one of its headings: the caret at its start. A heading that is gone leaves the focus.
+    element.toHeading = (nth) => {
+        const heading = editor.querySelectorAll(HEADINGS)[nth] ?? null;
+
+        if (heading === null) {
+            return false;
+        }
+
+        putCaret(heading, 'start');
+        heading.scrollIntoView({ block: 'nearest' });
+        pressed();
+
+        return true;
+    };
     editor.addEventListener('focus', () => document.execCommand('defaultParagraphSeparator', false, 'p'));
 
     if (tables) {
@@ -3222,7 +3441,7 @@ function close() {
  * that stopped the publication and hands its errors along; the fields show them. The opbouw chooses a strip it just
  * added, with where it went (added), or no strip at all.
  */
-async function select(id, errors, field, count, added = null) {
+async function select(id, errors, field, count, added = null, heading = null) {
     // The photo that came in and the items the picker added were told about; choosing a strip moves on.
     if (arrived !== null || picked !== null) {
         arrived = null;
@@ -3259,26 +3478,35 @@ async function select(id, errors, field, count, added = null) {
         current.item = null;
         render();
     } else if (field) {
-        focusField(current, field, count);
+        focusField(current, field, count, heading);
     }
 }
 
-/* The first control of a field, so a rich text gets its text before the buttons of its toolbar. */
-function focusIn(element) {
+/*
+ * The first control of a field, so a rich text gets its text before the buttons of its toolbar; with heading, rich text
+ * gets the caret at the start of that heading of its text (the first is 0).
+ */
+function focusIn(element, heading = null) {
     if (! element || element.hidden) {
         return;
     }
 
     element.scrollIntoView({ block: 'nearest' });
+
+    if (heading !== null && element.toHeading?.(heading)) {
+        return;
+    }
+
     (element.focusTarget?.() ?? element.querySelector('input:not([type="file"]), textarea, select, [contenteditable]') ?? element.querySelector('button'))?.focus();
 }
 
 /*
  * The editor clicked a field on the site: "kop", a field in an item ("knoppen.1.knop", with the number of items the
  * site shows) or a list ("knoppen"). A field in an item opens that item; when the site shows another number of items
- * than the panel holds, its place in the list says nothing and the list gets the focus.
+ * than the panel holds, its place in the list says nothing and the list gets the focus. Koppen opens rich text at one
+ * of its headings (heading).
  */
-function focusField(state, path, count) {
+function focusField(state, path, count, heading = null) {
     const [key, index, sub] = path.split('.');
     const field = state.fields.find((candidate) => candidate.key === key);
 
@@ -3304,7 +3532,7 @@ function focusField(state, path, count) {
             openItem(state, key, position);
         }
 
-        focusIn(ui.itemFields.querySelector('[data-path="' + key + '.' + position + '.' + sub + '"]'));
+        focusIn(ui.itemFields.querySelector('[data-path="' + key + '.' + position + '.' + sub + '"]'), heading);
 
         return;
     }
@@ -3313,7 +3541,7 @@ function focusField(state, path, count) {
         closeItem(state);
     }
 
-    focusIn(ui.fields.querySelector('[data-path="' + key + '"]'));
+    focusIn(ui.fields.querySelector('[data-path="' + key + '"]'), heading);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
@@ -3321,7 +3549,7 @@ function focusField(state, path, count) {
  * ------------------------------------------------------------------------------------------------------------ */
 
 if (shell && ui.form) {
-    shell.addEventListener('made-cms:select', (event) => select(event.detail.id, event.detail.errors ?? null, event.detail.field ?? null, event.detail.count ?? null, event.detail.added ?? null));
+    shell.addEventListener('made-cms:select', (event) => select(event.detail.id, event.detail.errors ?? null, event.detail.field ?? null, event.detail.count ?? null, event.detail.added ?? null, event.detail.heading ?? null));
     shell.addEventListener('made-cms:removing', (event) => event.detail.wait(settle(event.detail.id)));
     shell.addEventListener('made-cms:strips', (event) => forgetGone(event.detail.strips ?? []));
     shell.addEventListener('made-cms:flush', (event) => event.detail.wait(flush(event.detail.report)));

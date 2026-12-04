@@ -29,6 +29,11 @@ return [
             'span' => 'Looks the same, but Google does not read it as a heading.',
         ],
     ],
+    'rich_text' => [
+        'paragraph' => 'Paragraph',
+        'heading' => 'Sub-heading',
+        'subheading' => 'Small sub-heading',
+    ],
     'money' => [
         'decimal_separator' => '.',
         'thousands_separator' => ',',

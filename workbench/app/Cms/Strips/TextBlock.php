@@ -9,7 +9,8 @@ use Made\CmsPackage\Content\Strips\Fields\RichText;
 use Made\CmsPackage\Content\Strips\StripType;
 
 /**
- * A heading with running text that takes tables: opening hours, prices or a comparison.
+ * A heading with running text that takes sub-headings below its own heading, and tables: opening hours, prices or a
+ * comparison.
  */
 final class TextBlock extends StripType
 {
@@ -32,7 +33,7 @@ final class TextBlock extends StripType
     {
         return [
             Heading::make('kop'),
-            RichText::make('tekst')->tables(),
+            RichText::make('tekst')->tables()->headings(['h3', 'h4']),
         ];
     }
 }

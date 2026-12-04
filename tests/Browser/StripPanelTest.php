@@ -124,18 +124,32 @@ it('shows why a value is refused once the editor leaves the field', function ():
     $shell->assertNoJavaScriptErrors();
 });
 
-it('makes text bold with the toolbar of a rich text field', function (): void {
+it('formats text with the toolbar of a rich text field', function (string $command, string $html): void {
     $shell = openStrip($this->page, 'hero', "document.querySelector('[data-path=\"intro\"] [contenteditable]') !== null");
 
     $shell->type('[data-path="intro"] [contenteditable]', 'Wij spelen');
     $shell->script("() => { const editor = document.querySelector('[data-path=\"intro\"] [contenteditable]'); editor.focus(); const range = document.createRange(); range.selectNodeContents(editor); const selection = getSelection(); selection.removeAllRanges(); selection.addRange(range); }");
-    $shell->click('[data-path="intro"] [data-command="bold"]');
+    $shell->click('[data-path="intro"] [data-command="'.$command.'"]');
 
     expect($shell->script(waitUntil(savedAsDraft())))->toBeTrue()
-        ->and(draftOf($this->page, 'hero')['values']['intro'] ?? null)->toBe('<p><strong>Wij spelen</strong></p>');
+        ->and(draftOf($this->page, 'hero')['values']['intro'] ?? null)->toBe($html)
+        ->and($shell->script("() => [...document.querySelectorAll('[data-path=\"intro\"] [data-slot=\"toolbar\"] [aria-pressed=\"true\"]')].map((button) => button.dataset.command)"))->toBe([$command]);
 
-    $shell->assertAttribute('[data-path="intro"] [data-command="bold"]', 'aria-pressed', 'true')
-        ->assertNoJavaScriptErrors();
+    $shell->assertNoJavaScriptErrors();
+})->with([
+    'bold' => ['bold', '<p><strong>Wij spelen</strong></p>'],
+    'emphasis' => ['emphasis', '<p><em>Wij spelen</em></p>'],
+    'bullets' => ['bullets', '<ul><li>Wij spelen</li></ul>'],
+    'numbers' => ['numbers', '<ol><li>Wij spelen</li></ol>'],
+]);
+
+it('tells what emphasis does on the button that gives it', function (): void {
+    $shell = openStrip($this->page, 'hero', "document.querySelector('[data-path=\"intro\"] [contenteditable]') !== null");
+
+    expect($shell->script("() => { const button = document.querySelector('[data-path=\"intro\"] [data-command=\"emphasis\"]'); return document.getElementById(button.getAttribute('aria-describedby'))?.textContent.trim() ?? null; }"))
+        ->toBe('De site bepaalt hoe nadruk eruitziet.');
+
+    $shell->assertNoJavaScriptErrors();
 });
 
 it('links text in a rich text field only to an address the browser reads as one of its own', function (string $address, ?string $href): void {

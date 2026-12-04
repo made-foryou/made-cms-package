@@ -29,6 +29,11 @@ return [
             'span' => 'Ziet er hetzelfde uit, maar Google leest het niet als kop.',
         ],
     ],
+    'rich_text' => [
+        'paragraph' => 'Alinea',
+        'heading' => 'Tussenkop',
+        'subheading' => 'Kleine tussenkop',
+    ],
     'money' => [
         'decimal_separator' => ',',
         'thousands_separator' => '.',

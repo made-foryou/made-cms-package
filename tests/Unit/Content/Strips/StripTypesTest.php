@@ -14,6 +14,7 @@ use Made\CmsPackage\Content\Strips\Fields\Image;
 use Made\CmsPackage\Content\Strips\Fields\Items;
 use Made\CmsPackage\Content\Strips\Fields\Money;
 use Made\CmsPackage\Content\Strips\Fields\Number;
+use Made\CmsPackage\Content\Strips\Fields\RichText;
 use Made\CmsPackage\Content\Strips\Fields\Text;
 use Made\CmsPackage\Content\Strips\StripType;
 use Made\CmsPackage\Content\Strips\StripTypes;
@@ -158,6 +159,11 @@ it('refuses a definition that breaks the rules', function (string $key, Closure 
     'a default level outside its levels' => ['hero', fn (): array => [Heading::make('kop')->tag('h1')->tags(['h2', 'h3'])], 'field [kop] has the default level [h1] outside its levels'],
     'a heading without levels' => ['hero', fn (): array => [Heading::make('kop')->tags([])], 'field [kop] has the default level [h2] outside its levels'],
     'a default level outside its levels in an item' => ['hero', fn (): array => [Items::make('kaarten', [Heading::make('titel')->tag('h3')->tags(['h2'])])], 'field [titel] has the default level [h3] outside its levels'],
+    'rich text with h1 as a sub-heading' => ['tekst', fn (): array => [RichText::make('tekst')->headings(['h1', 'h2'])], 'field [tekst] takes the heading level [h1] in its text; use h2 to h6, the page has its own h1'],
+    'rich text with an unknown sub-heading' => ['tekst', fn (): array => [RichText::make('tekst')->headings(['h2', 'h7'])], 'field [tekst] takes the heading level [h7] in its text; use h2 to h6'],
+    'rich text with no heading as a sub-heading' => ['tekst', fn (): array => [RichText::make('tekst')->headings(['span'])], 'field [tekst] takes the heading level [span] in its text; use h2 to h6'],
+    'rich text with sub-headings at no level' => ['tekst', fn (): array => [RichText::make('tekst')->headings([])], 'field [tekst] takes sub-headings at no level; give one or more of h2 to h6, or leave headings() out'],
+    'rich text in an item with h1 as a sub-heading' => ['tekst', fn (): array => [Items::make('groepen', [RichText::make('uitleg')->headings(['h1'])])], 'field [uitleg] takes the heading level [h1] in its text'],
     'an image with a default' => ['hero', fn (): array => [Image::make('foto')->default(12)], 'field [foto] is an image and cannot have a default'],
     'an image with a default in an item' => ['hero', fn (): array => [Items::make('kaarten', [Image::make('icoon')->default(12)])], 'field [icoon] is an image and cannot have a default'],
     'a file with a default' => ['downloads', fn (): array => [File::make('bestand')->default(12)], 'field [bestand] is a file and cannot have a default'],
@@ -188,6 +194,15 @@ it('refuses a definition that breaks the rules', function (string $key, Closure 
         Items::make('knoppen', [Choice::make('soort', ['pagina' => 'Naar een pagina']), Text::make('bestand')->showWhen('soort', 'bestand')]),
     ], 'field [bestand] shows for the value [bestand], which is no option of [soort]'],
 ]);
+
+it('takes rich text with sub-headings below h1, also in an item', function (): void {
+    $catalogue = new StripTypes([new InlineStripType('tekst', [
+        RichText::make('tekst')->headings(['h2', 'h3']),
+        Items::make('groepen', [RichText::make('uitleg')->headings(['h6', 'h4'])]),
+    ])]);
+
+    expect($catalogue->has('tekst'))->toBeTrue();
+});
 
 it('takes a field shown by a choice above it, also in an item and for a list', function (): void {
     $catalogue = new StripTypes([new InlineStripType('kolommen', [

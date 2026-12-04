@@ -48,7 +48,7 @@ element that holds exactly that value.
 |---|---|
 | `Text` | Holds only the text: no icon or other element beside it. With `emphasis()` it holds the text and its `<em>`s, as `<x-made-cms::emphasis>` prints them. |
 | `LongText` | Holds only the text. Print line breaks with `nl2br(e(...))` or keep them with `white-space: pre-line`. |
-| `RichText` | Prints the HTML unescaped (`{!! !!}`, `dangerouslySetInnerHTML`, `v-html`). |
+| `RichText` | Prints the HTML unescaped (`{!! !!}`, `dangerouslySetInnerHTML`, `v-html`). Its sub-headings show in "Koppen" with the strip they stand in. |
 | `Link` | An element with the address in `href`; in Blade `<x-made-cms::link :link="$kaart['link']" field="link">Lees meer</x-made-cms::link>`, which adds `target` and `rel` and prints nothing for `null`. |
 | `Button` | Holds only the text and has the address of its link in `href` (`<x-made-cms::link :link="$knop['link']" field="knop">{{ $knop['text'] }}</x-made-cms::link>`). Show it only when the rendered value is not `null`. |
 | `Heading` | The element of its level, holding only the text. In Blade use `<x-made-cms::heading :heading="$strip->kop" field="kop" class="…" />`; in React or Vue use the tag from the value (`const Kop = strip.kop?.tag`, `<component :is="strip.kop.tag">`). |

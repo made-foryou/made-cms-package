@@ -160,6 +160,17 @@ abstract class Field
     abstract public function rules(string $path): array;
 
     /**
+     * The Laravel validation rules for this field at the given path with the value it holds: the rules() of the field,
+     * only a list differs, whose items each show their own fields.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public function rulesFor(string $path, mixed $value): array
+    {
+        return $this->rules($path);
+    }
+
+    /**
      * The labels for the validation messages, keyed by path.
      *
      * @return array<string, string>

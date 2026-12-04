@@ -90,16 +90,34 @@ abstract class StripType
     }
 
     /**
-     * The Laravel validation rules for the values of a strip, keyed by path.
+     * The Laravel validation rules for the values of a strip, keyed by path: of every field, or with the values of
+     * only the fields they show (ShownFields), in a list by the position of each item, so a hidden field is not
+     * checked.
      *
+     * @param  array<string, mixed>|null  $values  the values to check, a missing field as its default; null for every field
      * @return array<string, list<mixed>>
      */
-    final public function rules(): array
+    final public function rules(?array $values = null): array
     {
+        $fields = $this->fields();
         $rules = [];
 
-        foreach ($this->fields() as $field) {
-            $rules = [...$rules, ...$field->rules($field->getKey())];
+        if ($values === null) {
+            foreach ($fields as $field) {
+                $rules = [...$rules, ...$field->rules($field->getKey())];
+            }
+
+            return $rules;
+        }
+
+        $shown = ShownFields::keys($fields, $values);
+
+        foreach ($fields as $field) {
+            $key = $field->getKey();
+
+            if (isset($shown[$key])) {
+                $rules = [...$rules, ...$field->rulesFor($key, array_key_exists($key, $values) ? $values[$key] : $field->getDefault())];
+            }
         }
 
         return $rules;
@@ -293,16 +311,22 @@ abstract class StripType
     }
 
     /**
-     * The values as they are stored: rich text cleaned, links in their stored form.
+     * The values as they are stored: rich text cleaned, links in their stored form, and a field the values hide
+     * (ShownFields) wiped to its default, also in an item of a list.
      *
      * @param  array<string, mixed>  $values  validated values
      * @return array<string, mixed>
      */
     final public function normalize(array $values): array
     {
-        foreach ($this->fields() as $field) {
-            if (array_key_exists($field->getKey(), $values)) {
-                $values[$field->getKey()] = $field->normalize($values[$field->getKey()]);
+        $fields = $this->fields();
+        $shown = ShownFields::keys($fields, $values);
+
+        foreach ($fields as $field) {
+            $key = $field->getKey();
+
+            if (array_key_exists($key, $values)) {
+                $values[$key] = $field->normalize(isset($shown[$key]) ? $values[$key] : $field->getDefault());
             }
         }
 

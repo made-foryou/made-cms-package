@@ -13,6 +13,7 @@ use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
+use Made\CmsPackage\Tests\Fixtures\Strips\Columns;
 use Made\CmsPackage\Tests\Fixtures\Strips\Membership;
 
 beforeEach(function (): void {
@@ -419,4 +420,17 @@ it('refuses an image whose file is gone, also when another field changes', funct
     }
 
     expect(Page::query()->findOrFail($page->id)->draft_strips)->toBeStoredAs($draft);
+});
+
+it('wipes a field the choice hides once the strip is stored, and checks it again once the choice shows it', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Columns]));
+    $page = Page::factory()->withDraft([storedStrip('kolommen', ['aantal' => '3', 'kolom_3' => '<p>Drie</p>', 'leden_3' => 120], id: 'a')])->create();
+
+    $strip = UpdateStrip::run($page, 'a', ['aantal' => '2', 'kolom_3' => '<p>Drie</p>', 'leden_3' => 600], chooseLevels: true);
+
+    expect($strip->values)->toMatchArray(['aantal' => '2', 'kolom_3' => null, 'leden_3' => null])
+        ->and(draftOf($page, 'a')['values'] ?? [])->toMatchArray(['aantal' => '2', 'kolom_3' => null, 'leden_3' => null]);
+
+    expect(fn (): mixed => UpdateStrip::run($page, 'a', ['aantal' => '3', 'leden_3' => 600], chooseLevels: true))
+        ->toThrow(ValidationException::class);
 });

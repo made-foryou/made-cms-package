@@ -15,6 +15,7 @@ use Made\CmsPackage\Content\Strips\Fields\Items;
 use Made\CmsPackage\Content\Strips\Fields\RichText;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
+use Made\CmsPackage\Tests\Fixtures\Strips\Columns;
 use Made\CmsPackage\Tests\Fixtures\Strips\InlineStripType;
 use Made\CmsPackage\Tests\Fixtures\Strips\Membership;
 
@@ -181,4 +182,17 @@ it('gives its links as the side panel sends them, with how they open there, and 
             ['link' => $lost->id],
             ['url' => '/oud'],
         ]);
+});
+
+it('tells which fields show for a choice, and gives a field the choice hides as its default', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Columns]));
+    $page = Page::factory()->withDraft([storedStrip('kolommen', ['aantal' => '2', 'kolom_2' => '<p>Twee</p>', 'kolom_3' => '<p>Van voor de keuze</p>'], id: 'a')])->create();
+
+    $strip = DescribeStrip::run($page, 'a');
+
+    expect(array_column($strip->fields, 'show_when', 'key'))->toMatchArray([
+        'aantal' => null,
+        'kolom_2' => ['field' => 'aantal', 'values' => ['2', '3']],
+        'kolom_3' => ['field' => 'aantal', 'values' => ['3']],
+    ])->and($strip->values)->toMatchArray(['kolom_2' => '<p>Twee</p>', 'kolom_3' => null]);
 });

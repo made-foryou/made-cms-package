@@ -12,6 +12,7 @@ use Made\CmsPackage\Content\Strips\Fields\RichText;
 use Made\CmsPackage\Content\Strips\Fields\Text;
 use Made\CmsPackage\Content\Strips\StripType;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
+use Made\CmsPackage\Tests\Fixtures\Strips\Columns;
 use Made\CmsPackage\Tests\Fixtures\Strips\InlineStripType;
 use Made\CmsPackage\Tests\Fixtures\Strips\Teaser;
 use Made\CmsPackage\Tests\Fixtures\Strips\Valid\Hero;
@@ -70,6 +71,44 @@ it('collects the rules of all its fields by path', function (): void {
         'actie', 'actie.text', 'actie.link',
         'knoppen', 'knoppen.*', 'knoppen.*.id', 'knoppen.*.tekst', 'knoppen.*.gaat_naar', 'knoppen.*.stijl',
         'foto',
+    ]);
+});
+
+it('collects with its values only the rules of the fields they show, in a list per item', function (): void {
+    $rules = (new Columns)->rules([
+        'aantal' => '2',
+        'knoppen' => [['soort' => 'pagina'], ['soort' => 'bestand'], 'geen item'],
+    ]);
+
+    expect(array_keys($rules))->toBe([
+        'aantal', 'kolom_1', 'kolom_2',
+        'knoppen', 'knoppen.*', 'knoppen.*.id',
+        'knoppen.0.tekst', 'knoppen.0.soort', 'knoppen.0.link',
+        'knoppen.1.tekst', 'knoppen.1.soort', 'knoppen.1.bestand',
+        'knoppen.2.tekst', 'knoppen.2.soort', 'knoppen.2.link',
+    ]);
+});
+
+it('collects the rules of every field without values, and of every item field for a list that is no list', function (): void {
+    expect(array_keys((new Columns)->rules()))->toContain('kolom_3', 'knoppen.*.link', 'knoppen.*.bestand')
+        ->and(array_keys((new Columns)->rules(['aantal' => '1', 'knoppen' => ['a' => []]])))->toBe([
+            'aantal', 'kolom_1', 'knoppen', 'knoppen.*', 'knoppen.*.id', 'knoppen.*.tekst', 'knoppen.*.soort', 'knoppen.*.link', 'knoppen.*.bestand',
+        ]);
+});
+
+it('wipes the fields the values hide to their default when it cleans them, also inside items', function (): void {
+    $values = (new Columns)->normalize([
+        'aantal' => '1',
+        'kolom_1' => '<p>Eén</p>',
+        'kolom_2' => '<p>Twee</p>',
+        'knoppen' => [['id' => '9b3e1a52-7c0d-4f8e-9a61-2d5c8e7f4b10', 'tekst' => 'Schema', 'soort' => 'bestand', 'link' => ['url' => '/schema'], 'bestand' => 12]],
+    ]);
+
+    expect($values)->toBe([
+        'aantal' => '1',
+        'kolom_1' => '<p>Eén</p>',
+        'kolom_2' => null,
+        'knoppen' => [['id' => '9b3e1a52-7c0d-4f8e-9a61-2d5c8e7f4b10', 'tekst' => 'Schema', 'soort' => 'bestand', 'link' => null, 'bestand' => 12]],
     ]);
 });
 

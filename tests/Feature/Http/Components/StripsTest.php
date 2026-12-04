@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use Made\CmsPackage\Content\Data\EditMode;
 use Made\CmsPackage\Content\Exceptions\MissingStripView;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\Fields\Text;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Http\Components\Strips;
 use Made\CmsPackage\Tests\Fixtures\Strips\InlineStripType;
+use Made\CmsPackage\Tests\Fixtures\Strips\Trail;
 
 beforeEach(function (): void {
     useStripTypes();
@@ -29,6 +31,31 @@ it('renders a strip with the view its type names', function (): void {
     $this->blade('<x-made-cms::strips :page="$page" />', ['page' => $page])
         ->assertSee('data-cms-strip="b"', false)
         ->assertSeeText('2 kaarten');
+});
+
+it('hands every strip view the page it is on, next to the strip', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Trail]));
+    $services = Page::factory()->published()->at('/diensten')->create(['title' => 'Diensten']);
+    $page = Page::factory()->published()->under($services)->at('/diensten/webapplicatie')->withStrips([
+        storedStrip('kruimelpad', ['kop' => ['text' => 'Maatwerk dat meegroeit', 'tag' => 'h1']], id: 'a'),
+    ])->create(['title' => 'Webapplicatie']);
+
+    $this->blade('<x-made-cms::strips :page="$page" />', ['page' => $page])
+        ->assertSeeInOrder(['<a href="/diensten">Diensten</a> ›', '<span aria-current="page">Webapplicatie</span>', '<h1 data-cms-field="kop">Maatwerk dat meegroeit</h1>'], false);
+});
+
+it('hands every strip view the page of the route in the edit mode, with the strips of the draft', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Trail]));
+    app()->instance(EditMode::class, EditMode::on());
+    $services = Page::factory()->published()->at('/diensten')->create(['title' => 'Diensten']);
+    $page = Page::factory()->published()->under($services)->at('/diensten/webapplicatie')
+        ->withStrips([storedStrip('kruimelpad', ['kop' => ['text' => 'Live', 'tag' => 'h1']], id: 'a')])
+        ->withDraft([storedStrip('kruimelpad', ['kop' => ['text' => 'Concept', 'tag' => 'h1']], id: 'a')])
+        ->create(['title' => 'Webapplicatie']);
+
+    $this->blade('<x-made-cms::strips :page="$page" />', ['page' => $page])
+        ->assertSeeInOrder(['<a href="/diensten">Diensten</a> ›', '<span aria-current="page">Webapplicatie</span>', '<h1 data-cms-field="kop">Concept</h1>'], false)
+        ->assertDontSeeText('Live');
 });
 
 it('renders the strips in the order of the page and leaves hidden ones out', function (): void {

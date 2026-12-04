@@ -16,7 +16,8 @@ use Made\CmsPackage\Content\Strips\StripTypes;
 
 /**
  * <x-made-cms::strips :page="$page" />: every strip a visitor sees, each rendered with the view
- * of its strip type ("strips.{key}" or its view()) and the strip as $strip.
+ * of its strip type ("strips.{key}" or its view()), the strip as $strip and the page it is on as $page (in the edit
+ * mode too, where only the strips are the draft).
  */
 final class Strips extends Component
 {
@@ -41,7 +42,7 @@ final class Strips extends Component
         $html = '';
 
         foreach ($strips as $index => $strip) {
-            $html .= $this->views->make($views[$index], ['strip' => $strip])->render();
+            $html .= $this->views->make($views[$index], ['strip' => $strip, 'page' => $this->page])->render();
         }
 
         return new HtmlString($html);

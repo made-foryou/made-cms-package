@@ -416,6 +416,26 @@ it('gives the media element of the side panel the upload field for one photo, in
     $response->assertSee(LauncherAssetController::url('upload.js'), false);
 });
 
+it('gives the side panel a control for a number and one for an amount, with room for their units beside the input', function (string $type, string $keyboard, ?string $pattern): void {
+    $page = Page::factory()->at('/over-ons')->create();
+
+    $response = $this->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages/'.$page->id.'/edit');
+    $document = HTMLDocument::createFromString((string) $response->getContent(), LIBXML_NOERROR);
+    $control = HTMLDocument::createFromString('<!doctype html><body>'.$document->querySelector('template[data-field="'.$type.'"]')?->innerHTML, LIBXML_NOERROR);
+    $input = $control->querySelector('.veld > .getal > input[data-slot="input"]');
+
+    expect($input?->getAttribute('type'))->toBe('text')
+        ->and($input?->getAttribute('inputmode'))->toBe($keyboard)
+        ->and($input?->getAttribute('pattern'))->toBe($pattern)
+        ->and($input?->previousElementSibling?->getAttribute('data-slot'))->toBe('prefix')
+        ->and($input?->nextElementSibling?->getAttribute('data-slot'))->toBe('suffix')
+        ->and($control->querySelector('.veld > [data-slot="hint"]'))->not->toBeNull()
+        ->and($control->querySelector('.veld > [data-slot="error"]'))->not->toBeNull();
+})->with([
+    'a number' => ['number', 'numeric', '\s*[+\-]?[0-9]+\s*'],
+    'an amount' => ['money', 'decimal', null],
+]);
+
 it('puts the picker of an image in the shell, after the side panel, with its script', function (): void {
     $page = Page::factory()->at('/over-ons')->create();
 

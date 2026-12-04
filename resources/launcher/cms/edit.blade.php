@@ -485,6 +485,32 @@
         </div>
     </template>
 @endforeach
+{{-- A number or amount with its units beside it. The pattern is the whole number the server takes; panel.js sends a
+     value that does not match as it is typed, so the server says what is wrong with it. --}}
+<template data-field="number">
+    <div class="veld">
+        <label data-slot="label"></label>
+        <div class="getal">
+            <span class="getal-eenheid" data-slot="prefix" hidden></span>
+            <input type="text" inputmode="numeric" pattern="\s*[+\-]?[0-9]+\s*" data-slot="input" autocomplete="off" spellcheck="false">
+            <span class="getal-eenheid" data-slot="suffix" hidden></span>
+        </div>
+        <p class="veld-hint" data-slot="hint" hidden></p>
+        <p class="veld-fout" data-slot="error" hidden></p>
+    </div>
+</template>
+<template data-field="money">
+    <div class="veld">
+        <label data-slot="label"></label>
+        <div class="getal">
+            <span class="getal-eenheid" data-slot="prefix" hidden></span>
+            <input type="text" inputmode="decimal" data-slot="input" autocomplete="off" spellcheck="false">
+            <span class="getal-eenheid" data-slot="suffix" hidden></span>
+        </div>
+        <p class="veld-hint" data-slot="hint" hidden></p>
+        <p class="veld-fout" data-slot="error" hidden></p>
+    </div>
+</template>
 <template data-field="choice">
     <div class="veld">
         <label data-slot="label"></label>

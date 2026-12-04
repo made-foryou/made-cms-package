@@ -243,6 +243,12 @@ function rendered(field, value) {
             return typeof value?.text === 'string' && value.text !== '' ? { text: value.text, tag: value.tag ?? field.tag } : null;
         case 'items':
             return null;
+        case 'number':
+            // Only a whole number reaches the site; anything else waits for the server to refuse it.
+            return Number.isInteger(value) ? value : null;
+        case 'money':
+            // The site writes an amount as it likes, so the frame reloads after the save.
+            return null;
         case 'image':
             // The id of a file, rendered as the server described it: {url, alt, width, height, focal, variants, srcset}.
             return media.get(value)?.image ?? null;
@@ -513,12 +519,13 @@ function render() {
 }
 
 function describedBy(element, input) {
+    const units = element.querySelectorAll(':scope > .getal > [data-slot="prefix"]:not([hidden]), :scope > .getal > [data-slot="suffix"]:not([hidden])');
     const hint = element.querySelector(':scope > [data-slot="hint"]');
     const emphasis = element.querySelector(':scope > [data-slot="emphasis-hint"]:not([hidden])');
     const error = element.querySelector(':scope > [data-slot="error"]');
     const ids = [];
 
-    for (const part of [hint, emphasis, error]) {
+    for (const part of [...units, hint, emphasis, error]) {
         if (part) {
             part.id ||= 'paneel-' + (++uid);
             ids.push(part.id);
@@ -590,6 +597,10 @@ function control(state, field, owner, path, follow = null) {
         case 'choice':
             choice(input, field, owner[key], set);
             break;
+        case 'number':
+        case 'money':
+            numberControl(element, input, field, owner[key], set);
+            break;
         case 'button':
             button(state, element, field, owner, path);
             break;
@@ -620,6 +631,59 @@ function control(state, field, owner, path, follow = null) {
     });
 
     return element;
+}
+
+/*
+ * A number or an amount, with its units beside it. A number that matches the pattern of the input goes to the server
+ * as a number, anything else as it is typed: the server reads an amount and says what is wrong with the rest.
+ */
+function numberControl(element, input, field, value, set) {
+    for (const [name, text] of [['prefix', field.prefix], ['suffix', field.suffix]]) {
+        const unit = slot(name, element);
+
+        unit.textContent = text ?? '';
+        unit.hidden = unit.textContent === '';
+    }
+
+    // The keyboard of a phone for numbers has no minus sign.
+    if (field.min === null || field.min < 0) {
+        input.inputMode = 'text';
+    }
+
+    input.value = field.type === 'money' ? typedAmount(field, value) : (value ?? '');
+    input.addEventListener('input', () => {
+        const text = input.value.trim();
+
+        if (text === '') {
+            set(null);
+        } else {
+            set(field.type === 'number' && ! input.validity.patternMismatch ? Number(text) : text);
+        }
+    });
+}
+
+/* A stored amount as an editor types one ("1850,50", or "1850" without cents); a typed one stays as it is. */
+function typedAmount(field, value) {
+    if (Number.isInteger(value?.cents)) {
+        return writtenAmount(field, value.cents, false);
+    }
+
+    return typeof value === 'string' ? value : '';
+}
+
+/* Cents as the server writes an amount, with the separators it hands the panel: its cents only when it has them. */
+function writtenAmount(field, cents, thousands = true) {
+    const whole = String(Math.floor(Math.abs(cents) / 100));
+    const rest = Math.abs(cents) % 100;
+
+    return (cents < 0 ? '-' : '')
+        + (thousands ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, field.thousands_separator) : whole)
+        + (rest === 0 ? '' : field.decimal_separator + String(rest).padStart(2, '0'));
+}
+
+/* A number or amount with the units of its field, as the lists of the CMS show it. */
+function withUnits(field, text) {
+    return text === '' ? '' : [field.prefix, text, field.suffix].filter((part) => part).join(' ');
 }
 
 function choice(select, field, value, set) {
@@ -1836,6 +1900,10 @@ function summary(field, value) {
             return field.options.find((option) => option.value === value)?.label ?? '';
         case 'link':
             return linkText(value);
+        case 'number':
+            return withUnits(field, typeof value === 'number' ? String(value) : (typeof value === 'string' ? value.trim() : ''));
+        case 'money':
+            return withUnits(field, Number.isInteger(value?.cents) ? writtenAmount(field, value.cents) : (typeof value === 'string' ? value.trim() : ''));
         default:
             return '';
     }

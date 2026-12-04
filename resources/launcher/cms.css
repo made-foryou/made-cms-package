@@ -3648,8 +3648,29 @@ a.paginabestand:hover .paginabestand-naam {
 .paneel .veld.fout > select,
 .paneel .veld.fout > textarea,
 .paneel .veld.fout > .koppeling input,
+.paneel .veld.fout > .getal input,
 .paneel .veld.fout > .opmaak {
     border-color: var(--made-alarm);
+}
+
+/* A number or amount with its units beside the input: "€ [ 25 ] per jaar". */
+.paneel .getal {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.paneel .getal input {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.paneel .getal-eenheid {
+    flex: none;
+    color: var(--made-inhoud-subtiel);
+    font: 600 14px/1.3 var(--font-tekst);
+    white-space: nowrap;
 }
 
 .paneel .veld-hint,

@@ -323,13 +323,42 @@ final class Hero extends StripType
 | `Money::make('prijs')` | `{"cents": 185050, "currency": "EUR"}` | the same, or `null` | An amount in cents, in the currency of the field (`->currency('USD')`, `EUR` by default). The editor types it in whole units: `1850`, `1850,50` or `1850.5`; a dot between the thousands (`1.850`) is no amount. `->withoutCents()` takes whole amounts only, `->min(0)` and `->max(2500)` limit it in whole units, `->prefix()` and `->suffix('per jaar')` as for a `Number` (the prefix is `€` for euros and the code of any other currency unless you give one). A text stored before that is exactly an amount, and a whole number, count; any other value is empty. See [Numbers and amounts](#numbers-and-amounts). |
 | `Items::make('knoppen', [...])` | list of items, each with an `id` | list of items, each with an `id` | Every item has the given fields; `min()`/`max()` limit the count, `required()` asks for at least one, `itemLabel('Knop')` names one item in the side panel ("Knop toevoegen", "Item" by default). One level deep. Every stored item gets a fixed `id` (a uuid) that stays the same when the list changes, so use it as the key of a list in React or Vue. Rendered, it is always a list and every item has its `id` and every field. |
 
-Every field takes `label()` (by default the key as a sentence: `gaat_naar` becomes "Gaat naar"), `hint()`, `required()` and `default()`. Fields are immutable: each of these returns a changed copy.
+Every field takes `label()` (by default the key as a sentence: `gaat_naar` becomes "Gaat naar"), `hint()`, `required()`, `default()` and `showWhen()`. Fields are immutable: each of these returns a changed copy.
 
-The field names `id`, `type` and `visible` are reserved for the strip itself, and `id` inside an item. Every definition is checked when the catalogue is built; a mistake (an invalid or duplicate key, a reserved field, an invalid `min`/`max`, a choice without options, a heading level that is no tag or a default level outside `tags()`, an image or a file with a default, a file that takes no kind or an image, a number or an amount with its minimum above its maximum or with a default an editor could not give, an amount whose currency is no code of three capitals) throws an exception that names the strip type.
+The field names `id`, `type` and `visible` are reserved for the strip itself, and `id` inside an item. Every definition is checked when the catalogue is built; a mistake (an invalid or duplicate key, a reserved field, an invalid `min`/`max`, a choice without options, a field that shows for no choice above it in the same strip or item or for a value that is no option of that choice, a heading level that is no tag or a default level outside `tags()`, an image or a file with a default, a file that takes no kind or an image, a number or an amount with its minimum above its maximum or with a default an editor could not give, an amount whose currency is no code of three capitals) throws an exception that names the strip type.
 
-Read the catalogue through `Made\CmsPackage\Content\Strips\StripTypes`: `app(StripTypes::class)->all()`, `->has('hero')` and `->find('hero')`. A strip type derives its validation rules (`rules()`, with `attributes()` for the labels and `messages()` for Dutch and English messages of the package, which take the place of the host's `validation.*` lines), the values of a new strip (`defaults()`), the stored form of validated values (`normalize()`), the rendered values (`render($values, $media)`, every field in order, a missing one from its default, images from the files `FindMedia` found, with `with()` on top), the files of the media library the strip uses (`media()`, and by the path of their place `places()`, named by `placeLabels()`), how new values combine with stored ones (`merge()`, which `UpdateStrip` uses) and the description the side panel builds its controls from (`describe()`: the key, name and fields, each field with its `type()`, label, hint, default and what its type adds).
+Read the catalogue through `Made\CmsPackage\Content\Strips\StripTypes`: `app(StripTypes::class)->all()`, `->has('hero')` and `->find('hero')`. A strip type derives its validation rules (`rules()`, or with the values `rules($values)` for only the fields they show, in a list per item; with `attributes()` for the labels and `messages()` for Dutch and English messages of the package, which take the place of the host's `validation.*` lines), the values of a new strip (`defaults()`), the stored form of validated values (`normalize()`, which wipes a hidden field to its default), the values a visitor gets (`shown()`, every hidden field empty), the rendered values (`render($values, $media)`, every field in order, a missing one from its default, a hidden one empty, images from the files `FindMedia` found, with `with()` on top), the files of the media library the strip uses (`media()`, and by the path of their place `places()`, named by `placeLabels()`), how new values combine with stored ones (`merge()`, which `UpdateStrip` uses) and the description the side panel builds its controls from (`describe()`: the key, name and fields, each field with its `type()`, label, hint, default and what its type adds).
 
 Config keys: `strips.path` (default `app_path('Cms/Strips')`), `strips.namespace` (default `App\Cms\Strips`) and `strips.categories` (default `[]`, the order of the categories).
+
+### Fields that show for a choice
+
+`showWhen()` makes variants within one strip instead of a strip type per variant: a field shows only while a `Choice` above it has one of the given values.
+
+```php
+public function fields(): array
+{
+    return [
+        Choice::make('aantal', ['1' => 'Eén kolom', '2' => 'Twee kolommen', '3' => 'Drie kolommen'])->label('Kolommen')->default('2')->required(),
+        RichText::make('kolom_1'),
+        RichText::make('kolom_2')->showWhen('aantal', ['2', '3']),
+        RichText::make('kolom_3')->showWhen('aantal', '3')->required(),
+        Items::make('knoppen', [
+            Text::make('tekst')->required(),
+            Choice::make('soort', ['pagina' => 'Naar een pagina', 'bestand' => 'Een document'])->default('pagina'),
+            Link::make('link')->showWhen('soort', 'pagina')->required(),
+            File::make('bestand')->kinds(MediaKind::Document)->showWhen('soort', 'bestand')->required(),
+        ]),
+    ];
+}
+```
+
+- The choice stands above the field, in the same strip or in the same item of a list: a field in an item depends on a choice in that item, a whole list may depend on a choice of the strip. A combination of two choices is not possible.
+- The values are one or more options of the choice: a text, a number or a case of its enum (`showWhen('stijl', ButtonStyle::Primary)`). Without a choice, or with a value that is no option, the field is hidden. A choice that is hidden itself hides the fields that show for it.
+- The side panel shows and hides the field as soon as the editor changes the choice, and the site in the frame reloads. What the editor typed in a hidden field stays in the panel while the page is open, so choosing the old value again brings it back; saving the strip wipes it, so the draft and the published page never hold a hidden value.
+- A hidden field is not checked: a required field the choice hides never stops a strip from being saved or published.
+- The site gets a hidden field empty, also when it has a default: `null`, and a list without items. It never counts as used either: not for the files and links of the page, the headings, the proposed description or the summary of the strip.
+- A value stored before you added `showWhen()` to a field stays in the database until the strip is saved, but the site gets it empty and it counts nowhere. A seeder that stores a value for a hidden field through `UpdateStrip` sees it wiped.
 
 ### Categories and pictures in the catalogue
 
@@ -466,6 +495,7 @@ The bar has two ways out. "‹ Pagina's" goes back to the page in the pages scre
 - Links and forms of the site do nothing inside the frame, so the frame stays on the page in the edit mode.
 - A field marked with [`data-cms-field`](#the-data-cms-attributes) changes on the site while the editor types; anything else shows once the draft is saved and the frame reloads at the same scroll position, with the same strip chosen.
 - Clicking a field on the site opens it in the side panel with the focus in it, inside its item when it lies in a list. The tab with the name of the strip only chooses the strip.
+- A field that [shows for a choice](#fields-that-show-for-a-choice) appears and disappears in the side panel as soon as the editor changes that choice; the panel keeps what was typed in it while the page is open, the server wipes it when the strip is saved.
 - An `Image` field is a media element: the photo with its extension, focal point and an amber dot when it has no alt text, its name, "1920 × 1080 · 412 kB · uit map Teams" and its alt text; "Nog geen afbeelding" without one, or that its file is no longer in Media. "Kiezen uit media" opens the picker with the images of the media library (see [Choosing from the library](#choosing-from-the-library)); "Uploaden" opens the upload field below it for one photo, which goes into the folder the editor opened last in the picker ("Alle bestanden" until then) and is the value of the field as soon as it is in; the editor gives it its alt text right there. "Bijsnijden" opens the crop step for the photo (see [Cropping](#cropping)); it changes the file, so the photo changes on every page and the frame reloads, while the field keeps its value. "×" takes the photo out of the field, the file stays in Media.
 - A `File` field is a media element too: the document or video with its type, its name, "1,2 MB · uit map Teams" and its description, on paper for a document; "Nog geen bestand" without one, or that its file is no longer in Media or does not fit the field. "Kiezen uit media" opens the picker with only the kinds of the field, "Uploaden" the upload field of one file of those kinds, which asks its description; "×" takes the file out of the field.
 - While a photo travels, "Annuleren" stops it. An upload runs on while the editor works on another strip; a line at the foot of the side panel says how it goes, that the photo is in, or that it failed with a button to that field. "Publiceren" waits for a photo that is still on its way.
@@ -806,6 +836,8 @@ The site renders the strips itself, in its own stack; the package hands over the
     ['id' => '4f0a…', 'type' => 'cards', 'kop' => 'Trainingen', 'kaarten' => [/* … */], 'aantal' => 3],
 ]
 ```
+
+Every field of the type is there, also one a [choice hides](#fields-that-show-for-a-choice): that one is `null`, a list `[]`.
 
 A link is `{href, target, rel}`: a link to a page has the path of its address in `cms_routes` (`/over-ons`) as its `href`, without the prefix of a surrounding route group (a site under `/nl` puts that in front itself); `target` is `_blank` for a link that opens in a new tab, else `null`, and `rel` holds "noopener" for a new tab and nofollow, sponsored or ugc, else `null` (see [Links](#links)).
 

@@ -33,6 +33,7 @@ Read this when you decide the fields of a strip type. Field types live in
 | A count, year or other whole number the site calculates or compares with | `Number::make('leden')` | Rendered as an int. `->min(0)` for anything that cannot be negative, `->suffix('leden')` for its unit. |
 | Stats | `Items` of `Text` pairs | Keep the sign or unit inside the text ("60+", "€ 2 mln") rather than adding fields: a stat is shown, not calculated with. |
 | A named set of choices the design really offers (layout left or right, 2 or 3 columns) | `Choice` | Options as `value => label`; set a `default()`. |
+| Variants of one block that need different fields (one, two or three columns; a button to a page or to a download) | A `Choice` plus `->showWhen('aantal', ['2', '3'])` on the fields of a variant | One strip type instead of one per variant; the side panel shows only the fields of the chosen variant. The choice stands above the fields it shows, in the same strip or the same item of a list. A hidden field renders as `null` (a list as `[]`), so the view prints what it gets. |
 | A yes/no switch | `Choice` with two options, or the strip's visibility | There is no boolean field. A strip an editor does not want can simply be hidden. |
 
 ## What is not a field

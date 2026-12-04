@@ -122,6 +122,8 @@ the odd places as `<em>`.
 
 - Putting `data-cms-field` on a wrapper that also holds an icon or other text: the shell would overwrite both.
 - Hard-coding `<h2>` for a `Heading` field: the editor can change the level; print the tag from the value.
+- A field for a breadcrumb or for the current page in a list of pages: the editor would keep it in step by hand. Build
+  it in `withPage()` of the strip type from the page the strip is on, and read `$page` in a Blade view.
 - Leaving out `data-heading-style` for a heading with `styles()`: the frame reloads after every save and "Koppen"
   cannot say which level it looks like.
 - Printing a `Text` with `{!! !!}` to get emphasis: use `<x-made-cms::emphasis>` or the `emphasis` attribute.

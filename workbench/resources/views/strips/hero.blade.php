@@ -6,8 +6,23 @@
     An image is {url, alt, width, height, focal, variants, srcset} or null; the focal point is the place
     object-position keeps in view, and the srcset offers a phone a narrower size, with sizes the site's own.
     A button is {text, link} or null; <x-made-cms::link> prints the link with its target and rel.
+    The breadcrumb comes from withPage(): the pages above, from the top down; the page itself is $page.
 --}}
 <section data-cms-strip="{{ $strip->id }}">
+    @if ($strip->kruimelpad)
+        <nav aria-label="Kruimelpad" class="kruimelpad">
+            @foreach ($strip->kruimelpad as $schakel)
+                @if ($schakel['href'])
+                    <a href="{{ $schakel['href'] }}">{{ $schakel['titel'] }}</a>
+                @else
+                    <span>{{ $schakel['titel'] }}</span>
+                @endif
+                <span aria-hidden="true">›</span>
+            @endforeach
+            <span aria-current="page">{{ $page->title }}</span>
+        </nav>
+    @endif
+
     @if ($strip->label)
         <p><small data-cms-field="label"><x-made-cms::emphasis :text="$strip->label" /></small></p>
     @endif

@@ -547,10 +547,32 @@ let lastHeadings = null;
 let headingsTimer = null;
 
 /* The heading fields of a strip ("kop", or "kaarten.*.titel" in a list), with the label of their list. */
-function headingField(id, path) {
+/* The entry of a field among the paths of a strip (headings, heading_texts), where an item stands as "*". */
+function pathIn(paths, path) {
     const pattern = path.split('.').map((part, index) => (index === 1 ? '*' : part)).join('.');
 
-    return strips.get(id)?.headings?.find((heading) => heading.path === pattern) ?? null;
+    return paths?.find((entry) => entry.path === pattern) ?? null;
+}
+
+function headingField(id, path) {
+    return pathIn(strips.get(id)?.headings, path);
+}
+
+/*
+ * A sub-heading in rich text has no field of its own: it opens the text it stands in, when that text takes
+ * sub-headings, at its place among the headings of that text (nth).
+ */
+function headingInText(node, strip, id) {
+    const holder = node.parentElement?.closest('[' + FIELD + ']') ?? null;
+
+    if (strip === null || holder === null || ! strip.contains(holder)) {
+        return null;
+    }
+
+    const field = pathOf(holder, strip);
+    const text = pathIn(strips.get(id)?.heading_texts, field.path);
+
+    return text === null ? null : { ...field, list: text.list, nth: [...holder.querySelectorAll(LEVELS)].indexOf(node) };
 }
 
 /* What a heading says: its text, else what an image in it or its label says, so a logo in an h1 is no empty heading. */
@@ -593,6 +615,7 @@ function headingsOf(doc) {
         const id = strip?.getAttribute(ATTRIBUTE) ?? null;
         const field = strip !== null && node.hasAttribute(FIELD) ? pathOf(node, strip) : null;
         const known = field === null ? null : headingField(id, field.path);
+        const text = level && field === null ? headingInText(node, strip, id) : null;
 
         if (! level && known === null) {
             continue;
@@ -602,10 +625,11 @@ function headingsOf(doc) {
             tag: level ? node.localName : 'span',
             text: headingText(node),
             strip: id,
-            field: field?.path ?? null,
-            count: field?.count ?? null,
+            field: field?.path ?? text?.path ?? null,
+            count: field?.count ?? text?.count ?? null,
             heading: known !== null,
-            list: known?.list ?? null,
+            list: known?.list ?? text?.list ?? null,
+            nth: text?.nth ?? null,
             visible: headingVisible(node),
         });
     }
@@ -661,7 +685,7 @@ function saved(id, seq) {
  */
 function select(id, errors = null, field = null, added = null) {
     selected = id;
-    shell.dispatchEvent(new CustomEvent('made-cms:select', { detail: { id, errors, field: field?.path ?? null, count: field?.count ?? null, added } }));
+    shell.dispatchEvent(new CustomEvent('made-cms:select', { detail: { id, errors, field: field?.path ?? null, count: field?.count ?? null, heading: field?.heading ?? null, added } }));
 
     for (const button of outlines?.buttons.values() ?? []) {
         button.classList.toggle('actief', button.dataset.strip === id);
@@ -796,9 +820,10 @@ if (shell) {
     shell.addEventListener('made-cms:published', () => reloadFrame());
     // A file changed in the crop step: its former address is gone, and a focal point is no attribute to patch.
     shell.addEventListener('made-cms:media-changed', () => reloadFrame());
-    // The overview of the headings chooses a strip with the field of the heading (field, with count in a list).
+    // The overview of the headings chooses a strip with the field of the heading (field, with count in a list), and
+    // for a sub-heading in rich text its place among the headings of that text (heading).
     shell.addEventListener('made-cms:choose', (event) => {
-        const field = event.detail.field ? { path: event.detail.field, count: event.detail.count ?? null } : null;
+        const field = event.detail.field ? { path: event.detail.field, count: event.detail.count ?? null, heading: event.detail.heading ?? null } : null;
 
         select(event.detail.id ?? null, event.detail.errors ?? null, field, event.detail.added ?? null);
     });

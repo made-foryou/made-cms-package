@@ -304,6 +304,7 @@ return [
             'many_h1_meta' => ':texts. One per page is enough; make the others an H2.',
             'skipped' => 'After :before comes :after right away: :missing skipped',
             'skipped_meta' => ':text. Choose :missing, or lower the heading before it.',
+            'skipped_text_meta' => ':text. Choose another kind of heading in the text, or lower the heading before it.',
             'skipped_fixed_meta' => ':text has a fixed level; ask the developer of your site to change the level.',
             'empty_heading' => 'Empty heading',
             'empty_meta' => 'An empty :level in :source.',

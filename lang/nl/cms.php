@@ -304,6 +304,7 @@ return [
             'many_h1_meta' => ':texts. Eén per pagina is genoeg; maak de andere een H2.',
             'skipped' => 'Na :before komt meteen :after: :missing overgeslagen',
             'skipped_meta' => ':text. Kies :missing, of maak de kop ervoor lager.',
+            'skipped_text_meta' => ':text. Kies in de tekst een ander soort kop, of maak de kop ervoor lager.',
             'skipped_fixed_meta' => ':text heeft een vast niveau; vraag de developer van je site het niveau aan te passen.',
             'empty_heading' => 'Lege kop',
             'empty_meta' => 'Een lege :level in :source.',

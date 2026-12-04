@@ -190,3 +190,51 @@ it('opens the opbouw for a content manager at the address of the overview Koppen
         ->assertSeeIn('[data-slot="head-eyebrow"]', 'Opbouw')
         ->assertNoJavaScriptErrors();
 });
+
+it('opens rich text at a sub-heading the overview lists, and signals a skipped level the editor fixes in the text', function (): void {
+    $this->actingAs(Editor::factory()->withRoles(Role::SeoSpecialist)->create(), 'made-cms');
+    // The text of the strip Tekst takes sub-headings at h3 and h4: its first h4 skips a level, the second follows an h3.
+    $page = Page::factory()->published()->at('/trainen')->withStrips([
+        storedStrip('hero', ['kop' => ['text' => 'Welkom bij de club', 'tag' => 'h1']], id: 'hero'),
+        storedStrip('tekst', ['kop' => 'Trainen', 'tekst' => '<p>Kom langs.</p><h4>Tijden</h4><p>Elke dinsdag.</p><h3>Prijzen</h3><h4>Jeugd</h4>'], id: 'tekst'),
+    ])->create(['title' => 'Trainen']);
+
+    $shell = openHeadings($page, 6);
+
+    expect($shell->script(headingRows()))->toBe([
+        'H1 | Welkom bij de club | Hero | 1 | opens',
+        'H2 | Trainen | Tekst | 2 | opens',
+        'H4 | Tijden | Tekst | 4 | opens',
+        'H3 | Prijzen | Tekst | 3 | opens',
+        'H4 | Jeugd | Tekst | 4 | opens',
+        'H2 | Contact | vast in de site | 2 | fixed',
+    ])->and($shell->script(waitUntil(headingSignals().".join() === 'Na H2 komt meteen H4: H3 overgeslagen'")))->toBeTrue();
+
+    $shell->assertSeeIn('[data-slot="headings-signals"] .kopsignaal:nth-child(1)', '“Tijden”. Kies in de tekst een ander soort kop, of maak de kop ervoor lager.')
+        ->assertSeeIn('[data-slot="headings-signals"] .kopsignaal:nth-child(1) [data-slot="headings-signal-action"]', 'Open Tekst');
+
+    // The row of the second h4 opens the text with the caret in that heading.
+    $shell->click('[data-slot="headings-list"] li:nth-child(5) button');
+
+    expect($shell->script(waitUntil("document.activeElement === document.querySelector('[data-path=\"tekst\"] [contenteditable]') && (getSelection().anchorNode?.nodeType === 1 ? getSelection().anchorNode : getSelection().anchorNode?.parentElement)?.closest('h4')?.textContent === 'Jeugd'")))->toBeTrue();
+
+    $shell->click('[data-slot="structure-back"]');
+
+    // The signal opens the text at the heading after the skipped level; Tussenkop puts it in order.
+    $shell->click('[data-slot="headings-signals"] .kopsignaal:nth-child(1) [data-slot="headings-signal-action"]');
+
+    expect($shell->script(waitUntil("document.activeElement === document.querySelector('[data-path=\"tekst\"] [contenteditable]') && (getSelection().anchorNode?.nodeType === 1 ? getSelection().anchorNode : getSelection().anchorNode?.parentElement)?.closest('h4')?.textContent === 'Tijden'")))->toBeTrue()
+        ->and($shell->script("() => document.querySelector('[data-path=\"tekst\"] [data-slot=\"block-name\"]').textContent"))->toBe('Kleine tussenkop');
+
+    $shell->click('[data-path="tekst"] [data-slot="block"]')
+        ->click('[data-path="tekst"] [data-slot="blocks"] [role="option"]:nth-child(2)');
+
+    expect($shell->script(waitUntil(siteInFrame()."?.querySelector('[data-cms-strip=\"tekst\"] [data-cms-field=\"tekst\"] h3')?.textContent === 'Tijden'")))->toBeTrue();
+
+    $shell->click('[data-slot="structure-back"]');
+
+    expect($shell->script(waitUntil(headingSignals().'.length === 0')))->toBeTrue()
+        ->and($shell->script(headingRows())[2])->toBe('H3 | Tijden | Tekst | 3 | opens');
+
+    $shell->assertNoJavaScriptErrors();
+});

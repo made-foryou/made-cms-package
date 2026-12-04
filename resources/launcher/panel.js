@@ -2630,6 +2630,21 @@ function richText(element, editor, value, set, field) {
     });
     editor.addEventListener('keyup', pressed);
     editor.addEventListener('mouseup', pressed);
+
+    // Koppen opens the text at one of its headings: the caret at its start. A heading that is gone leaves the focus.
+    element.toHeading = (nth) => {
+        const heading = editor.querySelectorAll(HEADINGS)[nth] ?? null;
+
+        if (heading === null) {
+            return false;
+        }
+
+        putCaret(heading, 'start');
+        heading.scrollIntoView({ block: 'nearest' });
+        pressed();
+
+        return true;
+    };
     editor.addEventListener('focus', () => document.execCommand('defaultParagraphSeparator', false, 'p'));
 
     if (tables) {
@@ -3426,7 +3441,7 @@ function close() {
  * that stopped the publication and hands its errors along; the fields show them. The opbouw chooses a strip it just
  * added, with where it went (added), or no strip at all.
  */
-async function select(id, errors, field, count, added = null) {
+async function select(id, errors, field, count, added = null, heading = null) {
     // The photo that came in and the items the picker added were told about; choosing a strip moves on.
     if (arrived !== null || picked !== null) {
         arrived = null;
@@ -3463,26 +3478,35 @@ async function select(id, errors, field, count, added = null) {
         current.item = null;
         render();
     } else if (field) {
-        focusField(current, field, count);
+        focusField(current, field, count, heading);
     }
 }
 
-/* The first control of a field, so a rich text gets its text before the buttons of its toolbar. */
-function focusIn(element) {
+/*
+ * The first control of a field, so a rich text gets its text before the buttons of its toolbar; with heading, rich text
+ * gets the caret at the start of that heading of its text (the first is 0).
+ */
+function focusIn(element, heading = null) {
     if (! element || element.hidden) {
         return;
     }
 
     element.scrollIntoView({ block: 'nearest' });
+
+    if (heading !== null && element.toHeading?.(heading)) {
+        return;
+    }
+
     (element.focusTarget?.() ?? element.querySelector('input:not([type="file"]), textarea, select, [contenteditable]') ?? element.querySelector('button'))?.focus();
 }
 
 /*
  * The editor clicked a field on the site: "kop", a field in an item ("knoppen.1.knop", with the number of items the
  * site shows) or a list ("knoppen"). A field in an item opens that item; when the site shows another number of items
- * than the panel holds, its place in the list says nothing and the list gets the focus.
+ * than the panel holds, its place in the list says nothing and the list gets the focus. Koppen opens rich text at one
+ * of its headings (heading).
  */
-function focusField(state, path, count) {
+function focusField(state, path, count, heading = null) {
     const [key, index, sub] = path.split('.');
     const field = state.fields.find((candidate) => candidate.key === key);
 
@@ -3508,7 +3532,7 @@ function focusField(state, path, count) {
             openItem(state, key, position);
         }
 
-        focusIn(ui.itemFields.querySelector('[data-path="' + key + '.' + position + '.' + sub + '"]'));
+        focusIn(ui.itemFields.querySelector('[data-path="' + key + '.' + position + '.' + sub + '"]'), heading);
 
         return;
     }
@@ -3517,7 +3541,7 @@ function focusField(state, path, count) {
         closeItem(state);
     }
 
-    focusIn(ui.fields.querySelector('[data-path="' + key + '"]'));
+    focusIn(ui.fields.querySelector('[data-path="' + key + '"]'), heading);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
@@ -3525,7 +3549,7 @@ function focusField(state, path, count) {
  * ------------------------------------------------------------------------------------------------------------ */
 
 if (shell && ui.form) {
-    shell.addEventListener('made-cms:select', (event) => select(event.detail.id, event.detail.errors ?? null, event.detail.field ?? null, event.detail.count ?? null, event.detail.added ?? null));
+    shell.addEventListener('made-cms:select', (event) => select(event.detail.id, event.detail.errors ?? null, event.detail.field ?? null, event.detail.count ?? null, event.detail.added ?? null, event.detail.heading ?? null));
     shell.addEventListener('made-cms:removing', (event) => event.detail.wait(settle(event.detail.id)));
     shell.addEventListener('made-cms:strips', (event) => forgetGone(event.detail.strips ?? []));
     shell.addEventListener('made-cms:flush', (event) => event.detail.wait(flush(event.detail.report)));

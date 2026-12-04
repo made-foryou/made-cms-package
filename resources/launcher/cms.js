@@ -110,6 +110,18 @@ if (button && menu) {
 }
 
 /*
+ * The header stays at the top of the window, with the menu and the cards that stay in view right under it. The
+ * stylesheet decides where it stays; this only hands it the height of the header, which grows when its contents wrap.
+ */
+const header = document.querySelector('.kopbalk');
+
+if (header) {
+    new ResizeObserver(([entry]) => {
+        root.style.setProperty('--kopbalk-hoogte', `${entry.borderBoxSize[0].blockSize}px`);
+    }).observe(header);
+}
+
+/*
  * The new-page wizard (design 15.3–15.5): one form in steps (the type when the site defines page types, the name, the
  * place), one question per step. Without this script every step shows and the form works the same. The address
  * preview follows the name; the server makes the real address. All copy comes from the markup.

@@ -2,6 +2,10 @@
 
 ## [Unreleased](https://github.com/made-foryou/made-cms-package/compare/v0.3.0...main)
 
+### Changed
+
+- The header and the open menu of the CMS stay in view while a screen scrolls: only the screen itself moves, under the header and next to the menu. The menu scrolls on its own once it is longer than the window, so its last items stay within reach on a site with many pages in its menu, and the cards that already stayed in view (the summary of a page, the details in the media library, the page in the meta overview) stay right under the header. On a phone the header still scrolls away with the screen.
+
 ## [v0.3.0](https://github.com/made-foryou/made-cms-package/releases/tag/v0.3.0) - 2026-12-03
 
 ### Added

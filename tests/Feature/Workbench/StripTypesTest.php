@@ -8,9 +8,9 @@ use Made\CmsPackage\Content\Strips\StripTypes;
 it('ships valid example strip types in the workbench', function (): void {
     $catalogue = StripTypes::discover(__DIR__.'/../../../workbench/app/Cms/Strips', 'Workbench\App\Cms\Strips');
 
-    // By category, then by label: Hero; Fotogalerij, Kaarten; and Contributie and Downloads under "Overig".
+    // By category, then by label: Hero; Fotogalerij, Kaarten; and Contributie, Downloads and Tekst under "Overig".
     expect(array_map(static fn (StripType $type): string => $type->key(), $catalogue->all()))
-        ->toBe(['hero', 'gallery', 'cards', 'contributie', 'downloads']);
+        ->toBe(['hero', 'gallery', 'cards', 'contributie', 'downloads', 'tekst']);
 });
 
 it('ships a picture for every example strip type that names one', function (): void {

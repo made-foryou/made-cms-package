@@ -29,6 +29,8 @@
     <style>
         [data-laat] main { display: none; }
         .hero__kop em, .kaart__titel em { color: #b4532a; }
+        .tekst table { width: 100%; table-layout: fixed; border-collapse: collapse; overflow-wrap: anywhere; hyphens: auto; }
+        .tekst th, .tekst td { padding: .4em .6em; border-bottom: 1px solid #dedbcd; text-align: left; vertical-align: top; }
     </style>
 </head>
 <body>

@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Workbench\App\Cms\Strips;
+
+use Made\CmsPackage\Content\Strips\Fields\Heading;
+use Made\CmsPackage\Content\Strips\Fields\RichText;
+use Made\CmsPackage\Content\Strips\StripType;
+
+/**
+ * A heading with running text that takes tables: opening hours, prices or a comparison.
+ */
+final class TextBlock extends StripType
+{
+    public function key(): string
+    {
+        return 'tekst';
+    }
+
+    public function label(): string
+    {
+        return 'Tekst';
+    }
+
+    public function description(): string
+    {
+        return 'Een kop met tekst, ook met een tabel: openingstijden, prijzen of een vergelijking.';
+    }
+
+    public function fields(): array
+    {
+        return [
+            Heading::make('kop'),
+            RichText::make('tekst')->tables(),
+        ];
+    }
+}

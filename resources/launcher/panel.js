@@ -58,6 +58,12 @@ const ui = {
     uploadOpen: slot('upload-status-open'),
     uploadClose: slot('upload-status-close'),
     uploadUndo: slot('upload-status-undo'),
+    expand: shell.querySelector('dialog[data-expand]'),
+    expandPlace: slot('expand-place'),
+    expandTitle: slot('expand-title'),
+    expandBody: slot('expand-body'),
+    expandClose: slot('expand-close'),
+    expandDone: slot('expand-done'),
 };
 
 // Every strip the editor opened keeps its state, so going back to it loses nothing that was not saved yet.
@@ -70,6 +76,10 @@ const drawings = new Set();
 let current = null;
 let opening = 0;
 let uid = 0;
+// The field that is open in the large window, with what goes back into it once the window closes.
+let enlarged = null;
+// The place of the large window in the shell, where it waits while no field is open in it.
+const expandHome = ui.expand?.previousElementSibling ?? null;
 
 // While the bar throws the draft away nothing is saved, so no late save brings a draft back.
 let paused = false;
@@ -462,7 +472,7 @@ function showErrors(state) {
         const path = element.dataset.path;
         const message = state.errors[path]?.[0];
         const shown = message !== undefined && errorShown(state, path);
-        const error = element.querySelector(':scope > [data-slot="error"]');
+        const error = element.error;
         const input = element.input;
 
         element.classList.toggle('fout', shown);
@@ -498,6 +508,8 @@ function forgetErrorsOf(state, key) {
 function render() {
     const state = current;
 
+    // The controls are made again: a field in the large window goes back first, so the window never goes with it.
+    shrink();
     drawings.clear();
 
     ui.form.hidden = false;
@@ -549,6 +561,8 @@ function control(state, field, owner, path, follow = null) {
 
     element.dataset.path = path;
     element.input = input;
+    // Kept, because the large window takes the error along: the panel finds it here, wherever it stands.
+    element.error = element.querySelector(':scope > [data-slot="error"]');
     label.textContent = field.label;
 
     if (hint) {
@@ -619,6 +633,7 @@ function control(state, field, owner, path, follow = null) {
     }
 
     describedBy(element, input);
+    expandable(state, field, element, label, path);
     element.addEventListener('focusout', (event) => {
         // The picker of an image is part of the field while it is open: its choice saves the field.
         if (event.relatedTarget?.closest?.('[data-media-picker]')) {
@@ -1391,6 +1406,7 @@ function level(state, element, field, owner, path, follow) {
     const name = (tag) => field.tags.find((option) => option.value === tag)?.label ?? tag;
 
     choice.dataset.path = path + '.tag';
+    choice.error = choice.querySelector(':scope > [data-slot="error"]');
     label.id ||= 'paneel-' + (++uid);
 
     if (! config.heading_levels) {
@@ -1878,6 +1894,123 @@ function richText(element, editor, value, set) {
     editor.addEventListener('keyup', pressed);
     editor.addEventListener('mouseup', pressed);
     editor.addEventListener('focus', () => document.execCommand('defaultParagraphSeparator', false, 'p'));
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * The large window: long and rich text over the whole shell, for a text that is too long for the panel.
+ * ------------------------------------------------------------------------------------------------------------ */
+
+/* The button beside the label of a field that opens it in the large window, named by that label for a screen reader. */
+function expandable(state, field, element, label, path) {
+    const button = slot('expand', element);
+
+    if (! button) {
+        return;
+    }
+
+    label.id ||= 'paneel-' + (++uid);
+    button.setAttribute('aria-describedby', label.id);
+    button.addEventListener('click', () => enlarge(state, field, element, path));
+}
+
+/*
+ * Opens the field in the large window. The window hangs in the field while it is open and the text, its hint and its
+ * error move into it, so they never leave the field: it saves when the focus leaves it, an item takes its title from
+ * it and the panel shows its refusal there. It is the same text, so it can never differ from the one in the panel.
+ */
+function enlarge(state, field, element, path) {
+    shrink();
+
+    // The form of a link keeps where its link goes as a place in the text, which moving the text loses: "Annuleren".
+    const link = slot('link', element);
+
+    if (link && ! link.hidden) {
+        link.querySelector('[data-command="link-cancel"]').click();
+    }
+
+    const head = element.querySelector(':scope > .veld-kop');
+    const caret = caretIn(element.input);
+
+    enlarged = { state, path, element, head, parts: [...element.children].filter((child) => child !== head), button: slot('expand', head) };
+    ui.expandTitle.textContent = field.label;
+    ui.expandPlace.textContent = stripPlace(state, path);
+    ui.expandBody.replaceChildren(...enlarged.parts);
+    element.append(ui.expand);
+    ui.expand.showModal();
+    element.input.focus();
+    caret();
+}
+
+/* Closing the window is leaving the field: it saves at once and says what it refuses, as leaving it in the panel does. */
+function shrinkAndLeave() {
+    const field = enlarged;
+
+    shrink();
+
+    if (field !== null) {
+        leave(field.state, field.path);
+    }
+}
+
+/* Puts the field in the large window back in the panel, with the caret where it stood, and the window in its place. */
+function shrink() {
+    if (enlarged === null) {
+        return;
+    }
+
+    const { element, head, parts, button } = enlarged;
+    const caret = caretIn(element.input);
+
+    enlarged = null;
+    // Closed before it moves: a dialog that leaves the document open comes back as an open dialog in the flow.
+    ui.expand.close();
+    head.after(...parts);
+    expandHome?.after(ui.expand);
+    caret();
+    button.focus();
+}
+
+/* Where the caret or the selection stands in a text control, as a step that puts it there again after a move. */
+function caretIn(input) {
+    if (input.tagName === 'TEXTAREA') {
+        const { selectionStart, selectionEnd, selectionDirection } = input;
+
+        return () => input.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+    }
+
+    const selection = document.getSelection();
+    const range = selection?.rangeCount > 0 ? selection.getRangeAt(0) : null;
+
+    if (! range || ! input.contains(range.startContainer) || ! input.contains(range.endContainer)) {
+        return () => {};
+    }
+
+    const start = [stepsTo(input, range.startContainer), range.startOffset];
+    const end = [stepsTo(input, range.endContainer), range.endOffset];
+
+    return () => {
+        const again = document.createRange();
+
+        again.setStart(nodeAlong(input, start[0]), start[1]);
+        again.setEnd(nodeAlong(input, end[0]), end[1]);
+        selection.removeAllRanges();
+        selection.addRange(again);
+    };
+}
+
+/* The positions of the children that lead from root down to node. */
+function stepsTo(root, node) {
+    const steps = [];
+
+    for (let at = node; at !== root; at = at.parentNode) {
+        steps.unshift([...at.parentNode.childNodes].indexOf(at));
+    }
+
+    return steps;
+}
+
+function nodeAlong(root, steps) {
+    return steps.reduce((node, step) => node.childNodes[step], root);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
@@ -2530,6 +2663,7 @@ function close() {
         save(current);
     }
 
+    shrink();
     current = null;
     opening++;
     ui.form.hidden = true;
@@ -2671,6 +2805,26 @@ if (shell && ui.form) {
         if (current?.item) {
             const field = current.fields.find((candidate) => candidate.key === current.item.key);
             ui.crumbItem.textContent = itemTitle(field, current.values[field.key][current.item.index], current.item.index).title;
+        }
+    });
+
+    // Klaar, the cross, Escape and a click beside the window close it; a selection that ends beside it does not.
+    let pressedBeside = false;
+    const beside = (event) => {
+        const box = ui.expand.getBoundingClientRect();
+
+        return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+    };
+
+    ui.expandDone.addEventListener('click', () => ui.expand.close());
+    ui.expandClose.addEventListener('click', () => ui.expand.close());
+    ui.expand.addEventListener('close', shrinkAndLeave);
+    ui.expand.addEventListener('pointerdown', (event) => {
+        pressedBeside = beside(event);
+    });
+    ui.expand.addEventListener('click', (event) => {
+        if (pressedBeside && beside(event)) {
+            ui.expand.close();
         }
     });
 

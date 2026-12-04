@@ -436,6 +436,45 @@ it('gives the side panel a control for a number and one for an amount, with room
     'an amount' => ['money', 'decimal', null],
 ]);
 
+it('gives long and rich text a button beside their label that enlarges the field', function (string $type): void {
+    $page = Page::factory()->at('/over-ons')->create();
+
+    $response = $this->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages/'.$page->id.'/edit');
+    $document = HTMLDocument::createFromString((string) $response->getContent(), LIBXML_NOERROR);
+    $control = HTMLDocument::createFromString('<!doctype html><body>'.$document->querySelector('template[data-field="'.$type.'"]')?->innerHTML, LIBXML_NOERROR);
+    $button = $control->querySelector('.veld > .veld-kop > button[data-slot="expand"]');
+
+    expect($button?->previousElementSibling?->getAttribute('data-slot'))->toBe('label')
+        ->and($button?->getAttribute('type'))->toBe('button')
+        ->and($button?->getAttribute('aria-haspopup'))->toBe('dialog')
+        ->and(trim((string) $button?->textContent))->toBe('Vergroten')
+        ->and($control->querySelector('.veld > [data-slot="hint"]'))->not->toBeNull()
+        ->and($control->querySelector('.veld > [data-slot="error"]'))->not->toBeNull();
+})->with(['long text' => 'long_text', 'rich text' => 'rich_text']);
+
+it('puts the large window of a field in the shell, after the crop step', function (): void {
+    $page = Page::factory()->at('/over-ons')->create();
+
+    $response = $this->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages/'.$page->id.'/edit');
+    $document = HTMLDocument::createFromString((string) $response->getContent(), LIBXML_NOERROR);
+    $dialog = $document->querySelector('[data-edit-shell] > dialog[data-expand]');
+    $title = $dialog?->querySelector('h2[data-slot="expand-title"]');
+
+    expect($dialog?->getAttribute('aria-modal'))->toBe('true')
+        ->and($dialog?->previousElementSibling?->hasAttribute('data-media-crop'))->toBeTrue()
+        ->and($title?->getAttribute('id'))->not->toBeEmpty()
+        ->and($dialog?->getAttribute('aria-labelledby'))->toBe($title?->getAttribute('id'))
+        ->and($dialog?->querySelector('[data-slot="expand-place"]'))->not->toBeNull()
+        ->and($dialog?->querySelector('[data-slot="expand-body"]'))->not->toBeNull()
+        ->and($dialog?->querySelector('button[data-slot="expand-close"]')?->getAttribute('aria-label'))->toBe('Sluiten')
+        ->and(trim((string) $dialog?->querySelector('button[data-slot="expand-done"]')?->textContent))->toBe('Klaar')
+        // While open, the window stands in the form of the side panel: none of its buttons may send that form.
+        ->and(array_map(
+            static fn (Element $button): string => $button->getAttribute('type') ?? '',
+            iterator_to_array($dialog?->querySelectorAll('button') ?? []),
+        ))->each->toBe('button');
+});
+
 it('puts the picker of an image in the shell, after the side panel, with its script', function (): void {
     $page = Page::factory()->at('/over-ons')->create();
 

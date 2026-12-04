@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Made\CmsPackage\Access\Actions\FindRunningVersion;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Models\Media;
@@ -23,7 +24,8 @@ beforeEach(function (): void {
     ];
     $this->page = Page::factory()->published()->at('/teams')->withStrips($this->live)->create(['title' => 'Teams']);
 
-    $this->actingAs(Editor::factory()->create(), 'made-cms');
+    // The bars of these tests are the bar without news: the editor saw the notes of the version that runs.
+    $this->actingAs(Editor::factory()->sawWhatsNew(FindRunningVersion::run())->create(), 'made-cms');
 });
 
 /**

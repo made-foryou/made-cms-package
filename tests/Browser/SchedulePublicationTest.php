@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Made\CmsPackage\Access\Actions\FindRunningVersion;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Models\Page;
@@ -13,7 +14,8 @@ beforeEach(function (): void {
     $this->draft = [storedStrip('hero', ['kop' => 'Samen tafeltennissen', 'knoppen' => []], id: 'hero')];
     $this->moment = now()->addDays(3)->setTime(9, 0)->toImmutable();
 
-    $this->actingAs(Editor::factory()->create(), 'made-cms');
+    // The bars of these tests are the bar without news: the editor saw the notes of the version that runs.
+    $this->actingAs(Editor::factory()->sawWhatsNew(FindRunningVersion::run())->create(), 'made-cms');
 });
 
 /**

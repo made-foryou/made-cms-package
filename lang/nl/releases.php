@@ -17,6 +17,32 @@ declare(strict_types=1);
 */
 
 return [
+    '0.3.0' => [
+        'date' => '2026-12-03',
+        'title' => 'Je ziet zelf wat er nieuw is',
+        'lead' => 'Vanaf nu vertelt het CMS je na elke update wat er veranderd is, in gewone taal. En rechtsboven staat je eigen accountmenu, met een thema dat bij je past.',
+        'announcement' => 'Je ziet voortaan zelf wat er nieuw is, en je hebt een eigen accountmenu.',
+        'bar' => 'Onder meer je eigen accountmenu en een donker thema',
+        'new' => [
+            'whats-new' => [
+                'title' => 'Wat is er nieuw',
+                'text' => 'Na elke update zie je één keer wat er veranderd is, op Start, bovenaan elk scherm en in de bewerkbalk. Daarna vind je het altijd terug onder het menu.',
+            ],
+            'account-menu' => [
+                'title' => 'Accountmenu',
+                'text' => 'Rechtsboven op elk scherm en in de bewerkbalk op je site staan je naam, je rollen, Wat is er nieuw en Uitloggen.',
+            ],
+            'theme' => [
+                'title' => 'Licht of donker',
+                'text' => 'Kies in het accountmenu Systeem, Licht of Donker. Je keuze geldt voor je account, op elk apparaat.',
+            ],
+        ],
+        'improved' => [
+            'update-mail' => 'Ben je eigenaar van de site, dan krijg je na een update met iets nieuws een mail, ook als je niet inlogt. Tot nu toe stuurde MADE die met de hand.',
+        ],
+        'fixed' => [],
+    ],
+
     '0.2.0' => [
         'date' => '2026-12-02',
         'title' => 'Je site wordt beter gevonden',

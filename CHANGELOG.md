@@ -2,6 +2,10 @@
 
 ## [Unreleased](https://github.com/made-foryou/made-cms-package/compare/v0.3.0...main)
 
+### Changed
+
+- The open menu of the CMS stays in view while a screen scrolls, and scrolls on its own once it is longer than the window, so its last items stay within reach on a site with many pages in its menu. On a short screen it still reaches down to the bottom of the window.
+
 ## [v0.3.0](https://github.com/made-foryou/made-cms-package/releases/tag/v0.3.0) - 2026-12-03
 
 ### Added

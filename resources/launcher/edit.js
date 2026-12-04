@@ -624,6 +624,7 @@ function headingsOf(doc) {
 
         headings.push({
             tag: level ? node.localName : 'span',
+            style: node.getAttribute('data-heading-style'),
             text: headingText(node),
             strip: id,
             field: field?.path ?? text?.path ?? null,

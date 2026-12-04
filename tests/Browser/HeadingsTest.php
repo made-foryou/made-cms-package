@@ -238,3 +238,42 @@ it('opens rich text at a sub-heading the overview lists, and signals a skipped l
 
     $shell->assertNoJavaScriptErrors();
 });
+
+it('says of a heading that looks like another level which level it looks like, and signals on its level only', function (): void {
+    $page = Page::factory()->published()->at('/tijden')->withStrips([
+        storedStrip('hero', ['kop' => ['text' => 'Welkom bij de club', 'tag' => 'h1']], id: 'hero'),
+        storedStrip('tekst', ['kop' => ['text' => 'Trainingstijden', 'tag' => 'h2', 'style' => 'h3'], 'tekst' => '<p>Kom langs.</p>'], id: 'tekst'),
+    ])->create(['title' => 'Tijden']);
+
+    $this->actingAs(Editor::factory()->withRoles(Role::SeoSpecialist)->create(), 'made-cms');
+    $shell = openHeadings($page, 3);
+    $styled = '[data-slot="headings-list"] li:nth-child(2)';
+
+    // An H1 followed by an H2 that looks like an H3 skips no level: Google reads the element.
+    expect($shell->script(headingRows()))->toBe([
+        'H1 | Welkom bij de club | Hero | 1 | opens',
+        'H2 | Trainingstijden | Tekst | 2 | opens',
+        'H2 | Contact | vast in de site | 2 | fixed',
+    ])->and($shell->script(headingSignals()))->toBe([]);
+
+    $shell->assertSeeIn($styled.' [data-slot="headings-style"]', 'als H3')
+        ->assertAttribute($styled.' button', 'aria-label', 'H2 als H3, Trainingstijden, Tekst')
+        ->assertMissing('[data-slot="headings-list"] li:nth-child(1) [data-slot="headings-style"]')
+        ->assertMissing('[data-slot="headings-list"] li:nth-child(3) [data-slot="headings-style"]')
+        ->assertVisible('[data-slot="headings-fine"]');
+
+    // The style the editor chooses in the panel is the one the overview shows on the way back.
+    $shell->click($styled.' button');
+    $shell->script(markFrame());
+    $shell->click('[data-path="kop"] [data-slot="style"]')
+        ->click('[data-path="kop.style"] [role="option"]:nth-child(1)');
+
+    expect($shell->script(waitUntil(frameReloaded().' && '.siteInFrame()."?.querySelector('[data-cms-strip=\"tekst\"] [data-heading-style=\"h2\"]')")))->toBeTrue();
+
+    $shell->click('[data-slot="structure-back"]');
+
+    expect($shell->script(waitUntil("document.querySelector('{$styled} button')?.getAttribute('aria-label') === 'H2, Trainingstijden, Tekst'")))->toBeTrue();
+
+    $shell->assertMissing($styled.' [data-slot="headings-style"]')
+        ->assertNoJavaScriptErrors();
+});

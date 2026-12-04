@@ -298,6 +298,8 @@ return [
             'not_visible' => ':source · not visible on screen',
             'empty' => 'empty',
             'row' => ':level, :text, :source',
+            'row_styled' => ':level as :style, :text, :source',
+            'styled' => 'as :style',
             'row_empty' => 'empty heading',
             'quote' => '“:text”',
             'join' => ', ',

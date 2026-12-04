@@ -41,7 +41,10 @@
     --made-radius-pil: 999px;
     --ease-uit: cubic-bezier(.2, .8, .2, 1);
     --menu-breedte: 264px;
+    /* How much of the top of the window the header covers: its height on a wide screen (cms.js measures it), none on a phone. */
+    --kop-boven: var(--kopbalk-hoogte, 0px);
     color-scheme: light;
+    scroll-padding-top: var(--kop-boven);
 }
 
 *,
@@ -138,7 +141,11 @@ textarea {
     min-height: 100vh;
 }
 
+/* The header stays at the top of the window while the page scrolls under it. */
 .kopbalk {
+    position: sticky;
+    top: 0;
+    z-index: 20;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -570,18 +577,18 @@ textarea {
 }
 
 /*
- * The menu stays in view while the page scrolls, and scrolls on its own once it is longer than the window. On a short
- * page it reaches down to the bottom of the window without making the page any longer.
+ * The menu stays in view under the header while the page scrolls, and scrolls on its own once it is longer than the
+ * window. On a short page it reaches down to the bottom of the window without making the page any longer.
  */
 .zijbalk {
     position: sticky;
-    top: 0;
+    top: var(--kop-boven);
     display: flex;
     flex-direction: column;
     gap: 26px;
     width: var(--menu-breedte);
-    min-height: min(100%, 100dvh);
-    max-height: 100dvh;
+    min-height: min(100%, calc(100dvh - var(--kop-boven)));
+    max-height: calc(100dvh - var(--kop-boven));
     overflow-y: auto;
     padding: 22px 16px 26px;
     border-right: 1px solid var(--made-rand);
@@ -1667,7 +1674,7 @@ ul.lijst {
 
 .paginakort {
     position: sticky;
-    top: 24px;
+    top: calc(var(--kop-boven) + 24px);
     display: flex;
     flex: 1 1 300px;
     flex-direction: column;
@@ -5261,6 +5268,11 @@ button.tekstlink.alarm {
 /* Phones: the open menu slides over the page instead of pushing it aside. */
 
 @media (max-width: 720px) {
+    /* On a phone the header wraps over several lines: it scrolls away with the page, so the page keeps the screen. */
+    :root {
+        --kop-boven: 0px;
+    }
+
     .kopbalk {
         position: relative;
         padding: 12px 16px;
@@ -6963,7 +6975,7 @@ button.tekstlink.alarm {
 /* The side column of the chosen file. */
 .bibliotheek-zij {
     position: sticky;
-    top: 24px;
+    top: calc(var(--kop-boven) + 24px);
     display: flex;
     grid-area: zij;
     flex-direction: column;
@@ -8503,7 +8515,7 @@ button.tekstlink.alarm {
 .metapaneel,
 .metaklaar {
     position: sticky;
-    top: 24px;
+    top: calc(var(--kop-boven) + 24px);
     flex: 1 1 460px;
     min-width: 0;
     gap: 22px;

@@ -35,16 +35,22 @@ function shellWithOpenMenu(string $path, int $height = 800): mixed
     return $shell;
 }
 
-/** A script that gives the top and bottom of the menu and of its last item, and the height of the window, in whole pixels. */
+/**
+ * A script that gives the top and bottom of the header, the menu and its last item, and the height of the window, in
+ * whole pixels.
+ */
 function menuPlace(): string
 {
     return <<<'JS'
         () => {
+            const header = document.querySelector('.kopbalk').getBoundingClientRect();
             const menu = document.getElementById('made-cms-menu').getBoundingClientRect();
             const items = document.querySelectorAll('#made-cms-menu .navitem');
             const last = items[items.length - 1].getBoundingClientRect();
 
             return {
+                headerTop: Math.round(header.top),
+                headerBottom: Math.round(header.bottom),
                 top: Math.round(menu.top),
                 bottom: Math.round(menu.bottom),
                 lastTop: Math.round(last.top),
@@ -55,7 +61,7 @@ function menuPlace(): string
         JS;
 }
 
-it('keeps the open menu in view while the page scrolls', function (): void {
+it('keeps the header and the open menu under it in view while the page scrolls', function (): void {
     menuEditor(Role::ContentManager);
     Page::factory()->published()->inMenu(false)->count(40)->sequence(fn ($sequence): array => [
         'title' => 'Wedstrijdverslag '.($sequence->index + 1),
@@ -69,7 +75,9 @@ it('keeps the open menu in view while the page scrolls', function (): void {
     $place = $shell->script(menuPlace());
 
     expect($shell->script('() => window.scrollY'))->toBe(900)
-        ->and($place['top'])->toBe(0)
+        ->and($place['headerTop'])->toBe(0)
+        ->and($place['headerBottom'])->toBeGreaterThan(0)
+        ->and($place['top'])->toBe($place['headerBottom'])
         ->and($place['bottom'])->toBe($place['window'])
         ->and($place['lastBottom'])->toBeLessThanOrEqual($place['window']);
 });
@@ -89,8 +97,9 @@ it('scrolls a menu longer than the window on its own, up to its last item', func
     $place = $shell->script(menuPlace());
 
     expect($shell->script("() => { const menu = document.getElementById('made-cms-menu'); return menu.scrollHeight > menu.clientHeight && menu.scrollTop > 0; }"))->toBeTrue()
+        ->and($place['headerTop'])->toBe(0)
         ->and($place['bottom'])->toBeLessThanOrEqual($place['window'])
-        ->and($place['lastTop'])->toBeGreaterThanOrEqual(0)
+        ->and($place['lastTop'])->toBeGreaterThanOrEqual($place['headerBottom'])
         ->and($place['lastBottom'])->toBeLessThanOrEqual($place['window']);
 });
 
@@ -102,6 +111,55 @@ it('gives a short page with a short menu no scroll of its own', function (): voi
     $place = $shell->script(menuPlace());
 
     expect($shell->script('() => document.documentElement.scrollHeight <= window.innerHeight'))->toBeTrue()
+        ->and($place['top'])->toBe($place['headerBottom'])
         ->and($place['bottom'])->toBe($place['window'])
         ->and($shell->script("() => { const menu = document.getElementById('made-cms-menu'); return menu.scrollHeight > menu.clientHeight; }"))->toBeFalse();
+});
+
+it('keeps the card of a page in view under the header', function (): void {
+    menuEditor(Role::ContentManager);
+    $page = Page::factory()->published()->at('/teams')->create(['title' => 'Teams', 'slug' => 'teams']);
+
+    $shell = visit('/made-cms/pages/'.$page->id)->resize(1280, 800);
+
+    // The screen slides in; the card stands where it stays once it no longer moves.
+    expect($shell->script(waitUntil("document.querySelector('.inhoud').getAnimations().length === 0")))->toBeTrue();
+
+    $shell->script('() => window.scrollTo(0, 600)');
+
+    $place = $shell->script(menuPlace());
+
+    expect($shell->script('() => window.scrollY'))->toBeGreaterThan(0)
+        ->and($place['headerTop'])->toBe(0)
+        ->and($shell->script("() => Math.round(document.querySelector('.paginakort').getBoundingClientRect().top)"))->toBe($place['headerBottom'] + 24);
+});
+
+it('shows a card that its address points to below the header', function (): void {
+    menuEditor(Role::ContentManager);
+    $page = Page::factory()->published()->at('/teams')->create(['title' => 'Teams', 'slug' => 'teams']);
+
+    $shell = visit('/made-cms/pages/'.$page->id.'#made-cms-share')->resize(1280, 800);
+
+    $shell->script("() => document.getElementById('made-cms-share').scrollIntoView()");
+
+    $place = $shell->script(menuPlace());
+
+    expect($shell->script('() => window.scrollY'))->toBeGreaterThan(0)
+        ->and($place['headerTop'])->toBe(0)
+        ->and($shell->script("() => Math.round(document.getElementById('made-cms-share').getBoundingClientRect().top)"))->toBeGreaterThanOrEqual($place['headerBottom']);
+});
+
+it('lets the header scroll away on a phone, where it would take too much of the screen', function (): void {
+    menuEditor(Role::ContentManager);
+    Page::factory()->published()->inMenu(false)->count(20)->sequence(fn ($sequence): array => [
+        'title' => 'Wedstrijdverslag '.($sequence->index + 1),
+        'slug' => 'wedstrijdverslag-'.($sequence->index + 1),
+    ])->create();
+
+    $shell = visit('/made-cms/pages')->resize(390, 800);
+
+    $shell->script('() => window.scrollTo(0, 900)');
+
+    expect($shell->script('() => window.scrollY'))->toBe(900)
+        ->and($shell->script("() => document.querySelector('.kopbalk').getBoundingClientRect().bottom <= 0"))->toBeTrue();
 });

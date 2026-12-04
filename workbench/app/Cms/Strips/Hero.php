@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Workbench\App\Cms\Strips;
 
+use Made\CmsPackage\Content\Enums\PageStatus;
+use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\Fields\Button;
 use Made\CmsPackage\Content\Strips\Fields\Heading;
 use Made\CmsPackage\Content\Strips\Fields\Image;
@@ -35,6 +37,24 @@ final class Hero extends StripType
     public function preview(): string
     {
         return 'cms/strips/hero.webp';
+    }
+
+    /**
+     * The breadcrumb above the heading: the pages above the page the hero is on, from the top down. A page above it
+     * that is no longer published keeps its name but links nowhere.
+     */
+    public function withPage(array $values, Page $page): array
+    {
+        $trail = [];
+
+        for ($parent = $page->parent; $parent !== null; $parent = $parent->parent) {
+            $trail[] = [
+                'titel' => $parent->title,
+                'href' => $parent->status === PageStatus::Published ? $parent->route?->path : null,
+            ];
+        }
+
+        return ['kruimelpad' => array_reverse($trail)];
     }
 
     public function fields(): array

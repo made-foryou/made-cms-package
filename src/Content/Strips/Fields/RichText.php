@@ -12,11 +12,12 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerAction;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 /**
- * Text with a fixed set of markup: paragraphs, bold, italic, links and lists.
+ * Text with a fixed set of markup: paragraphs, bold, italic, links and lists, and tables when it takes them.
  *
  * It is stored as cleaned HTML and cleaned again when it renders, so every stack prints it as it is. Common text
- * markup outside the set (headings, divs, spans, tables …) loses its tags but keeps its text; everything else,
- * such as scripts, styles and embeds, disappears with its content.
+ * markup outside the set (headings, divs, spans, tables it does not take …) loses its tags but keeps its text;
+ * everything else, such as scripts, styles and embeds, disappears with its content. A table it takes has the one
+ * shape RichTextParser gives it.
  */
 final class RichText extends Field
 {
@@ -32,7 +33,19 @@ final class RichText extends Field
         'small', 'span', 'sub', 'sup', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'time', 'tr', 'u',
     ];
 
-    private static ?HtmlSanitizer $sanitizer = null;
+    /**
+     * The elements of a table it takes; they are left out of KEEP_TEXT_OF then, since blocking one undoes allowing it.
+     */
+    private const array TABLE = ['table', 'tbody', 'td', 'th', 'thead', 'tr'];
+
+    /**
+     * One sanitizer without tables (false) and one with them (true), each made once.
+     *
+     * @var array<int, HtmlSanitizer>
+     */
+    private static array $sanitizers = [];
+
+    private bool $tables = false;
 
     public static function make(string $key): self
     {
@@ -44,13 +57,30 @@ final class RichText extends Field
         return 'rich_text';
     }
 
+    /**
+     * Lets an editor make tables in the text: a header row, rows and columns, with text, bold, italic and links in a
+     * cell.
+     */
+    public function tables(bool $tables = true): self
+    {
+        $field = clone $this;
+        $field->tables = $tables;
+
+        return $field;
+    }
+
+    public function hasTables(): bool
+    {
+        return $this->tables;
+    }
+
     protected function details(): array
     {
-        return ['max_length' => self::MAX_LENGTH];
+        return ['max_length' => self::MAX_LENGTH, 'tables' => $this->tables];
     }
 
     /**
-     * The text without its markup; blocks and line breaks become spaces.
+     * The text without its markup; blocks and line breaks become spaces. A table is no running text, so it is left out.
      */
     public function summary(mixed $value): ?string
     {
@@ -58,13 +88,14 @@ final class RichText extends Field
             return null;
         }
 
-        $text = strip_tags((string) preg_replace('/<(?:\/?(?:p|li|ul|ol)|br)\b[^>]*>/i', ' ', $value));
+        $text = strip_tags((string) preg_replace('/<(?:\/?(?:p|li|ul|ol)|br)\b[^>]*>/i', ' ', $this->withoutTables($value, ' ')));
 
         return self::line(html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 
     /**
-     * The text without its markup, every block and line break on a line of its own.
+     * The text without its markup, every block and line break on a line of its own. A table is no running text, so it
+     * is left out.
      */
     public function prose(mixed $value): ?string
     {
@@ -72,7 +103,7 @@ final class RichText extends Field
             return null;
         }
 
-        $text = strip_tags((string) preg_replace('/<(?:\/?(?:p|li|ul|ol)|br)\b[^>]*>/i', "\n", $value));
+        $text = strip_tags((string) preg_replace('/<(?:\/?(?:p|li|ul|ol)|br)\b[^>]*>/i', "\n", $this->withoutTables($value, "\n")));
 
         return self::paragraphs(html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
@@ -88,7 +119,7 @@ final class RichText extends Field
             return $value;
         }
 
-        return self::sanitizer()->sanitize($value);
+        return self::sanitizer($this->tables)->sanitize($value);
     }
 
     /**
@@ -98,13 +129,21 @@ final class RichText extends Field
      */
     public function render(mixed $value, ?MediaFiles $media = null, ?LinkDestinations $links = null): ?string
     {
-        return is_string($value) ? self::sanitizer()->sanitize($value) : null;
+        return is_string($value) ? self::sanitizer($this->tables)->sanitize($value) : null;
     }
 
-    private static function sanitizer(): HtmlSanitizer
+    /**
+     * The HTML with every table in its place replaced by the separator; only a field that takes tables stores them.
+     */
+    private function withoutTables(string $html, string $separator): string
     {
-        if (self::$sanitizer instanceof HtmlSanitizer) {
-            return self::$sanitizer;
+        return $this->tables ? (string) preg_replace('/<table\b.*?<\/table\s*>/is', $separator, $html) : $html;
+    }
+
+    private static function sanitizer(bool $tables): HtmlSanitizer
+    {
+        if (array_key_exists((int) $tables, self::$sanitizers)) {
+            return self::$sanitizers[(int) $tables];
         }
 
         $config = (new HtmlSanitizerConfig)
@@ -123,9 +162,15 @@ final class RichText extends Field
             ->withMaxInputLength(-1);
 
         foreach (self::KEEP_TEXT_OF as $element) {
-            $config = $config->blockElement($element);
+            if (! $tables || ! in_array($element, self::TABLE, true)) {
+                $config = $config->blockElement($element);
+            }
         }
 
-        return self::$sanitizer = new HtmlSanitizer($config, new RichTextParser);
+        foreach ($tables ? self::TABLE : [] as $element) {
+            $config = $config->allowElement($element);
+        }
+
+        return self::$sanitizers[(int) $tables] = new HtmlSanitizer($config, new RichTextParser($tables, [...self::KEEP_TEXT_OF, 'a', 'em', 'strong']));
     }
 }

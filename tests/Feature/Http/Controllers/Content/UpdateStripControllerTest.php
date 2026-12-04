@@ -5,8 +5,10 @@ declare(strict_types=1);
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Strips\Fields\RichText;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
+use Made\CmsPackage\Tests\Fixtures\Strips\InlineStripType;
 use Made\CmsPackage\Tests\Fixtures\Strips\Membership;
 
 beforeEach(function (): void {
@@ -70,6 +72,20 @@ it('cleans rich text before it stores it', function (): void {
     $this->putJson('made-cms/pages/'.$page->id.'/strips/a', ['values' => [...panelHero(), 'tekst' => '<p><b>Vet</b> en <strong>sterk</strong></p><script>x</script>']])
         ->assertOk()
         ->assertJsonPath('strip.values.tekst', '<p>Vet en <strong>sterk</strong></p>');
+});
+
+it('stores a table in rich text that takes tables, and only its words in rich text that does not', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new InlineStripType('tarieven', [
+        RichText::make('tekst')->tables(),
+        RichText::make('noot'),
+    ])]));
+    $page = Page::factory()->published()->withStrips([storedStrip('tarieven', id: 'a')])->create();
+    $table = '<table class="prijzen"><tr><th>Groep</th><th>Per jaar</th></tr><tr><td><p>Jeugd</p></td><td>€ 120</td></tr></table>';
+
+    $this->putJson('made-cms/pages/'.$page->id.'/strips/a', ['values' => ['tekst' => $table, 'noot' => $table]])
+        ->assertOk()
+        ->assertJsonPath('strip.values.tekst', '<table><thead><tr><th>Groep</th><th>Per jaar</th></tr></thead><tbody><tr><td>Jeugd</td><td>€ 120</td></tr></tbody></table>')
+        ->assertJsonPath('strip.values.noot', 'GroepPer jaar<p>Jeugd</p>€ 120');
 });
 
 it('stores a link to a page of the site', function (): void {

@@ -11,8 +11,11 @@ use Made\CmsPackage\Content\Exceptions\UnknownStripType;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Strips\Fields\Items;
+use Made\CmsPackage\Content\Strips\Fields\RichText;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
+use Made\CmsPackage\Tests\Fixtures\Strips\InlineStripType;
 use Made\CmsPackage\Tests\Fixtures\Strips\Membership;
 
 beforeEach(function (): void {
@@ -72,6 +75,21 @@ it('describes rich text cleaned, also when it reached the database without the p
     ])->create();
 
     expect(DescribeStrip::run($page, 'a')->values['tekst'])->toBe('<p>Welkom</p><a>klik</a>');
+});
+
+it('tells which rich text takes tables, also in an item of a list', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new InlineStripType('tarieven', [
+        RichText::make('tekst')->tables(),
+        RichText::make('noot'),
+        Items::make('groepen', [RichText::make('uitleg')->tables()]),
+    ])]));
+    $page = Page::factory()->withDraft([storedStrip('tarieven', id: 'a')])->create();
+
+    $fields = DescribeStrip::run($page, 'a')->fields;
+
+    expect($fields[0]['tables'] ?? null)->toBeTrue()
+        ->and($fields[1]['tables'] ?? null)->toBeFalse()
+        ->and($fields[2]['fields'][0]['tables'] ?? null)->toBeTrue();
 });
 
 it('leaves out stored values of fields the type no longer has', function (): void {

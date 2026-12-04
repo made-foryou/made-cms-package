@@ -22,6 +22,7 @@ it('is an amount in euros with cents and without limits by default', function ()
             'hint' => null,
             'required' => false,
             'default' => null,
+            'show_when' => null,
             'min' => null,
             'max' => null,
             'cents' => true,

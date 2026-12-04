@@ -6,6 +6,7 @@ use Made\CmsPackage\Content\Actions\CompareDraft;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
+use Made\CmsPackage\Tests\Fixtures\Strips\Columns;
 use Made\CmsPackage\Tests\Fixtures\Strips\Membership;
 
 beforeEach(function (): void {
@@ -211,4 +212,14 @@ it('counts a heading in a card that only changes its level as a change', functio
         ->create();
 
     expect(CompareDraft::run($page)->changed)->toBe(['a']);
+});
+
+it('counts no change in a field the choice hides', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Columns]));
+    $page = Page::factory()->published()
+        ->withStrips([storedStrip('kolommen', ['aantal' => '2', 'kolom_3' => null], id: 'a')])
+        ->withDraft([storedStrip('kolommen', ['aantal' => '2', 'kolom_3' => '<p>Van voor de keuze</p>'], id: 'a')])
+        ->create();
+
+    expect(CompareDraft::run($page)->changed)->toBe([]);
 });

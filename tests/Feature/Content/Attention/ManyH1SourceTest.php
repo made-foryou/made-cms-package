@@ -8,6 +8,7 @@ use Made\CmsPackage\Content\Data\AttentionItem;
 use Made\CmsPackage\Content\Enums\AttentionReason;
 use Made\CmsPackage\Content\Enums\AttentionSeverity;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Strips\Fields\Choice;
 use Made\CmsPackage\Content\Strips\Fields\Heading;
 use Made\CmsPackage\Content\Strips\Fields\Items;
 use Made\CmsPackage\Content\Strips\Fields\Text;
@@ -100,3 +101,16 @@ it('leaves a page alone that Google does not show', function (Closure $page): vo
     'noindex' => [static fn (): Page => Page::factory()->published()->withStrips([storedStrip('hero', ['kop' => 'Een']), storedStrip('hero', ['kop' => 'Twee'])])->create(['indexable' => false])],
     'hidden' => [static fn (): Page => Page::factory()->published()->hidden()->withStrips([storedStrip('hero', ['kop' => 'Een']), storedStrip('hero', ['kop' => 'Twee'])])->create()],
 ]);
+
+it('counts no h1 in a field a choice hides', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([
+        new InlineStripType('hero', [Heading::make('kop')->tag('h1')], 'Hero'),
+        new InlineStripType('kolommen', [Choice::make('aantal', ['2', '3']), Heading::make('kop_3')->tag('h1')->showWhen('aantal', '3')], 'Kolommen'),
+    ]));
+    $page = Page::factory()->published()->withStrips([
+        storedStrip('hero', ['kop' => 'Welkom']),
+        storedStrip('kolommen', ['aantal' => '2', 'kop_3' => mainHeading('Van voor de keuze')]),
+    ])->create();
+
+    expect((new ManyH1Source)->items($page, new AttentionContext))->toBe([]);
+});

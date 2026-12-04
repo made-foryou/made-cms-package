@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Support\Str;
 use Made\CmsPackage\Content\Data\LinkDestinations;
 use Made\CmsPackage\Content\Data\MediaFiles;
+use Made\CmsPackage\Content\Strips\ShownFields;
 
 /**
  * A list of items that all have the same fields, such as buttons, cards or opening hours.
@@ -125,21 +126,35 @@ final class Items extends Field
 
     public function rules(string $path): array
     {
-        $list = [$this->presence(), 'array', 'list'];
-
-        if ($this->min !== null) {
-            $list[] = 'min:'.$this->min;
-        }
-
-        if ($this->max !== null) {
-            $list[] = 'max:'.$this->max;
-        }
-
-        $keys = ['id', ...$this->keys()];
-        $rules = [$path => $list, "{$path}.*" => ['array:'.implode(',', $keys)], "{$path}.*.id" => ['nullable', 'uuid']];
+        $rules = $this->listRules($path);
 
         foreach ($this->fields as $field) {
             $rules = [...$rules, ...$field->rules("{$path}.*.{$field->getKey()}")];
+        }
+
+        return $rules;
+    }
+
+    /**
+     * The rules of the list and, per item by its position, of the fields that item shows (ShownFields), so a field an
+     * item hides is not checked. A value that is no list gets the rules of every field: the list refuses it anyway.
+     */
+    public function rulesFor(string $path, mixed $value): array
+    {
+        if (! is_array($value) || ! array_is_list($value)) {
+            return $this->rules($path);
+        }
+
+        $rules = $this->listRules($path);
+
+        foreach ($value as $position => $item) {
+            $shown = ShownFields::keys($this->fields, is_array($item) ? $item : []);
+
+            foreach ($this->fields as $field) {
+                if (isset($shown[$field->getKey()])) {
+                    $rules = [...$rules, ...$field->rules("{$path}.{$position}.{$field->getKey()}")];
+                }
+            }
         }
 
         return $rules;
@@ -180,10 +195,13 @@ final class Items extends Field
 
             $seen[$id] = true;
             unset($item['id']);
+            $shown = ShownFields::keys($this->fields, $item);
 
             foreach ($this->fields as $field) {
-                if (array_key_exists($field->getKey(), $item)) {
-                    $item[$field->getKey()] = $field->normalize($item[$field->getKey()]);
+                $key = $field->getKey();
+
+                if (array_key_exists($key, $item)) {
+                    $item[$key] = $field->normalize(isset($shown[$key]) ? $item[$key] : $field->getDefault());
                 }
             }
 
@@ -262,6 +280,33 @@ final class Items extends Field
 
                 if (array_key_exists($key, $item)) {
                     $item[$key] = $field->keepLevel($storedItem[$key] ?? null, $item[$key]);
+                }
+            }
+
+            return $item;
+        }, $value);
+    }
+
+    /**
+     * Every item with the fields its choice hides (ShownFields) empty, also one with a default, so a visitor and
+     * everything that counts the fields of a strip never reads them. What is no item stays as it is.
+     */
+    public function shown(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        return array_map(function (mixed $item): mixed {
+            if (! is_array($item)) {
+                return $item;
+            }
+
+            $shown = ShownFields::keys($this->fields, $item);
+
+            foreach ($this->fields as $field) {
+                if (! isset($shown[$field->getKey()])) {
+                    $item[$field->getKey()] = null;
                 }
             }
 
@@ -497,6 +542,28 @@ final class Items extends Field
         $id = $item['id'] ?? null;
 
         return is_string($id) && $id !== '' && ! str_contains($id, '.') ? $id : (string) $position;
+    }
+
+    /**
+     * The rules of the list itself and of the shape of its items, before the fields in them.
+     *
+     * @return array<string, list<mixed>>
+     */
+    private function listRules(string $path): array
+    {
+        $list = [$this->presence(), 'array', 'list'];
+
+        if ($this->min !== null) {
+            $list[] = 'min:'.$this->min;
+        }
+
+        if ($this->max !== null) {
+            $list[] = 'max:'.$this->max;
+        }
+
+        $keys = ['id', ...$this->keys()];
+
+        return [$path => $list, "{$path}.*" => ['array:'.implode(',', $keys)], "{$path}.*.id" => ['nullable', 'uuid']];
     }
 
     /**

@@ -34,6 +34,8 @@ PublishPage::run($page);
   `{"link": id}`), a `Button` is `{text, link}`, an `Image` or a `File` is the id of a media file, `Items` is a list
   of items. A page link is better than a url for pages of the site, because it survives a changed path. A seeder that
   writes strips without the Actions runs `RebuildLinks::run()` (or `php artisan made-cms:links`) afterwards.
+- A field a choice hides (`showWhen()`) is stored as its default by `UpdateStrip`: set the choice to the value of the
+  variant and fill only the fields that value shows.
 - Validation runs through `UpdateStrip` and `PublishPage`; a `ValidationException` names the field path. Fix the
   values, do not loosen the field.
 - Child pages: `CreatePage::run(new NewPage(title: 'Team', slug: null, parentId: $about->id))`.

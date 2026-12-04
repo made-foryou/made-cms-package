@@ -20,6 +20,7 @@ use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaUsage;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\StripTypes;
+use Made\CmsPackage\Tests\Fixtures\Strips\Columns;
 use Made\CmsPackage\Tests\Fixtures\Strips\Downloads;
 
 beforeEach(function (): void {
@@ -412,4 +413,20 @@ it('reads the files it gives a place through the shared lock of the library, in 
     expect($reads)->toHaveCount(1)
         ->and($reads[0])->toContain('order by '.quoted('id').' asc')
         ->and(usageRows($page))->toHaveCount(2);
+});
+
+it('gives no place to a file in a field the choice hides, so the library may delete it', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Columns]));
+    $photo = Media::factory()->create();
+    $page = Page::factory()->create();
+    $strip = AddStrip::run($page, 'kolommen', 0);
+
+    UpdateStrip::run($page, $strip->id, ['aantal' => '3', 'kolom_3' => '<p>Drie</p>', 'foto_3' => $photo->id], chooseLevels: true);
+
+    expect(usageRows($page))->toBe(["draft {$strip->id} foto_3 {$photo->id}"]);
+
+    UpdateStrip::run($page, $strip->id, ['aantal' => '2', 'foto_3' => $photo->id], chooseLevels: true);
+
+    expect(usageRows($page))->toBe([])
+        ->and(DeleteMedia::run([$photo->id])->deleted)->toHaveCount(1);
 });

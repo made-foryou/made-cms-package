@@ -17,6 +17,7 @@ use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\PageVersion;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
+use Made\CmsPackage\Tests\Fixtures\Strips\Columns;
 use Made\CmsPackage\Tests\Fixtures\Strips\Downloads;
 use Made\CmsPackage\Tests\Fixtures\Strips\Membership;
 
@@ -278,4 +279,21 @@ it('publishes an image of the library as the id of its file', function (): void 
     PublishPage::run($page);
 
     expect(Page::query()->findOrFail($page->id)->strips)->toBeStoredAs($draft);
+});
+
+it('publishes a strip whose required field its choice hides', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Columns]));
+    $draft = [storedStrip('kolommen', ['aantal' => '2', 'kolom_1' => '<p>Eén</p>', 'kolom_3' => null], id: 'a')];
+    $page = Page::factory()->withDraft($draft)->create();
+
+    PublishPage::run($page);
+
+    expect(Page::query()->findOrFail($page->id)->strips)->toBeStoredAs($draft);
+});
+
+it('refuses a strip whose required field its choice shows', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Columns]));
+    $page = Page::factory()->withDraft([storedStrip('kolommen', ['aantal' => '3', 'kolom_3' => null], id: 'a')])->create();
+
+    expect(fn (): mixed => PublishPage::run($page))->toThrow(PublicationRefused::class);
 });

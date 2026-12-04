@@ -44,6 +44,7 @@ it('is an image the side panel knows by its type', function (): void {
             'hint' => 'Minimaal 1600 px breed.',
             'required' => true,
             'default' => null,
+            'show_when' => null,
         ]);
 });
 

@@ -90,16 +90,34 @@ abstract class StripType
     }
 
     /**
-     * The Laravel validation rules for the values of a strip, keyed by path.
+     * The Laravel validation rules for the values of a strip, keyed by path: of every field, or with the values of
+     * only the fields they show (ShownFields), in a list by the position of each item, so a hidden field is not
+     * checked.
      *
+     * @param  array<string, mixed>|null  $values  the values to check, a missing field as its default; null for every field
      * @return array<string, list<mixed>>
      */
-    final public function rules(): array
+    final public function rules(?array $values = null): array
     {
+        $fields = $this->fields();
         $rules = [];
 
-        foreach ($this->fields() as $field) {
-            $rules = [...$rules, ...$field->rules($field->getKey())];
+        if ($values === null) {
+            foreach ($fields as $field) {
+                $rules = [...$rules, ...$field->rules($field->getKey())];
+            }
+
+            return $rules;
+        }
+
+        $shown = ShownFields::keys($fields, $values);
+
+        foreach ($fields as $field) {
+            $key = $field->getKey();
+
+            if (isset($shown[$key])) {
+                $rules = [...$rules, ...$field->rulesFor($key, array_key_exists($key, $values) ? $values[$key] : $field->getDefault())];
+            }
         }
 
         return $rules;
@@ -250,15 +268,16 @@ abstract class StripType
 
     /**
      * The levels of the headings a visitor gets from these values, in the order of its fields and of the items of a
-     * list: as render() gives them, a missing field from its default, a heading without a text left out and "span" for
-     * one at "Geen kop". Where headings() describes the definition for the edit shell, this reads the content; the
-     * extra data of with() is no part of it.
+     * list: as render() gives them, a missing field from its default, a heading without a text or in a field a choice
+     * hides left out and "span" for one at "Geen kop". Where headings() describes the definition for the edit shell, this
+     * reads the content; the extra data of with() is no part of it.
      *
      * @param  array<string, mixed>  $values  stored values
      * @return list<string>
      */
     final public function headingLevels(array $values): array
     {
+        $values = $this->shown($values);
         $levels = [];
 
         foreach ($this->fields() as $field) {
@@ -271,13 +290,15 @@ abstract class StripType
 
     /**
      * The running text of the strip (Field::prose()), a text per field that holds it, in the order of its fields, a
-     * missing field from its default. The items of a list are left out: cards are no running text of a page.
+     * missing field from its default and a field a choice hides left out. The items of a list are left out: cards are
+     * no running text of a page.
      *
      * @param  array<string, mixed>  $values  stored values
      * @return list<string>
      */
     final public function prose(array $values): array
     {
+        $values = $this->shown($values);
         $prose = [];
 
         foreach ($this->fields() as $field) {
@@ -293,16 +314,49 @@ abstract class StripType
     }
 
     /**
-     * The values as they are stored: rich text cleaned, links in their stored form.
+     * The values as they are stored: rich text cleaned, links in their stored form, and a field the values hide
+     * (ShownFields) wiped to its default, also in an item of a list.
      *
      * @param  array<string, mixed>  $values  validated values
      * @return array<string, mixed>
      */
     final public function normalize(array $values): array
     {
-        foreach ($this->fields() as $field) {
-            if (array_key_exists($field->getKey(), $values)) {
-                $values[$field->getKey()] = $field->normalize($values[$field->getKey()]);
+        $fields = $this->fields();
+        $shown = ShownFields::keys($fields, $values);
+
+        foreach ($fields as $field) {
+            $key = $field->getKey();
+
+            if (array_key_exists($key, $values)) {
+                $values[$key] = $field->normalize(isset($shown[$key]) ? $values[$key] : $field->getDefault());
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * The values as a visitor gets them: every field a choice hides (ShownFields) empty, also one with a default, and
+     * in a list the fields an item hides. What a visitor reads and what counts as used (render(), summary(), prose(),
+     * headingLevels(), places(), linkPlaces(), textAround()) start from it; a stored value holds no hidden value once it
+     * is saved (normalize()), but one stored before the field depended on a choice still might.
+     *
+     * @param  array<string, mixed>  $values  stored values
+     * @return array<string, mixed>
+     */
+    final public function shown(array $values): array
+    {
+        $fields = $this->fields();
+        $shown = ShownFields::keys($fields, $values);
+
+        foreach ($fields as $field) {
+            $key = $field->getKey();
+
+            if (! isset($shown[$key])) {
+                $values[$key] = null;
+            } elseif (array_key_exists($key, $values)) {
+                $values[$key] = $field->shown($values[$key]);
             }
         }
 
@@ -311,12 +365,14 @@ abstract class StripType
 
     /**
      * The strip in a few words for the lists of the CMS: the first field with text in the order of the definition,
-     * else the items of the first list that has text in it; null when the strip holds no text yet.
+     * else the items of the first list that has text in it, never a field a choice hides; null when the strip holds no
+     * text yet.
      *
      * @param  array<string, mixed>  $values  stored values; a missing field counts as its default
      */
     final public function summary(array $values): ?string
     {
+        $values = $this->shown($values);
         $fields = $this->fields();
         $lists = array_filter($fields, static fn (Field $field): bool => $field instanceof Items);
         $others = array_filter($fields, static fn (Field $field): bool => ! $field instanceof Items);
@@ -348,13 +404,14 @@ abstract class StripType
     /**
      * The files of the media library the strip uses by the path of their place, in the order of its fields: "foto",
      * or "kaarten.{id}.foto" for an image in an item of a list, by the id of the item. A file in two places is there
-     * twice. Values of fields the type no longer has are left out.
+     * twice. Values of fields the type no longer has, or that a choice hides, are left out.
      *
      * @param  array<string, mixed>  $values  stored values
      * @return array<string, int>
      */
     final public function places(array $values): array
     {
+        $values = $this->shown($values);
         $places = [];
 
         foreach ($this->fields() as $field) {
@@ -368,13 +425,14 @@ abstract class StripType
     /**
      * The links of the strip at the path of their place, in the order of its fields, each with the text it has there:
      * a button its text, a link field the summary of its item, else the summary of the strip, else its label. Values
-     * of fields the type no longer has are left out.
+     * of fields the type no longer has, or that a choice hides, are left out.
      *
      * @param  array<string, mixed>  $values  stored values
      * @return list<LinkPlace>
      */
     final public function linkPlaces(array $values): array
     {
+        $values = $this->shown($values);
         $summary = $this->summary($values);
         $places = [];
 
@@ -429,13 +487,15 @@ abstract class StripType
 
     /**
      * The text of the item a place is in ("kaarten.{id}.foto": the title of that card), to write the alt text of an
-     * image there from; null for a place outside a list, where the strip speaks for itself (prose(), summary()).
+     * image there from, never from a field a choice hides; null for a place outside a list, where the strip speaks for
+     * itself (prose(), summary()).
      *
      * @param  string  $path  the path of the place, as places() gives it
      * @param  array<string, mixed>  $values  stored values
      */
     final public function textAround(string $path, array $values): ?string
     {
+        $values = $this->shown($values);
         $segments = explode('.', $path);
         $key = array_shift($segments);
 
@@ -450,8 +510,9 @@ abstract class StripType
 
     /**
      * The values as the site renders them: every field in the order of the definition,
-     * a missing one from its default, links as {href, target, rel} from their destinations, images from the files of
-     * the library, and the extra data of with() on top.
+     * a missing one from its default, one a choice hides empty (null, a list without items), links as
+     * {href, target, rel} from their destinations, images from the files of the library, and the extra data of with()
+     * on top.
      *
      * @param  array<string, mixed>  $values  stored values
      * @param  MediaFiles|null  $media  the files the strip uses (FindMedia); without them an image renders as null
@@ -460,6 +521,7 @@ abstract class StripType
      */
     final public function render(array $values, ?MediaFiles $media = null, ?LinkDestinations $links = null): array
     {
+        $values = $this->shown($values);
         $rendered = [];
 
         foreach ($this->fields() as $field) {

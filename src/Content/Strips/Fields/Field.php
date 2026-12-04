@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Content\Strips\Fields;
 
+use BackedEnum;
 use Closure;
 use Illuminate\Support\Str;
 use Made\CmsPackage\Content\Data\LinkDestinations;
@@ -23,6 +24,13 @@ abstract class Field
     protected bool $required = false;
 
     protected mixed $default = null;
+
+    /**
+     * The choice this field shows for and its values, or null when it always shows.
+     *
+     * @var array{field: string, values: list<string>}|null
+     */
+    private ?array $showWhen = null;
 
     final protected function __construct(
         protected readonly string $key,
@@ -60,6 +68,27 @@ abstract class Field
         return $field;
     }
 
+    /**
+     * Shows the field only while the choice above it, in the same strip or the same item of a list, has one of these
+     * values: a variant within one strip. A hidden field is not checked, is wiped when the strip is stored and is empty
+     * for the site.
+     *
+     * @param  string  $choice  the key of a Choice field above this one
+     * @param  string|int|BackedEnum|list<string|int|BackedEnum>  $values
+     */
+    public function showWhen(string $choice, string|int|BackedEnum|array $values): static
+    {
+        $texts = array_map(
+            static fn (string|int|BackedEnum $value): string => $value instanceof BackedEnum ? (string) $value->value : (string) $value,
+            is_array($values) ? $values : [$values],
+        );
+
+        $field = clone $this;
+        $field->showWhen = ['field' => $choice, 'values' => array_values(array_unique($texts))];
+
+        return $field;
+    }
+
     public function getKey(): string
     {
         return $this->key;
@@ -89,13 +118,23 @@ abstract class Field
     }
 
     /**
+     * The choice this field shows for and its values as texts, or null when it always shows.
+     *
+     * @return array{field: string, values: list<string>}|null
+     */
+    public function getShowWhen(): ?array
+    {
+        return $this->showWhen;
+    }
+
+    /**
      * The kind of field, so the side panel knows which control to show: "text", "items", …
      */
     abstract public function type(): string;
 
     /**
-     * The field as the side panel builds it: its key, type, label, hint, whether it is required and its default,
-     * with what the type adds (the options of a choice, the fields of an item, …).
+     * The field as the side panel builds it: its key, type, label, hint, whether it is required, its default and the
+     * choice it shows for, with what the type adds (the options of a choice, the fields of an item, …).
      *
      * @return array<string, mixed>
      */
@@ -108,6 +147,7 @@ abstract class Field
             'hint' => $this->hint,
             'required' => $this->required,
             'default' => $this->getDefault(),
+            'show_when' => $this->showWhen,
             ...$this->details(),
         ];
     }
@@ -118,6 +158,17 @@ abstract class Field
      * @return array<string, list<mixed>>
      */
     abstract public function rules(string $path): array;
+
+    /**
+     * The Laravel validation rules for this field at the given path with the value it holds: the rules() of the field,
+     * only a list differs, whose items each show their own fields.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public function rulesFor(string $path, mixed $value): array
+    {
+        return $this->rules($path);
+    }
 
     /**
      * The labels for the validation messages, keyed by path.
@@ -156,6 +207,15 @@ abstract class Field
      * The value as it is stored, after validation.
      */
     public function normalize(mixed $value): mixed
+    {
+        return $value;
+    }
+
+    /**
+     * The stored value with what it hides left empty: only a list hides something, the fields a choice in an item
+     * hides (Items); every other field gives the value back. The field itself is hidden by its strip.
+     */
+    public function shown(mixed $value): mixed
     {
         return $value;
     }

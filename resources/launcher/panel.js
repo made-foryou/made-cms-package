@@ -528,6 +528,58 @@ function render() {
     showAdded(state);
 
     showErrors(state);
+
+    applyShown(state);
+}
+
+/*
+ * The keys of the fields the values show, as ShownFields on the server decides them from show_when: a field without a
+ * choice always, one with a choice while that choice above it shows and has one of its values, a missing choice by
+ * its default. The panel only mirrors it, to hide what the server would wipe.
+ */
+function shownKeys(fields, values) {
+    const shown = new Set();
+
+    for (const field of fields) {
+        const when = field.show_when;
+
+        if (when) {
+            const choice = fields.find((candidate) => candidate.key === when.field);
+            const value = choice?.type === 'choice' && shown.has(choice.key)
+                ? (Object.hasOwn(values ?? {}, choice.key) ? values[choice.key] : choice.default)
+                : null;
+            const text = typeof value === 'string' || typeof value === 'number' ? String(value) : null;
+
+            if (text === null || ! when.values.includes(text)) {
+                continue;
+            }
+        }
+
+        shown.add(field.key);
+    }
+
+    return shown;
+}
+
+/*
+ * Hides the controls of the fields a choice hides, in the open strip or the open item. Their values stay in the
+ * session: choosing the old value again brings them back, while saving wipes them on the server.
+ */
+function applyShown(state) {
+    if (state !== current) {
+        return;
+    }
+
+    const list = state.item ? state.fields.find((candidate) => candidate.key === state.item.key) : null;
+    const fields = list ? list.fields : state.fields;
+    const values = list ? state.values[list.key]?.[state.item.index] : state.values;
+    const shown = shownKeys(fields, values);
+
+    for (const element of (list ? ui.itemFields : ui.fields).children) {
+        if (element.dataset.path) {
+            element.hidden = ! shown.has(element.dataset.path.split('.').pop());
+        }
+    }
 }
 
 function describedBy(element, input) {
@@ -593,6 +645,10 @@ function control(state, field, owner, path, follow = null) {
         owner[key] = value;
         (follow ?? (() => liveInput(state, path, field, value)))();
         changed(state);
+
+        if (field.type === 'choice') {
+            applyShown(state);
+        }
     };
 
     switch (field.type) {
@@ -2532,7 +2588,8 @@ function summary(field, value) {
 }
 
 function itemTitle(field, item, index) {
-    const parts = field.fields.map((sub) => summary(sub, item[sub.key])).filter((part) => part !== '');
+    const shown = shownKeys(field.fields, item);
+    const parts = field.fields.filter((sub) => shown.has(sub.key)).map((sub) => summary(sub, item[sub.key])).filter((part) => part !== '');
 
     return {
         title: parts[0] ?? format(texts.item, { item: field.item_label, n: index + 1 }),
@@ -2774,7 +2831,7 @@ function refreshRows(state) {
 function openItem(state, key, index) {
     state.item = { key, index };
     render();
-    ui.itemFields.querySelector('input:not([type="file"]), textarea, select, [contenteditable]')?.focus();
+    ui.itemFields.querySelector(':scope > :not([hidden]) :is(input:not([type="file"]), textarea, select, [contenteditable])')?.focus();
 }
 
 function renderItem(state) {
@@ -3095,7 +3152,9 @@ function showAdded(state) {
         return;
     }
 
+    const shown = shownKeys(state.fields, state.values);
     const required = state.fields.filter((field) => field.required
+        && shown.has(field.key)
         && emptyValue(field.type === 'heading' ? state.values[field.key]?.text : state.values[field.key]));
     const names = new Intl.ListFormat(document.documentElement.lang || 'nl', { type: 'conjunction' })
         .format(required.map((field) => field.label));
@@ -3206,7 +3265,7 @@ async function select(id, errors, field, count, added = null) {
 
 /* The first control of a field, so a rich text gets its text before the buttons of its toolbar. */
 function focusIn(element) {
-    if (! element) {
+    if (! element || element.hidden) {
         return;
     }
 

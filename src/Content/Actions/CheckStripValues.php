@@ -16,6 +16,7 @@ final class CheckStripValues
     /**
      * Checks the values of a strip against its strip type, a missing field as its default (as the site renders it),
      * and gives them back in their stored form with every field of the type. Values the type does not know are dropped.
+     * A field a choice hides is not checked and is stored as its default: what an editor sent for it is wiped.
      *
      * @param  array<string, mixed>  $values
      * @return array<string, mixed>
@@ -24,8 +25,10 @@ final class CheckStripValues
      */
     public function handle(StripType $type, array $values): array
     {
+        $values = [...$type->defaults(), ...$values];
+
         /** @var array<string, mixed> $validated */
-        $validated = Validator::make([...$type->defaults(), ...$values], $type->rules(), $type->messages(), $type->attributes())->validate();
+        $validated = Validator::make($values, $type->rules($values), $type->messages(), $type->attributes())->validate();
 
         return [...$type->defaults(), ...$type->normalize($validated)];
     }

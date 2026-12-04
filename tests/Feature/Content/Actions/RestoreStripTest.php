@@ -15,6 +15,7 @@ use Made\CmsPackage\Content\Exceptions\UnknownStripType;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
+use Made\CmsPackage\Tests\Fixtures\Strips\Columns;
 
 beforeEach(function (): void {
     useStripTypes();
@@ -188,4 +189,13 @@ it('puts the headings back at the levels that come along for an editor who choos
 
     expect($strip->values['kop'])->toBe(['text' => 'Welkom', 'tag' => 'h1'])
         ->and(array_column($strip->values['kaarten'], 'titel'))->toBe([['text' => 'Teams', 'tag' => 'h3'], ['text' => 'Nieuw', 'tag' => 'h2']]);
+});
+
+it('puts a strip back with a field its choice hides at its default', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Columns]));
+    $page = Page::factory()->withDraft([])->create();
+
+    $strip = RestoreStrip::run($page, new Strip('kolommen-1', 'kolommen', true, ['aantal' => '2', 'kolom_3' => '<p>Drie</p>', 'leden_3' => 600]), 0, chooseLevels: true);
+
+    expect($strip->values)->toMatchArray(['aantal' => '2', 'kolom_3' => null, 'leden_3' => null]);
 });

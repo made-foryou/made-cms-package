@@ -9,6 +9,7 @@ use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\LinkUsage;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\StripTypes;
+use Made\CmsPackage\Tests\Fixtures\Strips\Columns;
 use Made\CmsPackage\Tests\Fixtures\Strips\Valid\Nested\Cards;
 
 beforeEach(function (): void {
@@ -78,4 +79,19 @@ it('gives a destination that is not there no row', function (): void {
     SyncLinkUsage::run($page);
 
     expect(linkUsagesOf($page))->toBe([]);
+});
+
+it('gives a link in a field its item hides no row', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Columns]));
+    [$bond, $schedule] = Link::factory()->count(2)->create()->all();
+    $page = Page::factory()->published()->withStrips([storedStrip('kolommen', ['knoppen' => [
+        ['id' => 'k1', 'tekst' => 'Bond', 'soort' => 'pagina', 'link' => ['link' => $bond->id]],
+        ['id' => 'k2', 'tekst' => 'Schema', 'soort' => 'bestand', 'link' => ['link' => $schedule->id]],
+    ]], id: 'a')])->create();
+
+    SyncLinkUsage::run($page);
+
+    expect(linkUsagesOf($page))->toBe([
+        [UsageVersion::Published, 'a', 'knoppen.k1.link', $bond->id, 'Bond', LinkTextSource::Summary, false],
+    ]);
 });

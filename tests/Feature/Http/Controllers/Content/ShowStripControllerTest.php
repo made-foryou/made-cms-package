@@ -68,6 +68,7 @@ it('hands the side panel the files of the images of the strip, by their url and 
             'hint' => 'Minimaal 1600 px breed.',
             'required' => false,
             'default' => null,
+            'show_when' => null,
         ]);
 
     $url = Storage::disk('public')->url('media/01k9/teamfoto.webp');

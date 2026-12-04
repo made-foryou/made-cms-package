@@ -2,6 +2,10 @@
 
 ## [Unreleased](https://github.com/made-foryou/made-cms-package/compare/v0.4.0...main)
 
+### Changed
+
+- A heading in rich text without sub-headings becomes a paragraph with its words, also when it is stored or rendered (MADE-234). Before, the server kept only its text, loose before the next block: `<h2>Over ons</h2><p>Wij trainen.</p>` was stored as `Over ons<p>Wij trainen.</p>` and is now `<p>Over ons</p><p>Wij trainen.</p>`, as the side panel already made it. A text a site seeded or imported with headings renders its headings as paragraphs. The summary of a strip and its running text (the proposed description, the text around an image) give every heading a line of its own.
+
 ## [v0.4.0](https://github.com/made-foryou/made-cms-package/releases/tag/v0.4.0) - 2026-12-04
 
 ### Added

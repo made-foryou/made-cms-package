@@ -15,9 +15,9 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
  * Text with a fixed set of markup: paragraphs, bold, italic, links and lists, and tables when it takes them.
  *
  * It is stored as cleaned HTML and cleaned again when it renders, so every stack prints it as it is. Common text
- * markup outside the set (headings, divs, spans, tables it does not take …) loses its tags but keeps its text;
- * everything else, such as scripts, styles and embeds, disappears with its content. A table it takes has the one
- * shape RichTextParser gives it.
+ * markup outside the set (divs, spans, tables it does not take …) loses its tags but keeps its text; everything else,
+ * such as scripts, styles and embeds, disappears with its content. A heading becomes a paragraph with its words. A
+ * table it takes has the one shape RichTextParser gives it.
  */
 final class RichText extends Field
 {
@@ -37,6 +37,16 @@ final class RichText extends Field
      * The elements of a table it takes; they are left out of KEEP_TEXT_OF then, since blocking one undoes allowing it.
      */
     private const array TABLE = ['table', 'tbody', 'td', 'th', 'thead', 'tr'];
+
+    /**
+     * Every level a heading in pasted or stored markup may have.
+     */
+    private const array HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+
+    /**
+     * Tags that end a block of the text: in its summary and running text they separate the words around them.
+     */
+    private const string ENDS_BLOCK = '/<(?:\/?(?:p|li|ul|ol|h[1-6])|br)\b[^>]*>/i';
 
     /**
      * One sanitizer without tables (false) and one with them (true), each made once.
@@ -88,7 +98,7 @@ final class RichText extends Field
             return null;
         }
 
-        $text = strip_tags((string) preg_replace('/<(?:\/?(?:p|li|ul|ol)|br)\b[^>]*>/i', ' ', $this->withoutTables($value, ' ')));
+        $text = strip_tags((string) preg_replace(self::ENDS_BLOCK, ' ', $this->withoutTables($value, ' ')));
 
         return self::line(html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
@@ -103,7 +113,7 @@ final class RichText extends Field
             return null;
         }
 
-        $text = strip_tags((string) preg_replace('/<(?:\/?(?:p|li|ul|ol)|br)\b[^>]*>/i', "\n", $this->withoutTables($value, "\n")));
+        $text = strip_tags((string) preg_replace(self::ENDS_BLOCK, "\n", $this->withoutTables($value, "\n")));
 
         return self::paragraphs(html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
@@ -119,7 +129,7 @@ final class RichText extends Field
             return $value;
         }
 
-        return self::sanitizer($this->tables)->sanitize($value);
+        return $this->sanitizer()->sanitize($value);
     }
 
     /**
@@ -129,7 +139,17 @@ final class RichText extends Field
      */
     public function render(mixed $value, ?MediaFiles $media = null, ?LinkDestinations $links = null): ?string
     {
-        return is_string($value) ? self::sanitizer($this->tables)->sanitize($value) : null;
+        return is_string($value) ? $this->sanitizer()->sanitize($value) : null;
+    }
+
+    /**
+     * What a heading of each level becomes: a paragraph.
+     *
+     * @return array<string, string>
+     */
+    public function headingMap(): array
+    {
+        return array_fill_keys(self::HEADINGS, 'p');
     }
 
     /**
@@ -140,8 +160,10 @@ final class RichText extends Field
         return $this->tables ? (string) preg_replace('/<table\b.*?<\/table\s*>/is', $separator, $html) : $html;
     }
 
-    private static function sanitizer(bool $tables): HtmlSanitizer
+    private function sanitizer(): HtmlSanitizer
     {
+        $tables = $this->tables;
+
         if (array_key_exists((int) $tables, self::$sanitizers)) {
             return self::$sanitizers[(int) $tables];
         }
@@ -171,6 +193,8 @@ final class RichText extends Field
             $config = $config->allowElement($element);
         }
 
-        return self::$sanitizers[(int) $tables] = new HtmlSanitizer($config, new RichTextParser($tables, [...self::KEEP_TEXT_OF, 'a', 'em', 'strong']));
+        $parser = new RichTextParser($tables, [...self::KEEP_TEXT_OF, 'a', 'em', 'strong'], $this->headingMap());
+
+        return self::$sanitizers[(int) $tables] = new HtmlSanitizer($config, $parser);
     }
 }

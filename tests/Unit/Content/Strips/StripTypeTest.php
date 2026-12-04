@@ -173,7 +173,7 @@ it('cleans the values after validation, also inside items', function (): void {
 
     expect($normalized)->toBe([
         'kop' => '<b>Welkom</b>',
-        'tekst' => 'Over<p>Wij <strong>spelen</strong>.</p>',
+        'tekst' => '<p>Over</p><p>Wij <strong>spelen</strong>.</p>',
         'actie' => ['text' => 'Ga', 'link' => ['page' => 4]],
         'knoppen' => [['id' => '6f1d2c3b-4a5e-4f60-8b7c-1d2e3f4a5b6c', 'tekst' => 'Ga', 'gaat_naar' => ['url' => '/lid-worden']]],
     ]);

@@ -319,11 +319,13 @@ final class Hero extends StripType
 | `Image::make('foto')` | the id of a file of the [media library](#media) | `{"url": "…", "alt": "…", "width": 1600, "height": 1067, "focal": {"x": 0.5, "y": 0.5}, "variants": [{"url": "…", "width": 480, "height": 320}], "srcset": "… 480w, … 1600w"}` or `null` | An image of the library, so a file changes everywhere it is used. The url comes from the media disk, never the place on the disk; `url` is the largest size, `variants` the narrower ones and `srcset` all of them for an `<img>` (`null` without narrower sizes); the alt text is the one of the file (an empty text without one); an svg has no `width` and `height`; without a focal point it is the centre. `null` without an image and when its file is gone or is no image, so the site shows its own fallback; saving or publishing the strip refuses such a file. No `default()`, also not in the default of a list: the id of a file differs per database. See [Images](#images). |
 | `File::make('bestand')` | the id of a file of the [media library](#media) | `{"url": "…", "name": "…", "extension": "pdf", "kind": "document", "mime": "application/pdf", "size": 1240000, "description": "…"}` or `null` | A document or a video of the library, for a strip such as "Downloads"; `->kinds(MediaKind::Document)` (or `Video`) takes one kind, both by default. The url is the lasting link of the file, which keeps leading to it after a new version or a new name; `size` is in bytes; `description` is the alt text of the file (`null` without one). `null` without a file and when its file is gone or of a kind the field does not take; saving or publishing the strip refuses such a file. No `default()`, as for an image. See [Files](#files). |
 | `Choice::make('stijl', $options)` | string | string | Options as a list, as `value => label`, or a backed enum (labels from its `label()` method when it has one). |
+| `Number::make('leden')` | int | int or `null` | A whole number. `->min(0)` and `->max(500)` limit it; `->prefix('ca.')` and `->suffix('leden')` stand next to the input in the side panel and in the lists of the CMS (the site prints its own). A text stored before the field became a `Number` counts when it is exactly a whole number (`" 060 "` is 60) and is empty otherwise. See [Numbers and amounts](#numbers-and-amounts). |
+| `Money::make('prijs')` | `{"cents": 185050, "currency": "EUR"}` | the same, or `null` | An amount in cents, in the currency of the field (`->currency('USD')`, `EUR` by default). The editor types it in whole units: `1850`, `1850,50` or `1850.5`; a dot between the thousands (`1.850`) is no amount. `->withoutCents()` takes whole amounts only, `->min(0)` and `->max(2500)` limit it in whole units, `->prefix()` and `->suffix('per jaar')` as for a `Number` (the prefix is `€` for euros and the code of any other currency unless you give one). A text stored before that is exactly an amount, and a whole number, count; any other value is empty. See [Numbers and amounts](#numbers-and-amounts). |
 | `Items::make('knoppen', [...])` | list of items, each with an `id` | list of items, each with an `id` | Every item has the given fields; `min()`/`max()` limit the count, `required()` asks for at least one, `itemLabel('Knop')` names one item in the side panel ("Knop toevoegen", "Item" by default). One level deep. Every stored item gets a fixed `id` (a uuid) that stays the same when the list changes, so use it as the key of a list in React or Vue. Rendered, it is always a list and every item has its `id` and every field. |
 
 Every field takes `label()` (by default the key as a sentence: `gaat_naar` becomes "Gaat naar"), `hint()`, `required()` and `default()`. Fields are immutable: each of these returns a changed copy.
 
-The field names `id`, `type` and `visible` are reserved for the strip itself, and `id` inside an item. Every definition is checked when the catalogue is built; a mistake (an invalid or duplicate key, a reserved field, an invalid `min`/`max`, a choice without options, a heading level that is no tag or a default level outside `tags()`, an image or a file with a default, a file that takes no kind or an image) throws an exception that names the strip type.
+The field names `id`, `type` and `visible` are reserved for the strip itself, and `id` inside an item. Every definition is checked when the catalogue is built; a mistake (an invalid or duplicate key, a reserved field, an invalid `min`/`max`, a choice without options, a heading level that is no tag or a default level outside `tags()`, an image or a file with a default, a file that takes no kind or an image, a number or an amount with its minimum above its maximum or with a default an editor could not give, an amount whose currency is no code of three capitals) throws an exception that names the strip type.
 
 Read the catalogue through `Made\CmsPackage\Content\Strips\StripTypes`: `app(StripTypes::class)->all()`, `->has('hero')` and `->find('hero')`. A strip type derives its validation rules (`rules()`, with `attributes()` for the labels and `messages()` for Dutch and English messages of the package, which take the place of the host's `validation.*` lines), the values of a new strip (`defaults()`), the stored form of validated values (`normalize()`), the rendered values (`render($values, $media)`, every field in order, a missing one from its default, images from the files `FindMedia` found, with `with()` on top), the files of the media library the strip uses (`media()`, and by the path of their place `places()`, named by `placeLabels()`), how new values combine with stored ones (`merge()`, which `UpdateStrip` uses) and the description the side panel builds its controls from (`describe()`: the key, name and fields, each field with its `type()`, label, hint, default and what its type adds).
 
@@ -504,6 +506,8 @@ Choosing a strip shows its fields, built from its strip type, with the values of
 | `Button` | Its text and its link side by side. |
 | `Heading` | Its text, with its level next to its name. An editor who opens Meta-overzicht (the SEO specialist and the admin) chooses the level from the levels of the field, each with what it means; anyone else sees the level as a label, and saving keeps it for them. With `->emphasis()` the line about emphasis stands below its text, as for a `Text`. |
 | `Choice` | A select with the options in their order; "Geen keuze" when the field is not required. |
+| `Number` | One input for a whole number, with its prefix and suffix beside it. A phone shows its keyboard for numbers when `min()` is 0 or more; that keyboard has no minus sign. |
+| `Money` | One input for an amount ("1850" or "1850,50"), with its prefix and suffix beside it, and the keyboard for numbers when `min()` is 0 or more. The title of an item writes the amount as the CMS does: "€ 1.850,50 per jaar". |
 | `Items` | A row per item with its title (the first field that has a value, without the asterisks of its emphasis), a grip and "Bewerken". The grip drags the item, or moves it with the arrow keys. "Bewerken" opens the item with a breadcrumb ("← Hero / Knoppen / Lid worden"); adding stops at `max()`, removing at `min()`. |
 
 - Every change is saved as the draft: a moment after the editor stops typing, when a field loses focus, when another strip is chosen and with "Opslaan als concept". The panel always sends every field of the strip to `UpdateStrip`. A field with [`data-cms-field`](#the-data-cms-attributes) already shows on the site while the editor types; for any other change the frame reloads at the same scroll position. Visitors keep seeing the published version until the page is published.
@@ -956,6 +960,26 @@ Items::make('bestanden', [
 
 In the side panel the field is a media element of its own: "Kiezen uit media" opens the picker with only the kinds of the field, "Uploaden" takes one file of those kinds and asks its description. A file field reloads the frame after its strip is saved; nothing in it is patched.
 
+### Numbers and amounts
+
+A `Number` renders as an int and a `Money` as `{cents, currency}`, both `null` without a value, so a view never reads a number from a text. Write an amount as the site likes; in cents it has no rounding errors:
+
+```blade
+@if ($strip->prijs)
+    <p>€ {{ number_format($strip->prijs['cents'] / 100, 2, ',', '.') }}</p>
+@endif
+```
+
+```tsx
+const euros = new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' });
+
+{strip.prijs && <p>{euros.format(strip.prijs.cents / 100)}</p>}
+```
+
+With `ext-intl` Laravel writes it as well: `Number::currency($strip->prijs['cents'] / 100, in: $strip->prijs['currency'], locale: 'nl')`. The field and Laravel's helper share a name: a PHP file that uses both gives one of them an alias (`use Illuminate\Support\Number as Format;`).
+
+A site that kept a price or a count in a `Text` field changes it to a `Number` or a `Money` without a migration. A stored text that is exactly a number or an amount (`"1850"`, `"1850,50"`) is read as one by the side panel and when the strip renders, and gets its new form when an editor saves the strip. Any other text (`"€ 1.850"`, `"60+"`) is empty: check the stored texts before you switch, because a required field then asks for a value before the page can be published, and an optional one shows nothing.
+
 ### Links
 
 A `Link` field and the link of a `Button` go to a destination: a page of the site, an address (`https://`, a path on the site or `#anchor`), an email with its subject or a phone number. Every destination is stored once, in `cms_links`, with its default for how it opens: an address on another site in a new tab, everything else in the same tab, without nofollow, sponsored or ugc. A place may differ from that default; the field then holds `new_tab` or `rel` next to the destination (`{"link": 7, "new_tab": false}`). An email with another subject is another destination.
@@ -1011,6 +1035,8 @@ The edit shell patches the element with `data-cms-field` in the page as it is, s
 | `Heading` | Is the element of its level and holds only the text (with emphasis: and its `<em>` elements), as `<x-made-cms::heading>` prints it. An element of another level reloads the frame. |
 | `Image` | Is the `<img>` that shows it, not in a `<picture>`; the shell sets its `src` and `alt`, its `srcset` when the site prints one (the `srcset` of the new file, or its address alone when it has no narrower sizes; `sizes` stays the site's), and its `width` and `height` when the site prints them. Another element (a background) reloads the frame. |
 | `File` | Not patched: the frame reloads, since the view prints its name, size or description. |
+| `Number` | Holds only its digits, as the field renders them (`{{ $strip->leden }}`). A view that writes the number another way (`1.500`) leaves `data-cms-field` off, so the frame reloads. |
+| `Money` | Not patched: the frame reloads, since the view writes the amount itself. |
 | `Choice`, `Items` | Not patched: the frame reloads. |
 
 - In `data-cms-items="knoppen"` every direct child is one item, in the order of the list. A `data-cms-field` inside it names a field of that item (`titel`, not `kaarten.0.titel`) and may sit on the child itself. A view that leaves an item out shows fewer children than there are items; the shell then patches nothing in that list and reloads instead.

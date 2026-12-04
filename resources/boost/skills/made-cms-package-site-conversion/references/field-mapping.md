@@ -28,7 +28,9 @@ Read this when you decide the fields of a strip type. Field types live in
 | An icon from a fixed icon set | `Choice::make('icoon', [...])` | Options map to the site's icon component. Editors pick, they do not upload. |
 | An icon or logo editors must be able to upload | `Image` | Only when the set is open ended (partner logos). |
 | A repeated block (cards, steps, rows) | `Items::make('kaarten', [...])->min(1)->max(6)` | One level only. `itemLabel('Kaart')` names the add button. |
-| Stats | `Items` of `Text` pairs | Keep the sign or unit inside the text ("60+") rather than adding fields. |
+| A price, fee or other amount of money | `Money::make('prijs')` | Stored and rendered as `{cents, currency}`; the view writes it (`€ 1.850,50`). `->withoutCents()` for whole amounts, `->min(0)`, `->suffix('per jaar')` for a unit the design prints next to it. Never a `Text` the site parses. |
+| A count, year or other whole number the site calculates or compares with | `Number::make('leden')` | Rendered as an int. `->min(0)` for anything that cannot be negative, `->suffix('leden')` for its unit. |
+| Stats | `Items` of `Text` pairs | Keep the sign or unit inside the text ("60+", "€ 2 mln") rather than adding fields: a stat is shown, not calculated with. |
 | A named set of choices the design really offers (layout left or right, 2 or 3 columns) | `Choice` | Options as `value => label`; set a `default()`. |
 | A yes/no switch | `Choice` with two options, or the strip's visibility | There is no boolean field. A strip an editor does not want can simply be hidden. |
 
@@ -103,3 +105,5 @@ Leaving these out is a feature. Each field is something an editor must understan
 6. **Nested lists.** A team with players as items inside an item: use one `LongText` with a name per line, or flatten.
 7. **A dead field.** A field the view does not print, or prints the same text for every strip. Remove it.
 8. **A required field for a part of the design that is optional** on some pages, which forces editors to type filler.
+9. **A price as text.** A `Text` with "€ 1.850,-" that the view parses breaks on the next typo. Use `Money`; switching
+   a field from `Text` keeps every stored text that is exactly an amount, and empties the rest.

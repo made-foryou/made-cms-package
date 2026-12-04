@@ -25,7 +25,8 @@ render; the view only has to print it in the right elements.
 - Rendered values are `{id, type, ...fields}`: a `Link` is `{href, target, rel}` or `null`, a `Button` is `{text, link: {href, target, rel}}` or `null`, a
   `Heading` is `{text, tag}` or `null`, an `Image` is `{url, alt, width, height, focal, variants, srcset}` or `null`
   (`srcset` the narrower sizes for the `<img>`, `null` when there are none), a `File` is
-  `{url, name, extension, kind, mime, size, description}` or `null` (the url is the lasting link), `Items` is always a
+  `{url, name, extension, kind, mime, size, description}` or `null` (the url is the lasting link), a `Number` is an int
+  or `null`, a `Money` is `{cents, currency}` or `null` (the view writes the amount), `Items` is always a
   list in which every item has an `id` and every field, and `RichText` is cleaned HTML.
 
 ## The markup contract
@@ -53,6 +54,8 @@ element that holds exactly that value.
 | `Heading` | The element of its level, holding only the text. In Blade use `<x-made-cms::heading :heading="$strip->kop" field="kop" class="…" />`; in React or Vue use the tag from the value (`const Kop = strip.kop?.tag`, `<component :is="strip.kop.tag">`). |
 | `File` | The `<a>` with the url in its `href` and the link text (a `Text` of the item, else `description`, else `name`). Not patched: the frame reloads, which is fine. |
 | `Image` | The `<img>` that shows it, not inside `<picture>`; size an icon with css. Print `srcset` from the value when it is not `null`, with a `sizes` that says how wide the design shows the image (`(max-width: 720px) 100vw, 720px`); the shell sets the new `srcset` and leaves `sizes`. A background-image is not patched: the frame reloads, which is fine. Use `focal` as `object-position` with `object-fit: cover`. |
+| `Number` | Holds only its digits (`{{ $strip->leden }}`). A number the view writes another way (`1.500`) gets no `data-cms-field`: the frame reloads. |
+| `Money` | Not patched: the view writes the amount (`€ {{ number_format($strip->prijs['cents'] / 100, 2, ',', '.') }}`), so the frame reloads. |
 | `Choice`, `Items` | Not patched; the frame reloads. Still put `data-cms-items` on the list. |
 
 Print an image only when it is not `null`, and give the strip a fallback layout so a missing or deleted file never

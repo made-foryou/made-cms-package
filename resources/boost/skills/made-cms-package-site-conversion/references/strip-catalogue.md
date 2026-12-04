@@ -29,7 +29,7 @@ differs.
 | Type (`key`) | Use for | Fields |
 |---|---|---|
 | `hero` | The opening of a page, with the page's `h1` | `label` (Text), `kop` (Heading, `tag('h1')`, emphasis when the design colours a word), `intro` (RichText or LongText), `knoppen` (Items of Button, `max(2)`), `foto` (Image), `uitlijning` (Choice) when the design shows more than one alignment |
-| `tekst` | A heading with running text: about, intro, legal | `label`, `kop`, `tekst` (RichText), `knoppen` (Items of Button, `max(2)`), `breedte` (Choice smal/breed) only if the design has both |
+| `tekst` | A heading with running text: about, intro, legal | `label`, `kop`, `tekst` (RichText, `->headings(['h3'])` when the text has sub-headings), `knoppen` (Items of Button, `max(2)`), `breedte` (Choice smal/breed) only if the design has both |
 | `tekst-afbeelding` | Text next to a photo or illustration | `label`, `kop`, `tekst` (RichText), `foto` (Image), `knoppen`, `positie` (Choice links/rechts) |
 | `kaarten` | A row or grid of 2 to 6 cards: services, features, news teasers, team | `label`, `kop`, `intro`, `kaarten` (Items: `icoon` Choice or `foto` Image, `titel` Heading h3, `tekst` LongText, `link` Link), `kolommen` (Choice) |
 | `cijfers` | Stats or key figures | `kop`, `cijfers` (Items: `waarde` Text, `label` Text) |

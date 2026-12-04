@@ -10,7 +10,7 @@ use Made\CmsPackage\Content\Strips\StripType;
 
 /**
  * A heading with running text that takes sub-headings below its own heading, and tables: opening hours, prices or a
- * comparison.
+ * comparison. Its heading has a style apart from its level, so an editor can make it look like a sub-heading.
  */
 final class TextBlock extends StripType
 {
@@ -32,7 +32,7 @@ final class TextBlock extends StripType
     public function fields(): array
     {
         return [
-            Heading::make('kop'),
+            Heading::make('kop')->styles(['h2', 'h3']),
             RichText::make('tekst')->tables()->headings(['h3', 'h4']),
         ];
     }

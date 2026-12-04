@@ -500,8 +500,8 @@ Choosing a strip shows its fields, built from its strip type, with the values of
 | Field | Control |
 |---|---|
 | `Text` | One line. With `->emphasis()`, a line below it says how to give a word emphasis: "Zet een woord tussen sterretjes voor nadruk, zoals \*handen\*." |
-| `LongText` | A text area. |
-| `RichText` | A text with a fixed toolbar: bold, italic, link and list. Pasted text arrives without its markup; the package cleans the HTML again when it stores it. |
+| `LongText` | A text area, with "Vergroten" beside its name. |
+| `RichText` | A text with a fixed toolbar: bold, italic, link and list, and "Vergroten" beside its name. Pasted text arrives without its markup; the package cleans the HTML again when it stores it. |
 | `Link` | One input that suggests the pages of the site. A chosen page, or the exact address of a page, is stored as that page and follows it when its address changes; anything else is stored as an address, an email (`mailto:`) or a phone number (`tel:`). |
 | `Button` | Its text and its link side by side. |
 | `Heading` | Its text, with its level next to its name. An editor who opens Meta-overzicht (the SEO specialist and the admin) chooses the level from the levels of the field, each with what it means; anyone else sees the level as a label, and saving keeps it for them. With `->emphasis()` the line about emphasis stands below its text, as for a `Text`. |
@@ -512,6 +512,7 @@ Choosing a strip shows its fields, built from its strip type, with the values of
 
 - Every change is saved as the draft: a moment after the editor stops typing, when a field loses focus, when another strip is chosen and with "Opslaan als concept". The panel always sends every field of the strip to `UpdateStrip`. A field with [`data-cms-field`](#the-data-cms-attributes) already shows on the site while the editor types; for any other change the frame reloads at the same scroll position. Visitors keep seeing the published version until the page is published.
 - A value the strip type refuses is not saved. Its message appears under the field once the editor leaves it (or presses "Opslaan als concept"), and the panel says how many fields still need a fix. The shell warns before it is closed with changes that were not saved.
+- "Vergroten" opens a `LongText` or `RichText` in a large window over the shell, with the name of the field and its place ("Kaarten › Item 2") at the top and the text about seventy characters wide over the height of the screen; on a phone it takes the screen. It is the same field, not a copy: it saves, the site follows and its message shows as in the panel. "Klaar", the cross, Escape or a click beside the window close it, which counts as leaving the field, and the focus goes back to "Vergroten".
 - "Strook zichtbaar op de site" shows or hides the strip (`SetStripVisibility`). A hidden strip is not on the site in the edit mode either; the opbouw lists it so the editor can choose it and show it again.
 - "Ongedaan maken" takes the last saved change of the chosen strip back, one step per click: its fields or its visibility. Something typed and not saved yet goes back to what is stored. The steps last as long as the shell is open.
 - The panel, the opbouw and the bar talk JSON, under the same `Screen::Pages` access as the shell. The host adds nothing for them.

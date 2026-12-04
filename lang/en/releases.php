@@ -18,9 +18,9 @@ declare(strict_types=1);
 
 return [
     '0.4.0' => [
-        'date' => '2026-12-04',
+        'date' => '2026-12-05',
         'title' => 'More room to edit',
-        'lead' => 'From now on you edit a long text in a large window, and the side panel can do more: tables, numbers and amounts, and fields that only appear when they belong to your choice. And the header and the menu stay in place while you scroll.',
+        'lead' => 'From now on you edit a long text in a large window, and the side panel can do more: sub-headings, tables, numbers and amounts, and fields that only appear when they belong to your choice. And the header and the menu stay in place while you scroll.',
         'announcement' => 'You now edit a long text in a large window, and the side panel can do more.',
         'bar' => 'Among other things a large window for long texts, and tables',
         'new' => [
@@ -31,6 +31,14 @@ return [
             'tables' => [
                 'title' => 'Tables',
                 'text' => 'When a text on your site allows tables, you insert one with Table and add or remove rows and columns. A table you paste from Excel or Word stays a table.',
+            ],
+            'subheadings' => [
+                'title' => 'Sub-headings',
+                'text' => 'When a text on your site allows sub-headings, you choose with the first button of the toolbar whether you write a paragraph, a sub-heading or a small sub-heading. A heading you paste from Word or Google Docs stays a sub-heading.',
+            ],
+            'heading-style' => [
+                'title' => 'Style of a heading',
+                'text' => 'When a heading on your site has more than one style, you choose in the side panel with Style how it looks. The level of the heading, for Google and screen readers, stays as it is.',
             ],
             'numbers' => [
                 'title' => 'Numbers and amounts',
@@ -44,6 +52,7 @@ return [
         'improved' => [
             'sticky-header' => 'The header and the menu stay in place while you scroll through a screen. When the menu is longer than your screen, it scrolls on its own.',
             'whats-new-folded' => 'On the page What’s new only the version you work with now stands open. You unfold an earlier version yourself.',
+            'rich-text-toolbar' => 'In the toolbar of a formatted text, List is now called Bulleted list, with Numbered list beside it. Italic is now called Emphasis: your site decides how emphasis looks.',
         ],
         'fixed' => [],
     ],

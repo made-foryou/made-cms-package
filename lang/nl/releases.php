@@ -18,9 +18,9 @@ declare(strict_types=1);
 
 return [
     '0.4.0' => [
-        'date' => '2026-12-04',
+        'date' => '2026-12-05',
         'title' => 'Meer ruimte bij het bewerken',
-        'lead' => 'Een lange tekst bewerk je voortaan in een groot venster, en het zijpaneel kan meer: tabellen, getallen en bedragen, en velden die alleen verschijnen als ze bij je keuze horen. En de bovenbalk en het menu blijven staan als je scrolt.',
+        'lead' => 'Een lange tekst bewerk je voortaan in een groot venster, en het zijpaneel kan meer: tussenkoppen, tabellen, getallen en bedragen, en velden die alleen verschijnen als ze bij je keuze horen. En de bovenbalk en het menu blijven staan als je scrolt.',
         'announcement' => 'Een lange tekst bewerk je nu in een groot venster, en het zijpaneel kan meer.',
         'bar' => 'Onder meer een groot venster voor lange teksten en tabellen',
         'new' => [
@@ -31,6 +31,14 @@ return [
             'tables' => [
                 'title' => 'Tabellen',
                 'text' => 'Laat een tekst op je site tabellen toe, dan voeg je er een in met Tabel en voeg je rijen en kolommen toe of haal je ze weg. Een tabel die je uit Excel of Word plakt, blijft een tabel.',
+            ],
+            'subheadings' => [
+                'title' => 'Tussenkoppen',
+                'text' => 'Laat een tekst op je site tussenkoppen toe, dan kies je met de eerste knop van de werkbalk of je een alinea, een tussenkop of een kleine tussenkop schrijft. Een kop die je uit Word of Google Docs plakt, blijft een tussenkop.',
+            ],
+            'heading-style' => [
+                'title' => 'Opmaak van een kop',
+                'text' => 'Heeft een kop op je site meer dan één opmaak, dan kies je in het zijpaneel met Opmaak hoe hij eruitziet. Het niveau van de kop, voor Google en schermlezers, blijft zoals het is.',
             ],
             'numbers' => [
                 'title' => 'Getallen en bedragen',
@@ -44,6 +52,7 @@ return [
         'improved' => [
             'sticky-header' => 'De bovenbalk en het menu blijven staan als je door een scherm scrolt. Is het menu langer dan je scherm, dan scrolt het los van de rest.',
             'whats-new-folded' => 'Op de pagina Wat is er nieuw staat alleen de versie open waarmee je nu werkt. Een eerdere versie klap je zelf uit.',
+            'rich-text-toolbar' => 'In de werkbalk van een opgemaakte tekst heet Lijst nu Opsomming, met Genummerde lijst ernaast. Cursief heet voortaan Nadruk: je site bepaalt hoe nadruk eruitziet.',
         ],
         'fixed' => [],
     ],

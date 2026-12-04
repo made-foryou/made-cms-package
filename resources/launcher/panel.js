@@ -1446,6 +1446,98 @@ function heading(state, element, field, owner, path) {
 }
 
 /*
+ * A button with a list of choices that opens below it in the panel (design 11.18–11.19): the level of a heading and
+ * the kind of block in rich text. While the list is open it has the focus: the arrows, Home and End mark an option,
+ * Enter and Space choose it and Escape closes only the list, not the large window around it, and gives the focus back
+ * to the button. Leaving the list closes it. `chosen` gets the value of the option once the list is closed; what the
+ * button does when pressed is up to its use, which opens the list at the value it marks.
+ */
+function listChoice(button, list, choices, { label, description, chosen }) {
+    let active = 0;
+
+    const options = choices.map((choice) => {
+        const item = template('data-part="level"');
+
+        item.id = 'paneel-' + (++uid);
+        slot('level-label', item).textContent = label(choice);
+        slot('level-description', item).textContent = description(choice);
+        // The list keeps the focus, so choosing with the pointer does not close it before the click.
+        item.addEventListener('mousedown', (event) => event.preventDefault());
+        item.addEventListener('click', () => pick(choice.value));
+
+        return item;
+    });
+
+    list.id = 'paneel-' + (++uid);
+    list.replaceChildren(...options);
+    button.setAttribute('aria-controls', list.id);
+
+    const mark = (index) => {
+        active = index;
+        options.forEach((item, position) => item.classList.toggle('actief', position === index));
+        list.setAttribute('aria-activedescendant', options[index].id);
+        options[index].scrollIntoView({ block: 'nearest' });
+    };
+
+    const open = (value) => {
+        list.hidden = false;
+        button.setAttribute('aria-expanded', 'true');
+        mark(Math.max(0, choices.findIndex((choice) => choice.value === value)));
+        list.focus();
+    };
+
+    const close = () => {
+        list.hidden = true;
+        button.setAttribute('aria-expanded', 'false');
+        list.removeAttribute('aria-activedescendant');
+    };
+
+    const pick = (value) => {
+        close();
+        chosen(value);
+    };
+
+    // While the list is open the button does not take the focus, so pressing it closes the list instead of reopening it.
+    button.addEventListener('mousedown', (event) => {
+        if (! list.hidden) {
+            event.preventDefault();
+        }
+    });
+    list.addEventListener('keydown', (event) => {
+        const last = options.length - 1;
+
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            mark(Math.min(last, Math.max(0, active + (event.key === 'ArrowDown' ? 1 : -1))));
+        } else if (event.key === 'Home' || event.key === 'End') {
+            mark(event.key === 'Home' ? 0 : last);
+        } else if (event.key === 'Enter' || event.key === ' ') {
+            pick(choices[active].value);
+        } else if (event.key === 'Escape') {
+            close();
+            button.focus();
+        } else {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+    });
+    list.addEventListener('focusout', (event) => {
+        if (! list.hidden && event.relatedTarget !== button && ! list.contains(event.relatedTarget)) {
+            close();
+        }
+    });
+
+    return {
+        open,
+        close,
+        opened: () => ! list.hidden,
+        // Marks the option of the value as the chosen one.
+        select: (value) => options.forEach((item, index) => item.setAttribute('aria-selected', String(choices[index].value === value))),
+    };
+}
+
+/*
  * The level of a heading: a button with a list of the levels the field offers, each with what it means (design
  * 11.18–11.19), or a label for an editor who does not choose levels (11.20). Choosing saves at once; the frame reloads
  * after the save when the site printed another element. In an item the level belongs to that item (11.20b).
@@ -1478,99 +1570,38 @@ function level(state, element, field, owner, path, follow) {
     fixed.remove();
     choice.input = button;
     hint.textContent = path.includes('.') ? hint.dataset.item : hint.dataset.choose;
-    list.id = 'paneel-' + (++uid);
-    list.setAttribute('aria-labelledby', label.id);
-    button.setAttribute('aria-controls', list.id);
-
-    let active = 0;
-
-    const options = field.tags.map((option) => {
-        const item = template('data-part="level"');
-
-        item.id = 'paneel-' + (++uid);
-        slot('level-label', item).textContent = option.label;
-        slot('level-description', item).textContent = option.description;
-        // The list keeps the focus, so choosing with the pointer does not close it before the click.
-        item.addEventListener('mousedown', (event) => event.preventDefault());
-        item.addEventListener('click', () => choose(option.value));
-
-        return item;
-    });
-
-    list.replaceChildren(...options);
 
     const show = () => {
         const tag = current();
 
         slot('level-name', button).textContent = name(tag);
         button.setAttribute('aria-label', format(texts.level_choose, { level: name(tag) }));
-        options.forEach((item, index) => item.setAttribute('aria-selected', String(field.tags[index].value === tag)));
+        levels.select(tag);
     };
 
-    const mark = (index) => {
-        active = index;
-        options.forEach((item, position) => item.classList.toggle('actief', position === index));
-        list.setAttribute('aria-activedescendant', options[index].id);
-        options[index].scrollIntoView({ block: 'nearest' });
-    };
+    const levels = listChoice(button, list, field.tags, {
+        label: (option) => option.label,
+        description: (option) => option.description,
+        chosen: (tag) => {
+            if (tag !== current()) {
+                owner[key] = { text: owner[key]?.text ?? null, tag };
+                show();
+                follow();
+                changed(state);
+                leave(state, path + '.tag');
+            }
 
-    const open = () => {
-        list.hidden = false;
-        button.setAttribute('aria-expanded', 'true');
-        mark(Math.max(0, field.tags.findIndex((option) => option.value === current())));
-        list.focus();
-    };
-
-    const close = (focus = true) => {
-        list.hidden = true;
-        button.setAttribute('aria-expanded', 'false');
-        list.removeAttribute('aria-activedescendant');
-
-        if (focus) {
             button.focus();
-        }
-    };
-
-    const choose = (tag) => {
-        if (tag !== current()) {
-            owner[key] = { text: owner[key]?.text ?? null, tag };
-            show();
-            follow();
-            changed(state);
-            leave(state, path + '.tag');
-        }
-
-        close();
-    };
-
-    // While the list is open the button does not take the focus, so pressing it closes the list instead of reopening it.
-    button.addEventListener('mousedown', (event) => {
-        if (! list.hidden) {
-            event.preventDefault();
-        }
+        },
     });
-    button.addEventListener('click', () => (list.hidden ? open() : close()));
-    list.addEventListener('keydown', (event) => {
-        const last = options.length - 1;
 
-        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-            mark(Math.min(last, Math.max(0, active + (event.key === 'ArrowDown' ? 1 : -1))));
-        } else if (event.key === 'Home' || event.key === 'End') {
-            mark(event.key === 'Home' ? 0 : last);
-        } else if (event.key === 'Enter' || event.key === ' ') {
-            choose(field.tags[active].value);
-        } else if (event.key === 'Escape') {
-            close();
+    list.setAttribute('aria-labelledby', label.id);
+    button.addEventListener('click', () => {
+        if (levels.opened()) {
+            levels.close();
+            button.focus();
         } else {
-            return;
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-    });
-    choice.addEventListener('focusout', (event) => {
-        if (! list.hidden && ! choice.contains(event.relatedTarget)) {
-            close(false);
+            levels.open(current());
         }
     });
 
@@ -1981,27 +2012,9 @@ function blockChoice(element, editor, field, changed) {
     }
 
     button.hidden = false;
-    list.id = 'paneel-' + (++uid);
-    button.setAttribute('aria-controls', list.id);
 
-    let active = 0;
     // The selection in the text when the list opened: the list takes the focus, choosing puts it back.
     let saved = null;
-
-    const options = choices.map((choice) => {
-        const item = template('data-part="level"');
-
-        item.id = 'paneel-' + (++uid);
-        slot('level-label', item).textContent = choice.level ?? '';
-        slot('level-description', item).textContent = choice.label;
-        // The list keeps the focus, so choosing with the pointer does not close it before the click.
-        item.addEventListener('mousedown', (event) => event.preventDefault());
-        item.addEventListener('click', () => choose(choice.value));
-
-        return item;
-    });
-
-    list.replaceChildren(...options);
 
     const selected = () => {
         const selection = document.getSelection();
@@ -2030,28 +2043,7 @@ function blockChoice(element, editor, field, changed) {
         button.disabled = off;
         button.title = off ? button.dataset.disabledTitle : '';
         button.setAttribute('aria-label', format(texts.block_choose, { block: name(value) }));
-        options.forEach((item, index) => item.setAttribute('aria-selected', String(choices[index].value === value)));
-    };
-
-    const mark = (index) => {
-        active = index;
-        options.forEach((item, position) => item.classList.toggle('actief', position === index));
-        list.setAttribute('aria-activedescendant', options[index].id);
-        options[index].scrollIntoView({ block: 'nearest' });
-    };
-
-    const open = () => {
-        saved = selected()?.cloneRange() ?? null;
-        list.hidden = false;
-        button.setAttribute('aria-expanded', 'true');
-        mark(Math.max(0, choices.findIndex((choice) => choice.value === current(saved))));
-        list.focus();
-    };
-
-    const close = () => {
-        list.hidden = true;
-        button.setAttribute('aria-expanded', 'false');
-        list.removeAttribute('aria-activedescendant');
+        blocks.select(value);
     };
 
     // Back in the text, with the selection it had when the list opened.
@@ -2066,48 +2058,27 @@ function blockChoice(element, editor, field, changed) {
         }
     };
 
-    const choose = (value) => {
-        close();
-        back();
+    const blocks = listChoice(button, list, choices, {
+        label: (choice) => choice.level ?? '',
+        description: (choice) => choice.label,
+        chosen: (value) => {
+            back();
 
-        if (value !== current(saved)) {
-            document.execCommand('formatBlock', false, '<' + value + '>');
-            changed();
-        }
-    };
+            if (value !== current(saved)) {
+                document.execCommand('formatBlock', false, '<' + value + '>');
+                changed();
+            }
+        },
+    });
 
     // The toolbar keeps the focus in the text on a press, so the button toggles the list without taking the focus.
     button.addEventListener('click', () => {
-        if (list.hidden) {
-            open();
-        } else {
-            close();
+        if (blocks.opened()) {
+            blocks.close();
             back();
-        }
-    });
-    list.addEventListener('keydown', (event) => {
-        const last = options.length - 1;
-
-        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-            mark(Math.min(last, Math.max(0, active + (event.key === 'ArrowDown' ? 1 : -1))));
-        } else if (event.key === 'Home' || event.key === 'End') {
-            mark(event.key === 'Home' ? 0 : last);
-        } else if (event.key === 'Enter' || event.key === ' ') {
-            choose(choices[active].value);
-        } else if (event.key === 'Escape') {
-            // Only the list closes, not the large window around it.
-            close();
-            button.focus();
         } else {
-            return;
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-    });
-    list.addEventListener('focusout', (event) => {
-        if (! list.hidden && event.relatedTarget !== button && ! list.contains(event.relatedTarget)) {
-            close();
+            saved = selected()?.cloneRange() ?? null;
+            blocks.open(current(saved));
         }
     });
 

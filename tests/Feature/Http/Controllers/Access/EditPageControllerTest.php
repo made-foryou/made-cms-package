@@ -9,6 +9,7 @@ use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Strips\Fields\RichText;
 use Made\CmsPackage\Content\Strips\Fields\Text;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
@@ -279,8 +280,8 @@ it('hands the strips of the working copy and the texts to the script', function 
         ->getContent());
 
     expect($config['strips'])->toBe([
-        ['id' => 'a', 'type' => 'hero', 'label' => 'Hero', 'visible' => true, 'known' => true, 'fields' => '7 velden', 'summary' => 'Welkom', 'headings' => []],
-        ['id' => 'b', 'type' => 'cards', 'label' => 'Kaarten', 'visible' => false, 'known' => true, 'fields' => '1 veld', 'summary' => null, 'headings' => []],
+        ['id' => 'a', 'type' => 'hero', 'label' => 'Hero', 'visible' => true, 'known' => true, 'fields' => '7 velden', 'summary' => 'Welkom', 'headings' => [], 'heading_texts' => []],
+        ['id' => 'b', 'type' => 'cards', 'label' => 'Kaarten', 'visible' => false, 'known' => true, 'fields' => '1 veld', 'summary' => null, 'headings' => [], 'heading_texts' => []],
     ])->and($config['counts'])->toBe('2 stroken, 1 verborgen')
         ->and($config['texts'])->toMatchArray([
             'position' => 'Strook :n van :m',
@@ -598,6 +599,17 @@ it('hands the edit shell the fields of every strip that are headings', function 
         ['path' => 'kop', 'list' => null],
         ['path' => 'kaarten.*.titel', 'list' => 'Kaarten'],
     ]);
+});
+
+it('hands the edit shell the rich text of every strip that takes sub-headings', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new InlineStripType('tekst', [RichText::make('tekst')->headings(['h3'])])]));
+    $page = Page::factory()->at('/over-ons')->withDraft([storedStrip('tekst', id: 'a')])->create();
+
+    $config = editShellConfig((string) $this->actingAs(Editor::factory()->create(), 'made-cms')
+        ->get('made-cms/pages/'.$page->id.'/edit')
+        ->getContent());
+
+    expect($config['strips'][0]['heading_texts'])->toBe([['path' => 'tekst', 'list' => null]]);
 });
 
 it('gives whoever opens Meta-overzicht the tab Koppen next to the opbouw, with its texts and script', function (Role $role): void {

@@ -48,6 +48,7 @@ final class ListEditableStrips
                 count($type->fields()),
                 $type->summary($strip->values),
                 $type->headings(),
+                $type->headingTexts(),
             );
         }
 

@@ -316,6 +316,20 @@ it('names the fields that are headings for the overview of the headings, a headi
     ])->and((new Hero)->headings())->toBe([]);
 });
 
+it('names the rich text that takes sub-headings for the overview of the headings, one in a list with its list', function (): void {
+    $type = new InlineStripType('tekst', [
+        RichText::make('tekst')->headings(['h2', 'h3']),
+        RichText::make('noot'),
+        Items::make('groepen', [RichText::make('uitleg')->headings(['h4'])])->label('Groepen'),
+    ]);
+
+    expect($type->headingTexts())->toBe([
+        ['path' => 'tekst', 'list' => null],
+        ['path' => 'groepen.*.uitleg', 'list' => 'Groepen'],
+    ])->and($type->headings())->toBe([])
+        ->and((new Banner)->headingTexts())->toBe([]);
+});
+
 it('validates with messages of its own, in the language of the CMS', function (array $values, string $path, string $message): void {
     app()->setLocale('nl');
     $hero = new Hero;

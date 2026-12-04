@@ -12,6 +12,7 @@ use Made\CmsPackage\Content\Data\MediaFiles;
 use Made\CmsPackage\Content\Strips\Fields\Field;
 use Made\CmsPackage\Content\Strips\Fields\Heading;
 use Made\CmsPackage\Content\Strips\Fields\Items;
+use Made\CmsPackage\Content\Strips\Fields\RichText;
 
 /**
  * A kind of strip editors can place on a page, defined by the site in app/Cms/Strips.
@@ -247,23 +248,45 @@ abstract class StripType
      */
     final public function headings(): array
     {
-        $headings = [];
+        return $this->pathsOf(static fn (Field $field): bool => $field instanceof Heading);
+    }
+
+    /**
+     * The rich text fields that take sub-headings, by path as headings() gives them. The overview of the headings opens
+     * such a field at a heading on the site, which has no field of its own.
+     *
+     * @return list<array{path: string, list: string|null}>
+     */
+    final public function headingTexts(): array
+    {
+        return $this->pathsOf(static fn (Field $field): bool => $field instanceof RichText && $field->hasHeadings());
+    }
+
+    /**
+     * The paths of the fields that match, in the strip and in every item of a list, with the label of that list.
+     *
+     * @param  Closure(Field): bool  $matches
+     * @return list<array{path: string, list: string|null}>
+     */
+    private function pathsOf(Closure $matches): array
+    {
+        $paths = [];
 
         foreach ($this->fields() as $field) {
-            if ($field instanceof Heading) {
-                $headings[] = ['path' => $field->getKey(), 'list' => null];
+            if ($matches($field)) {
+                $paths[] = ['path' => $field->getKey(), 'list' => null];
             }
 
             if ($field instanceof Items) {
                 foreach ($field->getFields() as $sub) {
-                    if ($sub instanceof Heading) {
-                        $headings[] = ['path' => $field->getKey().'.*.'.$sub->getKey(), 'list' => $field->getLabel()];
+                    if ($matches($sub)) {
+                        $paths[] = ['path' => $field->getKey().'.*.'.$sub->getKey(), 'list' => $field->getLabel()];
                     }
                 }
             }
         }
 
-        return $headings;
+        return $paths;
     }
 
     /**

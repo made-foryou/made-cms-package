@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use Made\CmsPackage\Content\Actions\ListEditableStrips;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Strips\Fields\RichText;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
+use Made\CmsPackage\Tests\Fixtures\Strips\InlineStripType;
 
 beforeEach(function (): void {
     useStripTypes();
@@ -19,9 +21,9 @@ it('lists the strips of the working copy in order with the name, the number of f
     ])->create();
 
     expect(ListEditableStrips::run($page)->toArray())->toBe([
-        ['id' => 'a', 'type' => 'hero', 'label' => 'Hero', 'visible' => true, 'known' => true, 'fields' => 7, 'summary' => 'TTV Merwestad', 'headings' => []],
-        ['id' => 'b', 'type' => 'cards', 'label' => 'Kaarten', 'visible' => true, 'known' => true, 'fields' => 1, 'summary' => 'Trainen, Spelen', 'headings' => []],
-        ['id' => 'c', 'type' => 'cards', 'label' => 'Kaarten', 'visible' => true, 'known' => true, 'fields' => 1, 'summary' => null, 'headings' => []],
+        ['id' => 'a', 'type' => 'hero', 'label' => 'Hero', 'visible' => true, 'known' => true, 'fields' => 7, 'summary' => 'TTV Merwestad', 'headings' => [], 'heading_texts' => []],
+        ['id' => 'b', 'type' => 'cards', 'label' => 'Kaarten', 'visible' => true, 'known' => true, 'fields' => 1, 'summary' => 'Trainen, Spelen', 'headings' => [], 'heading_texts' => []],
+        ['id' => 'c', 'type' => 'cards', 'label' => 'Kaarten', 'visible' => true, 'known' => true, 'fields' => 1, 'summary' => null, 'headings' => [], 'heading_texts' => []],
     ]);
 });
 
@@ -62,7 +64,7 @@ it('keeps strips of a type that is no longer in the catalogue in their place, ma
     $strips = ListEditableStrips::run($page)->toArray();
 
     expect(array_column($strips, 'id'))->toBe(['a', 'b', 'c'])
-        ->and($strips[1])->toBe(['id' => 'b', 'type' => 'oud', 'label' => 'oud', 'visible' => false, 'known' => false, 'fields' => 0, 'summary' => null, 'headings' => []]);
+        ->and($strips[1])->toBe(['id' => 'b', 'type' => 'oud', 'label' => 'oud', 'visible' => false, 'known' => false, 'fields' => 0, 'summary' => null, 'headings' => [], 'heading_texts' => []]);
 });
 
 it('names the fields of a strip that are headings, so the edit shell finds a heading at "Geen kop" on the site', function (): void {
@@ -73,6 +75,13 @@ it('names the fields of a strip that are headings, so the edit shell finds a hea
         ['path' => 'kop', 'list' => null],
         ['path' => 'kaarten.*.titel', 'list' => 'Kaarten'],
     ]);
+});
+
+it('names the rich text of a strip that takes sub-headings, so the edit shell opens it at a heading on the site', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new InlineStripType('tekst', [RichText::make('tekst')->headings(['h3'])])]));
+    $page = Page::factory()->withDraft([storedStrip('tekst', id: 'a')])->create();
+
+    expect(ListEditableStrips::run($page)->strips[0]->headingTexts)->toBe([['path' => 'tekst', 'list' => null]]);
 });
 
 it('lists nothing for a page without strips', function (): void {

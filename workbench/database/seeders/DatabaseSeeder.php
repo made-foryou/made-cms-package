@@ -177,11 +177,13 @@ class DatabaseSeeder extends Seeder
             ]),
             $this->strip('tekst', [
                 'kop' => ['text' => 'Trainingstijden', 'tag' => 'h2'],
-                'tekst' => '<p>Je bent welkom op elke training, ook om eerst mee te doen.</p>'
+                'tekst' => '<p>Je bent welkom op elke training, ook om eerst <em>gratis</em> mee te doen.</p>'
                     .'<table><thead><tr><th>Groep</th><th>Dag</th><th>Tijd</th></tr></thead><tbody>'
                     .'<tr><td>Jeugd</td><td>Dinsdag</td><td>18:30 – 20:00</td></tr>'
                     .'<tr><td>Senioren</td><td>Donderdag</td><td>20:00 – 22:30</td></tr>'
-                    .'</tbody></table>',
+                    .'</tbody></table>'
+                    .'<h3>Je eerste training</h3>'
+                    .'<ol><li>Kom een kwartier eerder.</li><li>Neem sportschoenen mee.</li><li>Een batje lenen kan.</li></ol>',
             ]),
         ])->create(['title' => 'Lid worden', 'slug' => 'lid-worden']);
 

@@ -5,7 +5,9 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Validator;
 use Made\CmsPackage\Content\Data\LinkPlace;
 use Made\CmsPackage\Content\Enums\LinkTextSource;
+use Made\CmsPackage\Content\Strips\Fields\Choice;
 use Made\CmsPackage\Content\Strips\Fields\Heading;
+use Made\CmsPackage\Content\Strips\Fields\Image;
 use Made\CmsPackage\Content\Strips\Fields\Items;
 use Made\CmsPackage\Content\Strips\Fields\LongText;
 use Made\CmsPackage\Content\Strips\Fields\RichText;
@@ -389,4 +391,82 @@ it('gives the running text of its fields in their order, a missing one from its 
         'leeg' => ' ',
     ]))->toBe(["Een standaard.\nMet twee regels.", 'Wij trainen op dinsdag.'])
         ->and($type->prose(['intro' => null]))->toBe([]);
+});
+
+/**
+ * A strip of three columns with a heading, text, a photo and a number in its third column, and buttons whose kind
+ * shows a link or a file, all filled in: the values of a strip stored before its choice hid the third column.
+ *
+ * @return array<string, mixed>
+ */
+function filledColumns(string $count): array
+{
+    return [
+        'aantal' => $count,
+        'kolom_1' => '<p>Eén</p>',
+        'kolom_2' => '<p>Twee</p>',
+        'kop_3' => ['text' => 'Drie', 'tag' => 'h1'],
+        'kolom_3' => '<p>Een lange tekst in de derde kolom.</p>',
+        'foto_3' => 12,
+        'leden_3' => 120,
+        'knoppen' => [
+            ['id' => 'k1', 'tekst' => 'Lid worden', 'soort' => 'bestand', 'link' => ['link' => 7], 'bestand' => 13],
+            ['id' => 'k2', 'tekst' => 'Agenda', 'soort' => 'pagina', 'link' => ['link' => 8], 'bestand' => 14],
+        ],
+    ];
+}
+
+it('gives the values a visitor gets: a field the choice hides empty, also with a default and in an item', function (): void {
+    $type = new InlineStripType('kolommen', [
+        Choice::make('aantal', ['1', '2']),
+        Text::make('kop_2')->default('Welkom')->showWhen('aantal', '2'),
+        Items::make('knoppen', [Choice::make('soort', ['pagina', 'bestand']), Text::make('adres')->default('/')->showWhen('soort', 'pagina')]),
+    ]);
+
+    expect($type->shown(['aantal' => '1', 'knoppen' => [['id' => 'k1', 'soort' => 'bestand'], ['id' => 'k2', 'soort' => 'pagina'], 'geen item']]))->toBe([
+        'aantal' => '1',
+        'knoppen' => [['id' => 'k1', 'soort' => 'bestand', 'adres' => null], ['id' => 'k2', 'soort' => 'pagina'], 'geen item'],
+        'kop_2' => null,
+    ])->and($type->shown(['aantal' => '2']))->toBe(['aantal' => '2']);
+});
+
+it('renders a field the choice hides as empty, a list as no items, and keeps its key', function (): void {
+    $type = new InlineStripType('kolommen', [
+        Choice::make('aantal', ['1', '2']),
+        Text::make('kop_2')->default('Welkom')->showWhen('aantal', '2'),
+        Items::make('kaarten', [Text::make('titel')])->default([['titel' => 'Een']])->showWhen('aantal', '2'),
+    ]);
+
+    expect($type->render(['aantal' => '1']))->toBe(['aantal' => '1', 'kop_2' => null, 'kaarten' => []])
+        ->and($type->render(['aantal' => '2']))->toBe(['aantal' => '2', 'kop_2' => 'Welkom', 'kaarten' => [['id' => null, 'titel' => 'Een']]]);
+});
+
+it('leaves a field the choice hides out of its summary, headings, running text, files and links', function (): void {
+    $type = new Columns;
+    $two = filledColumns('2');
+    $three = filledColumns('3');
+
+    expect($type->summary([...$two, 'kolom_1' => null, 'kolom_2' => null]))->toBe('Lid worden, Agenda')
+        ->and($type->summary([...$three, 'kolom_1' => null, 'kolom_2' => null]))->toBe('Drie')
+        ->and($type->headingLevels($two))->toBe([])
+        ->and($type->headingLevels($three))->toBe(['h1'])
+        ->and($type->prose($two))->toBe(['Eén', 'Twee'])
+        ->and($type->prose($three))->toBe(['Eén', 'Twee', 'Een lange tekst in de derde kolom.'])
+        ->and($type->places($two))->toBe(['knoppen.k1.bestand' => 13])
+        ->and($type->places($three))->toBe(['foto_3' => 12, 'knoppen.k1.bestand' => 13])
+        ->and($type->media($two))->toBe([13])
+        ->and(array_map(static fn (LinkPlace $place): string => $place->path, $type->linkPlaces($two)))->toBe(['knoppen.k2.link']);
+});
+
+it('names the text around a place without a field its item hides', function (): void {
+    $type = new InlineStripType('galerij', [
+        Items::make('fotos', [
+            Choice::make('soort', ['foto', 'video']),
+            Text::make('onderschrift')->showWhen('soort', 'video'),
+            Text::make('bijschrift'),
+            Image::make('foto'),
+        ]),
+    ]);
+
+    expect($type->textAround('fotos.f1.foto', ['fotos' => [['id' => 'f1', 'soort' => 'foto', 'onderschrift' => 'Oud', 'bijschrift' => 'Clubavond']]]))->toBe('Clubavond');
 });

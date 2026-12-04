@@ -212,6 +212,15 @@ abstract class Field
     }
 
     /**
+     * The stored value with what it hides left empty: only a list hides something, the fields a choice in an item
+     * hides (Items); every other field gives the value back. The field itself is hidden by its strip.
+     */
+    public function shown(mixed $value): mixed
+    {
+        return $value;
+    }
+
+    /**
      * The value as the site renders it, from the stored value: what a view or a front-end component gets.
      *
      * @param  MediaFiles|null  $media  the files of the library the strip uses (FindMedia); an image renders as null without them

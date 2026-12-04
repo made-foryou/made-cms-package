@@ -14,6 +14,7 @@ use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
+use Made\CmsPackage\Tests\Fixtures\Strips\Columns;
 use Made\CmsPackage\Tests\Fixtures\Strips\Downloads;
 use Made\CmsPackage\Tests\Fixtures\Strips\Membership;
 use Made\CmsPackage\Tests\Fixtures\Strips\Teaser;
@@ -381,4 +382,18 @@ it('hands the site the url of an image, never its place on the disk or its origi
         ->and($json)->not->toContain('"original_path"')
         ->and(array_keys(RenderStrips::run($page)->toArray()[0]['foto'] ?? []))->toBe(['url', 'alt', 'width', 'height', 'focal', 'variants', 'srcset'])
         ->and(array_keys(RenderStrips::run($page)->toArray()[0]['foto']['variants'][0] ?? []))->toBe(['url', 'width', 'height']);
+});
+
+it('renders a field a choice hides as empty, without looking up its file', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Columns]));
+    $page = Page::factory()->published()->withStrips([
+        storedStrip('kolommen', ['aantal' => '2', 'kolom_2' => '<p>Twee</p>', 'kolom_3' => '<p>Van voor de keuze</p>', 'foto_3' => 12], id: 'a'),
+    ])->create();
+
+    $strip = RenderStrips::run($page)->strips[0];
+
+    expect($strip->kolom_2)->toBe('<p>Twee</p>')
+        ->and($strip->kolom_3)->toBeNull()
+        ->and($strip->foto_3)->toBeNull()
+        ->and($strip->knoppen)->toBe([]);
 });

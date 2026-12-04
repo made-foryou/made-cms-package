@@ -288,6 +288,33 @@ final class Items extends Field
     }
 
     /**
+     * Every item with the fields its choice hides (ShownFields) empty, also one with a default, so a visitor and
+     * everything that counts the fields of a strip never reads them. What is no item stays as it is.
+     */
+    public function shown(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        return array_map(function (mixed $item): mixed {
+            if (! is_array($item)) {
+                return $item;
+            }
+
+            $shown = ShownFields::keys($this->fields, $item);
+
+            foreach ($this->fields as $field) {
+                if (! isset($shown[$field->getKey()])) {
+                    $item[$field->getKey()] = null;
+                }
+            }
+
+            return $item;
+        }, $value);
+    }
+
+    /**
      * Always a list: every item with its id (null for an item stored without one) and every field rendered,
      * a missing one from its default.
      *

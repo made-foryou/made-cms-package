@@ -156,6 +156,8 @@ return [
         'breadcrumb' => 'You are here',
         'drag_hint' => 'Drag to change the order, or use the arrow keys.',
         'no_choice' => 'No choice',
+        'expand' => 'Enlarge',
+        'expand_close' => 'Close',
         'toolbar' => 'Formatting',
         'bold' => 'Bold',
         'italic' => 'Italic',

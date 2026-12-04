@@ -156,6 +156,8 @@ return [
         'breadcrumb' => 'Je bent hier',
         'drag_hint' => 'Sleep om de volgorde te veranderen, of gebruik de pijltjestoetsen.',
         'no_choice' => 'Geen keuze',
+        'expand' => 'Vergroten',
+        'expand_close' => 'Sluiten',
         'toolbar' => 'Opmaak',
         'bold' => 'Vet',
         'italic' => 'Cursief',

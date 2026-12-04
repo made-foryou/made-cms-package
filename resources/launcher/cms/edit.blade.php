@@ -252,6 +252,24 @@
     @include('made-cms-package-launcher::cms.partials.media-picker', ['picker' => $picker])
     {{-- After the picker, so it opens above it after an upload there. --}}
     @include('made-cms-package-launcher::cms.partials.crop', ['crop' => $crop])
+    {{--
+        Long and rich text in a large window. panel.js hangs it in the field while it is open and moves the text, its
+        hint and its error into it, so the field keeps hearing them: it saves, follows and refuses as in the side panel.
+        Every button is a plain button, because the window stands in the form of the side panel while it is open.
+    --}}
+    <dialog class="vergroot" data-expand aria-modal="true" aria-labelledby="made-cms-vergroot-kop">
+        <div class="kiezer-kop">
+            <div class="kiezer-titel">
+                <span class="eyebrow" data-slot="expand-place"></span>
+                <h2 id="made-cms-vergroot-kop" data-slot="expand-title"></h2>
+            </div>
+            <button type="button" class="kiezer-sluit" aria-label="{{ $t('cms.edit.expand_close') }}" data-slot="expand-close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="vergroot-romp" data-slot="expand-body"></div>
+        <div class="kiezer-voet vergroot-voet">
+            <button type="button" class="actie" data-slot="expand-done">{{ $t('cms.edit.done') }}</button>
+        </div>
+    </dialog>
 </div>
 @if ($whatsNew['panel'] !== null)
     {{-- Its links open the CMS in a new tab, so the editing stays where it is. --}}
@@ -285,7 +303,10 @@
 </template>
 <template data-field="long_text">
     <div class="veld">
-        <label data-slot="label"></label>
+        <div class="veld-kop">
+            <label data-slot="label"></label>
+            <button type="button" class="veld-vergroot" aria-haspopup="dialog" data-slot="expand"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/></svg> {{ $t('cms.edit.expand') }}</button>
+        </div>
         <textarea rows="4" data-slot="input"></textarea>
         <p class="veld-hint" data-slot="hint" hidden></p>
         <p class="veld-fout" data-slot="error" hidden></p>
@@ -293,7 +314,10 @@
 </template>
 <template data-field="rich_text">
     <div class="veld">
-        <span class="veld-label" data-slot="label"></span>
+        <div class="veld-kop">
+            <span class="veld-label" data-slot="label"></span>
+            <button type="button" class="veld-vergroot" aria-haspopup="dialog" data-slot="expand"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/></svg> {{ $t('cms.edit.expand') }}</button>
+        </div>
         <div class="opmaak">
             <div class="opmaak-balk" role="toolbar" aria-label="{{ $t('cms.edit.toolbar') }}" data-slot="toolbar">
                 <button type="button" class="opmaak-knop" data-command="bold" aria-pressed="false" aria-label="{{ $t('cms.edit.bold') }}" title="{{ $t('cms.edit.bold') }}"><strong aria-hidden="true">B</strong></button>

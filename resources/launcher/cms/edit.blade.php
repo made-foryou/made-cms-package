@@ -320,6 +320,8 @@
         </div>
         <div class="opmaak">
             <div class="opmaak-balk" role="toolbar" aria-label="{{ $t('cms.edit.toolbar') }}" data-slot="toolbar">
+                {{-- The block the caret is in, for a field with sub-headings (design 11.18–11.19); its list opens below the toolbar. --}}
+                <button type="button" class="niveau" aria-haspopup="listbox" aria-expanded="false" data-disabled-title="{{ $t('cms.edit.block_disabled') }}" data-slot="block" hidden><span data-slot="block-name"></span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></button>
                 <button type="button" class="opmaak-knop" data-command="bold" aria-pressed="false" aria-label="{{ $t('cms.edit.bold') }}" title="{{ $t('cms.edit.bold') }}"><strong aria-hidden="true">B</strong></button>
                 {{-- Emphasis is an em: the site decides how it looks, so the button tells it; panel.js points it at the explanation. --}}
                 <button type="button" class="opmaak-knop" data-command="emphasis" aria-pressed="false" aria-label="{{ $t('cms.edit.emphasis') }}" title="{{ $t('cms.edit.emphasis_title') }}"><em aria-hidden="true">I</em><span class="sr-only" data-slot="emphasis-explained">{{ $t('cms.edit.emphasis_explained') }}</span></button>
@@ -328,6 +330,7 @@
                 <button type="button" class="opmaak-knop" data-command="numbers" aria-pressed="false"><span aria-hidden="true">1.</span> {{ $t('cms.edit.numbers') }}</button>
                 <button type="button" class="opmaak-knop" data-command="table" aria-pressed="false" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/></svg> {{ $t('cms.edit.table') }}</button>
             </div>
+            <ul class="niveaulijst" role="listbox" tabindex="-1" aria-label="{{ $t('cms.edit.blocks') }}" data-slot="blocks" hidden></ul>
             {{-- The buttons of a table, while the caret is in one; panel.js shows them. --}}
             <div class="opmaak-tabel" role="toolbar" aria-label="{{ $t('cms.edit.table_tools') }}" data-slot="table" hidden>
                 <div class="opmaak-groep" role="group" aria-label="{{ $t('cms.edit.table_row') }}">

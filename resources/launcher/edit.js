@@ -505,7 +505,8 @@ function patch(node, type, value, emphasis = false) {
         case 'button':
             return node.hasAttribute('href') && holdsText(node) && setText(node, value.text) && setHref(node, value.link.href);
         case 'heading':
-            return node.localName === value.tag && write(node, value.text);
+            // A heading with styles says its style on the element: another style is another look, so the frame reloads.
+            return node.localName === value.tag && (! ('style' in value) || node.getAttribute('data-heading-style') === value.style) && write(node, value.text);
         case 'image':
             return setImage(node, value);
         case 'number':
@@ -623,6 +624,7 @@ function headingsOf(doc) {
 
         headings.push({
             tag: level ? node.localName : 'span',
+            style: node.getAttribute('data-heading-style'),
             text: headingText(node),
             strip: id,
             field: field?.path ?? text?.path ?? null,

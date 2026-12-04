@@ -176,7 +176,7 @@ class DatabaseSeeder extends Seeder
                 ],
             ]),
             $this->strip('tekst', [
-                'kop' => ['text' => 'Trainingstijden', 'tag' => 'h2'],
+                'kop' => ['text' => 'Trainingstijden', 'tag' => 'h2', 'style' => 'h3'],
                 'tekst' => '<p>Je bent welkom op elke training, ook om eerst <em>gratis</em> mee te doen.</p>'
                     .'<table><thead><tr><th>Groep</th><th>Dag</th><th>Tijd</th></tr></thead><tbody>'
                     .'<tr><td>Jeugd</td><td>Dinsdag</td><td>18:30 – 20:00</td></tr>'

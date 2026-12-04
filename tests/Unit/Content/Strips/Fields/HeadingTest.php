@@ -198,3 +198,110 @@ it('gives the level a visitor gets, or none without a text', function (mixed $va
     'an empty text' => [['text' => '', 'tag' => 'h2'], []],
     'nothing' => [null, []],
 ]);
+
+it('has no style by default and takes its styles and the default style as a changed copy', function (): void {
+    $heading = Heading::make('kop')->tag('h1');
+    $styled = $heading->styles(['h3', 'h1', 'h2', 'h1']);
+    $other = $styled->style('h2');
+
+    expect($heading->hasStyles())->toBeFalse()
+        ->and($heading->getStyles())->toBe([])
+        ->and($styled->hasStyles())->toBeTrue()
+        ->and($styled->getStyles())->toBe(['h1', 'h2', 'h3'])
+        ->and($styled->getStyle())->toBe('h1')
+        ->and($other->getStyle())->toBe('h2')
+        ->and($styled->getStyle())->toBe('h1')
+        ->and(Heading::make('kop')->styles(['p', 'h2'])->getStyles())->toBe(['h2', 'p']);
+});
+
+it('validates a style out of its styles, and no style without them', function (): void {
+    $rules = Heading::make('kop')->required()->styles(['h1', 'h2'])->rules('kop');
+
+    expect(array_keys($rules))->toBe(['kop', 'kop.text', 'kop.tag', 'kop.style'])
+        ->and($rules['kop'])->toBe(['required', 'array:text,tag,style'])
+        ->and(array_slice($rules['kop.style'], 0, 2))->toBe(['nullable', 'string'])
+        ->and((string) $rules['kop.style'][2])->toBe('in:"h1","h2"')
+        ->and(Heading::make('kop')->rules('kop'))->not->toHaveKey('kop.style');
+});
+
+it('accepts a text with one of its styles and refuses another style', function (array $styles, mixed $value, ?string $error): void {
+    $heading = Heading::make('kop');
+    $type = new InlineStripType('hero', [$styles === [] ? $heading : $heading->styles($styles)]);
+    $validator = Validator::make(['kop' => $value], $type->rules(), $type->messages(), $type->attributes());
+
+    expect($validator->errors()->keys())->toBe($error === null ? [] : [$error]);
+})->with([
+    'one of its styles' => [['h1', 'h2'], ['text' => 'Welkom', 'tag' => 'span', 'style' => 'h1'], null],
+    'no style' => [['h1', 'h2'], ['text' => 'Welkom', 'tag' => 'h2'], null],
+    'a style outside its styles' => [['h1', 'h2'], ['text' => 'Welkom', 'tag' => 'h2', 'style' => 'h3'], 'kop.style'],
+    'no heading as a style' => [['h1', 'h2'], ['text' => 'Welkom', 'tag' => 'h2', 'style' => 'span'], 'kop.style'],
+    'a style without styles' => [[], ['text' => 'Welkom', 'tag' => 'h2', 'style' => 'h1'], 'kop'],
+]);
+
+it('names its style in the messages, only with styles', function (): void {
+    expect(Heading::make('kop')->styles(['h1', 'h2'])->attributes('kop'))->toBe([
+        'kop' => 'Kop',
+        'kop.text' => 'Kop',
+        'kop.tag' => 'Niveau',
+        'kop.style' => 'Opmaak',
+    ])->and(Heading::make('kop')->attributes('kop'))->not->toHaveKey('kop.style');
+});
+
+it('stores a text with its level and its style, and a missing or unknown style as the default style', function (mixed $value, mixed $stored): void {
+    expect(Heading::make('kop')->tag('h1')->styles(['h1', 'h2', 'h3'])->normalize($value))->toBe($stored);
+})->with([
+    'a text with a level and a style' => [['text' => 'Welkom', 'tag' => 'span', 'style' => 'h3'], ['text' => 'Welkom', 'tag' => 'span', 'style' => 'h3']],
+    'the style first' => [['style' => 'h2', 'tag' => 'h1', 'text' => 'Welkom'], ['text' => 'Welkom', 'tag' => 'h1', 'style' => 'h2']],
+    'a value stored before the styles' => [['text' => 'Welkom', 'tag' => 'h2'], ['text' => 'Welkom', 'tag' => 'h2', 'style' => 'h1']],
+    'a text of a former text field' => ['Welkom', ['text' => 'Welkom', 'tag' => 'h1', 'style' => 'h1']],
+    'an unknown style' => [['text' => 'Welkom', 'tag' => 'h1', 'style' => 'groot'], ['text' => 'Welkom', 'tag' => 'h1', 'style' => 'h1']],
+    'a style outside its styles' => [['text' => 'Welkom', 'tag' => 'h1', 'style' => 'h5'], ['text' => 'Welkom', 'tag' => 'h1', 'style' => 'h1']],
+    'another style without a text' => [['text' => null, 'tag' => 'h1', 'style' => 'h3'], ['text' => null, 'tag' => 'h1', 'style' => 'h3']],
+    'the default level and style without a text' => [['text' => null, 'tag' => 'h1', 'style' => 'h1'], null],
+    'another key' => [['text' => 'Welkom', 'tag' => 'h1', 'style' => 'h2', 'class' => 'groot'], ['text' => 'Welkom', 'tag' => 'h1', 'style' => 'h2']],
+]);
+
+it('takes its default style from its default level, unless it has one of its own', function (): void {
+    expect(Heading::make('kop')->tag('h3')->styles(['h2', 'h3'])->normalize('Welkom'))->toBe(['text' => 'Welkom', 'tag' => 'h3', 'style' => 'h3'])
+        ->and(Heading::make('kop')->tag('span')->styles(['h2', 'h3'])->style('h2')->normalize('Welkom'))->toBe(['text' => 'Welkom', 'tag' => 'span', 'style' => 'h2'])
+        ->and(Heading::make('kop')->styles(['h1', 'h2'])->default('Welkom')->getDefault())->toBe(['text' => 'Welkom', 'tag' => 'h2', 'style' => 'h2']);
+});
+
+it('keeps only the level for an editor who does not choose levels, and lets the style through', function (): void {
+    $heading = Heading::make('kop')->tag('h1')->styles(['h1', 'h2', 'h3']);
+
+    expect($heading->keepLevel(['text' => 'Welkom', 'tag' => 'span', 'style' => 'h1'], ['text' => 'Hallo', 'tag' => 'h1', 'style' => 'h3']))
+        ->toBe(['text' => 'Hallo', 'tag' => 'span', 'style' => 'h3']);
+});
+
+it('renders a text with its level and its style', function (mixed $value, ?array $rendered): void {
+    expect(Heading::make('kop')->tag('h1')->styles(['h1', 'h2'])->render($value))->toBe($rendered);
+})->with([
+    'a text with a level and a style' => [['text' => 'Welkom', 'tag' => 'span', 'style' => 'h2'], ['text' => 'Welkom', 'tag' => 'span', 'style' => 'h2']],
+    'a value stored before the styles' => [['text' => 'Welkom', 'tag' => 'h2'], ['text' => 'Welkom', 'tag' => 'h2', 'style' => 'h1']],
+    'no text' => [['text' => null, 'tag' => 'h1', 'style' => 'h2'], null],
+]);
+
+it('gives the level a visitor gets, whatever its style', function (): void {
+    expect(Heading::make('kop')->tag('h1')->styles(['h1', 'h2'])->headingLevels(['text' => 'Welkom', 'tag' => 'span', 'style' => 'h1']))->toBe(['span']);
+});
+
+it('describes its styles with their labels and what each looks like, and its default style', function (): void {
+    $description = Heading::make('kop')->tag('span')->styles(['h2', 'h1'])->style('h1')->describe();
+
+    expect($description['style'])->toBe('h1')
+        ->and($description['styles'])->toBe([
+            ['value' => 'h1', 'label' => 'H1', 'description' => 'Zoals een H1 eruitziet op deze site.'],
+            ['value' => 'h2', 'label' => 'H2', 'description' => 'Zoals een H2 eruitziet op deze site.'],
+        ])
+        ->and(Heading::make('kop')->describe()['styles'])->toBe([])
+        ->and(Heading::make('kop')->describe()['style'])->toBeNull();
+});
+
+it('says in English what a style looks like', function (): void {
+    app()->setLocale('en');
+
+    expect(Heading::make('kop')->styles(['h3'])->tag('h3')->describe()['styles'])->toBe([
+        ['value' => 'h3', 'label' => 'H3', 'description' => 'How H3 looks on this site.'],
+    ])->and(Heading::make('kop')->styles(['h3'])->attributes('kop')['kop.style'])->toBe('Style');
+});

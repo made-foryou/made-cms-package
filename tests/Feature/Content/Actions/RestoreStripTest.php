@@ -16,6 +16,7 @@ use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
 use Made\CmsPackage\Tests\Fixtures\Strips\Columns;
+use Made\CmsPackage\Tests\Fixtures\Strips\Poster;
 
 beforeEach(function (): void {
     useStripTypes();
@@ -189,6 +190,17 @@ it('puts the headings back at the levels that come along for an editor who choos
 
     expect($strip->values['kop'])->toBe(['text' => 'Welkom', 'tag' => 'h1'])
         ->and(array_column($strip->values['kaarten'], 'titel'))->toBe([['text' => 'Teams', 'tag' => 'h3'], ['text' => 'Nieuw', 'tag' => 'h2']]);
+});
+
+it('puts a heading back at the level of the published strip and with the style that comes along for an editor who does not choose levels', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Poster]));
+    $page = Page::factory()->published()->withStrips([
+        storedStrip('poster', ['kop' => ['text' => 'Welkom', 'tag' => 'span', 'style' => 'h1']], id: 'poster-1'),
+    ])->withDraft([])->create();
+
+    $strip = RestoreStrip::run($page, new Strip('poster-1', 'poster', true, ['kop' => ['text' => 'Welkom', 'tag' => 'h1', 'style' => 'h3']]), 0, chooseLevels: false);
+
+    expect($strip->values['kop'])->toBe(['text' => 'Welkom', 'tag' => 'span', 'style' => 'h3']);
 });
 
 it('puts a strip back with a field its choice hides at its default', function (): void {

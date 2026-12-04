@@ -17,6 +17,7 @@ use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
 use Made\CmsPackage\Tests\Fixtures\Strips\Columns;
 use Made\CmsPackage\Tests\Fixtures\Strips\Downloads;
 use Made\CmsPackage\Tests\Fixtures\Strips\Membership;
+use Made\CmsPackage\Tests\Fixtures\Strips\Poster;
 use Made\CmsPackage\Tests\Fixtures\Strips\Teaser;
 
 beforeEach(function (): void {
@@ -199,6 +200,17 @@ it('renders a heading as its text and level, also one stored as text', function 
     expect(RenderStrips::run($page)->toArray())->toBe([
         ['id' => 'a', 'type' => 'banner', 'kop' => ['text' => 'Welkom', 'tag' => 'h1'], 'label' => null, 'kaarten' => [['id' => 'k1', 'titel' => ['text' => 'Teams', 'tag' => 'h3']]]],
         ['id' => 'b', 'type' => 'banner', 'kop' => ['text' => 'Agenda', 'tag' => 'h2'], 'label' => null, 'kaarten' => []],
+    ]);
+});
+
+it('renders a heading with styles as its text, level and style, also one stored before its styles', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Poster]));
+    $page = Page::factory()->published()->withStrips([
+        storedStrip('poster', ['kop' => ['text' => 'Welkom', 'tag' => 'span', 'style' => 'h1'], 'kaarten' => [['id' => 'k1', 'titel' => ['text' => 'Teams', 'tag' => 'h3']]]], id: 'a'),
+    ])->create();
+
+    expect(RenderStrips::run($page)->toArray())->toBe([
+        ['id' => 'a', 'type' => 'poster', 'kop' => ['text' => 'Welkom', 'tag' => 'span', 'style' => 'h1'], 'kaarten' => [['id' => 'k1', 'titel' => ['text' => 'Teams', 'tag' => 'h3', 'style' => 'h3']]]],
     ]);
 });
 

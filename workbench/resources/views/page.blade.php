@@ -29,6 +29,8 @@
     <style>
         [data-laat] main { display: none; }
         .hero__kop em, .kaart__titel em { color: #b4532a; }
+        .tekst > [data-heading-style="h2"] { font-size: 1.5em; }
+        .tekst > [data-heading-style="h3"] { font-size: 1.17em; }
         .tekst h3, .tekst h4 { margin: 1.4em 0 .4em; }
         .tekst em { font-style: normal; color: #b4532a; }
         .tekst table { width: 100%; table-layout: fixed; border-collapse: collapse; overflow-wrap: anywhere; hyphens: auto; }

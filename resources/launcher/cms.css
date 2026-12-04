@@ -4118,9 +4118,23 @@ a.paginabestand:hover .paginabestand-naam {
 
 .kopveld-kop {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 6px 10px;
+}
+
+/* The level and, with styles, the style stand together on the right, and go to a line of their own below a long name. */
+.kopveld-pillen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-left: auto;
+}
+
+/* The list and error of the style stand right below the choice of the level, in the column of the field. */
+.kopveld-opmaak {
+    display: contents;
 }
 
 .niveau {
@@ -5008,6 +5022,15 @@ a.paginabestand:hover .paginabestand-naam {
 
 .koprij.css .tekst {
     color: var(--made-inhoud-zwak);
+}
+
+/* The level a heading looks like, after its text: "als H3". The badge stays the element, which Google reads. */
+.koprij .kopopmaak {
+    flex-shrink: 0;
+    color: var(--made-inhoud-zwak);
+    font: 700 11px/1 var(--font-kop);
+    letter-spacing: .06em;
+    white-space: nowrap;
 }
 
 .koprij .bron {

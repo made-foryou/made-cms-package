@@ -10,6 +10,8 @@ return [
     'heading' => [
         'text' => 'Text',
         'tag' => 'Level',
+        'style' => 'Style',
+        'style_description' => 'How :style looks on this site.',
         'tags' => [
             'h1' => 'H1',
             'h2' => 'H2',

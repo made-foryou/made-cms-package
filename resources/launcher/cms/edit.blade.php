@@ -391,24 +391,33 @@
 {{--
     A heading: its name with its level next to it, and its text. Whoever opens Meta-overzicht chooses the level from the
     list below the name (design 11.18–11.19); anyone else sees the level as a label (11.20). The choice is only UI: the
-    server keeps the level of a heading for an editor who does not choose it. A heading with emphasis says below its
-    text how to mark a word (emphasis-hint, as a text field does).
+    server keeps the level of a heading for an editor who does not choose it. A heading with styles has a second button,
+    its style, which every editor chooses the same way: it changes how the heading looks, not what Google reads. The
+    style has an error of its own. A heading with emphasis says below its text how to mark a word (emphasis-hint, as a
+    text field does).
 --}}
 <template data-field="heading">
     <div class="veld kopveld">
         <div class="kopveld-keuze" data-slot="choice">
             <div class="kopveld-kop">
                 <span class="veld-label" data-slot="label"></span>
-                <button type="button" class="niveau" aria-haspopup="listbox" aria-expanded="false" data-slot="level"><span data-slot="level-name"></span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></button>
-                <span class="niveau vast" role="img" data-slot="level-fixed"></span>
+                <span class="kopveld-pillen">
+                    <button type="button" class="niveau" aria-haspopup="listbox" aria-expanded="false" data-slot="level"><span data-slot="level-name"></span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></button>
+                    <span class="niveau vast" role="img" data-slot="level-fixed"></span>
+                    <button type="button" class="niveau" aria-haspopup="listbox" aria-expanded="false" data-slot="style" hidden><span data-slot="style-name"></span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></button>
+                </span>
             </div>
             <ul class="niveaulijst" role="listbox" tabindex="-1" data-slot="levels" hidden></ul>
+            <p class="veld-fout" data-slot="error" hidden></p>
+        </div>
+        <div class="kopveld-opmaak" data-slot="style-choice">
+            <ul class="niveaulijst" role="listbox" tabindex="-1" aria-label="{{ $t('cms.edit.styles') }}" data-slot="styles" hidden></ul>
             <p class="veld-fout" data-slot="error" hidden></p>
         </div>
         <div data-slot="parts"></div>
         <p class="veld-hint" data-slot="hint" hidden></p>
         <p class="veld-hint" data-slot="emphasis-hint" hidden>{{ $t('cms.edit.emphasis_hint') }}</p>
-        <p class="veld-hint" data-slot="level-hint" data-choose="{{ $t('cms.edit.heading_hint') }}" data-item="{{ $t('cms.edit.heading_item_hint') }}"></p>
+        <p class="veld-hint" data-slot="level-hint" data-choose="{{ $t('cms.edit.heading_hint') }}" data-item="{{ $t('cms.edit.heading_item_hint') }}" data-choose-style="{{ $t('cms.edit.heading_style_hint') }}" data-item-style="{{ $t('cms.edit.heading_style_item_hint') }}"></p>
         <p class="veld-fout" data-slot="error" hidden></p>
     </div>
 </template>
@@ -634,10 +643,10 @@
 @if ($headingLevels)
     {{-- The parts of the overview of the headings. headings.js clones them for every heading and signal. --}}
     <template data-part="heading-row">
-        <li class="kopitem"><button type="button" class="koprij" data-slot="headings-open"><span class="kopbadge" data-slot="headings-level"></span><span class="tekst" data-slot="headings-text"></span><span class="bron" data-slot="headings-source"></span></button></li>
+        <li class="kopitem"><button type="button" class="koprij" data-slot="headings-open"><span class="kopbadge" data-slot="headings-level"></span><span class="tekst" data-slot="headings-text"></span><span class="kopopmaak" data-slot="headings-style" hidden></span><span class="bron" data-slot="headings-source"></span></button></li>
     </template>
     <template data-part="heading-fixed">
-        <li class="kopitem"><span class="koprij vast"><span class="kopbadge" data-slot="headings-level"></span><span class="tekst" data-slot="headings-text"></span><span class="bron" data-slot="headings-source"></span></span></li>
+        <li class="kopitem"><span class="koprij vast"><span class="kopbadge" data-slot="headings-level"></span><span class="tekst" data-slot="headings-text"></span><span class="kopopmaak" data-slot="headings-style" hidden></span><span class="bron" data-slot="headings-source"></span></span></li>
     </template>
     <template data-part="heading-signal">
         <div class="kopsignaal"><span class="bol" aria-hidden="true"></span><span class="kopsignaal-tekst"><span class="kopsignaal-titel" data-slot="headings-signal-title"></span><span class="veld-hint" data-slot="headings-signal-meta"></span></span><button type="button" class="tekstlink klein" data-slot="headings-signal-action" hidden></button></div>

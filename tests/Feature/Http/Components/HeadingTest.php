@@ -78,3 +78,17 @@ it('escapes the text inside and outside the emphasis', function (): void {
     expect(headingHtml('<x-made-cms::heading :heading="$kop" field="kop" emphasis />', ['kop' => ['text' => '<b>Hoi</b> *<script>x</script>* & {{ $x }}', 'tag' => 'h2']]))
         ->toBe('<h2 data-cms-field="kop">&lt;b&gt;Hoi&lt;/b&gt; <em>&lt;script&gt;x&lt;/script&gt;</em> &amp; {{ $x }}</h2>');
 });
+
+it('says the style of a heading with styles, apart from the element of its level', function (): void {
+    expect(headingHtml('<x-made-cms::heading :heading="$kop" field="kop" class="hero__kop" />', ['kop' => ['text' => 'Welkom', 'tag' => 'span', 'style' => 'h1']]))
+        ->toBe('<span data-cms-field="kop" data-heading-style="h1" class="hero__kop">Welkom</span>');
+});
+
+it('says no style that is none, so a value from elsewhere never prints markup', function (mixed $style): void {
+    expect(headingHtml('<x-made-cms::heading :heading="$kop" field="kop" />', ['kop' => ['text' => 'Welkom', 'tag' => 'h2', 'style' => $style]]))
+        ->toBe('<h2 data-cms-field="kop">Welkom</h2>');
+})->with([
+    'no heading' => ['span'],
+    'markup' => ['h1" onclick="alert(1)'],
+    'nothing' => [null],
+]);

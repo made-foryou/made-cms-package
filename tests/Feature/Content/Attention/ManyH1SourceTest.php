@@ -21,6 +21,7 @@ beforeEach(function (): void {
         new InlineStripType('tekst-foto', [Heading::make('kop'), Text::make('tekst')], 'Tekst met foto'),
         new InlineStripType('kaarten', [Heading::make('kop'), Items::make('kaarten', [Heading::make('titel')->tag('h3')])], 'Kaarten'),
         new InlineStripType('intro', [Heading::make('kop')->tag('h1')->default('Welkom')], 'Intro'),
+        new InlineStripType('poster', [Heading::make('kop')->tag('h2')->tags(['h2', 'span'])->styles(['h1', 'h2'])], 'Poster'),
     ]));
 });
 
@@ -53,6 +54,7 @@ it('leaves a page alone with one h1 a visitor sees', function (array $strips): v
     'a second one of a type that left the catalogue' => [[storedStrip('hero', ['kop' => 'Welkom']), storedStrip('weg', ['kop' => mainHeading('Oud')])]],
     'a second one without a text' => [[storedStrip('hero', ['kop' => 'Welkom']), storedStrip('tekst-foto', ['kop' => ['text' => null, 'tag' => 'h1']])]],
     'no heading at all' => [[storedStrip('tekst-foto', ['kop' => ['text' => 'Over de club', 'tag' => 'span']])]],
+    'a second one that only looks like an h1' => [[storedStrip('hero', ['kop' => 'Welkom']), storedStrip('poster', ['kop' => ['text' => 'Over de club', 'tag' => 'span', 'style' => 'h1']]), storedStrip('poster', ['kop' => ['text' => 'Agenda', 'tag' => 'h2', 'style' => 'h1']])]],
 ]);
 
 it('counts only the published strips, never the draft', function (): void {

@@ -66,6 +66,11 @@ function badgeOf(heading) {
     return levels[heading.tag] ?? heading.tag;
 }
 
+/* The level a heading looks like, when its style differs from its element; Google reads only the element. */
+function lookOf(heading) {
+    return heading.style && heading.style !== heading.tag ? (levels[heading.style] ?? heading.style) : null;
+}
+
 /* A heading of a field of a strip on the page: a click opens that field. */
 function clickable(heading) {
     return heading.strip !== null && heading.field !== null && labels.has(heading.strip);
@@ -200,7 +205,9 @@ function rowElement(heading, flagged) {
     const item = template(link ? 'heading-row' : 'heading-fixed');
     const row = item.firstElementChild;
     const text = slot('headings-text', item);
+    const style = slot('headings-style', item);
     const level = levelOf(heading);
+    const look = lookOf(heading);
 
     item.dataset.level = String(level);
     row.classList.toggle('h1', level === 1);
@@ -209,11 +216,15 @@ function rowElement(heading, flagged) {
     slot('headings-level', item).textContent = badgeOf(heading);
     text.textContent = heading.text || texts.empty;
     text.classList.toggle('leeg', heading.text === '');
+    style.hidden = look === null;
+    style.textContent = look === null ? '' : format(texts.styled, { style: look });
     slot('headings-source', item).textContent = shownSource(heading);
 
     if (link) {
+        const parts = { level: badgeOf(heading), style: look, text: heading.text || texts.row_empty, source: shownSource(heading) };
+
         item.dataset.heading = keyOf(heading);
-        row.setAttribute('aria-label', format(texts.row, { level: badgeOf(heading), text: heading.text || texts.row_empty, source: shownSource(heading) }));
+        row.setAttribute('aria-label', format(look === null ? texts.row : texts.row_styled, parts));
         row.addEventListener('click', () => open(heading));
     }
 

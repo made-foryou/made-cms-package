@@ -20,6 +20,7 @@ use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
 use Made\CmsPackage\Tests\Fixtures\Strips\Columns;
 use Made\CmsPackage\Tests\Fixtures\Strips\Downloads;
 use Made\CmsPackage\Tests\Fixtures\Strips\Membership;
+use Made\CmsPackage\Tests\Fixtures\Strips\Poster;
 
 beforeEach(function (): void {
     useStripTypes();
@@ -212,6 +213,18 @@ it('publishes a heading stored as text, or with a level its field no longer offe
     $draft = [
         storedStrip('banner', ['kop' => 'Welkom', 'kaarten' => [['titel' => 'Spelen']]], id: 'a'),
         storedStrip('banner', ['kop' => ['text' => 'Agenda', 'tag' => 'h5'], 'kaarten' => [['titel' => ['text' => 'Teams', 'tag' => 'h6']]]], id: 'b'),
+    ];
+    $page = Page::factory()->withDraft($draft)->create();
+
+    PublishPage::run($page);
+
+    expect(Page::query()->findOrFail($page->id)->strips)->toBeStoredAs($draft);
+});
+
+it('publishes a heading stored before its styles, or with a style its field no longer offers', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Poster]));
+    $draft = [
+        storedStrip('poster', ['kop' => ['text' => 'Welkom', 'tag' => 'span'], 'kaarten' => [['titel' => ['text' => 'Teams', 'tag' => 'h3', 'style' => 'h6']]]], id: 'a'),
     ];
     $page = Page::factory()->withDraft($draft)->create();
 

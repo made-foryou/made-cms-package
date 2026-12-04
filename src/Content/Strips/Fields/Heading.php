@@ -16,6 +16,10 @@ use Made\CmsPackage\Content\Strips\Emphasis;
  * The developer gives the level of the design (tag(), h2 by default) and may limit the levels to choose from (tags()).
  * A text stored before the field became a heading (a former Text) counts as that text with the default level.
  * With emphasis() an editor marks a word of the text with asterisks, as in a Text.
+ *
+ * With styles() the heading also has a style, how it looks on the site, apart from its level: {"text", "tag",
+ * "style"}. The site styles the heading by its style, so a text can look like an h1 while search engines read no
+ * heading. The default style is style(), else the default level.
  */
 final class Heading extends Field
 {
@@ -23,6 +27,11 @@ final class Heading extends Field
      * Every level a heading can have, in order.
      */
     public const array TAGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span'];
+
+    /**
+     * Every style a heading can have, in order: the look of a heading at a level, so never "span".
+     */
+    public const array STYLES = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 
     private string $tag = 'h2';
 
@@ -32,6 +41,15 @@ final class Heading extends Field
     private array $tags = self::TAGS;
 
     private bool $emphasis = false;
+
+    /**
+     * The styles to choose from; null without styles().
+     *
+     * @var list<string>|null
+     */
+    private ?array $styles = null;
+
+    private ?string $style = null;
 
     public static function make(string $key): self
     {
@@ -78,9 +96,54 @@ final class Heading extends Field
         return $field;
     }
 
+    /**
+     * The styles an editor may choose from; without them the heading has no style.
+     *
+     * @param  list<string>  $styles
+     */
+    public function styles(array $styles): self
+    {
+        $field = clone $this;
+        $field->styles = array_values(array_unique($styles));
+
+        return $field;
+    }
+
+    /**
+     * The style of the design, when it is not the look of the default level.
+     */
+    public function style(string $style): self
+    {
+        $field = clone $this;
+        $field->style = $style;
+
+        return $field;
+    }
+
     public function getTag(): string
     {
         return $this->tag;
+    }
+
+    public function hasStyles(): bool
+    {
+        return $this->styles !== null;
+    }
+
+    /**
+     * The style a new heading, or a heading stored without one, gets.
+     */
+    public function getStyle(): string
+    {
+        return $this->style ?? $this->tag;
+    }
+
+    /**
+     * Whether style() was given, which only means something with styles().
+     */
+    public function hasOwnStyle(): bool
+    {
+        return $this->style !== null;
     }
 
     /**
@@ -90,12 +153,17 @@ final class Heading extends Field
      */
     public function getTags(): array
     {
-        $order = array_flip(self::TAGS);
-        $tags = $this->tags;
+        return self::ordered($this->tags);
+    }
 
-        usort($tags, static fn (string $a, string $b): int => ($order[$a] ?? PHP_INT_MAX) <=> ($order[$b] ?? PHP_INT_MAX));
-
-        return $tags;
+    /**
+     * The styles to choose from in the order of STYLES; a style that is none comes last, for the catalogue to refuse.
+     *
+     * @return list<string>
+     */
+    public function getStyles(): array
+    {
+        return self::ordered($this->styles ?? []);
     }
 
     /**
@@ -114,7 +182,8 @@ final class Heading extends Field
 
     /**
      * The levels as a list of {value, label, description} (what a level means for the structure of the page), the
-     * default level, whether its text has emphasis and the label of the text in the side panel.
+     * default level, the styles the same way (what a style looks like; none without styles()) with the default style,
+     * whether its text has emphasis and the label of the text in the side panel.
      */
     protected function details(): array
     {
@@ -127,6 +196,12 @@ final class Heading extends Field
                 'label' => (string) __('made-cms-package::strips.heading.tags.'.$tag),
                 'description' => (string) __('made-cms-package::strips.heading.descriptions.'.$tag),
             ], $this->getTags()),
+            'style' => $this->hasStyles() ? $this->getStyle() : null,
+            'styles' => array_map(static fn (string $style): array => [
+                'value' => $style,
+                'label' => (string) __('made-cms-package::strips.heading.tags.'.$style),
+                'description' => (string) __('made-cms-package::strips.heading.style_description', ['style' => __('made-cms-package::strips.heading.tags.'.$style)]),
+            ], $this->getStyles()),
             'parts' => [
                 'text' => (string) __('made-cms-package::strips.heading.text'),
             ],
@@ -145,26 +220,38 @@ final class Heading extends Field
 
     public function rules(string $path): array
     {
-        return [
-            $path => [$this->presence(), 'array:text,tag'],
+        $rules = [
+            $path => [$this->presence(), $this->hasStyles() ? 'array:text,tag,style' : 'array:text,tag'],
             "{$path}.text" => [$this->required ? "required_with:{$path}" : 'nullable', 'string', 'max:'.Text::MAX_LENGTH],
             "{$path}.tag" => ['nullable', 'string', Rule::in($this->getTags())],
         ];
+
+        if ($this->hasStyles()) {
+            $rules["{$path}.style"] = ['nullable', 'string', Rule::in($this->getStyles())];
+        }
+
+        return $rules;
     }
 
     public function attributes(string $path): array
     {
-        return [
+        $attributes = [
             $path => $this->getLabel(),
             "{$path}.text" => $this->getLabel(),
             "{$path}.tag" => (string) __('made-cms-package::strips.heading.tag'),
         ];
+
+        if ($this->hasStyles()) {
+            $attributes["{$path}.style"] = (string) __('made-cms-package::strips.heading.style');
+        }
+
+        return $attributes;
     }
 
     /**
      * The heading with the level it has stored, or the default level when nothing is stored. An emptied heading keeps
      * a level that is not the default level, so emptying it and typing again never changes the level either. Anything
-     * else is left for the validation to refuse.
+     * else is left for the validation to refuse. The style is no level: it comes as the editor sent it.
      */
     public function keepLevel(mixed $stored, mixed $value): mixed
     {
@@ -179,41 +266,27 @@ final class Heading extends Field
     }
 
     /**
-     * Exactly a text and a level: a former text gets the default level, and so does a level that is missing,
-     * unknown or no longer one of the levels to choose from. Without a text, a heading at the default level is
-     * nothing (null); another level stays, so a level chosen before the text is typed is kept.
+     * Exactly a text and a level, and with styles() a style: a former text gets the default level, and so does a
+     * level that is missing, unknown or no longer one of the levels to choose from; the style likewise gets the
+     * default style, so a heading stored before the styles keeps the look of the design. Without a text, a heading at
+     * the default level and style is nothing (null); another level or style stays, so a choice made before the text is
+     * typed is kept.
      */
     public function normalize(mixed $value): mixed
     {
-        if (is_string($value)) {
-            $value = ['text' => $value];
-        }
-
-        if (! is_array($value)) {
-            return $value;
-        }
-
-        $text = is_string($value['text'] ?? null) && $value['text'] !== '' ? $value['text'] : null;
-        $tag = $value['tag'] ?? null;
-        $tag = is_string($tag) && in_array($tag, $this->tags, true) && in_array($tag, self::TAGS, true) ? $tag : $this->tag;
-
-        return $text === null && $tag === $this->tag ? null : ['text' => $text, 'tag' => $tag];
+        return is_string($value) || is_array($value) ? $this->shaped($value) : $value;
     }
 
     /**
-     * The heading as its text and level; without a text there is no heading to show.
+     * The heading as its text and level, and with styles() its style; without a text there is no heading to show.
      *
-     * @return array{text: string, tag: string}|null
+     * @return array{text: string, tag: string, style?: string}|null
      */
     public function render(mixed $value, ?MediaFiles $media = null, ?LinkDestinations $links = null): ?array
     {
-        $value = $this->normalize($value);
+        $heading = is_string($value) || is_array($value) ? $this->shaped($value) : null;
 
-        if (! is_array($value) || $value['text'] === null) {
-            return null;
-        }
-
-        return ['text' => $value['text'], 'tag' => $value['tag']];
+        return $heading === null || $heading['text'] === null ? null : [...$heading, 'text' => $heading['text']];
     }
 
     public function headingLevels(mixed $value): array
@@ -221,5 +294,55 @@ final class Heading extends Field
         $heading = $this->render($value);
 
         return $heading === null ? [] : [$heading['tag']];
+    }
+
+    /**
+     * A text or a heading in its stored form.
+     *
+     * @param  string|array<array-key, mixed>  $value
+     * @return array{text: ?string, tag: string, style?: string}|null
+     */
+    private function shaped(string|array $value): ?array
+    {
+        if (is_string($value)) {
+            $value = ['text' => $value];
+        }
+
+        $text = is_string($value['text'] ?? null) && $value['text'] !== '' ? $value['text'] : null;
+        $tag = self::oneOf($value['tag'] ?? null, $this->tags, self::TAGS) ?? $this->tag;
+
+        if (! $this->hasStyles()) {
+            return $text === null && $tag === $this->tag ? null : ['text' => $text, 'tag' => $tag];
+        }
+
+        $style = self::oneOf($value['style'] ?? null, $this->getStyles(), self::STYLES) ?? $this->getStyle();
+
+        return $text === null && $tag === $this->tag && $style === $this->getStyle() ? null : ['text' => $text, 'tag' => $tag, 'style' => $style];
+    }
+
+    /**
+     * The values in the order of the known ones; a value that is not known comes last.
+     *
+     * @param  list<string>  $values
+     * @return list<string>
+     */
+    private static function ordered(array $values): array
+    {
+        $order = array_flip(self::TAGS);
+
+        usort($values, static fn (string $a, string $b): int => ($order[$a] ?? PHP_INT_MAX) <=> ($order[$b] ?? PHP_INT_MAX));
+
+        return $values;
+    }
+
+    /**
+     * The value when the developer offers it and it is known, else null.
+     *
+     * @param  list<string>  $offered
+     * @param  list<string>  $known
+     */
+    private static function oneOf(mixed $value, array $offered, array $known): ?string
+    {
+        return is_string($value) && in_array($value, $offered, true) && in_array($value, $known, true) ? $value : null;
     }
 }

@@ -14,13 +14,14 @@ use Made\CmsPackage\Content\Strips\Fields\Heading as HeadingField;
  * level, with data-cms-field for the edit shell and the other attributes of the site; nothing without a text.
  *
  * The element follows the level an editor chose, so the site gives a heading its look through a class, never through
- * its tag. It is one element, built when Blade renders it: only then does the component hold its attributes.
+ * its tag. A field with styles() has a style apart from its level, printed as data-heading-style="h1" for the site to
+ * style on. It is one element, built when Blade renders it: only then does the component hold its attributes.
  * For a field with emphasis() the view adds emphasis, and the words between asterisks become an <em>.
  */
 final class Heading extends Component implements Htmlable
 {
     /**
-     * @param  array<array-key, mixed>|null  $heading  the rendered value of a Heading field: {text, tag} or null
+     * @param  array<array-key, mixed>|null  $heading  the rendered value of a Heading field: {text, tag}, with styles() {text, tag, style}, or null
      * @param  string|null  $field  the field it shows, for data-cms-field; in a list the field of the item ("titel")
      * @param  bool  $emphasis  whether the field has emphasis(): the words between asterisks are an <em>
      */
@@ -42,13 +43,15 @@ final class Heading extends Component implements Htmlable
 
     /**
      * The element of the level, or a span for a value that is no level: the tag is printed as it is, so it only
-     * ever comes from the list of levels.
+     * ever comes from the list of levels. The style likewise only comes from the list of styles.
      */
     public function toHtml(): string
     {
         $tag = in_array($this->heading['tag'] ?? null, HeadingField::TAGS, true) ? $this->heading['tag'] : 'span';
+        $style = $this->heading['style'] ?? null;
         $field = $this->field === null ? [] : ['data-cms-field' => e($this->field)];
-        $attributes = (string) new ComponentAttributeBag([...$field, ...$this->attributes->getAttributes()]);
+        $look = in_array($style, HeadingField::STYLES, true) ? ['data-heading-style' => $style] : [];
+        $attributes = (string) new ComponentAttributeBag([...$field, ...$look, ...$this->attributes->getAttributes()]);
 
         $text = (string) $this->text();
 

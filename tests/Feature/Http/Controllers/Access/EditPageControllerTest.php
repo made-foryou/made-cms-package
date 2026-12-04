@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Carbon\CarbonImmutable;
 use Dom\Element;
 use Dom\HTMLDocument;
+use Dom\Node;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\MediaFolder;
@@ -489,6 +490,34 @@ it('gives rich text a hidden button for a table and the buttons of a table below
             static fn (Element $each): string => $each->getAttribute('type') ?? '',
             iterator_to_array($bar?->querySelectorAll('button') ?? []),
         ))->each->toBe('button');
+});
+
+it('names the buttons of rich text after what they mean, not after how the site shows them', function (): void {
+    $page = Page::factory()->at('/over-ons')->create();
+
+    $response = $this->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages/'.$page->id.'/edit');
+    $document = HTMLDocument::createFromString((string) $response->getContent(), LIBXML_NOERROR);
+    $control = HTMLDocument::createFromString('<!doctype html><body>'.$document->querySelector('template[data-field="rich_text"]')?->innerHTML, LIBXML_NOERROR);
+    $button = static fn (string $command): ?Element => $control->querySelector('.opmaak > [data-slot="toolbar"] > button[data-command="'.$command.'"]');
+    // What an editor reads on a button, without the marker in front of it.
+    $words = static fn (string $command): string => trim(implode('', array_map(
+        static fn (Node $node): string => $node instanceof Element && $node->hasAttribute('aria-hidden') ? '' : (string) $node->textContent,
+        iterator_to_array($button($command)?->childNodes ?? []),
+    )));
+
+    expect(array_map(
+        static fn (Element $each): ?string => $each->getAttribute('data-command'),
+        iterator_to_array($control->querySelectorAll('.opmaak > [data-slot="toolbar"] > button')),
+    ))->toBe(['bold', 'emphasis', 'link', 'bullets', 'numbers', 'table'])
+        ->and($button('emphasis')?->getAttribute('aria-label'))->toBe('Nadruk')
+        ->and($button('emphasis')?->getAttribute('title'))->toBe('Nadruk: de site bepaalt hoe dat eruitziet.')
+        // The panel gives the explanation an id and points the button at it.
+        ->and(trim((string) $button('emphasis')?->querySelector('[data-slot="emphasis-explained"]')?->textContent))->toBe('De site bepaalt hoe nadruk eruitziet.')
+        ->and($button('emphasis')?->getAttribute('aria-pressed'))->toBe('false')
+        ->and($words('bullets'))->toBe('Opsomming')
+        ->and($words('numbers'))->toBe('Genummerde lijst')
+        ->and($button('numbers')?->getAttribute('aria-pressed'))->toBe('false')
+        ->and($button('numbers')?->getAttribute('type'))->toBe('button');
 });
 
 it('puts the large window of a field in the shell, after the crop step', function (): void {

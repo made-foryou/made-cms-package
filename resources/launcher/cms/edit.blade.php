@@ -321,9 +321,11 @@
         <div class="opmaak">
             <div class="opmaak-balk" role="toolbar" aria-label="{{ $t('cms.edit.toolbar') }}" data-slot="toolbar">
                 <button type="button" class="opmaak-knop" data-command="bold" aria-pressed="false" aria-label="{{ $t('cms.edit.bold') }}" title="{{ $t('cms.edit.bold') }}"><strong aria-hidden="true">B</strong></button>
-                <button type="button" class="opmaak-knop" data-command="italic" aria-pressed="false" aria-label="{{ $t('cms.edit.italic') }}" title="{{ $t('cms.edit.italic') }}"><em aria-hidden="true">I</em></button>
+                {{-- Emphasis is an em: the site decides how it looks, so the button tells it; panel.js points it at the explanation. --}}
+                <button type="button" class="opmaak-knop" data-command="emphasis" aria-pressed="false" aria-label="{{ $t('cms.edit.emphasis') }}" title="{{ $t('cms.edit.emphasis_title') }}"><em aria-hidden="true">I</em><span class="sr-only" data-slot="emphasis-explained">{{ $t('cms.edit.emphasis_explained') }}</span></button>
                 <button type="button" class="opmaak-knop" data-command="link" aria-pressed="false">{{ $t('cms.edit.link') }}</button>
-                <button type="button" class="opmaak-knop" data-command="list" aria-pressed="false"><span aria-hidden="true">•</span> {{ $t('cms.edit.list') }}</button>
+                <button type="button" class="opmaak-knop" data-command="bullets" aria-pressed="false"><span aria-hidden="true">•</span> {{ $t('cms.edit.bullets') }}</button>
+                <button type="button" class="opmaak-knop" data-command="numbers" aria-pressed="false"><span aria-hidden="true">1.</span> {{ $t('cms.edit.numbers') }}</button>
                 <button type="button" class="opmaak-knop" data-command="table" aria-pressed="false" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/></svg> {{ $t('cms.edit.table') }}</button>
             </div>
             {{-- The buttons of a table, while the caret is in one; panel.js shows them. --}}

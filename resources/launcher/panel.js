@@ -1711,6 +1711,9 @@ function linkControl(element, input, value, set) {
 const BLOCKS = new Set(['P', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'PRE', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER', 'TABLE', 'TR', 'FIGURE']);
 const DROP = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'IFRAME', 'OBJECT', 'EMBED', 'NOSCRIPT']);
 
+// The buttons of the toolbar that format with the browser: their command, and the state that presses them.
+const TOOLBAR_COMMANDS = { bold: 'bold', emphasis: 'italic', bullets: 'insertUnorderedList', numbers: 'insertOrderedList' };
+
 function escapeHtml(text) {
     return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 }
@@ -1953,6 +1956,7 @@ function richText(element, editor, value, set, tables = false) {
     let cell = null;
 
     slot('link-label', element).htmlFor = linkInput.id = 'paneel-' + (++uid);
+    toolbar.querySelector('[data-command="emphasis"]').setAttribute('aria-describedby', slot('emphasis-explained', element).id = 'paneel-' + (++uid));
     tableButton.hidden = ! tables;
 
     // The value comes from the server already cleaned; it is cleaned once more before it enters the panel.
@@ -1974,7 +1978,7 @@ function richText(element, editor, value, set, tables = false) {
         const anchor = document.getSelection()?.anchorNode ?? null;
         const inside = editor.contains(anchor);
 
-        for (const [command, state] of [['bold', 'bold'], ['italic', 'italic'], ['list', 'insertUnorderedList']]) {
+        for (const [command, state] of Object.entries(TOOLBAR_COMMANDS)) {
             toolbar.querySelector('[data-command="' + command + '"]').setAttribute('aria-pressed', String(inside && document.queryCommandState(state)));
         }
 
@@ -2247,10 +2251,8 @@ function richText(element, editor, value, set, tables = false) {
         editor.focus();
         document.execCommand('defaultParagraphSeparator', false, 'p');
 
-        if (name === 'bold' || name === 'italic') {
-            document.execCommand(name);
-        } else if (name === 'list') {
-            document.execCommand('insertUnorderedList');
+        if (Object.hasOwn(TOOLBAR_COMMANDS, name)) {
+            document.execCommand(TOOLBAR_COMMANDS[name]);
         } else if (name === 'table') {
             // There is no table in a cell: in a table the button only shows where the caret is.
             if (cell === null) {

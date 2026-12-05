@@ -83,6 +83,7 @@ Sommige handelingen hebben geen eigen scherm. Ze vallen onder het scherm waar ze
 | De bestanden van één pagina zien (de kaart "Bestanden op deze pagina" en "Bestanden" in "In het kort") | `Screen::Pages` | Ze staan op het scherm van de pagina: de foto’s, documenten en video’s in de stroken van de werkkopie. Een bestand opent in Media en "Open in Media" zoekt daar op de naam van de pagina, alleen voor wie `Screen::Media` opent. De alt-tekst hoort bij het bestand en wordt ingevuld in Alt-teksten (wie dat opent) of in Media. | #71, #95 |
 | Een publicatie plannen of toch nu publiceren (de schakelaar "Publiceren op een moment" in De basis, `POST made-cms/pages/{page}/publish-now` voor "Toch nu publiceren", en "Gepland · …" in de balk van de bewerkschil) | `Screen::Pages` | Publiceren op een moment is publiceren zoals met de knop in de bewerkschil, alleen later. Het concept gaat dan live in naam van wie het plande. | #60, #70 |
 | Een redirect bij het weghalen van een pagina | `Screen::Pages` | Hoort bij verwijderen. | #94 |
+| Een pagina tags geven (het venster in haar rij, `PUT made-cms/pages/{page}/tags`, en de lijst in De basis) en de tags beheren: hernoemen, samenvoegen en weghalen (`GET made-cms/pages/tags`, `PUT` en `DELETE made-cms/pages/tags/{tag}`) | `Screen::Pages` | Tags zijn er alleen in het CMS, om pagina's terug te vinden. Ze horen bij het overzicht van de pagina's, dus wie Pagina's opent, geeft tags en beheert ze. Tags beheren is een scherm onder Pagina's, zonder eigen `Screen`-case. | MADE-260 |
 | Automatisch doorsturen bij verhuizen | geen | Een Content-Action doet dit; Content kijkt nooit naar rollen. | #94 |
 | Robots-regels toevoegen en weghalen (`POST made-cms/sitemap/robots`, `DELETE made-cms/sitemap/robots/{rule}`) | `Screen::Sitemap` | Staan in het scherm Sitemap. Het CMS weigert een regel voor alle zoekmachines of Googlebot die de hele site, een pagina of de sitemap blokkeert; een andere bot mag je overal weren. | #97 (gebouwd) |
 | De scan | Admin, alleen bij `APP_ENV=local` (`EnsureScanAccess`, `CheckScanAccess`) | Schrijft code en inhoud in de site. | #28, #31 |
@@ -130,6 +131,7 @@ Sommige handelingen hebben geen eigen scherm. Ze vallen onder het scherm waar ze
 | 2026-11-29 | "Vul in" bij een foto zonder alt-tekst gaat naar Alt-teksten voor wie dat opent, anders naar Media; zo krijgt de SEO-specialist ook een link. Decoratief maken kan alleen in Alt-teksten. | #95 |
 | 2026-12-02 | Wat is er nieuw is altijd open voor elke ingelogde redacteur, zonder `Screen`-case; een item linkt alleen naar een scherm dat de redacteur opent. | #207, #211 |
 | 2026-12-05 | Menu's beheer je op Pagina's: een blok per menu, toevoegen, uit het menu halen en de volgorde. Er komt geen eigen scherm Menu's. | MADE-259 |
+| 2026-12-05 | Tags geven en beheren valt onder Pagina's. Tags beheren is een scherm onder Pagina's, zonder eigen `Screen`-case. | MADE-260 (besluit C) |
 
 ## Bijwerken
 

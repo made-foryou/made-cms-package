@@ -34,6 +34,7 @@ final class PagesController
             deleted: ListDeletedPages::run(),
             menus: $menus,
             changed: PageRedirect::justChangedMenu($request),
+            tagged: PageRedirect::justSavedTags($request),
         );
     }
 }

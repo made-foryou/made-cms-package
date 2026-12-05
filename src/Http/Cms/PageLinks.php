@@ -75,6 +75,14 @@ final class PageLinks
     }
 
     /**
+     * Where the window of a row on the pages screen saves the tags of a page.
+     */
+    public static function tags(Page|int $page): string
+    {
+        return self::url('made-cms-package.pages.tags', ['page' => self::id($page)]);
+    }
+
+    /**
      * Where the list of a menu next to the main menu moves a page in that menu.
      */
     public static function moveInMenu(Page|int $page, string $menu): string

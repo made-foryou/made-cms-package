@@ -68,6 +68,18 @@
             {{-- pages.js reads this screen again after every move, search and filter, and takes this part from it. --}}
             <div class="paginalijst" data-swap="list">
                 <p class="sr-only" data-slot="pages-found">{{ $found }}</p>
+                {{-- Every tag once, with its count of pages: pages.js fills the window of a row with them. --}}
+                <template data-tag-options>
+                    @foreach ($tagOptions as $tag)
+                        <label class="tagkeuze-optie" data-tag-name="{{ $tag['search'] }}"><input type="checkbox" name="tags[]" value="{{ $tag['id'] }}"><span class="tagkeuze-naam">{{ $tag['name'] }}</span><span class="tagkeuze-aantal">{{ $tag['pages'] }}</span></label>
+                    @endforeach
+                </template>
+                @if ($taggedNotice !== null)
+                    <div class="melding" role="status">
+                        <span class="bol goed" aria-hidden="true"></span>
+                        <span class="melding-tekst">{{ $taggedNotice }}</span>
+                    </div>
+                @endif
                 @if ($rows === [])
                     <p class="leeg">{{ $search === '' ? $t('pages.index.none') : $t('pages.index.none_for', ['search' => $search]) }} <a href="{{ $indexUrl }}">{{ $t('pages.index.show_all') }}</a></p>
                 @elseif ($filtered)

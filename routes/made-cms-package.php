@@ -72,6 +72,7 @@ use Made\CmsPackage\Http\Controllers\Content\RestoreNotFoundPathController;
 use Made\CmsPackage\Http\Controllers\Content\RestorePageController;
 use Made\CmsPackage\Http\Controllers\Content\RestorePageVersionController;
 use Made\CmsPackage\Http\Controllers\Content\RestoreStripController;
+use Made\CmsPackage\Http\Controllers\Content\SavePageTagsController;
 use Made\CmsPackage\Http\Controllers\Content\ShowDraftController;
 use Made\CmsPackage\Http\Controllers\Content\ShowMediaController;
 use Made\CmsPackage\Http\Controllers\Content\ShowMediaCropController;
@@ -211,6 +212,7 @@ Route::prefix($prefix)
                 Route::put('pages/{page}/share-image', UpdatePageShareImageController::class)->whereNumber('page')->name('pages.share-image');
                 Route::put('pages/{page}/visibility', UpdatePageVisibilityController::class)->whereNumber('page')->name('pages.visibility');
                 Route::put('pages/{page}/position', MovePageController::class)->whereNumber('page')->name('pages.position');
+                Route::put('pages/{page}/tags', SavePageTagsController::class)->whereNumber('page')->name('pages.tags');
                 Route::post('pages/menus/{menu}', AddPageToMenuController::class)->where('menu', '[a-z][a-z0-9-]*')->name('pages.menus.add');
                 Route::delete('pages/{page}/menus/{menu}', RemovePageFromMenuController::class)
                     ->whereNumber('page')

@@ -7,8 +7,8 @@ namespace Made\CmsPackage\Content\Data;
 use Made\CmsPackage\Content\Enums\PageFilter;
 
 /**
- * The pages screen (OpenPagesOverview): the whole tree, the part a search and a filter show, and how the site
- * stands, counted over every page whatever the search.
+ * The pages screen (OpenPagesOverview): the whole tree, the part a search and a filter show, the other menus, and how
+ * the site stands, counted over every page whatever the search.
  */
 final readonly class PagesOverview
 {
@@ -17,7 +17,8 @@ final readonly class PagesOverview
      * @param  PageTree  $shown  the pages that match the search, each with the pages above it; the whole tree without one
      * @param  list<int>  $matches  the ids of the pages that match the search
      * @param  array<string, list<PageNode>>  $filtered  the pages of every filter over the whole site, by filter, in menu order
-     * @param  int  $inSiteMenu  how many pages the menu of the site holds
+     * @param  int  $inSiteMenu  how many pages the site shows in at least one of its menus
+     * @param  OtherMenus  $menus  the pages of the menus the site names next to the main menu
      */
     public function __construct(
         public PageTree $tree,
@@ -27,6 +28,7 @@ final readonly class PagesOverview
         public PagesAttention $attention,
         public array $filtered,
         public int $inSiteMenu,
+        public OtherMenus $menus,
     ) {}
 
     /**

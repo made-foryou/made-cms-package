@@ -7,6 +7,7 @@ use Made\CmsPackage\Content\Data\PageNode;
 use Made\CmsPackage\Content\Data\PageSearch;
 use Made\CmsPackage\Content\Enums\AttentionReason;
 use Made\CmsPackage\Content\Enums\PageFilter;
+use Made\CmsPackage\Content\Models\MenuItem;
 use Made\CmsPackage\Content\Models\Page;
 
 beforeEach(function (): void {
@@ -53,6 +54,19 @@ it('gives the pages of a filter in menu order, for the cards', function (): void
 
 it('counts the pages in the menu of the site', function (): void {
     expect(OpenPagesOverview::run(new PageSearch)->inSiteMenu)->toBe(4);
+});
+
+it('counts a page the site shows in another menu once, and gives the pages of the other menus', function (): void {
+    config(['made-cms-package.menus' => ['footer' => 'Footermenu']]);
+
+    foreach (['Contact', 'Home', 'Privacy', 'Jeugd'] as $position => $title) {
+        MenuItem::factory()->create(['menu' => 'footer', 'page_id' => $this->ids[$title], 'position' => $position]);
+    }
+
+    $overview = OpenPagesOverview::run(new PageSearch);
+
+    expect($overview->inSiteMenu)->toBe(5)
+        ->and($overview->menus->pagesIn('footer'))->toBe([$this->ids['Contact'], $this->ids['Home'], $this->ids['Privacy'], $this->ids['Jeugd']]);
 });
 
 it('shows the whole tree without a search or a filter', function (): void {

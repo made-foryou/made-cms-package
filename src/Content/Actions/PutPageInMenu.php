@@ -6,6 +6,7 @@ namespace Made\CmsPackage\Content\Actions;
 
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Made\CmsPackage\Content\Exceptions\PageNotFound;
 use Made\CmsPackage\Content\Exceptions\UnknownMenu;
 use Made\CmsPackage\Content\Menus\Menus;
 use Made\CmsPackage\Content\Models\MenuItem;
@@ -21,16 +22,23 @@ final class PutPageInMenu
      * Puts a page last in a menu the site names next to the main menu; a page that is in it already keeps its place.
      * The main menu is no such menu: it follows the tree (in_menu).
      *
+     * @param  Page|int  $page  the page, or its id as an editor chose it
      * @param  int|null  $after  the page it comes right after instead; last when that page is not in the menu
      *
      * @throws UnknownMenu
+     * @throws PageNotFound for a page that is deleted or not there
      */
-    public function handle(Page $page, string $menu, ?int $after = null): void
+    public function handle(Page|int $page, string $menu, ?int $after = null): void
     {
         $this->menus->find($menu);
+        $id = $page instanceof Page ? $page->id : $page;
 
-        DB::transaction(function () use ($page, $menu, $after): void {
-            Page::query()->lockedForChange([$page->id])->get();
+        DB::transaction(function () use ($id, $menu, $after): void {
+            $page = Page::query()->lockedForChange([$id])->first();
+
+            if ($page === null || $page->trashed()) {
+                throw PageNotFound::id($id);
+            }
 
             $rows = MenuItem::query()->inMenu($menu)->lockedForChange()->get(['id', 'page_id']);
 

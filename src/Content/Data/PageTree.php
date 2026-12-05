@@ -176,7 +176,7 @@ final readonly class PageTree
 
         foreach ($nodes as $node) {
             $flat[] = $node;
-            array_push($flat, ...self::flattenNodes($node->children));
+            array_push($flat, ...$node->below());
         }
 
         return $flat;

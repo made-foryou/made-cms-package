@@ -34,8 +34,8 @@ final class CreatePage
     ) {}
 
     /**
-     * Creates a draft with its address, last among the pages with the same parent. A page of a type starts with the
-     * strips of its type in its draft; an ordinary page starts empty.
+     * Creates a draft with its address, last among the pages with the same parent and last in every menu it goes in.
+     * A page of a type starts with the strips of its type in its draft; an ordinary page starts empty.
      *
      * @throws UnknownPageType
      * @throws ParentPageNotFound
@@ -78,6 +78,7 @@ final class CreatePage
                 NotePageEditor::run($page, $new->editorId);
                 $page->save();
                 $page->route()->create(['path' => $path->value]);
+                SyncPageMenus::run($page, $new->menus);
 
                 if ($strips !== []) {
                     ChangeDraft::run($page, static function (PageStrips $draft, Page $page) use ($strips): void {

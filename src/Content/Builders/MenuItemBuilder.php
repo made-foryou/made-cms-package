@@ -41,6 +41,15 @@ final class MenuItemBuilder extends Builder
     }
 
     /**
+     * The rows of a menu to change together, in the order of their ids, after the pages they change (a fixed order:
+     * pages by id, then the rows of a menu), so two changes of one menu wait for each other.
+     */
+    public function lockedForChange(): self
+    {
+        return $this->orderBy('id')->lockForUpdate();
+    }
+
+    /**
      * The highest place these rows hold; null without a row.
      */
     public function highestPosition(): ?int

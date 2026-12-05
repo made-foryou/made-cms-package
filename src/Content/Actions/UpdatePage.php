@@ -81,7 +81,7 @@ final class UpdatePage
         $changed = $moving || $page->isDirty();
         $hidden = $changes->hidden ?? $page->hidden;
 
-        if (! $changed && $hidden === $page->hidden && $changes->schedule === null) {
+        if (! $changed && $hidden === $page->hidden && $changes->schedule === null && $changes->menus === null) {
             return new UpdatedPage($page);
         }
 
@@ -121,6 +121,10 @@ final class UpdatePage
                     SchedulePublication::run($page, $changes->schedule->at, $changes->editorId);
                 } elseif ($changes->schedule !== null) {
                     CancelScheduledPublication::run($page, $changes->editorId);
+                }
+
+                if ($changes->menus !== null) {
+                    SyncPageMenus::run($page, $changes->menus);
                 }
             });
         } catch (UniqueConstraintViolationException) {

@@ -371,7 +371,7 @@ return [
         'parent' => [
             'label' => 'Ligt onder',
             'root' => 'Bovenaan',
-            'hint' => 'Bepaalt het adres en de plek in het menu. Onder een andere pagina komt hij achteraan.',
+            'hint' => 'Bepaalt het adres en de plek in het hoofdmenu. Onder een andere pagina komt hij achteraan.',
         ],
         'type' => [
             'label' => 'Soort pagina',
@@ -570,7 +570,7 @@ return [
         'place' => [
             'heading' => 'Waar hoort :title thuis?',
             'untitled' => 'de pagina',
-            'intro' => 'Bovenaan, of onder een andere pagina. Dat bepaalt het adres en de plek in het menu.',
+            'intro' => 'Bovenaan, of onder een andere pagina. Dat bepaalt het adres en de plek in het hoofdmenu.',
             'root' => 'Bovenaan',
             'under' => 'Onder :title',
             'in_menu' => 'Zet hem in het hoofdmenu',

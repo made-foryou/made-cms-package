@@ -371,7 +371,7 @@ return [
         'parent' => [
             'label' => 'Lives under',
             'root' => 'At the top',
-            'hint' => 'Decides the address and the place in the menu. Under another page it goes last.',
+            'hint' => 'Decides the address and the place in the main menu. Under another page it goes last.',
         ],
         'type' => [
             'label' => 'Type of page',
@@ -570,7 +570,7 @@ return [
         'place' => [
             'heading' => 'Where does :title belong?',
             'untitled' => 'the page',
-            'intro' => 'At the top, or under another page. That decides the address and the place in the menu.',
+            'intro' => 'At the top, or under another page. That decides the address and the place in the main menu.',
             'root' => 'At the top',
             'under' => 'Under :title',
             'in_menu' => 'Put it in the main menu',

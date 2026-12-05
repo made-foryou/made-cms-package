@@ -1767,6 +1767,11 @@ ul.lijst {
     color: var(--made-inhoud-zwak);
 }
 
+/* The dot stands halfway between the address and the note: the gap of the line is before it. */
+.boomrij-menus > [aria-hidden="true"] {
+    margin-right: 5px;
+}
+
 .boomrij-uit {
     display: contents;
 }
@@ -1791,13 +1796,16 @@ ul.lijst {
     color: var(--made-inhoud);
 }
 
-/* The buttons lie over the status beside the actions while the row has the focus or the pointer, so it never jumps. */
+/* The buttons lie over the status beside the actions while the row has the focus or the pointer, so it never jumps.
+   They cover the status and the gap before the actions also when a flat list of a menu has only two of them. */
 .boomrij-verplaats {
     position: absolute;
     top: 50%;
     right: calc(100% + 6px);
     display: flex;
+    justify-content: flex-end;
     gap: 4px;
+    min-width: 110px;
     padding: 0 6px;
     background: var(--made-oppervlak-verhoogd);
     opacity: 0;
@@ -5798,6 +5806,7 @@ button.tekstlink.alarm {
 
     .boomrij-verplaats {
         position: static;
+        min-width: 0;
         padding: 0;
         background: none;
         opacity: 1;

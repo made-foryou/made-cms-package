@@ -13,15 +13,13 @@ use Made\CmsPackage\Http\Cms\PageLinks;
 /**
  * Where the screen Tags goes after a change: back at the card of the tag that was renamed, or of the tag it went into,
  * which says once what happened; back at the list after a tag was taken away, which says it above the list; and back at
- * the card of a tag whose new name another tag has, which asks whether the two go together.
+ * the card of a tag whose new name another tag has, which asks whether the two go together. That question lives in the
+ * address (ShowPageTagsRequest), so Annuleren is a link to the screen without it.
  */
 final class TagsRedirect
 {
     /** The flash with what an editor did to a tag right before. */
     private const string DONE = 'made-cms-package.tags_done';
-
-    /** The flash with the name another tag has, which the card of the tag asks to put together with it. */
-    private const string MERGE = 'made-cms-package.tags_merge';
 
     /**
      * The error bag of the form of a tag, so only its card shows a refusal.
@@ -63,7 +61,7 @@ final class TagsRedirect
      */
     public static function askMerge(int $tagId, string $name, int $intoId): RedirectResponse
     {
-        return redirect()->to(PageLinks::tagsScreen($tagId))->with(self::MERGE, ['tag' => $tagId, 'name' => $name, 'into' => $intoId]);
+        return redirect()->to(PageLinks::tagsScreen($tagId, ['merge' => $tagId, 'into' => $intoId, 'name' => $name]));
     }
 
     /**
@@ -82,21 +80,5 @@ final class TagsRedirect
         }
 
         return ['done' => $done['done'], 'tag' => $done['tag'], 'from' => $done['from'], 'to' => $done['to'], 'pages' => $done['pages']];
-    }
-
-    /**
-     * The tag whose card asks to put it together with another, the name typed and the tag that has it; once.
-     *
-     * @return array{tag: int, name: string, into: int}|null
-     */
-    public static function askedMerge(Request $request): ?array
-    {
-        $merge = $request->hasSession() ? $request->session()->get(self::MERGE) : null;
-
-        if (! is_array($merge) || ! is_int($merge['tag'] ?? null) || ! is_string($merge['name'] ?? null) || ! is_int($merge['into'] ?? null)) {
-            return null;
-        }
-
-        return ['tag' => $merge['tag'], 'name' => $merge['name'], 'into' => $merge['into']];
     }
 }

@@ -57,39 +57,42 @@
                                 </form>
                             </div>
                         @endif
-                        <div class="tagkaart-acties">
-                            <details class="tagkaart-hernoem"{!! $tagErrors->any() ? ' open' : '' !!}>
-                                <summary class="actie">{{ $t('pages.tags_screen.rename') }}</summary>
-                                <form class="formulier" method="post" action="{{ $tag['renameUrl'] }}">
-                                    @csrf
-                                    @method('PUT')
-                                    <div @class(['veld', 'fout' => $tagErrors->has('name')])>
-                                        <label for="{{ $tag['field'] }}">{{ $tag['renameLabel'] }}</label>
-                                        <input id="{{ $tag['field'] }}" type="text" name="name" value="{{ $tagErrors->any() ? old('name', $tag['name']) : $tag['name'] }}" autocomplete="off" required @if ($tagErrors->has('name')) aria-invalid="true" aria-describedby="{{ $tag['field'] }}-fout" @endif>
-                                        @if ($tagErrors->has('name'))
-                                            <p class="veld-fout" id="{{ $tag['field'] }}-fout">{{ $tagErrors->first('name') }}</p>
-                                        @endif
+                        {{-- While the card asks whether to put the tag together with another, Annuleren is the way back. --}}
+                        @if ($tag['merge'] === null)
+                            <div class="tagkaart-acties">
+                                <details class="tagkaart-hernoem"{!! $tagErrors->any() ? ' open' : '' !!}>
+                                    <summary class="actie">{{ $t('pages.tags_screen.rename') }}</summary>
+                                    <form class="formulier" method="post" action="{{ $tag['renameUrl'] }}">
+                                        @csrf
+                                        @method('PUT')
+                                        <div @class(['veld', 'fout' => $tagErrors->has('name')])>
+                                            <label for="{{ $tag['field'] }}">{{ $tag['renameLabel'] }}</label>
+                                            <input id="{{ $tag['field'] }}" type="text" name="name" value="{{ $tagErrors->any() ? old('name', $tag['name']) : $tag['name'] }}" autocomplete="off" required @if ($tagErrors->has('name')) aria-invalid="true" aria-describedby="{{ $tag['field'] }}-fout" @endif>
+                                            @if ($tagErrors->has('name'))
+                                                <p class="veld-fout" id="{{ $tag['field'] }}-fout">{{ $tagErrors->first('name') }}</p>
+                                            @endif
+                                        </div>
+                                        <div class="knoppen">
+                                            <button type="submit" class="knop klein">{{ $t('pages.tags_screen.save') }}</button>
+                                        </div>
+                                    </form>
+                                </details>
+                                <details class="bevestig tagkaart-weg">
+                                    <summary class="actie">{{ $t('pages.tags_screen.delete') }}</summary>
+                                    <div class="melding let">
+                                        <span class="bol let" aria-hidden="true"></span>
+                                        <span class="melding-tekst">{{ $tag['deleteQuestion'] }}</span>
                                     </div>
-                                    <div class="knoppen">
-                                        <button type="submit" class="knop klein">{{ $t('pages.tags_screen.save') }}</button>
-                                    </div>
-                                </form>
-                            </details>
-                            <details class="bevestig tagkaart-weg">
-                                <summary class="actie">{{ $t('pages.tags_screen.delete') }}</summary>
-                                <div class="melding let">
-                                    <span class="bol let" aria-hidden="true"></span>
-                                    <span class="melding-tekst">{{ $tag['deleteQuestion'] }}</span>
-                                </div>
-                                <form method="post" action="{{ $tag['deleteUrl'] }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <div class="knoppen">
-                                        <button type="submit" class="knop gevaar">{{ $t('pages.tags_screen.delete_yes') }}</button>
-                                    </div>
-                                </form>
-                            </details>
-                        </div>
+                                    <form method="post" action="{{ $tag['deleteUrl'] }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <div class="knoppen">
+                                            <button type="submit" class="knop gevaar">{{ $t('pages.tags_screen.delete_yes') }}</button>
+                                        </div>
+                                    </form>
+                                </details>
+                            </div>
+                        @endif
                     </li>
                 @endforeach
             </ul>

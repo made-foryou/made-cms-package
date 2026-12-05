@@ -70,6 +70,20 @@ it('is linked from the window of a row, the basics of a page and, once there are
     expect(substr_count((string) $this->get('made-cms/pages')->getContent(), $link))->toBe(2);
 });
 
+it('asks nothing for a question in its address it cannot read', function (string $query): void {
+    $actie = Tag::factory()->named('Actie')->create();
+    Page::factory()->withTags($actie)->create();
+    $query = str_replace(':id', (string) $actie->id, $query);
+
+    $this->get('made-cms/pages/tags?'.$query)->assertOk()->assertDontSee('Voeg je')->assertSee('Hernoemen');
+})->with([
+    'no number' => ['merge=actie&into=2&name=Nakijken'],
+    'no other tag' => ['merge=:id&name=Nakijken'],
+    'no name' => ['merge=:id&into=2&name=%20'],
+    'the tag itself' => ['merge=:id&into=:id&name=Actie'],
+    'a list' => ['merge[]=:id&into=2&name=Nakijken'],
+]);
+
 it('refuses an editor without roles and sends a guest to the login', function (): void {
     $this->actingAs(Editor::factory()->withRoles()->create(), 'made-cms')
         ->get('made-cms/pages/tags')

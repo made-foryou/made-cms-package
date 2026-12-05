@@ -1770,13 +1770,17 @@ ul.lijst {
 
 /* The tags of a row (MADE-260): the first two as pills without a colour, how many more, and the plus that opens their
    window. The plus shows while the row is hovered or holds the focus, while its window is open and on a touch screen. */
+/* One line, whatever the names: a long name gets an ellipsis (the window names it in full), the rest keeps its size. */
 .boomrij-tags {
     display: flex;
     flex: 0 0 186px;
-    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
     min-width: 0;
+}
+
+.boomrij-tags > * {
+    flex-shrink: 0;
 }
 
 .boomrij-tag,
@@ -1796,6 +1800,11 @@ ul.lijst {
     overflow: hidden;
     max-width: 100%;
     text-overflow: ellipsis;
+}
+
+.boomrij-tags > .boomrij-tag {
+    flex-shrink: 1;
+    min-width: 3.5em;
 }
 
 .boomrij-tagmeer {
@@ -2725,7 +2734,7 @@ a.paginabestand:hover .paginabestand-naam {
 }
 
 /* The screen Tags (no design): a card per tag with its name and number of pages, and Hernoemen and Weghalen, which
-   open on the card and take its whole width while open. */
+   open on the card and take its whole width while open; the other one waits until it closes. */
 .taglijst {
     display: flex;
     flex-direction: column;
@@ -2777,6 +2786,8 @@ a.paginabestand:hover .paginabestand-naam {
 }
 
 .tagkaart-acties {
+    grid-row: 1;
+    grid-column: 2;
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
@@ -2784,12 +2795,17 @@ a.paginabestand:hover .paginabestand-naam {
 }
 
 .tagkaart:has(details[open]) .tagkaart-acties {
+    grid-row: auto;
     grid-column: 1 / -1;
     justify-content: flex-start;
 }
 
 .tagkaart-acties details[open] {
     flex: 1 0 100%;
+}
+
+.tagkaart-acties:has(details[open]) details:not([open]) {
+    display: none;
 }
 
 .tagkaart-acties summary {
@@ -2824,6 +2840,8 @@ a.paginabestand:hover .paginabestand-naam {
     }
 
     .tagkaart-acties {
+        grid-row: auto;
+        grid-column: 1;
         justify-content: flex-start;
     }
 }
@@ -6179,6 +6197,15 @@ button.tekstlink.alarm {
     .menublok-paneel {
         right: auto;
         left: 0;
+    }
+
+    /* The window of the tags hangs from the line of the tags, which is as wide as the row, not from the plus. */
+    .boomrij-tags {
+        position: relative;
+    }
+
+    .boomrij-tags .tagkeuze {
+        position: static;
     }
 
     .boomrij-verplaats {

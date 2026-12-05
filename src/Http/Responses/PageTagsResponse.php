@@ -23,7 +23,7 @@ final class PageTagsResponse
     /**
      * @param  list<Screen>  $screens
      * @param  array{done: 'renamed'|'merged'|'deleted', tag: int|null, from: string, to: string, pages: int}|null  $done  what the editor did right before (TagsRedirect)
-     * @param  array{tag: int, name: string, into: int}|null  $merge  the tag whose card asks to put it together with another (TagsRedirect)
+     * @param  array{tag: int, name: string, into: int}|null  $merge  the tag whose card asks to put it together with another (ShowPageTagsRequest)
      */
     public static function make(Editor $editor, array $screens, PageTags $tags, ?array $done, ?array $merge): Response
     {

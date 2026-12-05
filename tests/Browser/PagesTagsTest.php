@@ -164,11 +164,18 @@ it('asks before it puts a tag together with the tag of its new name', function (
         ->clear($card.' input[name="name"]')
         ->type($card.' input[name="name"]', 'nakijken')
         ->click($card.' .tagkaart-hernoem button[type="submit"]')
-        ->assertSeeIn($card, 'Er is al een tag Nakijken met 2 pagina’s. Voeg je Actie daarbij?');
+        ->assertSeeIn($card, 'Er is al een tag Nakijken met 2 pagina’s. Voeg je Actie daarbij?')
+        ->click($card.' .tagkaart-samenvoegen a')
+        ->assertDontSee('Voeg je Actie daarbij?')
+        ->assertSeeIn($card, 'Hernoemen');
 
     expect(Tag::query()->count())->toBe(2);
 
-    $screen->click($card.' .tagkaart-samenvoegen button[type="submit"]')
+    $screen->click($card.' .tagkaart-hernoem summary')
+        ->clear($card.' input[name="name"]')
+        ->type($card.' input[name="name"]', 'nakijken')
+        ->click($card.' .tagkaart-hernoem button[type="submit"]')
+        ->click($card.' .tagkaart-samenvoegen button[type="submit"]')
         ->assertSeeIn(tagCard('Nakijken'), 'Actie is samengevoegd met Nakijken.');
 
     expect(Tag::query()->pluck('name')->all())->toBe(['Nakijken'])

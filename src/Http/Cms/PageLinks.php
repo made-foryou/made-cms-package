@@ -83,11 +83,13 @@ final class PageLinks
     }
 
     /**
-     * The screen Tags, at a tag when one is given.
+     * The screen Tags, at a tag when one is given, with a question of that tag in the address when one is given.
+     *
+     * @param  array<string, int|string>  $query
      */
-    public static function tagsScreen(?int $tagId = null): string
+    public static function tagsScreen(?int $tagId = null, array $query = []): string
     {
-        return self::url('made-cms-package.pages.tags.index').($tagId === null ? '' : '#'.self::tagCard($tagId));
+        return self::url('made-cms-package.pages.tags.index', $query).($tagId === null ? '' : '#'.self::tagCard($tagId));
     }
 
     /**

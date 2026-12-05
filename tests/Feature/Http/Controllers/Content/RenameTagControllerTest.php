@@ -25,11 +25,14 @@ it('gives a tag another name and goes back to it, which says so once', function 
     $this->get('made-cms/pages/tags')->assertDontSee('Actie heet nu Campagne.');
 });
 
-it('asks first whether a tag goes into the tag that has the name already', function (): void {
-    $this->put('made-cms/pages/tags/'.$this->actie->id, ['name' => 'nakijken'])
-        ->assertRedirect('/made-cms/pages/tags#made-cms-tag-'.$this->actie->id);
+it('asks first whether a tag goes into the tag that has the name already, with the question in the address', function (): void {
+    $question = '/made-cms/pages/tags?merge='.$this->actie->id.'&into='.$this->nakijken->id.'&name=nakijken';
 
-    $card = str((string) $this->get('made-cms/pages/tags')->getContent())->after('id="made-cms-tag-'.$this->actie->id.'"')->before('</li>')->value();
+    $this->put('made-cms/pages/tags/'.$this->actie->id, ['name' => 'nakijken'])
+        ->assertRedirect($question.'#made-cms-tag-'.$this->actie->id);
+
+    $html = (string) $this->get($question)->getContent();
+    $card = str($html)->after('id="made-cms-tag-'.$this->actie->id.'"')->before('</li>')->value();
 
     expect($card)
         ->toContain('Er is al een tag Nakijken met 1 pagina. Voeg je Actie daarbij?')
@@ -37,6 +40,8 @@ it('asks first whether a tag goes into the tag that has the name already', funct
         ->toContain('<input type="hidden" name="merge" value="1">')
         ->toContain('>Samenvoegen</button>')
         ->toContain('<a class="knop stil" href="/made-cms/pages/tags#made-cms-tag-'.$this->actie->id.'">Annuleren</a>')
+        ->not->toContain('Hernoemen')
+        ->and(str($html)->after('id="made-cms-tag-'.$this->nakijken->id.'"')->value())->not->toContain('Voeg je')
         ->and(Tag::query()->count())->toBe(2)
         ->and($this->actie->refresh()->name)->toBe('Actie');
 });

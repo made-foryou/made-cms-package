@@ -5603,10 +5603,6 @@ button.tekstlink.alarm {
         margin-left: 0;
     }
 
-    .boomrij-acties {
-        width: 100%;
-    }
-
     .boom {
         --boom-inspring: 16px;
         --boom-klap-links: 42px;
@@ -5622,14 +5618,17 @@ button.tekstlink.alarm {
         margin-left: calc(var(--boom-inspring) * 2);
     }
 
-    .boomrij-tekst {
-        flex-basis: 50%;
+    .boomrij .status {
+        flex-basis: auto;
     }
 
-    /* The words beside the name go under it, past the grip and the box of the arrow. */
-    .boomrij-meta {
+    /* What still needs doing and the buttons go under the name, in line with it: past the grip (16px), the box of the
+       arrow (36px) and their gaps. */
+    .boomrij-meta,
+    .boomrij-acties {
+        order: 1;
         flex: 1 1 100%;
-        padding-left: 48px;
+        padding-left: 72px;
     }
 
     .boomrij-acties {
@@ -5638,7 +5637,6 @@ button.tekstlink.alarm {
 
     .boomrij-verplaats {
         position: static;
-        flex-basis: 100%;
         padding: 0;
         background: none;
         opacity: 1;

@@ -33,6 +33,7 @@ use Made\CmsPackage\Http\Controllers\Content\CropMediaController;
 use Made\CmsPackage\Http\Controllers\Content\DeleteMediaController;
 use Made\CmsPackage\Http\Controllers\Content\DeleteMediaFolderController;
 use Made\CmsPackage\Http\Controllers\Content\DeletePageController;
+use Made\CmsPackage\Http\Controllers\Content\DeleteTagController;
 use Made\CmsPackage\Http\Controllers\Content\DescribeImageController;
 use Made\CmsPackage\Http\Controllers\Content\DestroyRedirectController;
 use Made\CmsPackage\Http\Controllers\Content\DestroyRobotsRuleController;
@@ -57,6 +58,7 @@ use Made\CmsPackage\Http\Controllers\Content\MovePageInMenuController;
 use Made\CmsPackage\Http\Controllers\Content\MoveStripController;
 use Made\CmsPackage\Http\Controllers\Content\NewPageController;
 use Made\CmsPackage\Http\Controllers\Content\PagesController;
+use Made\CmsPackage\Http\Controllers\Content\PageTagsController;
 use Made\CmsPackage\Http\Controllers\Content\PublishPageController;
 use Made\CmsPackage\Http\Controllers\Content\PublishPageNowController;
 use Made\CmsPackage\Http\Controllers\Content\RebuildSitemapController;
@@ -66,6 +68,7 @@ use Made\CmsPackage\Http\Controllers\Content\RemovePageFromMenuController;
 use Made\CmsPackage\Http\Controllers\Content\RemoveStripController;
 use Made\CmsPackage\Http\Controllers\Content\RenameMediaController;
 use Made\CmsPackage\Http\Controllers\Content\RenameMediaFolderController;
+use Made\CmsPackage\Http\Controllers\Content\RenameTagController;
 use Made\CmsPackage\Http\Controllers\Content\ReplaceMediaController;
 use Made\CmsPackage\Http\Controllers\Content\RestoreMediaVersionController;
 use Made\CmsPackage\Http\Controllers\Content\RestoreNotFoundPathController;
@@ -200,7 +203,7 @@ Route::prefix($prefix)
             });
 
             // The pages screen: a block per menu of the site, a page with its basics, a new page, deleting and
-            // restoring. Plain forms; a refusal goes back to the form with the error. The tree and the other menus move a
+            // restoring, and the tags of the pages. Plain forms; a refusal goes back to the form with the error. The tree and the other menus move a
             // page with JSON, because they read the screen again afterwards and keep the focus where the editor is.
             Route::middleware(EnsureScreenAccess::using(Screen::Pages))->group(function (): void {
                 Route::get('pages', PagesController::class)->name('screens.pages');
@@ -213,6 +216,9 @@ Route::prefix($prefix)
                 Route::put('pages/{page}/visibility', UpdatePageVisibilityController::class)->whereNumber('page')->name('pages.visibility');
                 Route::put('pages/{page}/position', MovePageController::class)->whereNumber('page')->name('pages.position');
                 Route::put('pages/{page}/tags', SavePageTagsController::class)->whereNumber('page')->name('pages.tags');
+                Route::get('pages/tags', PageTagsController::class)->name('pages.tags.index');
+                Route::put('pages/tags/{tag}', RenameTagController::class)->whereNumber('tag')->name('pages.tags.update');
+                Route::delete('pages/tags/{tag}', DeleteTagController::class)->whereNumber('tag')->name('pages.tags.destroy');
                 Route::post('pages/menus/{menu}', AddPageToMenuController::class)->where('menu', '[a-z][a-z0-9-]*')->name('pages.menus.add');
                 Route::delete('pages/{page}/menus/{menu}', RemovePageFromMenuController::class)
                     ->whereNumber('page')

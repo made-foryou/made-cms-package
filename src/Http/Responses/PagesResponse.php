@@ -108,6 +108,7 @@ final class PagesResponse
             'taggedNotice' => $filtered ? $taggedNotice : null,
             'tagOptions' => TagOptions::of($overview->tags->all(), $locale),
             'tagMake' => (string) __('made-cms-package::pages.tags.make', [], $locale),
+            'tagsUrl' => PageLinks::tagsScreen(),
             'deleted' => array_map(static fn (DeletedPage $page): array => [
                 'title' => $page->title,
                 'path' => $page->formerPath->value,

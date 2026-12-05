@@ -129,3 +129,61 @@ it('gives a page tags in its basics, saved with the rest of the basics', functio
 
     $screen->assertNoJavaScriptErrors();
 });
+
+/** The selector of the card of a tag on the screen Tags. */
+function tagCard(string $name): string
+{
+    return '#made-cms-tag-'.Tag::query()->where('name', $name)->value('id');
+}
+
+it('renames a tag on the screen Tags, which the pages screen links to', function (): void {
+    $screen = visit('/made-cms/pages')->resize(1280, 1200);
+
+    $screen->click('.sectiekop-rechts a')
+        ->assertPathIs('/made-cms/pages/tags')
+        ->assertSeeIn(tagCard('Nakijken').' .tagkaart-aantal', '2 pagina’s');
+
+    $card = tagCard('Actie');
+
+    $screen->click($card.' .tagkaart-hernoem summary')
+        ->clear($card.' input[name="name"]')
+        ->type($card.' input[name="name"]', 'Campagne')
+        ->click($card.' .tagkaart-hernoem button[type="submit"]')
+        ->assertSeeIn($card, 'Actie heet nu Campagne.');
+
+    expect(storedTags($this->join))->toBe(['Campagne', 'Nakijken']);
+
+    $screen->assertNoJavaScriptErrors();
+});
+
+it('asks before it puts a tag together with the tag of its new name', function (): void {
+    $screen = visit('/made-cms/pages/tags')->resize(1280, 1200);
+    $card = tagCard('Actie');
+
+    $screen->click($card.' .tagkaart-hernoem summary')
+        ->clear($card.' input[name="name"]')
+        ->type($card.' input[name="name"]', 'nakijken')
+        ->click($card.' .tagkaart-hernoem button[type="submit"]')
+        ->assertSeeIn($card, 'Er is al een tag Nakijken met 2 pagina’s. Voeg je Actie daarbij?');
+
+    expect(Tag::query()->count())->toBe(2);
+
+    $screen->click($card.' .tagkaart-samenvoegen button[type="submit"]')
+        ->assertSeeIn(tagCard('Nakijken'), 'Actie is samengevoegd met Nakijken.');
+
+    expect(Tag::query()->pluck('name')->all())->toBe(['Nakijken'])
+        ->and(storedTags($this->join))->toBe(['Nakijken']);
+});
+
+it('takes a tag away after the editor confirms it', function (): void {
+    $screen = visit('/made-cms/pages/tags')->resize(1280, 1200);
+    $card = tagCard('Nakijken');
+
+    $screen->click($card.' .tagkaart-weg summary')
+        ->assertSeeIn($card, 'Nakijken staat op 2 pagina’s. Die verliezen deze tag.')
+        ->click($card.' .tagkaart-weg button[type="submit"]')
+        ->assertSee('Nakijken is van 2 pagina’s gehaald.');
+
+    expect(storedTags($this->about))->toBe([])
+        ->and(storedTags($this->join))->toBe(['Actie']);
+});

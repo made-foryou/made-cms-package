@@ -1099,7 +1099,7 @@ final class ShowPageResponse
     /**
      * The tags of the page in its basics: their names, and every tag of the site to tick with those of the page ticked.
      *
-     * @return array{names: list<string>, label: string, options: list<array{id: int, name: string, search: string, pages: string, checked: bool}>}
+     * @return array{names: list<string>, label: string, options: list<array{id: int, name: string, search: string, pages: string, checked: bool}>, manageUrl: string}
      */
     private static function tags(Page $page, PageTags $tags): array
     {
@@ -1109,6 +1109,7 @@ final class ShowPageResponse
             'names' => $tags->namesOf($page->id),
             'label' => (string) __('made-cms-package::pages.tags.label', ['title' => $page->title], $locale),
             'options' => TagOptions::of($tags->all(), $locale, array_map(static fn (TagSummary $tag): int => $tag->id, $tags->of($page->id))),
+            'manageUrl' => PageLinks::tagsScreen(),
         ];
     }
 

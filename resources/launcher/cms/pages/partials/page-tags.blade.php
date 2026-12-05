@@ -24,6 +24,6 @@
                 <p class="veld-fout" id="made-cms-new_tag-fout">{{ $message }}</p>
             @enderror
         </div>
-        <p class="veld-hint">{{ $t('pages.tags.only_here') }}</p>
+        <p class="veld-hint">{{ $t('pages.tags.only_here') }} <a class="tekstlink" href="{{ $tags['manageUrl'] }}">{{ $t('pages.tags.manage') }}</a></p>
     </div>
 </details>

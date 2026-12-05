@@ -25,7 +25,12 @@
     <section class="blok" aria-labelledby="made-cms-alle" data-pages data-config="{{ json_encode($tree, JSON_THROW_ON_ERROR) }}">
         <div class="sectiekop">
             <h2 id="made-cms-alle">{{ $t('pages.index.heading') }}</h2>
-            <span class="sectienoot">{{ $t('pages.index.order') }}</span>
+            <span class="sectiekop-rechts">
+                <span class="sectienoot">{{ $t('pages.index.order') }}</span>
+                @if ($tagOptions !== [])
+                    <a class="tekstlink klein" href="{{ $tagsUrl }}">{{ $t('pages.tags.manage') }} <span aria-hidden="true">→</span></a>
+                @endif
+            </span>
         </div>
         @if ($cards === [])
             <p class="leeg">{{ $t('pages.index.empty') }}</p>

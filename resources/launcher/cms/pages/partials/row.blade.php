@@ -77,7 +77,7 @@
                     {{-- The first button of the form, so Enter in the field makes the name a tag; Klaar only saves the ticks. --}}
                     <button type="submit" class="tagkeuze-maak" name="make" value="1" data-tag-make>{{ $tagMake }}</button>
                     <div class="tagkeuze-voet">
-                        <span class="tagkeuze-uitleg">{{ $t('pages.tags.only_here') }}</span>
+                        <span class="tagkeuze-uitleg">{{ $t('pages.tags.only_here') }} <a class="tekstlink" href="{{ $tagsUrl }}">{{ $t('pages.tags.manage') }}</a></span>
                         <button type="submit" class="knop klein">{{ $t('pages.tags.done') }}</button>
                     </div>
                 </form>

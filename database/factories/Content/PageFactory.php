@@ -11,6 +11,7 @@ use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Data\Strip;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Models\Media;
+use Made\CmsPackage\Content\Models\MenuItem;
 use Made\CmsPackage\Content\Models\Page;
 
 /**
@@ -72,6 +73,16 @@ final class PageFactory extends Factory
     public function inMenu(bool $inMenu = true): self
     {
         return $this->state(fn (): array => ['in_menu' => $inMenu]);
+    }
+
+    /**
+     * Puts the page in a menu the site names next to the main menu, at a place there.
+     */
+    public function inOtherMenu(string $menu, int $position = 0): self
+    {
+        return $this->afterCreating(function (Page $page) use ($menu, $position): void {
+            MenuItem::factory()->for($page)->create(['menu' => $menu, 'position' => $position]);
+        });
     }
 
     /**

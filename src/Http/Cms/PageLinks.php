@@ -59,6 +59,30 @@ final class PageLinks
     }
 
     /**
+     * Where "Pagina toevoegen" in the block of a menu puts a page in that menu.
+     */
+    public static function addToMenu(string $menu): string
+    {
+        return self::url('made-cms-package.pages.menus.add', ['menu' => $menu]);
+    }
+
+    /**
+     * Where "Uit het menu" in the block of a menu takes a page out of it.
+     */
+    public static function removeFromMenu(Page|int $page, string $menu): string
+    {
+        return self::url('made-cms-package.pages.menus.remove', ['page' => self::id($page), 'menu' => $menu]);
+    }
+
+    /**
+     * Where the list of a menu next to the main menu moves a page in that menu.
+     */
+    public static function moveInMenu(Page|int $page, string $menu): string
+    {
+        return self::url('made-cms-package.pages.menus.position', ['page' => self::id($page), 'menu' => $menu]);
+    }
+
+    /**
      * Where the card Weghalen hides a page from visitors or shows it again.
      */
     public static function visibility(Page $page): string
@@ -131,7 +155,7 @@ final class PageLinks
     }
 
     /**
-     * @param  array<string, int>  $parameters
+     * @param  array<string, int|string>  $parameters
      */
     private static function url(string $route, array $parameters = []): string
     {

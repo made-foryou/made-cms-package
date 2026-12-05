@@ -46,7 +46,7 @@ Not everything on the page is a strip. As a rule:
 
 | Part | Where it belongs |
 |---|---|
-| Header, navigation, language switch, footer, cookie banner | The layout. The menu comes from `ListMenuPages`. |
+| Header, navigation, language switch, footer, cookie banner | The layout. The menus come from `ListMenuPages`: the main menu, and every other menu (footer, top bar) named in config `menus`. |
 | A full-width section an editor could add, move or remove | A strip. |
 | A repeating block inside a section | An `Items` list in that strip. |
 | Page title (`h1`) | The heading of the first strip, usually `hero`. |

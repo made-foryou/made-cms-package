@@ -42,7 +42,9 @@ PublishPage::run($page);
   values, do not loosen the field.
 - Child pages: `CreatePage::run(new NewPage(title: 'Team', slug: null, parentId: $about->id))`.
 - A page the site only links to (a privacy statement, the thank-you page after a form) is hidden after publishing:
-  `SetPageVisibility::run($page, hidden: true)`. Its address keeps working, but the menu and Google leave it out.
+  `SetPageVisibility::run($page, hidden: true)`. Its address keeps working, but every menu and Google leave it out.
+- A page in another menu of the design (the footer): `PutPageInMenu::run($page, 'footer')` puts it last, so run it
+  in the order of that menu (or give `menus: ['footer']` to `NewPage`).
 - Use the design's own copy so the result can be compared with it, and list in the report what you invented.
 - Make the seeder safe to run again: find what it made before and replace or skip it, rather than adding a second copy.
 - After writing strips without the Actions (a factory, an import), run `php artisan made-cms:media-usage`.
@@ -94,7 +96,8 @@ UpdateAltText::run($media, 'Het team in clubshirts in de sporthal');
 - [ ] No field holds a colour, a spacing, a fixed button text, a form state or an alt text.
 - [ ] Every strip root has `data-cms-strip`; every editable element has the right `data-cms-field`.
 - [ ] Exactly one `h1` per page; headings are `Heading` fields printed with their tag.
-- [ ] Layout (header, menu from `ListMenuPages`, footer) sits outside the strips.
+- [ ] Layout (header, menus from `ListMenuPages`, footer) sits outside the strips; every other menu of the design is
+  named in config `menus` and holds its pages in the order of the design.
 - [ ] Content images are in the media library with alt texts; design images are in the site's assets.
 - [ ] The seeder can run twice without duplicating pages or images.
 - [ ] `/sitemap.xml` lists the published pages and `/robots.txt` names it; `public/` holds no `sitemap.xml` or `robots.txt`.

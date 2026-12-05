@@ -7,8 +7,10 @@ namespace Made\CmsPackage\Http\Responses;
 use Illuminate\Http\Response;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Data\Menu as SiteMenu;
 use Made\CmsPackage\Content\Data\PageNode;
 use Made\CmsPackage\Content\Data\PageTree;
+use Made\CmsPackage\Content\Menus\Menus;
 use Made\CmsPackage\Content\PageTypes\PageType;
 use Made\CmsPackage\Content\PageTypes\PageTypes;
 use Made\CmsPackage\Http\Cms\PageLinks;
@@ -26,8 +28,9 @@ final class NewPageResponse
      * @param  PageTree  $parents  the pages the new page may lie under
      * @param  int|null  $parentId  the parent chosen beforehand, from "Page below"
      * @param  PageTypes  $types  the page types of the site; without them the wizard does not ask the type
+     * @param  Menus  $menus  the menus the site names next to the main menu, a switch each
      */
-    public static function make(Editor $editor, array $screens, PageTree $parents, ?int $parentId, PageTypes $types): Response
+    public static function make(Editor $editor, array $screens, PageTree $parents, ?int $parentId, PageTypes $types, Menus $menus): Response
     {
         $options = $parents->flatten();
         $chosen = $parentId !== null && $parents->find($parentId) !== null ? $parentId : null;
@@ -49,6 +52,15 @@ final class NewPageResponse
                 'prefix' => $node->path === null || $node->path->isHome() ? '' : $node->path->value,
                 'depth' => $node->depth,
             ], $options),
+            // A switch per menu the site names next to the main menu, off: a new page goes last in each one switched on.
+            'menuSwitches' => array_map(static fn (SiteMenu $menu): array => [
+                'name' => 'menus['.$menu->key.']',
+                'switchId' => 'made-cms-menu-'.$menu->key,
+                'switchOld' => 'menus.'.$menu->key,
+                'label' => (string) __('made-cms-package::pages.new.place.menu', ['menu' => $menu->name]),
+                'hint' => (string) __('made-cms-package::pages.new.place.in_menu_hint'),
+                'checked' => false,
+            ], $menus->all()),
         ]);
     }
 }

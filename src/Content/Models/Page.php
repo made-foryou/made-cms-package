@@ -48,6 +48,7 @@ use Made\CmsPackage\Database\Factories\Content\PageFactory;
  * @property-read Page|null $parent
  * @property-read Collection<int, Page> $children
  * @property-read Collection<int, PageVersion> $versions
+ * @property-read Collection<int, MenuItem> $menuItems
  * @property-read Collection<int, MediaUsage> $mediaUsages
  * @property-read Collection<int, MediaUsage> $usagesWithoutAlt
  * @property-read Collection<int, LinkUsage> $linkUsages
@@ -157,6 +158,16 @@ class Page extends Model
     public function versions(): HasMany
     {
         return $this->hasMany(PageVersion::class, 'page_id');
+    }
+
+    /**
+     * The places of the page in the menus the site names next to the main menu.
+     *
+     * @return HasMany<MenuItem, $this>
+     */
+    public function menuItems(): HasMany
+    {
+        return $this->hasMany(MenuItem::class, 'page_id');
     }
 
     /**

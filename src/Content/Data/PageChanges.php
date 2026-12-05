@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Content\Data;
 
 /**
- * What an editor changes about a page in the CMS: its name, its address, its place, whether visitors see it, its type
- * and when its draft goes live by itself.
+ * What an editor changes about a page in the CMS: its name, its address, its place, its menus, whether visitors see
+ * it, its type and when its draft goes live by itself.
  */
 final readonly class PageChanges
 {
@@ -17,6 +17,7 @@ final readonly class PageChanges
      * @param  int|null  $editorId  the editor who changes it; null when that is not known
      * @param  PageTypeChoice|null  $type  the type it gets; null keeps it as it is
      * @param  ScheduleChoice|null  $schedule  the publication it plans; null keeps the plan as it is
+     * @param  list<string>|null  $menus  exactly the menus next to the main menu it is in (SyncPageMenus); null keeps them as they are
      */
     public function __construct(
         public string $title,
@@ -27,5 +28,6 @@ final readonly class PageChanges
         public ?int $editorId = null,
         public ?PageTypeChoice $type = null,
         public ?ScheduleChoice $schedule = null,
+        public ?array $menus = null,
     ) {}
 }

@@ -25,6 +25,7 @@ use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\PublicationMomentPassed;
 use Made\CmsPackage\Content\Exceptions\UnknownPageType;
+use Made\CmsPackage\Content\Models\MenuItem;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Content\Models\Route;
@@ -474,4 +475,36 @@ it('refuses a moment that passed and changes nothing', function (): void {
         schedule: new ScheduleChoice(now()->subHour()->toImmutable()))))->toThrow(PublicationMomentPassed::class);
     expect($page->refresh()->title)->toBe('Teams')
         ->and($page->publish_at)->toBeNull();
+});
+
+describe('the other menus', function (): void {
+    beforeEach(function (): void {
+        config(['made-cms-package.menus' => ['footer' => 'Footermenu', 'top-bar' => 'Topbalk']]);
+    });
+
+    it('puts the page in exactly the menus the editor chose', function (): void {
+        $page = Page::factory()->at('/contact')->inOtherMenu('footer')->create(['title' => 'Contact', 'slug' => 'contact']);
+
+        UpdatePage::run($page, new PageChanges('Contact', 'contact', null, inMenu: true, menus: ['top-bar']));
+
+        expect(MenuItem::query()->ofPage($page)->pluck('menu')->all())->toBe(['top-bar']);
+    });
+
+    it('changes only the menus when nothing else changes, and keeps the time of the last change', function (): void {
+        $page = Page::factory()->at('/contact')->create(['title' => 'Contact', 'slug' => 'contact', 'updated_at' => now()->subDay()]);
+        $before = $page->updated_at;
+
+        UpdatePage::run($page, new PageChanges('Contact', 'contact', null, inMenu: true, menus: ['footer']));
+
+        expect(MenuItem::query()->ofPage($page)->pluck('menu')->all())->toBe(['footer'])
+            ->and($page->refresh()->updated_at->equalTo($before))->toBeTrue();
+    });
+
+    it('keeps the menus without a choice', function (): void {
+        $page = Page::factory()->at('/contact')->inOtherMenu('footer')->create(['title' => 'Contact', 'slug' => 'contact']);
+
+        UpdatePage::run($page, new PageChanges('Kontakt', 'contact', null, inMenu: true));
+
+        expect(MenuItem::query()->ofPage($page)->pluck('menu')->all())->toBe(['footer']);
+    });
 });

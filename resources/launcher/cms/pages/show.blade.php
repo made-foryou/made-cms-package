@@ -99,6 +99,9 @@
                             'hint' => $menuPlace === null ? $t('pages.show.in_menu.off') : $t('pages.show.in_menu.'.$menuPlace['hint'], $menuPlace['replace']),
                             'checked' => $page['inMenu'],
                         ])
+                        @foreach ($menuSwitches as $menuSwitch)
+                            @include('made-cms-package-launcher::cms.pages.partials.switch', $menuSwitch)
+                        @endforeach
                         @unless ($page['home'])
                             @include('made-cms-package-launcher::cms.pages.partials.switch', [
                                 'name' => 'visible',

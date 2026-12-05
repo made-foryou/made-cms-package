@@ -15,6 +15,7 @@ use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\ParentPageDeleted;
 use Made\CmsPackage\Content\Exceptions\ParentPageNotFound;
 use Made\CmsPackage\Content\Exceptions\UnknownPageType;
+use Made\CmsPackage\Content\Models\MenuItem;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Content\Models\Route;
@@ -247,4 +248,15 @@ it('refuses a type the site does not define and creates nothing', function (): v
 
     expect(Page::query()->count())->toBe(0);
     Event::assertNotDispatched(PageCreated::class);
+});
+
+it('puts the page last in the other menus the editor chose, passing over a key the site does not name', function (): void {
+    config(['made-cms-package.menus' => ['footer' => 'Footermenu', 'top-bar' => 'Topbalk']]);
+    $contact = Page::factory()->inOtherMenu('footer')->create();
+
+    $page = CreatePage::run(new NewPage('Privacy', null, null, inMenu: false, menus: ['footer', 'sidebar']));
+
+    expect(MenuItem::query()->inMenu('footer')->inMenuOrder()->pluck('page_id')->all())->toBe([$contact->id, $page->id])
+        ->and(MenuItem::query()->ofPage($page)->count())->toBe(1)
+        ->and($page->in_menu)->toBeFalse();
 });

@@ -8,7 +8,8 @@ use Made\CmsPackage\Content\Data\NewPage;
 use Made\CmsPackage\Http\Requests\LauncherRequest;
 
 /**
- * The new page of the wizard: its type, its name, optionally its slug, its parent and whether it is in the menu.
+ * The new page of the wizard: its type, its name, optionally its slug, its parent, whether it is in the main menu and
+ * the other menus it goes in.
  */
 final class StorePageRequest extends LauncherRequest
 {
@@ -22,6 +23,7 @@ final class StorePageRequest extends LauncherRequest
             'slug' => ['nullable', 'string', 'max:120'],
             'parent_id' => ['nullable', 'integer'],
             'type' => ['nullable', 'string', 'max:100'],
+            'menus' => ['sometimes', 'array'],
         ];
     }
 
@@ -36,6 +38,7 @@ final class StorePageRequest extends LauncherRequest
             'slug.*' => $this->error('slug_invalid'),
             'parent_id.*' => $this->error('parent_invalid'),
             'type.*' => $this->error('type_invalid'),
+            'menus' => $this->error('menus_invalid'),
         ];
     }
 
@@ -48,6 +51,7 @@ final class StorePageRequest extends LauncherRequest
             inMenu: $this->boolean('in_menu'),
             editorId: $this->editorId(),
             type: $this->filled('type') ? $this->string('type')->toString() : null,
+            menus: $this->switchedOn('menus'),
         );
     }
 

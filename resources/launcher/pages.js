@@ -1,8 +1,10 @@
-// The tree of the pages screen (design 15.1): moving a page by dragging its grip or with the buttons of its row.
+// The lists of the pages screen (design 15.1, the blocks of 5.1): moving a page by dragging its grip or with the
+// buttons of its row. The block of the main menu holds the tree; each other menu of the site a flat list in its own
+// order (data-levels="1"), where a page only goes up and down. A page stays in the list it is dragged in.
 //
-// One request per move (PUT …/position, MovePage). The script never draws the tree itself: after every answer, also a
-// refusal, it reads the screen again and takes the tree and the menu from it, so the server's markup is the only one
-// and the tree always shows how the pages are stored.
+// One request per move (PUT …/position, MovePage, or PUT …/menus/{menu}/position, MovePageInMenu). The script never
+// draws a list itself: after every answer, also a refusal, it reads the screen again and takes the lists and the menu
+// from it, so the server's markup is the only one and a list always shows how the pages are stored.
 //
 // Searching and filtering are plain forms that work without this script; it takes them over to read the screen again
 // at their address and take the parts that follow the pages from it, so the search field keeps the text and the focus.
@@ -13,12 +15,16 @@
 // the start. A collapsed page holds its pages as hidden rows: a place never goes under a hidden page, so a page moved
 // under a collapsed page goes last under it, and that page opens.
 //
-// The rules of a place live once, in place(): the buttons and dragging both ask it. They are the tree's own, not the
+// The rules of a place live once, in place(): the buttons and dragging both ask it. They are the list's own, not the
 // server's: nothing goes before or under the home page, and the tree hangs no page deeper than config.depth levels
-// ("Ligt onder" on the page itself and MovePage go deeper).
+// ("Ligt onder" on the page itself and MovePage go deeper); a list of another menu has one level.
+//
+// A block opens and closes without this script (details); the browser remembers per site what an editor closed.
 
 const host = document.querySelector('[data-pages]');
-const list = () => host?.querySelector('[data-tree]') ?? null;
+const lists = () => [...(host?.querySelectorAll('[data-tree]') ?? [])];
+const listOf = (element) => element.closest('[data-tree]');
+const listAt = (key) => host?.querySelector('[data-tree][data-list="' + key + '"]') ?? null;
 
 if (host !== null) {
     const config = JSON.parse(host.dataset.config ?? '{}');
@@ -65,10 +71,18 @@ if (host !== null) {
      * The rows and their places
      * ------------------------------------------------------------------------------------------------------------ */
 
-    /* The rows of the tree; none while a search finds nothing. */
-    function rows() {
-        return [...(list()?.querySelectorAll(':scope > li.boomrij') ?? [])].map((el) => ({
+    /* How many levels a list hangs a page in: the tree as deep as config.depth, the list of another menu one. */
+    const levelsOf = (tree) => Number(tree?.dataset.levels ?? limit);
+
+    /* The rows of a list, the tree of the main menu when none is given; none while a search finds nothing. */
+    function rows(tree = listAt('main')) {
+        const levels = levelsOf(tree);
+
+        return [...(tree?.querySelectorAll(':scope > li.boomrij') ?? [])].map((el) => ({
             el,
+            tree,
+            list: tree.dataset.list,
+            levels,
             id: Number(el.dataset.page),
             parent: el.dataset.parent === '' ? null : Number(el.dataset.parent),
             depth: Number(el.dataset.depth),
@@ -162,7 +176,7 @@ if (host !== null) {
             return { reason: 'under_home' };
         }
 
-        if (depth > row.depth && depth + height > limit - 1) {
+        if (depth > row.depth && depth + height > row.levels - 1) {
             return { reason: 'too_deep' };
         }
 
@@ -197,21 +211,23 @@ if (host !== null) {
         return format(texts[key] ?? '', { levels: limit });
     }
 
-    /* Every button says whether it can move its page now, and why not. */
+    /* Every button of every list says whether it can move its page now, and why not. */
     function arm() {
-        const all = rows();
+        for (const tree of lists()) {
+            const all = rows(tree);
 
-        for (const row of all) {
-            for (const button of row.el.querySelectorAll('[data-move-to]')) {
-                button.dataset.label ??= button.getAttribute('aria-label') ?? '';
+            for (const row of all) {
+                for (const button of row.el.querySelectorAll('[data-move-to]')) {
+                    button.dataset.label ??= button.getAttribute('aria-label') ?? '';
 
-                const result = target(all, row, button.dataset.moveTo);
-                const refused = result.reason !== undefined;
+                    const result = target(all, row, button.dataset.moveTo);
+                    const refused = result.reason !== undefined;
 
-                button.setAttribute('aria-disabled', refused ? 'true' : 'false');
-                button.setAttribute('aria-label', refused && result.reason !== null
-                    ? format(texts.disabled, { label: button.dataset.label, reason: reason(result.reason) })
-                    : button.dataset.label);
+                    button.setAttribute('aria-disabled', refused ? 'true' : 'false');
+                    button.setAttribute('aria-label', refused && result.reason !== null
+                        ? format(texts.disabled, { label: button.dataset.label, reason: reason(result.reason) })
+                        : button.dataset.label);
+                }
             }
         }
     }
@@ -305,9 +321,10 @@ if (host !== null) {
         return true;
     }
 
-    /* What the screen reader says once the page is in its new place, read from the tree as the server drew it. */
-    function told(id, before) {
-        const all = rows();
+    /* What the screen reader says once the page is in its new place, read from its list as the server drew it. */
+    function told(id, before, key) {
+        const tree = listAt(key);
+        const all = rows(tree);
         const row = all.find((item) => item.id === id);
 
         if (row === undefined) {
@@ -316,6 +333,10 @@ if (host !== null) {
 
         const siblings = siblingsOf(all, row);
         const replace = { title: row.title, n: siblings.indexOf(row) + 1, m: siblings.length, path: row.path };
+
+        if (tree.dataset.moved !== undefined) {
+            return format(tree.dataset.moved, replace);
+        }
 
         if (row.parent === before) {
             return format(texts.moved, replace);
@@ -349,7 +370,7 @@ if (host !== null) {
         host.removeAttribute('aria-busy');
 
         if (focus !== null) {
-            list()?.querySelector('[data-page="' + row.id + '"] [data-move-to="' + focus + '"]')?.focus();
+            listAt(row.list)?.querySelector('[data-page="' + row.id + '"] [data-move-to="' + focus + '"]')?.focus();
         }
 
         if (status !== 204) {
@@ -364,17 +385,18 @@ if (host !== null) {
             return;
         }
 
-        announce(told(row.id, row.parent));
+        announce(told(row.id, row.parent, row.list));
     }
 
     host.addEventListener('click', (event) => {
         const button = event.target.closest('[data-move-to]');
+        const tree = button === null ? null : listOf(button);
 
-        if (button === null || ! list()?.contains(button) || button.getAttribute('aria-disabled') === 'true') {
+        if (tree === null || button.getAttribute('aria-disabled') === 'true') {
             return;
         }
 
-        const all = rows();
+        const all = rows(tree);
         const row = all.find((item) => item.el.contains(button));
         const to = target(all, row, button.dataset.moveTo);
 
@@ -388,12 +410,14 @@ if (host !== null) {
      * ------------------------------------------------------------------------------------------------------------ */
 
     const OPEN = 'made-cms-pages-open';
-    const opened = remembered();
+    const BLOCKS = 'made-cms-pages-blocks';
+    const opened = remembered(OPEN);
+    const blocks = remembered(BLOCKS);
 
-    /* What the browser remembers of the pages: open or not, by id. */
-    function remembered() {
+    /* What the browser remembers under a name: open or not, by the id of a page or the key of a block. */
+    function remembered(name) {
         try {
-            const stored = JSON.parse(window.localStorage.getItem(OPEN) ?? '{}');
+            const stored = JSON.parse(window.localStorage.getItem(name) ?? '{}');
 
             return stored !== null && typeof stored === 'object' && ! Array.isArray(stored) ? stored : {};
         } catch {
@@ -401,26 +425,38 @@ if (host !== null) {
         }
     }
 
-    /* Opens or closes pages and remembers it; a browser that keeps nothing still collapses, it only forgets. */
-    function choose(choices) {
-        Object.assign(opened, choices);
+    /* Remembers choices under a name; a browser that keeps nothing still collapses, it only forgets. */
+    function remember(name, kept, choices) {
+        Object.assign(kept, choices);
 
         try {
-            window.localStorage.setItem(OPEN, JSON.stringify(opened));
+            window.localStorage.setItem(name, JSON.stringify(kept));
         } catch {
             // Nothing to remember in.
         }
     }
 
+    /* Opens or closes pages and remembers it. */
+    const choose = (choices) => remember(OPEN, opened, choices);
+
     const toggleOf = (row) => row.el.querySelector(':scope > .boomrij-klap > [data-tree-toggle]');
 
     /*
-     * Shows the tree as the editor left it: every page that holds pages opens or closes as remembered, else as the
-     * server drew it, and a row shows while every page above it is open.
+     * Shows the screen as the editor left it: every block opens or closes as remembered, else it stays open; in the
+     * tree every page that holds pages opens or closes as remembered, else as the server drew it, and a row shows while
+     * every page above it is open.
      */
     function apply() {
         let closedAt = Infinity;
         let anyOpen = false;
+
+        for (const block of host.querySelectorAll('[data-block-toggle]')) {
+            const open = blocks[block.closest('[data-block]')?.dataset.block ?? ''];
+
+            if (typeof open === 'boolean' && block.open !== open) {
+                block.open = open;
+            }
+        }
 
         for (const row of rows()) {
             const button = toggleOf(row);
@@ -474,6 +510,18 @@ if (host !== null) {
             arm();
         }
     });
+
+    /* A block that opens or closes; toggle does not bubble, so the host listens while it goes down. */
+    host.addEventListener('toggle', (event) => {
+        const block = event.target;
+        const key = block instanceof HTMLDetailsElement && block.matches('[data-block-toggle]')
+            ? block.closest('[data-block]')?.dataset.block
+            : undefined;
+
+        if (key !== undefined) {
+            remember(BLOCKS, blocks, { [key]: block.open });
+        }
+    }, true);
 
     /* ---------------------------------------------------------------------------------------------------------------
      * Searching and filtering in place
@@ -585,8 +633,8 @@ if (host !== null) {
      * and left the depth there; a line shows where it lands. Escape or a gap the tree does not offer drops nothing.
      * ------------------------------------------------------------------------------------------------------------ */
 
-    function indent() {
-        return parseFloat(getComputedStyle(list()).getPropertyValue('--boom-inspring')) || 26;
+    function indent(tree) {
+        return parseFloat(getComputedStyle(tree).getPropertyValue('--boom-inspring')) || 26;
     }
 
     /* The gap the pointer is in: before the first row that shows whose middle lies below it. */
@@ -622,14 +670,14 @@ if (host !== null) {
         return null;
     }
 
-    function show(line, others, gap, to) {
+    function show(tree, line, others, gap, to) {
         if (to === null) {
             line.remove();
 
             return;
         }
 
-        const tree = list();
+        const label = line.querySelector('.boom-plek-label');
         const next = others[gap] ?? null;
         const previous = shownBefore(others, gap);
         const top = next !== null
@@ -638,9 +686,11 @@ if (host !== null) {
 
         line.style.top = top + 'px';
         line.style.setProperty('--plek-diepte', String(to.depth));
-        line.querySelector('.boom-plek-label').textContent = to.parent === null
+        // A list of one level has no place to name: only the line shows where the page lands.
+        label.hidden = levelsOf(tree) < 2;
+        label.textContent = label.hidden ? '' : (to.parent === null
             ? texts.place_top
-            : format(texts.place_under, { parent: to.parent.title });
+            : format(texts.place_under, { parent: to.parent.title }));
 
         if (line.parentElement !== tree) {
             tree.append(line);
@@ -652,7 +702,8 @@ if (host !== null) {
             return;
         }
 
-        const all = rows();
+        const tree = listOf(grip);
+        const all = rows(tree);
         const row = all.find((item) => item.el.contains(grip));
 
         if (row === undefined || row.home) {
@@ -663,7 +714,7 @@ if (host !== null) {
 
         const { own, others } = branch(all, row);
         const line = host.querySelector('template[data-tree-place]').content.firstElementChild.cloneNode(true);
-        const unit = indent();
+        const unit = indent(tree);
         const start = { x: event.clientX, y: event.clientY };
         let pointer = { x: event.clientX, y: event.clientY };
         let moved = false;
@@ -674,7 +725,7 @@ if (host !== null) {
             const gap = gapAt(others, pointer.y);
 
             to = nearest(all, row, others, gap, row.depth + Math.round((pointer.x - start.x) / unit));
-            show(line, others, gap, to);
+            show(tree, line, others, gap, to);
         };
 
         /* Near the top or the bottom of the window the page scrolls along, faster the closer the pointer comes. */
@@ -749,7 +800,7 @@ if (host !== null) {
     host.addEventListener('pointerdown', (event) => {
         const grip = event.target.closest('.greep');
 
-        if (grip !== null && list()?.contains(grip)) {
+        if (grip !== null && listOf(grip) !== null) {
             drag(event, grip);
         }
     });

@@ -70,61 +70,84 @@
                 <p class="sr-only" data-slot="pages-found">{{ $found }}</p>
                 @if ($rows === [])
                     <p class="leeg">{{ $search === '' ? $t('pages.index.none') : $t('pages.index.none_for', ['search' => $search]) }} <a href="{{ $indexUrl }}">{{ $t('pages.index.show_all') }}</a></p>
-                @else
-                    @if ($filtered)
-                        <p class="boom-hint">{!! str_replace(':link', '<a href="'.e($indexUrl).'">'.e($t('pages.index.show_all')).'</a>', e($t('pages.index.part', ['link' => ':link']))) !!}</p>
-                    @else
-                        <div class="boom-kop">
-                            <p class="boom-hint">{{ $t('pages.tree.hint') }}</p>
-                            {{-- pages.js shows it and says what it does next: collapse while a page stands open, else expand. --}}
-                            @if ($collapsible)
-                                <button type="button" class="tekstlink klein" data-tree-all data-label-expand="{{ $expandAll }}" data-label-collapse="{{ $collapseAll }}" hidden>{{ $collapsed ? $expandAll : $collapseAll }}</button>
-                            @endif
-                        </div>
-                    @endif
-                    <ul class="boom" data-tree>
+                @elseif ($filtered)
+                    <p class="boom-hint">{!! str_replace(':link', '<a href="'.e($indexUrl).'">'.e($t('pages.index.show_all')).'</a>', e($t('pages.index.part', ['link' => ':link']))) !!}</p>
+                    <ul class="boom" data-tree data-list="main">
                         @foreach ($rows as $row)
-                            <li @class(['boomrij', 'concept' => ! $row['live'], 'ouder' => ! $row['match']])@if ($row['depth'] > 0) data-diepte="{{ min($row['depth'], 4) }}"@endif data-page="{{ $row['id'] }}" data-parent="{{ $row['parentId'] }}"@if ($row['hidden']) hidden=""@endif data-depth="{{ $row['depth'] }}"@if ($row['home']) data-home=""@elseif (! $filtered) data-move="{{ $row['moveUrl'] }}"@endif>
-                                @if ($row['home'] || $filtered)
-                                    <span class="greep-plek" aria-hidden="true"></span>
-                                @else
-                                    <span class="greep" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" focusable="false"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg></span>
-                                @endif
-                                {{-- pages.js shows the button and keeps what an editor opened; the server only gives the start. --}}
-                                <span class="boomrij-klap">@if ($row['parent'])<button type="button" class="boomklap" data-tree-toggle aria-expanded="{{ $row['collapsed'] ? 'false' : 'true' }}" aria-label="{{ $row['collapsed'] ? $row['expand'] : $row['collapse'] }}" data-label-expand="{{ $row['expand'] }}" data-label-collapse="{{ $row['collapse'] }}" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button>@elseif ($row['depth'] > 0)<span class="boomrij-slash" aria-hidden="true">/</span>@endif</span>
-                                <span class="boomrij-tekst">
-                                    <span class="boomrij-regel">
-                                        <a class="boomrij-naam" href="{{ $row['showUrl'] }}">{{ $row['title'] }}</a>
-                                        @if ($row['below'] !== null)
-                                            <span class="boomrij-eronder">{{ $row['below'] }}</span>
-                                        @endif
-                                    </span>
-                                    <span class="boomrij-regel">
-                                        <span class="boomrij-pad"@if ($row['shortPath'] !== $row['path']) title="{{ $row['path'] }}"@endif>{{ $row['shortPath'] ?? '–' }}</span>
-                                        @if ($row['attentionBelow'] !== null)
-                                            <span class="boomrij-aandacht-eronder"><span class="boomrij-stip" aria-hidden="true"></span>{{ $row['attentionBelow'] }}</span>
-                                        @endif
-                                    </span>
-                                </span>
-                                <span class="boomrij-meta">
-                                    <span class="boomrij-noot">@if ($row['attention'])<span class="boomrij-stip" aria-hidden="true"></span><span class="sr-only">{{ $t('pages.index.attention') }} </span>@endif{{ $row['note'] }}</span>
-                                    <span class="boomrij-datum"><span class="sr-only">{{ $t('pages.index.modified') }} </span>{{ $row['modified'] }}</span>
-                                </span>
-                                <span class="status{{ $row['state'] === 'live' ? ' live' : '' }}">{{ $t('pages.state.'.$row['state']) }}</span>
-                                <span class="boomrij-acties">
-                                    @unless ($row['home'] || $filtered)
-                                        <span class="boomrij-verplaats" role="group" aria-label="{{ $t('pages.tree.group', ['title' => $row['title']]) }}">
-                                            <button type="button" class="verplaatsknop" data-move-to="up" aria-label="{{ $t('pages.tree.up', ['title' => $row['title']]) }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg></button>
-                                            <button type="button" class="verplaatsknop" data-move-to="down" aria-label="{{ $t('pages.tree.down', ['title' => $row['title']]) }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg></button>
-                                            <button type="button" class="verplaatsknop" data-move-to="indent" aria-label="{{ $t('pages.tree.indent', ['title' => $row['title']]) }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 5v8a3 3 0 0 0 3 3h10"/><path d="M15 12l4 4-4 4"/></svg></button>
-                                            <button type="button" class="verplaatsknop" data-move-to="outdent" aria-label="{{ $t('pages.tree.outdent', ['title' => $row['title']]) }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg></button>
-                                        </span>
-                                    @endunless
-                                    <a class="actie klein met-icoon" href="{{ $row['editUrl'] }}" aria-label="{{ $t('pages.index.edit_label', ['title' => $row['title']]) }}">{{ $t('pages.index.edit') }}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg></a>
-                                </span>
-                            </li>
+                            @include('made-cms-package-launcher::cms.pages.partials.row')
                         @endforeach
                     </ul>
+                @else
+                    {{-- A block per menu (design 5.1). It opens and closes without a script; pages.js remembers it. --}}
+                    @foreach ($blocks as $block)
+                        @php
+                            $addErrors = $block['add'] === null ? null : $errors->getBag($block['add']['errors']);
+                            $addError = $addErrors?->has('page_id') ? $addErrors->first('page_id') : null;
+                        @endphp
+                        <section class="menublok" id="{{ $block['id'] }}" aria-labelledby="{{ $block['id'] }}-naam" data-block="{{ $block['key'] }}">
+                            <details class="menublok-klap" open data-block-toggle>
+                                <summary class="menublok-kop">
+                                    <svg class="menublok-pijl" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg>
+                                    <span class="menublok-naam" id="{{ $block['id'] }}-naam">{{ $block['name'] }}</span>
+                                    <span class="menublok-aantal">{{ $block['count'] }}<span class="sr-only"> {{ $block['pages'] }}</span></span>
+                                </summary>
+                                <div class="menublok-balk">
+                                    <p class="menublok-hint">{{ $block['hint'] }}</p>
+                                    @if ($block['key'] === 'main' && $collapsible)
+                                        {{-- pages.js shows it and says what it does next: collapse while a page stands open, else expand. --}}
+                                        <button type="button" class="tekstlink klein" data-tree-all data-label-expand="{{ $expandAll }}" data-label-collapse="{{ $collapseAll }}" hidden>{{ $collapsed ? $expandAll : $collapseAll }}</button>
+                                    @endif
+                                    @if ($block['add'] !== null)
+                                        <details class="menublok-toevoegen"@if ($addError !== null) open @endif>
+                                            <summary class="tekstlink klein">{{ $t('pages.menus.add') }}</summary>
+                                            <div class="menublok-paneel">
+                                                @if ($block['add']['none'] !== null)
+                                                    <p class="veld-hint">{{ $block['add']['none'] }}</p>
+                                                @else
+                                                    <form class="menublok-formulier" method="post" action="{{ $block['add']['url'] }}">
+                                                        @csrf
+                                                        <div @class(['veld', 'fout' => $addError !== null])>
+                                                            <label for="{{ $block['add']['field'] }}">{{ $block['add']['label'] }}</label>
+                                                            <span class="menublok-keuze">
+                                                                <select id="{{ $block['add']['field'] }}" name="page_id" required @if ($addError !== null) aria-invalid="true" aria-describedby="{{ $block['add']['field'] }}-fout" @endif>
+                                                                    @foreach ($block['add']['options'] as $option)
+                                                                        <option value="{{ $option['id'] }}">{{ $option['label'] }}</option>
+                                                                    @endforeach
+                                                                </select>
+                                                                <button type="submit" class="knop klein">{{ $t('pages.menus.add_submit') }}</button>
+                                                            </span>
+                                                            @if ($addError !== null)
+                                                                <p class="veld-fout" id="{{ $block['add']['field'] }}-fout" role="alert">{{ $addError }}</p>
+                                                            @endif
+                                                        </div>
+                                                    </form>
+                                                @endif
+                                            </div>
+                                        </details>
+                                    @endif
+                                </div>
+                                @if ($block['notice'] !== null)
+                                    <div class="melding" role="status">
+                                        <span class="bol goed" aria-hidden="true"></span>
+                                        <span class="melding-tekst">{{ $block['notice'] }}</span>
+                                    </div>
+                                @endif
+                                @if ($block['rows'] === [])
+                                    <p class="leeg">{{ $block['empty'] }}</p>
+                                @else
+                                    @php
+                                        $listAttributes = $block['levels'] > 0 ? ' data-tree data-levels="'.$block['levels'].'"' : '';
+                                        $listAttributes .= $block['moved'] !== null ? ' data-moved="'.e($block['moved']).'"' : '';
+                                    @endphp
+                                    <ul class="boom" data-list="{{ $block['key'] }}"{!! $listAttributes !!}>
+                                        @foreach ($block['rows'] as $row)
+                                            @include('made-cms-package-launcher::cms.pages.partials.row')
+                                        @endforeach
+                                    </ul>
+                                @endif
+                            </details>
+                        </section>
+                    @endforeach
                 @endif
             </div>
             <p class="paginanieuws">{{ $t('pages.index.news') }}@if ($newsUrl !== null) <a href="{{ $newsUrl }}">{{ $t('pages.index.news_link') }}</a>@endif</p>

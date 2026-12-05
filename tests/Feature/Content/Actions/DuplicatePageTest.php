@@ -17,6 +17,7 @@ use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaUsage;
+use Made\CmsPackage\Content\Models\MenuItem;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Content\Models\Route;
@@ -304,4 +305,18 @@ it('refuses a page deleted after it was loaded', function (): void {
     DeletePage::run(Page::query()->findOrFail($page->id));
 
     expect(fn (): Page => DuplicatePage::run($page))->toThrow(ModelNotFoundException::class);
+});
+
+it('puts the copy in the other menus of the page, right after it', function (): void {
+    config(['made-cms-package.menus' => ['footer' => 'Footermenu', 'top-bar' => 'Topbalk']]);
+    $page = Page::factory()->at('/contact')->inOtherMenu('footer', 0)->inOtherMenu('top-bar', 1)->create(['slug' => 'contact']);
+    $privacy = Page::factory()->at('/privacy')->inOtherMenu('footer', 1)->create(['slug' => 'privacy']);
+    $news = Page::factory()->at('/nieuws')->inOtherMenu('top-bar', 0)->create(['slug' => 'nieuws']);
+    MenuItem::factory()->for($page)->create(['menu' => 'sidebar']);
+
+    $copy = DuplicatePage::run($page);
+
+    expect(MenuItem::query()->inMenu('footer')->inMenuOrder()->pluck('page_id')->all())->toBe([$page->id, $copy->id, $privacy->id])
+        ->and(MenuItem::query()->inMenu('top-bar')->inMenuOrder()->pluck('page_id')->all())->toBe([$news->id, $page->id, $copy->id])
+        ->and(MenuItem::query()->ofPage($copy)->orderBy('menu')->pluck('menu')->all())->toBe(['footer', 'top-bar']);
 });

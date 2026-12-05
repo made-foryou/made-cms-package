@@ -207,3 +207,26 @@ it('gives no place to a page outside the menu or a page that is not in the tree'
     expect(menuTree()->menuPlaceOf(8))->toBeNull()
         ->and(menuTree()->menuPlaceOf(99))->toBeNull();
 });
+
+it('lists the pages of another menu in its order, each without the pages under it', function (): void {
+    $listed = menuTree()->listed([10, 3, 99, 2]);
+
+    expect(array_map(fn (PageNode $node): array => [$node->id, $node->depth, count($node->children)], $listed->roots))
+        ->toBe([[10, 0, 0], [3, 0, 0], [2, 0, 0]]);
+});
+
+it('keeps of another menu what the site shows: published, not hidden, whatever the pages above them are', function (): void {
+    $shown = menuTree()->listed([9, 4, 7, 8, 1])->published()->visible();
+
+    expect(array_map(fn (PageNode $node): int => $node->id, $shown->roots))->toBe([7, 8, 1]);
+});
+
+it('says the place of a page in another menu among the pages the site shows there', function (): void {
+    $items = [9, 4, 7, 8, 1];
+
+    expect(menuTree()->placeInMenu($items, 8))->toEqual(new MenuPlace(MenuPlaceReason::Position, position: 2, total: 3))
+        ->and(menuTree()->placeInMenu($items, 4))->toEqual(new MenuPlace(MenuPlaceReason::Publish, position: 1, total: 4))
+        ->and(menuTree()->placeInMenu($items, 9))->toEqual(new MenuPlace(MenuPlaceReason::WhileHidden))
+        ->and(menuTree()->placeInMenu($items, 10))->toBeNull()
+        ->and(menuTree()->placeInMenu([99], 99))->toBeNull();
+});

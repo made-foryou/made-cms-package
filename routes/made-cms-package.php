@@ -25,6 +25,7 @@ use Made\CmsPackage\Http\Controllers\Access\TwoFactorLoginController;
 use Made\CmsPackage\Http\Controllers\Access\TwoFactorSetupController;
 use Made\CmsPackage\Http\Controllers\Access\UpcomingScreenController;
 use Made\CmsPackage\Http\Controllers\Access\WhatsNewController;
+use Made\CmsPackage\Http\Controllers\Content\AddPageToMenuController;
 use Made\CmsPackage\Http\Controllers\Content\AddStripController;
 use Made\CmsPackage\Http\Controllers\Content\AltTextsController;
 use Made\CmsPackage\Http\Controllers\Content\CreateMediaFolderController;
@@ -52,6 +53,7 @@ use Made\CmsPackage\Http\Controllers\Content\MetaTagsController;
 use Made\CmsPackage\Http\Controllers\Content\MoveManyMediaController;
 use Made\CmsPackage\Http\Controllers\Content\MoveMediaController;
 use Made\CmsPackage\Http\Controllers\Content\MovePageController;
+use Made\CmsPackage\Http\Controllers\Content\MovePageInMenuController;
 use Made\CmsPackage\Http\Controllers\Content\MoveStripController;
 use Made\CmsPackage\Http\Controllers\Content\NewPageController;
 use Made\CmsPackage\Http\Controllers\Content\PagesController;
@@ -60,6 +62,7 @@ use Made\CmsPackage\Http\Controllers\Content\PublishPageNowController;
 use Made\CmsPackage\Http\Controllers\Content\RebuildSitemapController;
 use Made\CmsPackage\Http\Controllers\Content\RedirectsController;
 use Made\CmsPackage\Http\Controllers\Content\RememberMediaFolderController;
+use Made\CmsPackage\Http\Controllers\Content\RemovePageFromMenuController;
 use Made\CmsPackage\Http\Controllers\Content\RemoveStripController;
 use Made\CmsPackage\Http\Controllers\Content\RenameMediaController;
 use Made\CmsPackage\Http\Controllers\Content\RenameMediaFolderController;
@@ -195,9 +198,9 @@ Route::prefix($prefix)
                 Route::delete('sitemap/robots/{rule}', DestroyRobotsRuleController::class)->whereNumber('rule')->name('sitemap.robots.destroy');
             });
 
-            // The pages screen: the pages in the order of the menu, a page with its basics, a new page, deleting and
-            // restoring. Plain forms; a refusal goes back to the form with the error. The tree moves a page with JSON,
-            // because it reads the screen again afterwards and keeps the focus where the editor is.
+            // The pages screen: a block per menu of the site, a page with its basics, a new page, deleting and
+            // restoring. Plain forms; a refusal goes back to the form with the error. The tree and the other menus move a
+            // page with JSON, because they read the screen again afterwards and keep the focus where the editor is.
             Route::middleware(EnsureScreenAccess::using(Screen::Pages))->group(function (): void {
                 Route::get('pages', PagesController::class)->name('screens.pages');
                 Route::get('pages/new', NewPageController::class)->name('pages.create');
@@ -208,6 +211,15 @@ Route::prefix($prefix)
                 Route::put('pages/{page}/share-image', UpdatePageShareImageController::class)->whereNumber('page')->name('pages.share-image');
                 Route::put('pages/{page}/visibility', UpdatePageVisibilityController::class)->whereNumber('page')->name('pages.visibility');
                 Route::put('pages/{page}/position', MovePageController::class)->whereNumber('page')->name('pages.position');
+                Route::post('pages/menus/{menu}', AddPageToMenuController::class)->where('menu', '[a-z][a-z0-9-]*')->name('pages.menus.add');
+                Route::delete('pages/{page}/menus/{menu}', RemovePageFromMenuController::class)
+                    ->whereNumber('page')
+                    ->where('menu', '[a-z][a-z0-9-]*')
+                    ->name('pages.menus.remove');
+                Route::put('pages/{page}/menus/{menu}/position', MovePageInMenuController::class)
+                    ->whereNumber('page')
+                    ->where('menu', '[a-z][a-z0-9-]*')
+                    ->name('pages.menus.position');
                 Route::delete('pages/{page}', DeletePageController::class)->whereNumber('page')->name('pages.destroy');
                 Route::post('pages/{page}/restore', RestorePageController::class)
                     ->whereNumber('page')

@@ -85,8 +85,19 @@ it('chooses the parent from the address', function (): void {
         ->toContain('<input type="radio" name="parent_id" value="">');
 });
 
-it('puts the page in the menu unless the editor says otherwise', function (): void {
-    expect(newPageScreen())->toContain('name="in_menu" value="1" checked');
+it('puts the page in the main menu unless the editor says otherwise', function (): void {
+    expect(newPageScreen())->toContain('for="made-cms-in_menu">Zet hem in het hoofdmenu</label>')
+        ->toContain('name="in_menu" value="1" checked');
+});
+
+it('offers a switch per other menu of the site, off', function (): void {
+    config(['made-cms-package.menus' => ['footer' => 'Footermenu', 'top-bar' => 'Topbalk']]);
+
+    expect(newPageScreen())
+        ->toContain('<label class="schakel-label" for="made-cms-menu-footer">Zet hem in Footermenu</label>')
+        ->toContain('<input type="hidden" name="menus[footer]" value="0">')
+        ->toContain('id="made-cms-menu-footer" name="menus[footer]" value="1" aria-describedby="made-cms-menu-footer-hint"')
+        ->toContain('id="made-cms-menu-top-bar" name="menus[top-bar]" value="1" aria-describedby="made-cms-menu-top-bar-hint"');
 });
 
 it('sends a guest to the login page', function (): void {

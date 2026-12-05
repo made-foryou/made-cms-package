@@ -487,12 +487,14 @@ function announced(string $text): string
 }
 
 /**
- * Drags the grip of a page to a half of another row, a number of levels to the right (left when negative), with
- * pointer events at exact places: Playwright's drag lets go on the middle of its target, where above and below meet.
- * Resolves to the label of the line where the page lands just before it is let go, null without a line.
+ * Drags the grip of a page to a half of another row in a list of the pages screen (the tree of the main menu unless
+ * another menu is named), a number of levels to the right (left when negative), with pointer events at exact places:
+ * Playwright's drag lets go on the middle of its target, where above and below meet. Resolves to the label of the line
+ * where the page lands just before it is let go, null without a line.
  */
-function dragRow(int $from, int $to, string $half, int $levels = 0, bool $escape = false): string
+function dragRow(int $from, int $to, string $half, int $levels = 0, bool $escape = false, string $list = 'main'): string
 {
+    $tree = '[data-tree][data-list=\"'.$list.'\"]';
     $part = $half === 'below' ? '.75' : '.25';
     $end = $escape
         ? "window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); window.dispatchEvent(new PointerEvent('pointerup', at(toX, toY)));"
@@ -500,18 +502,19 @@ function dragRow(int $from, int $to, string $half, int $levels = 0, bool $escape
 
     return <<<JS
         () => {
-            const grip = document.querySelector('[data-page="{$from}"] .greep').getBoundingClientRect();
-            const row = document.querySelector('[data-page="{$to}"]').getBoundingClientRect();
-            const unit = parseFloat(getComputedStyle(document.querySelector('[data-tree]')).getPropertyValue('--boom-inspring'));
+            const tree = document.querySelector("{$tree}");
+            const grip = tree.querySelector('[data-page="{$from}"] .greep').getBoundingClientRect();
+            const row = tree.querySelector('[data-page="{$to}"]').getBoundingClientRect();
+            const unit = parseFloat(getComputedStyle(tree).getPropertyValue('--boom-inspring'));
             const x = grip.left + grip.width / 2;
             const y = grip.top + grip.height / 2;
             const toX = x + {$levels} * unit;
             const toY = row.top + row.height * {$part};
             const at = (clientX, clientY) => ({ bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, clientX, clientY });
 
-            document.querySelector('[data-page="{$from}"] .greep').dispatchEvent(new PointerEvent('pointerdown', at(x, y)));
+            tree.querySelector('[data-page="{$from}"] .greep').dispatchEvent(new PointerEvent('pointerdown', at(x, y)));
             window.dispatchEvent(new PointerEvent('pointermove', at(toX, toY)));
-            const label = document.querySelector('[data-tree] .boom-plek')?.textContent.trim() ?? null;
+            const label = tree.querySelector('.boom-plek')?.textContent.trim() ?? null;
             {$end}
 
             return label;

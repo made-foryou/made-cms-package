@@ -62,6 +62,7 @@ use Made\CmsPackage\Content\Events\PageRestored;
 use Made\CmsPackage\Content\Events\PageUpdated;
 use Made\CmsPackage\Content\Events\PageVisibilityChanged;
 use Made\CmsPackage\Content\Listeners\RebuildSitemaps;
+use Made\CmsPackage\Content\Menus\Menus;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Content\PageTypes\PageTypes;
@@ -97,6 +98,7 @@ class CmsPackageServiceProvider extends ServiceProvider
 
         $this->registerStripTypes();
         $this->registerPageTypes();
+        $this->registerMenus();
         $this->registerReleases();
 
         $this->registerPageRequestState();
@@ -339,6 +341,16 @@ class CmsPackageServiceProvider extends ServiceProvider
                 $this->app->make(StripTypes::class),
             );
         });
+    }
+
+    /**
+     * The menus of the site next to the main menu, checked once, the first time they are needed.
+     */
+    private function registerMenus(): void
+    {
+        $this->app->singleton(Menus::class, fn (): Menus => Menus::fromConfig(
+            (array) $this->app->make('config')->get('made-cms-package.menus', []),
+        ));
     }
 
     /**

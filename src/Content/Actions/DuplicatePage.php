@@ -18,6 +18,8 @@ use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\PageSlugTooLong;
 use Made\CmsPackage\Content\Exceptions\ParentPageDeleted;
 use Made\CmsPackage\Content\Exceptions\ParentPageNotFound;
+use Made\CmsPackage\Content\Menus\Menus;
+use Made\CmsPackage\Content\Models\MenuItem;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Route;
 use Made\CmsPackage\Content\Strips\StripTypes;
@@ -29,12 +31,14 @@ final class DuplicatePage
 
     public function __construct(
         private readonly StripTypes $stripTypes,
+        private readonly Menus $menus,
     ) {}
 
     /**
      * Copies a page into a new draft under the same parent, right after it: "{name} (kopie)" at the address of the
      * parent and "{slug}-kopie", numbered when that address is taken. The copy takes the type, the meta, the
-     * visibility, the place in the menu and the share image of the page, and its working copy as its draft, each
+     * visibility, the place in the main menu, the other menus (right after the page) and the share image of the page,
+     * and its working copy as its draft, each
      * strip under an id of its own. A strip whose type left the catalogue stays behind: nothing renders it, and the
      * catalogue no longer says which of its values are files. The pages under the page stay where they are, and the
      * copy was never published. Duplicating the home page gives an ordinary page at the top.
@@ -85,6 +89,12 @@ final class DuplicatePage
                 RenumberPages::run($siblings);
 
                 $this->copyStrips($copy, $original, $editorId);
+
+                foreach (MenuItem::query()->ofPage($original)->orderBy('menu')->pluck('menu') as $menu) {
+                    if ($this->menus->has($menu)) {
+                        PutPageInMenu::run($copy, $menu, after: $original->id);
+                    }
+                }
 
                 return [$copy->load('route'), $original];
             });

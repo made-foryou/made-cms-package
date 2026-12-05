@@ -17,6 +17,7 @@ use Made\CmsPackage\Content\Exceptions\PageNotDeleted;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\ParentPageDeleted;
+use Made\CmsPackage\Content\Models\MenuItem;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Redirect;
 
@@ -182,4 +183,15 @@ it('notes the editor who restores the page', function (): void {
     RestorePage::run($page, editorId: $editor->id);
 
     expect(Page::query()->findOrFail($page->id)->updated_by)->toBe($editor->id);
+});
+
+it('puts the restored page last in the other menus it was in', function (): void {
+    config(['made-cms-package.menus' => ['footer' => 'Footermenu']]);
+    $page = Page::factory()->inOtherMenu('footer', 0)->deletedAt(now())->create(['slug' => 'privacy']);
+    $contact = Page::factory()->at('/contact')->inOtherMenu('footer', 1)->create(['slug' => 'contact']);
+    $terms = Page::factory()->at('/voorwaarden')->inOtherMenu('footer', 2)->create(['slug' => 'voorwaarden']);
+
+    RestorePage::run($page);
+
+    expect(MenuItem::query()->inMenu('footer')->ofPagesNotDeleted()->inMenuOrder()->pluck('page_id')->all())->toBe([$contact->id, $terms->id, $page->id]);
 });

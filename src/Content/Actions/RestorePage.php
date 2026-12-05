@@ -15,6 +15,7 @@ use Made\CmsPackage\Content\Exceptions\PageNotDeleted;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\ParentPageDeleted;
+use Made\CmsPackage\Content\Models\MenuItem;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Content\Models\Route;
@@ -24,10 +25,10 @@ final class RestorePage
     use AsAction;
 
     /**
-     * Brings a deleted page back at the address of its parent and its slug, last among its siblings. The pages under
-     * it stay deleted until they are restored themselves. A redirect at that address goes: a page wins an address. When
-     * that is the redirect its removal left, the result names the page it sent visitors to: the links and redirects
-     * that went there when it was removed stay there.
+     * Brings a deleted page back at the address of its parent and its slug, last among its siblings and last in every
+     * menu next to the main menu it was in. The pages under it stay deleted until they are restored themselves. A
+     * redirect at that address goes: a page wins an address. When that is the redirect its removal left, the result
+     * names the page it sent visitors to: the links and redirects that went there when it was removed stay there.
      *
      * @throws PageNotDeleted
      * @throws ParentPageDeleted
@@ -74,6 +75,7 @@ final class RestorePage
                 $page->updated_by = $editorId;
                 $page->restore();
                 $page->route()->create(['path' => $path->value]);
+                self::putLastInItsMenus($page);
 
                 return $formerDestination;
             });
@@ -86,5 +88,18 @@ final class RestorePage
         PageRestored::dispatch($page->load('route'), $path);
 
         return new RestoredPage($page, $formerDestination);
+    }
+
+    /**
+     * A deleted page kept its rows in the menus next to the main menu: it comes back last in each of them.
+     */
+    private static function putLastInItsMenus(Page $page): void
+    {
+        foreach (MenuItem::query()->ofPage($page)->orderBy('menu')->pluck('menu') as $menu) {
+            $others = MenuItem::query()->inMenu($menu)->lockedForChange()->get(['id', 'page_id', 'position'])->where('page_id', '!=', $page->id);
+            $last = $others->max('position');
+
+            MenuItem::query()->inMenu($menu)->ofPage($page)->toBase()->update(['position' => is_numeric($last) ? (int) $last + 1 : 0]);
+        }
     }
 }

@@ -107,7 +107,8 @@ the odd places as `<em>`.
 ## Layout shell and what must not block the frame
 
 - Put the header, the menu (from `ListMenuPages::run()`, `->roots` for one level, `$item->path?->value` for the link),
-  and the footer in the layout, outside the strips.
+  and the footer in the layout, outside the strips. Every other menu of the design (a footer menu, a top bar) is named
+  in config `menus` (`'footer' => 'Footermenu'`) and read with `ListMenuPages::run('footer')`, one level in its own order.
 - Print the head with `<x-made-cms::meta :page="$page" />` (with Inertia: `DescribePageMeta::run($page)->toArray()`
   in `<Head>`, and without SSR in the root Blade view), not a `<title>` or `og:` tags of your own: it writes the title
   and description editors set for Google, the canonical address, `noindex`, the Open Graph tags with the share image

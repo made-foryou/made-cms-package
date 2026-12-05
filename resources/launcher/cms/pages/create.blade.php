@@ -110,6 +110,9 @@
                     'hint' => $t('pages.new.place.in_menu_hint'),
                     'checked' => true,
                 ])
+                @foreach ($menuSwitches as $menuSwitch)
+                    @include('made-cms-package-launcher::cms.pages.partials.switch', $menuSwitch)
+                @endforeach
                 <div class="knoppen">
                     <button type="submit" class="knop">{{ $t('pages.new.submit') }}</button>
                     <button type="button" class="tekstlink" data-back hidden>{{ $t('pages.new.back') }}</button>

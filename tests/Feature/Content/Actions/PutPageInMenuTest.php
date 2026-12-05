@@ -88,13 +88,16 @@ it('refuses the main menu and a menu the site does not name', function (string $
     expect(MenuItem::query()->count())->toBe(0);
 })->with([Menus::MAIN, 'sidebar']);
 
-it('puts a page in by its id, and refuses a deleted page or one that is not there', function (): void {
-    $page = Page::factory()->create();
+it('puts a page in by its id and hands it back, and refuses a deleted page or one that is not there', function (): void {
+    $page = Page::factory()->create(['title' => 'Lid worden']);
     $deleted = Page::factory()->deletedAt(now())->create();
 
-    PutPageInMenu::run($page->id, 'footer');
+    $put = PutPageInMenu::run($page->id, 'footer');
 
     expect(footerOrder())->toBe([$page->id])
+        ->and($put->id)->toBe($page->id)
+        ->and($put->title)->toBe('Lid worden')
+        ->and(PutPageInMenu::run($page, 'footer')->id)->toBe($page->id)
         ->and(fn () => PutPageInMenu::run($deleted->id, 'footer'))->toThrow(PageNotFound::class, "Page [{$deleted->id}] is not on the site.")
-        ->and(fn () => PutPageInMenu::run(9999, 'footer'))->toThrow(PageNotFound::class);
+        ->and(fn () => PutPageInMenu::run(missingId(), 'footer'))->toThrow(PageNotFound::class);
 });

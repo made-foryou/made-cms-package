@@ -1624,6 +1624,153 @@ ul.lijst {
     margin-top: 0;
 }
 
+/* The blocks of the pages screen (design Pagina's 5.1): one per menu and one with the pages in no menu. Each opens and
+   closes without a script (details); pages.js remembers it. */
+.menublok + .menublok {
+    margin-top: 10px;
+}
+
+.menublok-klap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.menublok-kop {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 8px;
+    margin: 0 10px;
+    padding: 6px;
+    border-radius: 8px;
+    color: var(--made-inhoud-zwak);
+    font: 500 12px/1.3 var(--font-tekst);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    list-style: none;
+    cursor: pointer;
+}
+
+.menublok-kop::-webkit-details-marker {
+    display: none;
+}
+
+.menublok-kop:hover {
+    color: var(--made-inhoud);
+}
+
+.menublok-pijl {
+    flex-shrink: 0;
+    transition: transform 200ms var(--ease-uit);
+}
+
+.menublok-klap[open] > .menublok-kop .menublok-pijl {
+    transform: rotate(90deg);
+}
+
+.menublok-aantal {
+    letter-spacing: 0;
+    opacity: .8;
+}
+
+.menublok-balk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 16px;
+    margin-top: -6px;
+    padding: 0 16px;
+}
+
+.menublok-hint {
+    flex: 1 1 320px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--made-inhoud-zwak);
+}
+
+.menublok .leeg {
+    margin: 0;
+    padding: 14px 16px;
+    border: 1.5px dashed var(--made-rand);
+    border-radius: var(--made-radius-m);
+}
+
+/* "Pagina toevoegen": a panel under its link, like the account menu, with a list of the pages not in the menu yet. */
+.menublok-toevoegen {
+    position: relative;
+}
+
+.menublok-toevoegen > summary {
+    color: var(--made-link);
+    list-style: none;
+    cursor: pointer;
+}
+
+.menublok-toevoegen > summary::-webkit-details-marker {
+    display: none;
+}
+
+.menublok-paneel {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 8px);
+    right: 0;
+    box-sizing: border-box;
+    width: 380px;
+    max-width: calc(100vw - 32px);
+    padding: 16px;
+    border: 1.5px solid var(--made-rand);
+    border-radius: var(--made-radius-m);
+    background: var(--made-oppervlak-verhoogd);
+    box-shadow: 0 12px 32px rgb(14 43 38 / 18%);
+    animation: menu-in 200ms var(--ease-uit) backwards;
+}
+
+.menublok-paneel .veld-hint {
+    margin: 0;
+}
+
+.menublok-paneel .veld {
+    gap: 6px;
+}
+
+.menublok-paneel .veld label {
+    font-size: 13px;
+}
+
+.menublok-keuze {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.menublok-paneel .veld .menublok-keuze select {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 10px 12px;
+    font-size: 15px;
+}
+
+.menublok-keuze .knop {
+    min-height: 44px;
+    padding: 10px 16px;
+}
+
+/* Which menus hold a page, after its address. */
+.boomrij-menus {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--made-inhoud-zwak);
+}
+
+.boomrij-uit {
+    display: contents;
+}
+
 .boom-meldplek .melding-tekst {
     font-weight: 600;
     overflow-wrap: anywhere;
@@ -5633,6 +5780,20 @@ button.tekstlink.alarm {
 
     .boomrij-acties {
         flex-wrap: wrap;
+    }
+
+    /* A row of another menu has a grip but no arrow; a row in no menu has neither. */
+    .boomrij:not(:has(> .boomrij-klap)) :is(.boomrij-meta, .boomrij-acties) {
+        padding-left: 26px;
+    }
+
+    .boomrij:not(:has(> .boomrij-klap, > .greep)) :is(.boomrij-meta, .boomrij-acties) {
+        padding-left: 0;
+    }
+
+    .menublok-paneel {
+        right: auto;
+        left: 0;
     }
 
     .boomrij-verplaats {

@@ -50,6 +50,9 @@ final class PageRedirect
     /** The flash that makes the card "Wat er eerder gebeurde" say once what putting a version back did. */
     private const string VERSION_RESTORED = 'made-cms-package.page_version_restored';
 
+    /** The flash that makes the block of a menu on the pages screen say once which page came in or went out. */
+    private const string MENU_CHANGED = 'made-cms-package.menu_changed';
+
     public static function created(Page $page): RedirectResponse
     {
         return redirect()->route('made-cms-package.pages.show', ['page' => $page->id])->with(self::CREATED, $page->id);
@@ -158,6 +161,55 @@ final class PageRedirect
         return new RestoredVersion($flash['number'], ($flash['replaced'] ?? false) === true, ($flash['draft'] ?? false) === true);
     }
 
+    /**
+     * The block of a menu on the pages screen, where putting a page in that menu and taking one out go back to.
+     */
+    public static function menuBlock(string $menu): string
+    {
+        return 'made-cms-blok-'.$menu;
+    }
+
+    /**
+     * The error bag of "Pagina toevoegen" in the block of a menu, so only that block shows a refusal.
+     */
+    public static function menuErrors(string $menu): string
+    {
+        return 'menu-'.$menu;
+    }
+
+    /**
+     * Back to the block of the menu, which says once that the page is in it now.
+     */
+    public static function putInMenu(Page $page, string $menu): RedirectResponse
+    {
+        return self::menuChanged($page, $menu, 'added');
+    }
+
+    /**
+     * Back to the block of the menu, which says once that the page is out of it.
+     */
+    public static function takenOutOfMenu(Page $page, string $menu): RedirectResponse
+    {
+        return self::menuChanged($page, $menu, 'removed');
+    }
+
+    /**
+     * The menu whose block says what changed right before, the change (added or removed) and the name of the page;
+     * null when nothing changed.
+     *
+     * @return array{menu: string, change: string, title: string}|null
+     */
+    public static function justChangedMenu(Request $request): ?array
+    {
+        $flash = $request->hasSession() ? $request->session()->get(self::MENU_CHANGED) : null;
+
+        if (! is_array($flash) || ! is_string($flash['menu'] ?? null) || ! in_array($flash['change'] ?? null, ['added', 'removed'], true) || ! is_string($flash['title'] ?? null)) {
+            return null;
+        }
+
+        return ['menu' => $flash['menu'], 'change' => $flash['change'], 'title' => $flash['title']];
+    }
+
     public static function published(Page $page): RedirectResponse
     {
         return redirect()->route('made-cms-package.pages.show', ['page' => $page->id])
@@ -216,5 +268,12 @@ final class PageRedirect
                 'title' => $restored->page->title,
                 'destination' => $restored->formerDestination?->title,
             ]);
+    }
+
+    private static function menuChanged(Page $page, string $menu, string $change): RedirectResponse
+    {
+        return redirect()->route('made-cms-package.screens.pages')
+            ->withFragment(self::menuBlock($menu))
+            ->with(self::MENU_CHANGED, ['menu' => $menu, 'change' => $change, 'title' => $page->title]);
     }
 }

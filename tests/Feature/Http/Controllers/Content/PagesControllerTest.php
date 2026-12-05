@@ -64,7 +64,7 @@ it('is never stored by a cache, framed or indexed', function (): void {
 
 it('introduces the screen and links to a new page', function (): void {
     expect(pagesScreen())
-        ->toContain('Alles wat je site aan pagina’s heeft, in de volgorde van het menu.')
+        ->toContain('Alles wat je site aan pagina’s heeft, per menu.')
         ->toContain('<a class="knop" href="/made-cms/pages/new">Nieuwe pagina</a>')
         ->toContain('Je site heeft nog geen pagina’s.');
 });
@@ -212,7 +212,7 @@ it('tells how to move a page and hands the tree what it needs to move one', func
     $html = pagesScreen();
     $config = json_decode(htmlspecialchars_decode(str($html)->after('data-pages data-config="')->before('"')->value()), true);
 
-    expect($html)->toContain('Sleep een pagina om de volgorde te veranderen; sleep hem naar rechts om hem onder een andere te hangen.')
+    expect($html)->toContain('Volgt de opbouw van je site. Sleep een pagina om de volgorde te veranderen, of naar rechts om hem onder een andere te hangen.')
         ->toContain('<div class="boom-meldplek" role="status" data-slot="tree-notice"></div>')
         ->toContain('<p class="sr-only" aria-live="polite" data-slot="tree-announce"></p>')
         ->toMatch('#<script type="module" src="[^"]*/pages\.js[^"]*"#')
@@ -232,7 +232,8 @@ it('tells per page what still needs doing', function (): void {
         ->toContain('<span class="boomrij-noot">wijzigingen in concept</span>')
         ->toContain('<span class="boomrij-noot">nog leeg, nooit gepubliceerd</span>')
         ->toContain('<span class="boomrij-noot">nog niet gepubliceerd</span>')
-        ->toContain('<span class="boomrij-noot">niet in het menu</span>');
+        ->toContain('<span class="boomrij-noot"></span>')
+        ->toContain('<span class="boomrij-menus"><span aria-hidden="true">· </span>niet in het hoofdmenu</span>');
 });
 
 it('names a hidden page hidden and says it is out of the menu and the sitemap, a hidden draft a draft', function (): void {
@@ -282,7 +283,7 @@ it('speaks English when the launcher locale is English', function (): void {
 
     expect(pagesScreen())->toContain('<h1 id="made-cms-titel">Pages</h1>')
         ->toContain('New page')
-        ->toContain('Order of the menu')
+        ->toContain('The structure of your site is at the main menu')
         ->toContain('<span class="status">Draft</span>');
 });
 
@@ -294,7 +295,7 @@ describe('the row of a page', function (): void {
     it('marks a page that asks for attention with a dot and says what first', function (): void {
         Page::factory()->published()->withStrips([storedStrip()])->inMenu(false)->at('/teams')->create(['title' => 'Onze teams']);
 
-        expect(pagesScreen())->toContain('<span class="boomrij-noot"><span class="boomrij-stip" aria-hidden="true"></span><span class="sr-only">Vraagt aandacht: </span>omschrijving leeg, niet in het menu</span>');
+        expect(pagesScreen())->toContain('<span class="boomrij-noot"><span class="boomrij-stip" aria-hidden="true"></span><span class="sr-only">Vraagt aandacht: </span>omschrijving leeg</span>');
     });
 
     it('says on the row that the description is longer than Google shows', function (): void {
@@ -424,7 +425,7 @@ describe('the state of the site', function (): void {
         Page::factory()->atPosition(6)->published()->hidden()->withStrips([storedStrip()])->at('/privacy')->create(['title' => 'Privacy']);
 
         expect(stateCards(pagesScreen()))->toBe([
-            '4 pagina’s live · waarvan 3 in het menu',
+            '4 pagina’s live · waarvan 3 in een menu',
             '2 met wijzigingen in concept · Over ons en Jeugd',
             '2 vragen aandacht · omschrijving leeg en titel te lang',
             '2 verborgen voor bezoekers · Bedankt en Privacy, bewust buiten menu en sitemap',
@@ -443,7 +444,7 @@ describe('the state of the site', function (): void {
         Page::factory()->published()->withMeta(null, 'Welkom.')->withStrips([storedStrip()])->at('/')->create(['title' => 'Home']);
 
         expect(stateCards(pagesScreen()))->toBe([
-            '1 pagina live · waarvan 1 in het menu',
+            '1 pagina live · waarvan 1 in een menu',
             '0 met wijzigingen in concept · alles is gepubliceerd',
             '0 vragen aandacht · alles staat er goed voor',
             '0 verborgen voor bezoekers · alles is zichtbaar',
@@ -589,4 +590,164 @@ it('says that news items are not in the list, with the way to them for whoever o
         ->toContain('<p class="paginanieuws">Nieuwsberichten staan niet in deze lijst: die horen bij de verzameling Nieuws en krijgen vanzelf hun plek op de site. <a href="/made-cms/news">Naar Nieuws</a></p>')
         ->and(pagesScreen(Role::SeoSpecialist))
         ->toContain('<p class="paginanieuws">Nieuwsberichten staan niet in deze lijst: die horen bij de verzameling Nieuws en krijgen vanzelf hun plek op de site.</p>');
+});
+
+describe('the menus of the site', function (): void {
+    beforeEach(function (): void {
+        config(['made-cms-package.menus' => ['footer' => 'Footermenu', 'top-bar' => 'Topbalk']]);
+
+        $this->home = Page::factory()->atPosition(0)->at('/')->create(['title' => 'Home', 'slug' => '']);
+        $this->about = Page::factory()->atPosition(1)->at('/over-ons')->create(['title' => 'Over ons', 'slug' => 'over-ons']);
+        $this->team = Page::factory()->under($this->about)->atPosition(0)->at('/over-ons/team')->create(['title' => 'Team', 'slug' => 'team']);
+        $this->contact = Page::factory()->atPosition(2)->inOtherMenu('footer', 0)->at('/contact')->create(['title' => 'Contact', 'slug' => 'contact']);
+        $this->join = Page::factory()->atPosition(3)->inMenu(false)->inOtherMenu('footer', 1)->at('/lid-worden')->create(['title' => 'Lid worden', 'slug' => 'lid-worden']);
+        $this->privacy = Page::factory()->atPosition(4)->inMenu(false)->at('/privacy')->create(['title' => 'Privacy', 'slug' => 'privacy']);
+    });
+
+    /**
+     * The block of a menu on the pages screen, from its opening tag to its end.
+     */
+    function blockOf(string $html, string $id): string
+    {
+        return str($html)->after('<section class="menublok" id="'.$id.'"')->before('</section>')->value();
+    }
+
+    /**
+     * The names in a block, in its order.
+     *
+     * @return list<string>
+     */
+    function blockNames(string $block): array
+    {
+        preg_match_all('~<a class="boomrij-naam"[^>]*>(.*?)</a>~', $block, $names);
+
+        return $names[1];
+    }
+
+    it('shows the main menu with the whole tree, each other menu in its own order and the pages in no menu', function (): void {
+        $html = pagesScreen();
+
+        expect(strpos($html, 'id="made-cms-blok-main"'))->toBeLessThan(strpos($html, 'id="made-cms-blok-footer"'))
+            ->and(strpos($html, 'id="made-cms-blok-footer"'))->toBeLessThan(strpos($html, 'id="made-cms-blok-top-bar"'))
+            ->and(strpos($html, 'id="made-cms-blok-top-bar"'))->toBeLessThan(strpos($html, 'id="made-cms-geen-menu"'))
+            ->and(blockNames(blockOf($html, 'made-cms-blok-main')))->toBe(['Home', 'Over ons', 'Team', 'Contact', 'Lid worden', 'Privacy'])
+            ->and(blockNames(blockOf($html, 'made-cms-blok-footer')))->toBe(['Contact', 'Lid worden'])
+            ->and(blockNames(blockOf($html, 'made-cms-blok-top-bar')))->toBe([])
+            ->and(blockNames(blockOf($html, 'made-cms-geen-menu')))->toBe(['Privacy']);
+    });
+
+    it('names each block with the number of pages in its menu and says what it is for', function (): void {
+        $html = pagesScreen();
+
+        expect(blockOf($html, 'made-cms-blok-main'))
+            ->toContain('<span class="menublok-naam" id="made-cms-blok-main-naam">Hoofdmenu</span>')
+            ->toContain('<span class="menublok-aantal">4<span class="sr-only"> pagina’s</span></span>')
+            ->toContain('Volgt de opbouw van je site.')
+            ->and(blockOf($html, 'made-cms-blok-footer'))
+            ->toContain('aria-labelledby="made-cms-blok-footer-naam" data-block="footer"')
+            ->toContain('<details class="menublok-klap" open data-block-toggle>')
+            ->toContain('<span class="menublok-naam" id="made-cms-blok-footer-naam">Footermenu</span>')
+            ->toContain('<span class="menublok-aantal">2<span class="sr-only"> pagina’s</span></span>')
+            ->toContain('Eigen volgorde, los van de opbouw van je site.')
+            ->and(blockOf($html, 'made-cms-blok-top-bar'))->toContain('<p class="leeg">Er staat nog geen pagina in Topbalk.</p>')
+            ->and(blockOf($html, 'made-cms-geen-menu'))
+            ->toContain('<span class="menublok-naam" id="made-cms-geen-menu-naam">In geen menu</span>')
+            ->toContain('Bereikbaar via een link of het adres.');
+    });
+
+    it('says by the address which menus hold a page', function (): void {
+        $html = pagesScreen();
+        $main = blockOf($html, 'made-cms-blok-main');
+        $footer = blockOf($html, 'made-cms-blok-footer');
+        $note = static fn (string $text): string => '<span class="boomrij-menus"><span aria-hidden="true">· </span>'.$text.'</span>';
+
+        expect(rowOf($main, $this->contact))->toContain($note('ook in Footermenu'))
+            ->and(rowOf($main, $this->join))->toContain($note('niet in het hoofdmenu, wel in Footermenu'))
+            ->and(rowOf($main, $this->privacy))->toContain($note('niet in het hoofdmenu'))
+            ->and(rowOf($main, $this->about))->not->toContain('boomrij-menus')
+            ->and(rowOf($footer, $this->contact))->toContain($note('ook in het hoofdmenu'))
+            ->and(rowOf($footer, $this->join))->not->toContain('boomrij-menus');
+    });
+
+    it('moves a page in another menu by its grip and the buttons up and down, with its whole address', function (): void {
+        $footer = blockOf(pagesScreen(), 'made-cms-blok-footer');
+
+        expect($footer)->toContain('<ul class="boom" data-list="footer" data-tree data-levels="1" data-moved=":title staat nu op plek :n van :m in Footermenu.">')
+            ->toContain('<li class="boomrij concept" data-page="'.$this->contact->id.'" data-parent="" data-depth="0" data-move="/made-cms/pages/'.$this->contact->id.'/menus/footer/position">')
+            ->and(rowOf($footer, $this->contact))
+            ->toContain('<span class="greep" aria-hidden="true">')
+            ->toContain('role="group" aria-label="Contact verplaatsen in Footermenu"')
+            ->toContain('data-move-to="up" aria-label="Contact een plek omhoog"')
+            ->toContain('data-move-to="down" aria-label="Contact een plek omlaag"')
+            ->not->toContain('data-move-to="indent"')
+            ->not->toContain('data-tree-toggle')
+            ->toContain('<span class="boomrij-pad">/contact</span>');
+    });
+
+    it('takes a page out of another menu with a form of its own', function (): void {
+        expect(rowOf(blockOf(pagesScreen(), 'made-cms-blok-footer'), $this->join))
+            ->toContain('<form class="boomrij-uit" method="post" action="/made-cms/pages/'.$this->join->id.'/menus/footer">')
+            ->toContain('<input type="hidden" name="_method" value="DELETE">')
+            ->toContain('<button type="submit" class="actie klein" aria-label="Lid worden uit Footermenu halen">Uit het menu</button>');
+    });
+
+    it('adds a page from the pages not in the menu yet, in the order of the tree', function (): void {
+        $footer = blockOf(pagesScreen(), 'made-cms-blok-footer');
+
+        expect($footer)->toContain('<summary class="tekstlink klein">Pagina toevoegen</summary>')
+            ->toContain('<form class="menublok-formulier" method="post" action="/made-cms/pages/menus/footer">')
+            ->toContain('<label for="made-cms-menu-pagina-footer">Pagina voor Footermenu</label>')
+            ->and(str($footer)->after('name="page_id"')->before('</select>')->matchAll('~<option value="\d+">(.*?)</option>~')->all())
+            ->toBe(['Home', 'Over ons', '– Team', 'Privacy'])
+            ->and($footer)->toContain('<option value="'.$this->team->id.'">– Team</option>');
+    });
+
+    it('says so when every page is in the menu already', function (): void {
+        config(['made-cms-package.menus' => ['footer' => 'Footermenu']]);
+        foreach ([$this->home, $this->about, $this->team, $this->privacy] as $position => $page) {
+            Page::query()->whereKey($page->id)->first()?->menuItems()->create(['menu' => 'footer', 'position' => $position + 2]);
+        }
+
+        expect(blockOf(pagesScreen(), 'made-cms-blok-footer'))->toContain('<p class="veld-hint">Elke pagina staat al in Footermenu.</p>')
+            ->not->toContain('name="page_id"');
+    });
+
+    it('shows a refusal in the block of its menu only, with the form open', function (): void {
+        $editor = Editor::factory()->create();
+
+        $this->actingAs($editor, 'made-cms')->from('/made-cms/pages')->post('made-cms/pages/menus/footer', ['page_id' => missingId()]);
+        $html = (string) $this->get('made-cms/pages')->getContent();
+
+        expect(blockOf($html, 'made-cms-blok-footer'))
+            ->toContain('<details class="menublok-toevoegen" open >')
+            ->toContain('<p class="veld-fout" id="made-cms-menu-pagina-footer-fout" role="alert">Die pagina is er niet meer. Kies een andere.</p>')
+            ->and(blockOf($html, 'made-cms-blok-top-bar'))->not->toContain('veld-fout')->not->toContain('menublok-toevoegen" open');
+    });
+
+    it('leaves out the deleted pages and shows a draft in a menu as a draft', function (): void {
+        DeletePage::run($this->join);
+
+        $footer = blockOf(pagesScreen(), 'made-cms-blok-footer');
+
+        expect(blockNames($footer))->toBe(['Contact'])
+            ->and(rowOf($footer, $this->contact))->toContain('<span class="status">Concept</span>');
+    });
+
+    it('shows only the main menu, and the pages in no menu, on a site without other menus', function (): void {
+        config(['made-cms-package.menus' => []]);
+
+        $html = pagesScreen();
+
+        expect(substr_count($html, '<section class="menublok"'))->toBe(2)
+            ->and(blockNames(blockOf($html, 'made-cms-geen-menu')))->toBe(['Lid worden', 'Privacy'])
+            ->and(rowOf(blockOf($html, 'made-cms-blok-main'), $this->join))->toContain('niet in het hoofdmenu</span>');
+    });
+
+    it('shows only the part of the tree a search finds, without the blocks', function (): void {
+        $html = (string) $this->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages?q=lid')->getContent();
+
+        expect($html)->not->toContain('class="menublok"')
+            ->toContain('<ul class="boom" data-tree data-list="main">')
+            ->and(rowOf($html, $this->join))->toContain('niet in het hoofdmenu, wel in Footermenu');
+    });
 });

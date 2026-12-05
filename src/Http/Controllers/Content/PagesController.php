@@ -9,21 +9,31 @@ use Made\CmsPackage\Access\Actions\ListScreens;
 use Made\CmsPackage\Access\Actions\NameEditors;
 use Made\CmsPackage\Content\Actions\ListDeletedPages;
 use Made\CmsPackage\Content\Actions\OpenPagesOverview;
+use Made\CmsPackage\Content\Menus\Menus;
 use Made\CmsPackage\Http\Launcher\Visitor;
 use Made\CmsPackage\Http\Requests\Content\ShowPagesRequest;
+use Made\CmsPackage\Http\Responses\PageRedirect;
 use Made\CmsPackage\Http\Responses\PagesResponse;
 
 /**
- * The pages screen: every page in the order of the menu with how it stands, and the deleted pages that can be
- * restored.
+ * The pages screen: a block per menu of the site with how each page stands, the pages in no menu, and the deleted
+ * pages that can be restored.
  */
 final class PagesController
 {
-    public function __invoke(ShowPagesRequest $request): Response
+    public function __invoke(ShowPagesRequest $request, Menus $menus): Response
     {
         $editor = Visitor::requireEditor($request);
         $overview = OpenPagesOverview::run($request->toData());
 
-        return PagesResponse::make($editor, ListScreens::run($editor), $overview, NameEditors::run($overview->shown->editors()), ListDeletedPages::run());
+        return PagesResponse::make(
+            editor: $editor,
+            screens: ListScreens::run($editor),
+            overview: $overview,
+            names: NameEditors::run($overview->shown->editors()),
+            deleted: ListDeletedPages::run(),
+            menus: $menus,
+            changed: PageRedirect::justChangedMenu($request),
+        );
     }
 }

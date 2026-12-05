@@ -24,14 +24,16 @@ abstract class LauncherRequest extends FormRequest
     }
 
     /**
-     * Refuses the request with a message under a field, back where a refusal of its validation goes, so a form that
-     * goes back to its card (a fragment) does so for a refusal of the action too.
+     * Refuses the request with a message under a field, back where a refusal of its validation goes and in the same
+     * error bag, so a form that goes back to its card (a fragment) does so for a refusal of the action too.
      *
      * @throws ValidationException
      */
     public function reject(string $field, string $error): never
     {
-        throw ValidationException::withMessages([$field => $this->error($error)])->redirectTo($this->getRedirectUrl());
+        throw ValidationException::withMessages([$field => $this->error($error)])
+            ->errorBag($this->errorBag)
+            ->redirectTo($this->getRedirectUrl());
     }
 
     /**
@@ -41,7 +43,9 @@ abstract class LauncherRequest extends FormRequest
      */
     public function rejectWith(string $field, string $message): never
     {
-        throw ValidationException::withMessages([$field => $message])->redirectTo($this->getRedirectUrl());
+        throw ValidationException::withMessages([$field => $message])
+            ->errorBag($this->errorBag)
+            ->redirectTo($this->getRedirectUrl());
     }
 
     /**

@@ -47,11 +47,10 @@ final class SavePageTagsRequest extends LauncherRequest
 
     public function toData(): PageTagChoice
     {
-        $tags = $this->input('tags', []);
         $name = $this->input('new_tag');
 
         return new PageTagChoice(
-            tagIds: array_values(array_map(intval(...), is_array($tags) ? array_filter($tags, is_numeric(...)) : [])),
+            tagIds: $this->ticked('tags'),
             newName: $this->boolean('make') && is_string($name) && trim($name) !== '' ? $name : null,
         );
     }

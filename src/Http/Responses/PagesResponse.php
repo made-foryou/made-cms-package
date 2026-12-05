@@ -25,6 +25,7 @@ use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\Menu;
 use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\Shell;
+use Made\CmsPackage\Http\Cms\TagOptions;
 use Made\CmsPackage\Http\Cms\Words;
 use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
 use Made\CmsPackage\Support\Locale;
@@ -105,12 +106,7 @@ final class PagesResponse
             'blocks' => $filtered || $rows === [] ? [] : self::blocks($overview, $tree, $menus, $names, $changed, $tagged === null ? null : [$tagged['block'], (string) $taggedNotice], $locale),
             // A searched tree has no blocks: the notice of its window stands above it.
             'taggedNotice' => $filtered ? $taggedNotice : null,
-            'tagOptions' => array_map(static fn (TagSummary $tag): array => [
-                'id' => $tag->id,
-                'name' => $tag->name,
-                'search' => mb_strtolower($tag->name),
-                'pages' => trans_choice('made-cms-package::pages.tags.pages', $tag->pages, ['count' => $tag->pages], $locale),
-            ], $overview->tags->all()),
+            'tagOptions' => TagOptions::of($overview->tags->all(), $locale),
             'tagMake' => (string) __('made-cms-package::pages.tags.make', [], $locale),
             'deleted' => array_map(static fn (DeletedPage $page): array => [
                 'title' => $page->title,
@@ -440,7 +436,7 @@ final class PagesResponse
             'block' => $block,
             'field' => 'made-cms-tag-'.$block.'-'.$node->id,
             'errors' => PageRedirect::tagErrors($block, $node->id),
-            'ticked' => array_map(static fn (TagSummary $tag): array => ['id' => $tag->id, 'name' => $tag->name, 'search' => mb_strtolower($tag->name)], $tags),
+            'ticked' => TagOptions::of($tags, $locale, array_map(static fn (TagSummary $tag): int => $tag->id, $tags)),
         ];
     }
 

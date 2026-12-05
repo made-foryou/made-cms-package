@@ -1,0 +1,2 @@
+{{-- A tag to tick in a list of tags: $tag of Http\Cms\TagOptions, ticked when $checked says so (its own choice when left out). --}}
+<label class="tagkeuze-optie" data-tag-name="{{ $tag['search'] }}"><input type="checkbox" name="tags[]" value="{{ $tag['id'] }}"{!! ($checked ?? $tag['checked']) ? ' checked' : '' !!}><span class="tagkeuze-naam">{{ $tag['name'] }}</span><span class="tagkeuze-aantal">{{ $tag['pages'] }}</span></label>

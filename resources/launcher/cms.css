@@ -2647,6 +2647,75 @@ a.paginabestand:hover .paginabestand-naam {
     gap: 10px;
 }
 
+/* The tags of a page in its basics: a row in the frame of a switch, with the names as in a row of the pages screen,
+   that opens to the list of the window of a row and a field for a new tag. */
+.tagvak {
+    border: 1.5px solid var(--made-rand);
+    border-radius: var(--made-radius-s);
+    background: var(--made-oppervlak);
+}
+
+.tagvak-kop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 14px 16px;
+    border-radius: var(--made-radius-s);
+    list-style: none;
+    cursor: pointer;
+}
+
+.tagvak-kop::-webkit-details-marker {
+    display: none;
+}
+
+.tagvak-namen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 4px;
+}
+
+.tagvak-kies {
+    flex-shrink: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--made-link);
+}
+
+.tagvak-kies::after {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-left: 8px;
+    border-right: 2px solid currentcolor;
+    border-bottom: 2px solid currentcolor;
+    transform: translateY(-3px) rotate(45deg);
+    transition: transform 200ms var(--ease-uit);
+}
+
+.tagvak[open] .tagvak-kies::after {
+    transform: translateY(1px) rotate(-135deg);
+}
+
+.tagvak-inhoud {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 4px 16px 16px;
+}
+
+.tagvak-inhoud .tagkeuze-lijst {
+    max-height: 288px;
+    overflow-y: auto;
+}
+
+.tagvak-inhoud .tagkeuze-optie:hover {
+    background: var(--made-oppervlak-verhoogd);
+}
+
 /* "Publiceren op een moment": the moment hangs under its switch, in the same frame, only while the switch is on. */
 .planning-blok {
     display: flex;

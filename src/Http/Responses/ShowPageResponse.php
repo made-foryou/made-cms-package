@@ -29,11 +29,13 @@ use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\PageReferences;
 use Made\CmsPackage\Content\Data\PageRemoval;
 use Made\CmsPackage\Content\Data\PageSummary;
+use Made\CmsPackage\Content\Data\PageTags;
 use Made\CmsPackage\Content\Data\PageTree;
 use Made\CmsPackage\Content\Data\ReferringPage;
 use Made\CmsPackage\Content\Data\RestoredVersion;
 use Made\CmsPackage\Content\Data\ShareImageDescription;
 use Made\CmsPackage\Content\Data\ShareImageFit;
+use Made\CmsPackage\Content\Data\TagSummary;
 use Made\CmsPackage\Content\Data\VersionSummary;
 use Made\CmsPackage\Content\Enums\AttentionReason;
 use Made\CmsPackage\Content\Enums\MenuPlaceReason;
@@ -59,6 +61,7 @@ use Made\CmsPackage\Http\Cms\MissingAltLinks;
 use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Cms\SiteAddress;
+use Made\CmsPackage\Http\Cms\TagOptions;
 use Made\CmsPackage\Http\Cms\UploadField;
 use Made\CmsPackage\Http\Cms\Words;
 use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
@@ -105,6 +108,7 @@ final class ShowPageResponse
      * @param  array{from: string, to: string, under: int}|null  $moved  where the basics moved the page right before
      * @param  Menus  $menus  the menus the site names next to the main menu, a switch each in the basics
      * @param  OtherMenus  $otherMenus  the pages in those menus (ListOtherMenus)
+     * @param  PageTags  $tags  the tags of the site and of each page (ListPageTags), to tick in the basics
      * @param  string|null  $removalStep  the step of removing the page that is open (ShowPageRequest); null for none
      * @param  int|string|null  $removalChoice  the destination chosen for its visitors: a page, ShowPageRequest::NONE or null
      */
@@ -133,6 +137,7 @@ final class ShowPageResponse
         ?array $moved,
         Menus $menus,
         OtherMenus $otherMenus,
+        PageTags $tags,
         ?string $removalStep = null,
         int|string|null $removalChoice = null,
     ): Response {
@@ -176,6 +181,7 @@ final class ShowPageResponse
             ], $node->children ?? []),
             'menuPlace' => self::menuPlace($pages, $pages->menuPlaceOf($page->id)),
             'menuSwitches' => self::menuSwitches($page, $pages, $menus, $otherMenus),
+            'tags' => self::tags($page, $tags),
             'schedule' => self::schedule($page),
             'keepDays' => (int) config('made-cms-package.pages.keep_deleted_days', 30),
             'basics' => self::basics($page, $screens, $removal, $formerAddress, $moved),
@@ -1088,6 +1094,22 @@ final class ShowPageResponse
         };
 
         return ['key' => $key, 'replace' => ['count' => $length->length, 'limit' => $length->limit], 'state' => $state];
+    }
+
+    /**
+     * The tags of the page in its basics: their names, and every tag of the site to tick with those of the page ticked.
+     *
+     * @return array{names: list<string>, label: string, options: list<array{id: int, name: string, search: string, pages: string, checked: bool}>}
+     */
+    private static function tags(Page $page, PageTags $tags): array
+    {
+        $locale = Locale::launcher();
+
+        return [
+            'names' => $tags->namesOf($page->id),
+            'label' => (string) __('made-cms-package::pages.tags.label', ['title' => $page->title], $locale),
+            'options' => TagOptions::of($tags->all(), $locale, array_map(static fn (TagSummary $tag): int => $tag->id, $tags->of($page->id))),
+        ];
     }
 
     /**

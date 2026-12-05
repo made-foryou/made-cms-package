@@ -71,7 +71,7 @@
                 {{-- Every tag once, with its count of pages: pages.js fills the window of a row with them. --}}
                 <template data-tag-options>
                     @foreach ($tagOptions as $tag)
-                        <label class="tagkeuze-optie" data-tag-name="{{ $tag['search'] }}"><input type="checkbox" name="tags[]" value="{{ $tag['id'] }}"><span class="tagkeuze-naam">{{ $tag['name'] }}</span><span class="tagkeuze-aantal">{{ $tag['pages'] }}</span></label>
+                        @include('made-cms-package-launcher::cms.pages.partials.tag-option')
                     @endforeach
                 </template>
                 @if ($taggedNotice !== null)

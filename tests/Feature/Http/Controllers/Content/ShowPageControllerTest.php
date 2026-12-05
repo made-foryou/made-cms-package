@@ -13,6 +13,7 @@ use Made\CmsPackage\Content\Actions\SyncLinkUsage;
 use Made\CmsPackage\Content\Actions\SyncMediaUsage;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Data\Strip;
+use Made\CmsPackage\Content\Data\TagName;
 use Made\CmsPackage\Content\Data\VersionChanges;
 use Made\CmsPackage\Content\Enums\HitOutcome;
 use Made\CmsPackage\Content\Enums\LinkCheckStatus;
@@ -27,6 +28,7 @@ use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\PageVersion;
 use Made\CmsPackage\Content\Models\Redirect;
+use Made\CmsPackage\Content\Models\Tag;
 use Made\CmsPackage\Content\Strips\Fields\Heading;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\InlineStripType;
@@ -1377,5 +1379,57 @@ describe('the other menus of the site', function (): void {
         $none = Page::query()->where('title', 'Bedankt')->sole();
 
         $this->get('made-cms/pages/'.$none->id)->assertSee('Hij staat als concept op /bedankt, bovenaan, in geen menu.');
+    });
+});
+
+describe('the tags of the page', function (): void {
+    it('shows the tags of the page in the basics, closed, with every tag to tick and a field for a new one', function (): void {
+        $actie = Tag::factory()->named('Actie')->create();
+        $nakijken = Tag::factory()->named('Nakijken')->create();
+        $page = Page::factory()->withTags($actie, 'Archief')->at('/contact')->create(['title' => 'Contact']);
+        Page::factory()->withTags($actie, $nakijken)->create();
+
+        $html = pageScreen($page);
+        $basics = str($html)->after('<section class="kaart" aria-labelledby="made-cms-basis">')->before('</section>')->value();
+
+        expect($basics)
+            ->toContain('<details class="tagvak">')
+            ->toContain('<span class="schakel-label">Tags</span><span class="tagvak-namen"><span class="boomrij-tag">Actie</span><span class="boomrij-tag">Archief</span></span>')
+            ->toContain('<input type="hidden" name="tags_sent" value="1">')
+            ->toContain('<div class="tagkeuze-lijst" role="group" aria-label="Tags van Contact">')
+            ->toContain('name="tags[]" value="'.$actie->id.'" checked><span class="tagkeuze-naam">Actie</span><span class="tagkeuze-aantal">2 pagina’s</span>')
+            ->toContain('name="tags[]" value="'.$nakijken->id.'"><span class="tagkeuze-naam">Nakijken</span><span class="tagkeuze-aantal">1 pagina</span>')
+            ->toContain('<label for="made-cms-new_tag">Nieuwe tag</label>')
+            ->toContain('name="new_tag" value=""')
+            ->toContain('Tags zie je alleen hier, niet op de site.')
+            ->and(strpos($basics, 'name="tags_sent"'))->toBeLessThan(strpos($basics, '>Opslaan</button>'));
+    });
+
+    it('says that a page has no tags yet, and offers only a new one on a site without tags', function (): void {
+        $page = Page::factory()->at('/contact')->create(['title' => 'Contact']);
+
+        expect(pageScreen($page))
+            ->toContain('<span class="tagvak-namen"><span class="veld-hint">Nog geen tags</span></span>')
+            ->toContain('name="new_tag"')
+            ->not->toContain('tagkeuze-lijst');
+    });
+
+    it('opens the tags again with the choice of the editor after a refusal', function (): void {
+        $actie = Tag::factory()->named('Actie')->create();
+        $page = Page::factory()->withTags('Archief')->at('/contact')->create(['title' => 'Contact', 'slug' => 'contact']);
+        Page::factory()->withTags($actie)->create();
+        $archief = Tag::query()->named(TagName::fromString('Archief'))->firstOrFail();
+
+        $this->from('/made-cms/pages/'.$page->id)->put('made-cms/pages/'.$page->id, [
+            'title' => 'Contact', 'slug' => 'contact', 'parent_id' => '', 'in_menu' => '1',
+            'tags_sent' => '1', 'tags' => [$actie->id], 'new_tag' => str_repeat('a', 41),
+        ]);
+
+        expect(pageScreen($page))
+            ->toContain('<details class="tagvak" open>')
+            ->toContain('name="tags[]" value="'.$actie->id.'" checked>')
+            ->toContain('name="tags[]" value="'.$archief->id.'">')
+            ->toContain('name="new_tag" value="'.str_repeat('a', 41).'"')
+            ->toContain('<p class="veld-fout" id="made-cms-new_tag-fout">Houd de naam van een tag op hooguit 40 tekens.</p>');
     });
 });

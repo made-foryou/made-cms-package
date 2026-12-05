@@ -392,6 +392,13 @@ return [
             'unknown' => ':key · no longer defined',
             'hint' => 'Decides which strips you can add on the site. Strips that are there already stay.',
         ],
+        'tags' => [
+            'label' => 'Tags',
+            'none' => 'No tags yet',
+            'choose' => 'Choose',
+            'new' => 'New tag',
+            'new_hint' => 'The page gets it when you save. If the name exists already, it gets that tag.',
+        ],
         'in_menu' => [
             'label' => 'In the main menu',
             'position' => 'Place :position of :total in the main menu.',

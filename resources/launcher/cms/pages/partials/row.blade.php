@@ -71,7 +71,7 @@
                     </div>
                     <div class="tagkeuze-lijst" role="group" aria-labelledby="{{ $tags['field'] }}-kop" data-tag-options>
                         @foreach ($tags['ticked'] as $tag)
-                            <label class="tagkeuze-optie" data-tag-name="{{ $tag['search'] }}"><input type="checkbox" name="tags[]" value="{{ $tag['id'] }}" checked><span class="tagkeuze-naam">{{ $tag['name'] }}</span></label>
+                            @include('made-cms-package-launcher::cms.pages.partials.tag-option')
                         @endforeach
                     </div>
                     {{-- The first button of the form, so Enter in the field makes the name a tag; Klaar only saves the ticks. --}}

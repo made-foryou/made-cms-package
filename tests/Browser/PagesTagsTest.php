@@ -111,3 +111,21 @@ it('shows the first two tags and how many more on the row', function (): void {
     expect($screen->script("() => [...document.querySelectorAll('#made-cms-rij-main-".$this->join->id." .boomrij-tag')].map((tag) => tag.textContent).join(',')"))->toBe('Actie,Nakijken')
         ->and($screen->script("() => document.querySelector('#made-cms-rij-main-".$this->join->id." .boomrij-tagmeer').textContent.trim()"))->toBe('+1 en nog 1 tag: Zomer');
 });
+
+it('gives a page tags in its basics, saved with the rest of the basics', function (): void {
+    $screen = visit('/made-cms/pages/'.$this->about->id)->resize(1280, 1200);
+
+    expect($screen->script("() => [...document.querySelectorAll('.tagvak-namen .boomrij-tag')].map((tag) => tag.textContent).join(',')"))->toBe('Nakijken')
+        ->and($screen->script("() => document.querySelector('.tagvak').open"))->toBeFalse();
+
+    $screen->click('.tagvak summary')
+        ->click('.tagvak .tagkeuze-optie:first-child')
+        ->type('#made-cms-new_tag', 'Zomer')
+        ->keys('#made-cms-new_tag', 'Enter')
+        ->assertSee('Over ons is opgeslagen.');
+
+    expect(storedTags($this->about))->toBe(['Actie', 'Nakijken', 'Zomer'])
+        ->and($screen->script("() => [...document.querySelectorAll('.tagvak-namen .boomrij-tag')].map((tag) => tag.textContent).join(',')"))->toBe('Actie,Nakijken,Zomer');
+
+    $screen->assertNoJavaScriptErrors();
+});

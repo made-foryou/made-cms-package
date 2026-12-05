@@ -392,6 +392,13 @@ return [
             'unknown' => ':key · niet meer gedefinieerd',
             'hint' => 'Bepaalt welke stroken je op de site kunt toevoegen. Stroken die er al staan, blijven staan.',
         ],
+        'tags' => [
+            'label' => 'Tags',
+            'none' => 'Nog geen tags',
+            'choose' => 'Kiezen',
+            'new' => 'Nieuwe tag',
+            'new_hint' => 'De pagina krijgt hem bij Opslaan. Bestaat de naam al, dan krijgt ze die tag.',
+        ],
         'in_menu' => [
             'label' => 'In het hoofdmenu',
             'position' => 'Plek :position van :total in het hoofdmenu.',

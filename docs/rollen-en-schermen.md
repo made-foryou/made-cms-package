@@ -103,7 +103,8 @@ Sommige handelingen hebben geen eigen scherm. Ze vallen onder het scherm waar ze
 - **7.3 Beheerder / webmaster:**
   - Het menu toont geen Vindbaarheid. De chips, "Snel naar" en de aandachtspunten noemen wel Redirects en gebroken links ("Herstellen").
   - Besloten: de Beheerder krijgt Links en Redirects. Het menu volgt `Role::screens()`, dus de groep Vindbaarheid verschijnt met die schermen. Redirects is gebouwd (#93); Links volgt met #82.
-- **7.1 Contentbeheerder** ("Menu aanpassen", "Menu's") en **7.4 Eigenaar** ("Openingstijden aanpassen", "Vraag MADE om hulp"): daar is nog geen scherm voor. Dit hoort bij menu's en globale inhoud, en daar is nog geen epic voor.
+- **7.1 Contentbeheerder** ("Menu aanpassen", "Menu's"): menu's beheer je op Pagina's, met een blok per menu (MADE-259). Er komt geen eigen scherm voor.
+- **7.4 Eigenaar** ("Openingstijden aanpassen", "Vraag MADE om hulp"): daar is nog geen scherm voor. Dit hoort bij globale inhoud, en daar is nog geen epic voor.
 
 ## Besluiten
 
@@ -128,6 +129,7 @@ Sommige handelingen hebben geen eigen scherm. Ze vallen onder het scherm waar ze
 | 2026-11-28 | In het CMS alleen Disallow-regels; de vangrails gelden voor regels die Googlebot volgt (alle zoekmachines en Googlebot), zodat een AI-crawler als GPTBot helemaal geweerd kan worden. | #97 |
 | 2026-11-29 | "Vul in" bij een foto zonder alt-tekst gaat naar Alt-teksten voor wie dat opent, anders naar Media; zo krijgt de SEO-specialist ook een link. Decoratief maken kan alleen in Alt-teksten. | #95 |
 | 2026-12-02 | Wat is er nieuw is altijd open voor elke ingelogde redacteur, zonder `Screen`-case; een item linkt alleen naar een scherm dat de redacteur opent. | #207, #211 |
+| 2026-12-05 | Menu's beheer je op Pagina's: een blok per menu, toevoegen, uit het menu halen en de volgorde. Er komt geen eigen scherm Menu's. | MADE-259 |
 
 ## Bijwerken
 

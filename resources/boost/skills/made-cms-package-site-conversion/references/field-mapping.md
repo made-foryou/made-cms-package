@@ -54,7 +54,7 @@ Leaving these out is a feature. Each field is something an editor must understan
   Add a field only when editors must really choose the anchor.
 - **Decorative elements:** dividers, background shapes, gradients, icons that never change. They stay in the view.
 - **Dynamic data:** latest news, products, events. Use `with()` to add it; the strip holds only the texts around it.
-- **Navigation and footer.** They come from `ListMenuPages` and the layout, not from a strip.
+- **Navigation and footer.** They come from `ListMenuPages` and the layout, not from a strip; a footer menu is a menu of its own in config `menus`.
 
 ## Headings and emphasis
 

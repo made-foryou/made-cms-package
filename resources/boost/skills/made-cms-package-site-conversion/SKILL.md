@@ -85,7 +85,7 @@ that matter most: `data-cms-strip` on the root of every strip (required, the edi
 the right element for every `data-cms-field`, so editors see changes while typing.
 
 Move the design's tokens (colours, fonts, spacing) into the site's own css or Tailwind theme once, not into strips.
-Keep layout (header, menu from `ListMenuPages`, footer) outside the strips.
+Keep layout (header, menus from `ListMenuPages`, footer) outside the strips. Every menu of the design besides the main menu (a footer menu, a top bar) is a menu of its own in config `menus`.
 
 ### 7. Seed the pages and verify
 

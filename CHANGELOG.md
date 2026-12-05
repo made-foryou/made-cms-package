@@ -2,6 +2,10 @@
 
 ## [Unreleased](https://github.com/made-foryou/made-cms-package/compare/v0.4.0...main)
 
+### Added
+
+- More menus than the main menu (MADE-259): a site names its other menus in `made-cms-package.menus`, a name per key, such as `'footer' => 'Footermenu'`; the main menu (`main`) is always there and still follows the tree. Each other menu is one level, its pages in an order of its own, and a page can be in more than one. `ListMenuPages::run('footer')` gives such a menu as a `PageTree` of pages at the top without the pages under them, only the published pages visitors see; `ListMenuPages::run()` gives the main menu as before. A key the config does not name throws `UnknownMenu`, a broken definition `InvalidMenu`. The pages of the other menus live in the new table `cms_menu_items`: publish the migrations again and run `migrate`.
+
 ### Changed
 
 - The tree of the pages screen collapses (MADE-258): a page with pages under it gets an arrow that hides and shows them, and "Alles uitklappen" or "Alles inklappen" above the tree opens or closes every page at once. A site of 20 pages or more, every page counted, starts with only the pages at the top; a smaller site starts open. The browser remembers per site what an editor opened and closed. A collapsed page says how many pages hang under it, every level counted, and how many of those ask for attention. A page dragged or indented under a collapsed page goes last under it, and the page opens. A search or a filter shows its pages as before, without arrows.

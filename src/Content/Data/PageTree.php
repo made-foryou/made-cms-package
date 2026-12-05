@@ -135,6 +135,60 @@ final readonly class PageTree
     }
 
     /**
+     * The pages of a menu the site names next to the main menu, in its order: each at the top, without the pages
+     * under it, as such a menu has one level. An id the tree does not hold is left out.
+     *
+     * @param  list<int>  $ids
+     */
+    public function listed(array $ids): self
+    {
+        $nodes = [];
+
+        foreach ($this->flatten() as $node) {
+            $nodes[$node->id] = $node;
+        }
+
+        $listed = [];
+
+        foreach ($ids as $id) {
+            if (isset($nodes[$id])) {
+                $listed[] = $nodes[$id]->atDepth(0)->withChildren([]);
+            }
+        }
+
+        return new self($listed);
+    }
+
+    /**
+     * The place of a page in a menu the site names next to the main menu; null for a page outside it or not in
+     * the tree. Only the pages the site shows there count: a hidden page has no place while it is hidden, and a draft
+     * gets the place it takes once published. The pages above it never matter, as such a menu has one level.
+     *
+     * @param  list<int>  $items  the pages of the menu, in its order
+     */
+    public function placeInMenu(array $items, int $id): ?MenuPlace
+    {
+        $node = in_array($id, $items, true) ? $this->find($id) : null;
+
+        if ($node === null) {
+            return null;
+        }
+
+        if ($node->hidden) {
+            return new MenuPlace(MenuPlaceReason::WhileHidden);
+        }
+
+        $shown = array_fill_keys(array_map(static fn (PageNode $item): int => $item->id, $this->listed($items)->published()->visible()->roots), true);
+        $ids = array_values(array_filter($items, static fn (int $item): bool => $item === $id || isset($shown[$item])));
+
+        return new MenuPlace(
+            isset($shown[$id]) ? MenuPlaceReason::Position : MenuPlaceReason::Publish,
+            position: (int) array_search($id, $ids, true) + 1,
+            total: count($ids),
+        );
+    }
+
+    /**
      * Only the pages that match, each with the pages above it so its place stays clear, at their own depth; a page
      * that matches does not bring the pages under it along.
      *

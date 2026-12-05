@@ -6,6 +6,7 @@ use Made\CmsPackage\Content\Actions\ListMenuPages;
 use Made\CmsPackage\Content\Actions\MovePage;
 use Made\CmsPackage\Content\Data\PageNode;
 use Made\CmsPackage\Content\Data\PageTree;
+use Made\CmsPackage\Content\Exceptions\UnknownMenu;
 use Made\CmsPackage\Content\Models\Page;
 
 /**
@@ -71,4 +72,42 @@ it('follows the order of the pages screen', function (): void {
     MovePage::run($blog, parentId: null, position: 1);
 
     expect(menuIds(ListMenuPages::run()))->toBe([$about->id, $blog->id, $faq->id]);
+});
+
+describe('another menu', function (): void {
+    beforeEach(function (): void {
+        config(['made-cms-package.menus' => ['footer' => 'Footermenu', 'top-bar' => 'Topbalk']]);
+    });
+
+    it('lists its published pages visitors see in its own order, one level deep', function (): void {
+        $about = Page::factory()->published()->atPosition(0)->at('/over-ons')->inOtherMenu('footer', 2)->create();
+        $team = Page::factory()->published()->under($about)->at('/over-ons/team')->inOtherMenu('footer', 0)->create();
+        $contact = Page::factory()->published()->inMenu(false)->atPosition(1)->at('/contact')->inOtherMenu('footer', 1)->create();
+        Page::factory()->published()->atPosition(2)->at('/lid-worden')->inOtherMenu('top-bar')->create();
+
+        $menu = ListMenuPages::run('footer');
+
+        expect(menuIds($menu))->toBe([$team->id, $contact->id, $about->id])
+            ->and(array_map(fn (PageNode $node): array => [$node->depth, $node->children], $menu->roots))->toBe([[0, []], [0, []], [0, []]])
+            ->and($menu->roots[0]->path?->value)->toBe('/over-ons/team');
+    });
+
+    it('leaves out a draft, a hidden page and a deleted page, and keeps a page under a draft', function (): void {
+        $draft = Page::factory()->atPosition(0)->at('/blog')->inOtherMenu('footer', 0)->create();
+        $news = Page::factory()->published()->under($draft)->at('/blog/nieuws')->inOtherMenu('footer', 1)->create();
+        Page::factory()->published()->hidden()->atPosition(1)->at('/privacy')->inOtherMenu('footer', 2)->create();
+        Page::factory()->published()->trashed()->atPosition(2)->inOtherMenu('footer', 3)->create();
+
+        expect(menuIds(ListMenuPages::run('footer')))->toBe([$news->id]);
+    });
+
+    it('is empty while no page is in it', function (): void {
+        Page::factory()->published()->at('/')->inOtherMenu('footer')->create();
+
+        expect(ListMenuPages::run('top-bar')->isEmpty())->toBeTrue();
+    });
+
+    it('refuses a menu the site does not name', function (): void {
+        expect(fn () => ListMenuPages::run('sidebar'))->toThrow(UnknownMenu::class);
+    });
 });

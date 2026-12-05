@@ -28,6 +28,7 @@ use Made\CmsPackage\Content\Events\PageRestored;
 use Made\CmsPackage\Content\Events\PageUpdated;
 use Made\CmsPackage\Content\Events\PageVisibilityChanged;
 use Made\CmsPackage\Content\Listeners\RebuildSitemaps;
+use Made\CmsPackage\Content\Menus\Menus;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Content\PageTypes\PageTypes;
@@ -115,6 +116,20 @@ it('builds the page type catalogue once from the configured folder, against the 
 
 it('has no page types while the site defines none', function (): void {
     expect(app(PageTypes::class)->all())->toBe([]);
+});
+
+it('builds the menus of the site once from the config', function (): void {
+    config(['made-cms-package.menus' => ['footer' => 'Footermenu']]);
+
+    $menus = app(Menus::class);
+
+    expect($menus->find('footer')->name)->toBe('Footermenu')
+        ->and(app(Menus::class))->toBe($menus);
+});
+
+it('has only the main menu while the site names no other', function (): void {
+    expect(app(Menus::class)->all())->toBe([])
+        ->and(app(Menus::class)->has(Menus::MAIN))->toBeTrue();
 });
 
 it('binds the edit mode off', function (): void {
@@ -353,7 +368,7 @@ it('registers the publish tags promised in the README', function (string $tag): 
 
 it('ships the migrations for every context', function (string $table): void {
     expect(Schema::hasTable($table))->toBeTrue();
-})->with(['cms_editors', 'cms_login_codes', 'cms_pages', 'cms_routes', 'cms_media_folders', 'cms_media', 'cms_media_usages', 'cms_sitemaps', 'cms_page_versions', 'cms_address_hits', 'cms_not_found_paths', 'cms_robots_rules', 'cms_links', 'cms_link_usages', 'cms_redirects', 'cms_site_versions']);
+})->with(['cms_editors', 'cms_login_codes', 'cms_pages', 'cms_routes', 'cms_media_folders', 'cms_media', 'cms_media_usages', 'cms_sitemaps', 'cms_page_versions', 'cms_address_hits', 'cms_not_found_paths', 'cms_robots_rules', 'cms_links', 'cms_link_usages', 'cms_redirects', 'cms_site_versions', 'cms_menu_items']);
 
 it('maps the models with an address to a morph alias without forcing a map on the host', function (): void {
     expect(Relation::getMorphedModel('cms_page'))->toBe(Page::class)

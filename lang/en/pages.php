@@ -21,9 +21,7 @@ return [
         'heading' => 'All pages',
         'order' => 'Order of the menu',
         'empty' => 'Your site has no pages yet. Create the first one with “New page”.',
-        'overview' => 'Overview',
-        'overview_label' => 'Overview of :title',
-        'edit' => 'Edit on the site',
+        'edit' => 'Edit',
         'edit_label' => 'Edit :title on the site',
         'attention' => 'Asks for attention:',
         'modified' => 'changed',
@@ -88,6 +86,12 @@ return [
         'indent' => 'Hang :title under the previous page',
         'outdent' => 'Move :title up one level',
         'close_notice' => 'Close message',
+        'expand' => 'Expand the pages under :title',
+        'collapse' => 'Collapse the pages under :title',
+        'expand_all' => 'Expand all',
+        'collapse_all' => 'Collapse all',
+        'below' => '{1} 1 page below|[2,*] :count pages below',
+        'attention_below' => '{1} 1 below asks for attention|[2,*] :count below ask for attention',
         // Filled in by pages.js.
         'texts' => [
             'disabled' => ':label. :reason',

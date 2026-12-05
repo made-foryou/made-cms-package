@@ -21,9 +21,7 @@ return [
         'heading' => 'Alle pagina’s',
         'order' => 'Volgorde van het menu',
         'empty' => 'Je site heeft nog geen pagina’s. Maak de eerste aan met “Nieuwe pagina”.',
-        'overview' => 'Overzicht',
-        'overview_label' => 'Overzicht van :title',
-        'edit' => 'Bewerken op de site',
+        'edit' => 'Bewerken',
         'edit_label' => ':title bewerken op de site',
         'attention' => 'Vraagt aandacht:',
         'modified' => 'gewijzigd',
@@ -88,6 +86,12 @@ return [
         'indent' => ':title onder de vorige pagina hangen',
         'outdent' => ':title een niveau omhoog',
         'close_notice' => 'Melding sluiten',
+        'expand' => 'Pagina’s onder :title uitklappen',
+        'collapse' => 'Pagina’s onder :title inklappen',
+        'expand_all' => 'Alles uitklappen',
+        'collapse_all' => 'Alles inklappen',
+        'below' => '{1} 1 pagina eronder|[2,*] :count pagina’s eronder',
+        'attention_below' => '{1} 1 eronder vraagt aandacht|[2,*] :count eronder vragen aandacht',
         // Filled in by pages.js.
         'texts' => [
             'disabled' => ':label. :reason',

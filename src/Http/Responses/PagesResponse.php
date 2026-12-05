@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Http\Responses;
 
 use Illuminate\Http\Response;
+use Illuminate\Support\Str;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Data\AttentionItem;
@@ -37,12 +38,21 @@ final class PagesResponse
     public const int TREE_DEPTH = 3;
 
     /**
+     * From how many pages the tree starts collapsed, every page counted, also the hidden pages and the drafts. Only the
+     * start: the browser remembers what an editor opened and closed (pages.js).
+     */
+    public const int COLLAPSE_FROM = 20;
+
+    /**
      * @param  list<Screen>  $screens  the screens of the editor, in menu order (ListScreens)
      * @param  array<int, string>  $names  the names of the editors who changed the pages last, by id (NameEditors)
      */
     public static function make(Editor $editor, array $screens, PagesOverview $overview, array $names, DeletedPages $deleted): Response
     {
         $locale = Locale::launcher();
+        $rows = $overview->shown->flatten();
+        $filtered = $overview->search->isFiltered();
+        $collapsed = ! $filtered && $overview->count(PageFilter::All) >= self::COLLAPSE_FROM;
 
         return Shell::respond('made-cms-package-launcher::cms.pages.index', $editor, $screens, Screen::Pages, [
             'screen' => Screen::Pages,
@@ -52,7 +62,7 @@ final class PagesResponse
             'newsUrl' => in_array(Screen::News, $screens, true) ? Menu::url(Screen::News) : null,
             'search' => $overview->search->text,
             'filter' => $overview->search->filter->value,
-            'filtered' => $overview->search->isFiltered(),
+            'filtered' => $filtered,
             'filters' => array_map(static fn (PageFilter $filter): array => [
                 'value' => $filter->value,
                 'label' => (string) __('made-cms-package::pages.index.filters.'.$filter->value, [], $locale),
@@ -62,23 +72,11 @@ final class PagesResponse
             ], PageFilter::cases()),
             'found' => trans_choice('made-cms-package::pages.index.found', count($overview->matches), ['count' => count($overview->matches)], $locale),
             'tree' => self::tree($locale),
-            'rows' => array_map(static fn (PageNode $node): array => [
-                'id' => $node->id,
-                'parentId' => $node->parentId,
-                'home' => $node->path?->isHome() ?? false,
-                'moveUrl' => PageLinks::move($node->id),
-                'title' => $node->title,
-                'path' => $node->path?->value,
-                'state' => PageState::of($node->status, $node->hidden)->value,
-                'live' => $node->status === PageStatus::Published,
-                'match' => $overview->matches($node->id),
-                'attention' => ! $overview->attention->of($node->id)->isEmpty(),
-                'note' => self::note($node, $overview->attention->of($node->id), $locale),
-                'modified' => self::modified($node, $names, $locale),
-                'depth' => $node->depth,
-                'showUrl' => PageLinks::show($node->id),
-                'editUrl' => PageLinks::edit($node->id),
-            ], $overview->shown->flatten()),
+            'expandAll' => (string) __('made-cms-package::pages.tree.expand_all', [], $locale),
+            'collapseAll' => (string) __('made-cms-package::pages.tree.collapse_all', [], $locale),
+            'rows' => array_map(static fn (PageNode $node): array => self::row($node, $overview, $names, $collapsed, $locale), $rows),
+            'collapsible' => array_filter($rows, static fn (PageNode $node): bool => ! $filtered && $node->children !== []) !== [],
+            'collapsed' => $collapsed,
             'deleted' => array_map(static fn (DeletedPage $page): array => [
                 'title' => $page->title,
                 'path' => $page->formerPath->value,
@@ -147,6 +145,50 @@ final class PagesResponse
             'csrf_token' => (string) csrf_token(),
             'depth' => self::TREE_DEPTH,
             'texts' => $texts,
+        ];
+    }
+
+    /**
+     * A row of the tree. Unless a search or filter shows a part, a page with pages under it gets the button that
+     * collapses them and says how many pages hang under it and how many of those ask for attention, every level
+     * counted; a page under another shows the last part of its address. A tree that starts collapsed hides every
+     * page under another.
+     *
+     * @param  array<int, string>  $names
+     * @return array<string, mixed>
+     */
+    private static function row(PageNode $node, PagesOverview $overview, array $names, bool $collapsed, string $locale): array
+    {
+        $filtered = $overview->search->isFiltered();
+        $below = $filtered ? [] : $node->below();
+        $flagged = count(array_filter($below, static fn (PageNode $page): bool => ! $overview->attention->of($page->id)->isEmpty()));
+        $path = $node->path?->value;
+        $text = static fn (string $key): string => (string) __('made-cms-package::pages.tree.'.$key, ['title' => $node->title], $locale);
+
+        return [
+            'id' => $node->id,
+            'parentId' => $node->parentId,
+            'home' => $node->path?->isHome() ?? false,
+            'moveUrl' => PageLinks::move($node->id),
+            'title' => $node->title,
+            'path' => $path,
+            'shortPath' => $path !== null && $node->depth > 0 && ! $filtered ? '…/'.Str::afterLast($path, '/') : $path,
+            'state' => PageState::of($node->status, $node->hidden)->value,
+            'live' => $node->status === PageStatus::Published,
+            'match' => $overview->matches($node->id),
+            'attention' => ! $overview->attention->of($node->id)->isEmpty(),
+            'note' => self::note($node, $overview->attention->of($node->id), $locale),
+            'modified' => self::modified($node, $names, $locale),
+            'depth' => $node->depth,
+            'parent' => $below !== [],
+            'collapsed' => $collapsed && $below !== [],
+            'hidden' => $collapsed && $node->depth > 0,
+            'below' => $below === [] ? null : trans_choice('made-cms-package::pages.tree.below', count($below), ['count' => count($below)], $locale),
+            'attentionBelow' => $flagged === 0 ? null : trans_choice('made-cms-package::pages.tree.attention_below', $flagged, ['count' => $flagged], $locale),
+            'expand' => $text('expand'),
+            'collapse' => $text('collapse'),
+            'showUrl' => PageLinks::show($node->id),
+            'editUrl' => PageLinks::edit($node->id),
         ];
     }
 

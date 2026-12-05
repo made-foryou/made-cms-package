@@ -1267,7 +1267,6 @@ button.tekstlink {
     color: var(--made-inhoud-zwak);
 }
 
-.boom,
 .stroken,
 ul.lijst {
     display: flex;
@@ -1278,66 +1277,163 @@ ul.lijst {
     list-style: none;
 }
 
+/* The pages in one list, a line between the rows (design Pagina's 5.1). The rows a collapsed page holds are hidden, so
+   a row draws the line above it: the first row never has one. */
+.boom {
+    /* One step of indentation; pages.js reads it to turn a drag to the right into a level. */
+    --boom-inspring: 26px;
+    /* Where the box of the arrow of a page at the top starts: the padding, the grip and the gap. */
+    --boom-klap-links: 44px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    border: 1.5px solid var(--made-rand);
+    border-radius: var(--made-radius-m);
+    background: var(--made-oppervlak-verhoogd);
+    list-style: none;
+}
+
 .boomrij {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 12px 16px;
-    border: 1.5px solid var(--made-rand);
-    border-radius: var(--made-radius-m);
-    background: var(--made-oppervlak-verhoogd);
-    transition: border-color 120ms ease;
+    gap: 12px;
+    padding: 8px 16px;
+}
+
+.boomrij + .boomrij {
+    border-top: 1px solid var(--made-rand);
 }
 
 .boomrij:hover {
-    border-color: var(--made-accent);
+    background: var(--made-oppervlak);
 }
 
-.boomrij.concept {
-    border-style: dashed;
+/* The list does not clip, so the line of a dragged page shows past its edge; the rows round its corners themselves. */
+.boomrij:first-child {
+    border-top-left-radius: 14px;
+    border-top-right-radius: 14px;
 }
 
-/* One step of indentation; pages.js reads it to turn a drag to the right into a level. */
-.boom {
-    --boom-inspring: 44px;
-    position: relative;
+.boomrij:not(:has(~ .boomrij:not([hidden]))) {
+    border-bottom-left-radius: 14px;
+    border-bottom-right-radius: 14px;
 }
 
-.boomrij[data-diepte] {
+.boomrij-klap {
+    display: flex;
+    flex: 0 0 36px;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+}
+
+.boomrij[data-diepte] .boomrij-klap {
     margin-left: var(--boom-inspring);
 }
 
-.boomrij[data-diepte="2"] {
+.boomrij[data-diepte="2"] .boomrij-klap {
     margin-left: calc(var(--boom-inspring) * 2);
 }
 
-.boomrij[data-diepte="3"] {
+.boomrij[data-diepte="3"] .boomrij-klap {
     margin-left: calc(var(--boom-inspring) * 3);
 }
 
-.boomrij[data-diepte="4"] {
+.boomrij[data-diepte="4"] .boomrij-klap {
     margin-left: calc(var(--boom-inspring) * 4);
 }
 
-.boomrij[data-diepte]::before,
+.boomrij-slash,
 .kruimel-slash {
     color: var(--made-slash);
     font: 700 18px/1 var(--font-kop);
 }
 
-.boomrij[data-diepte]::before {
-    content: "/";
-    position: absolute;
-    left: -24px;
+/* The arrow points right while the pages under a page are collapsed and down while they show. */
+.boomklap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--made-inhoud-zwak);
+    cursor: pointer;
+}
+
+.boomklap:hover {
+    background: var(--made-rand);
+    color: var(--made-inhoud);
+}
+
+.boomklap svg {
+    transition: transform 200ms var(--ease-uit);
+}
+
+.boomklap[aria-expanded="true"] svg {
+    transform: rotate(90deg);
 }
 
 .boomrij-tekst {
     display: flex;
-    flex: 1 1 220px;
+    flex: 1 1 0;
     flex-direction: column;
     gap: 2px;
     min-width: 0;
+}
+
+.boomrij-regel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+    min-width: 0;
+}
+
+.boom .boomrij-pad {
+    overflow: hidden;
+    max-width: 100%;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--made-inhoud-zwak);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow-wrap: normal;
+}
+
+/* How many pages a page holds and how many of those ask for attention, only while they are collapsed. */
+.boomrij-eronder,
+.boomrij-aandacht-eronder {
+    display: none;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--made-inhoud-zwak);
+    white-space: nowrap;
+}
+
+.boomrij:has(> .boomrij-klap > [aria-expanded="false"]) :is(.boomrij-eronder, .boomrij-aandacht-eronder) {
+    display: inline;
+}
+
+.boomrij-meta {
+    display: flex;
+    flex: 0 0 214px;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+
+.boomrij .status {
+    flex: 0 0 104px;
+    text-align: center;
 }
 
 .boomrij-naam {
@@ -1351,10 +1447,7 @@ ul.lijst {
 }
 
 .boomrij-noot {
-    flex: 0 1 190px;
-    font-size: 13px;
-    line-height: 1.45;
-    color: var(--made-inhoud-zwak);
+    color: var(--made-inhoud);
 }
 
 .boomrij-stip {
@@ -1368,10 +1461,7 @@ ul.lijst {
 }
 
 .boomrij-datum {
-    flex: 0 0 auto;
-    font-size: 13px;
-    color: var(--made-inhoud-subtiel);
-    white-space: nowrap;
+    color: var(--made-inhoud-zwak);
 }
 
 .boomrij-acties {
@@ -1508,6 +1598,19 @@ ul.lijst {
     color: var(--made-inhoud-zwak);
 }
 
+.boom-kop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+    margin-top: -6px;
+}
+
+.boom-kop .boom-hint {
+    margin: 0;
+}
+
 .boom-meldplek:empty {
     display: none;
 }
@@ -1541,7 +1644,7 @@ ul.lijst {
     color: var(--made-inhoud);
 }
 
-/* The buttons lie over the date beside the actions while the row has the focus or the pointer, so it never jumps. */
+/* The buttons lie over the status beside the actions while the row has the focus or the pointer, so it never jumps. */
 .boomrij-verplaats {
     position: absolute;
     top: 50%;
@@ -1566,6 +1669,10 @@ ul.lijst {
         opacity: 1;
         pointer-events: auto;
     }
+}
+
+.boomrij:hover .boomrij-verplaats {
+    background: var(--made-oppervlak);
 }
 
 .verplaatsknop {
@@ -1610,7 +1717,7 @@ ul.lijst {
 .boom-plek {
     position: absolute;
     right: 0;
-    left: calc(var(--boom-inspring) * var(--plek-diepte, 0));
+    left: calc(var(--boom-klap-links) + var(--boom-inspring) * var(--plek-diepte, 0));
     z-index: 2;
     height: 0;
     pointer-events: none;
@@ -5043,7 +5150,7 @@ a.paginabestand:hover .paginabestand-naam {
 
 @media (prefers-reduced-motion: reduce) {
     .koprij,
-    .boomrij,
+    .boomklap svg,
     .boomrij-verplaats {
         transition: none;
     }
@@ -5496,18 +5603,32 @@ button.tekstlink.alarm {
         margin-left: 0;
     }
 
-    .boomrij-acties {
-        width: 100%;
-    }
-
     .boom {
-        --boom-inspring: 22px;
+        --boom-inspring: 16px;
+        --boom-klap-links: 42px;
     }
 
-    .boomrij[data-diepte="2"],
-    .boomrij[data-diepte="3"],
-    .boomrij[data-diepte="4"] {
+    .boomrij {
+        gap: 6px 10px;
+    }
+
+    .boomrij[data-diepte="2"] .boomrij-klap,
+    .boomrij[data-diepte="3"] .boomrij-klap,
+    .boomrij[data-diepte="4"] .boomrij-klap {
         margin-left: calc(var(--boom-inspring) * 2);
+    }
+
+    .boomrij .status {
+        flex-basis: auto;
+    }
+
+    /* What still needs doing and the buttons go under the name, in line with it: past the grip (16px), the box of the
+       arrow (36px) and their gaps. */
+    .boomrij-meta,
+    .boomrij-acties {
+        order: 1;
+        flex: 1 1 100%;
+        padding-left: 72px;
     }
 
     .boomrij-acties {
@@ -5516,16 +5637,11 @@ button.tekstlink.alarm {
 
     .boomrij-verplaats {
         position: static;
-        flex-basis: 100%;
         padding: 0;
         background: none;
         opacity: 1;
         pointer-events: auto;
         transform: none;
-    }
-
-    .boomrij[data-diepte]::before {
-        left: -16px;
     }
 
     .kaart {

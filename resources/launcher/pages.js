@@ -8,6 +8,11 @@
 // at their address and take the parts that follow the pages from it, so the search field keeps the text and the focus.
 // A searched or filtered tree moves nothing: the server leaves out its grips and buttons.
 //
+// An arrow collapses the pages under a page. The server draws the start (collapsed from PagesResponse::COLLAPSE_FROM
+// pages); the browser remembers per site what an editor opened and closed, and a page it remembers nothing of keeps
+// the start. A collapsed page holds its pages as hidden rows: a place never goes under a hidden page, so a page moved
+// under a collapsed page goes last under it, and that page opens.
+//
 // The rules of a place live once, in place(): the buttons and dragging both ask it. They are the tree's own, not the
 // server's: nothing goes before or under the home page, and the tree hangs no page deeper than config.depth levels
 // ("Ligt onder" on the page itself and MovePage go deeper).
@@ -68,9 +73,15 @@ if (host !== null) {
             parent: el.dataset.parent === '' ? null : Number(el.dataset.parent),
             depth: Number(el.dataset.depth),
             home: el.hasAttribute('data-home'),
+            shown: ! el.hidden,
             title: el.querySelector('.boomrij-naam')?.textContent.trim() ?? '',
-            path: el.querySelector('.boomrij-pad')?.textContent.trim() ?? '',
+            path: wholePath(el.querySelector('.boomrij-pad')),
         }));
+    }
+
+    /* The whole address of a row: a page under another shows only its last part, with the whole one as its title. */
+    function wholePath(pad) {
+        return pad === null ? '' : (pad.getAttribute('title') ?? pad.textContent.trim());
     }
 
     /* The page with the pages under it, the rows without them, and how many levels the branch reaches below the page. */
@@ -104,9 +115,15 @@ if (host !== null) {
         return gap;
     }
 
-    /* The depths a page can take in a gap between two rows, in the order of the tree. */
+    /* The last row before a gap that shows: the rows a collapsed page holds lie between it and the gap. */
+    const shownBefore = (others, gap) => others.slice(0, gap).findLast((item) => item.shown) ?? null;
+
+    /*
+     * The depths a page can take in a gap between two rows, in the order of the tree. The deepest is one below the last
+     * row that shows, never under a page a collapsed page holds: in the gap after a collapsed page that is last under it.
+     */
     function range(others, gap) {
-        const previous = others[gap - 1] ?? null;
+        const previous = shownBefore(others, gap);
         const next = others[gap] ?? null;
 
         return { min: next === null ? 0 : next.depth, max: previous === null ? 0 : previous.depth + 1 };
@@ -254,6 +271,7 @@ if (host !== null) {
             document.querySelector('#made-cms-menu')?.replaceChildren(...[...menu.childNodes].map((node) => document.adoptNode(node)));
         }
 
+        apply();
         arm();
     }
 
@@ -319,6 +337,10 @@ if (host !== null) {
         host.setAttribute('aria-busy', 'true');
         notice(null);
 
+        if (to.parentId !== null) {
+            choose({ [to.parentId]: true });
+        }
+
         const { status, data } = await request(row.el.dataset.move, { parent_id: to.parentId, position: to.position })
             .catch(() => ({ status: 0, data: null }));
         const reloaded = await reload();
@@ -358,6 +380,98 @@ if (host !== null) {
 
         if (to.reason === undefined) {
             move(row, to, button.dataset.moveTo);
+        }
+    });
+
+    /* ---------------------------------------------------------------------------------------------------------------
+     * Collapsing
+     * ------------------------------------------------------------------------------------------------------------ */
+
+    const OPEN = 'made-cms-pages-open';
+    const opened = remembered();
+
+    /* What the browser remembers of the pages: open or not, by id. */
+    function remembered() {
+        try {
+            const stored = JSON.parse(window.localStorage.getItem(OPEN) ?? '{}');
+
+            return stored !== null && typeof stored === 'object' && ! Array.isArray(stored) ? stored : {};
+        } catch {
+            return {};
+        }
+    }
+
+    /* Opens or closes pages and remembers it; a browser that keeps nothing still collapses, it only forgets. */
+    function choose(choices) {
+        Object.assign(opened, choices);
+
+        try {
+            window.localStorage.setItem(OPEN, JSON.stringify(opened));
+        } catch {
+            // Nothing to remember in.
+        }
+    }
+
+    const toggleOf = (row) => row.el.querySelector(':scope > .boomrij-klap > [data-tree-toggle]');
+
+    /*
+     * Shows the tree as the editor left it: every page that holds pages opens or closes as remembered, else as the
+     * server drew it, and a row shows while every page above it is open.
+     */
+    function apply() {
+        let closedAt = Infinity;
+        let anyOpen = false;
+
+        for (const row of rows()) {
+            const button = toggleOf(row);
+
+            if (row.depth <= closedAt) {
+                closedAt = Infinity;
+            }
+
+            row.el.hidden = row.depth > closedAt;
+
+            if (button === null) {
+                continue;
+            }
+
+            const open = opened[row.id] ?? button.getAttribute('aria-expanded') === 'true';
+
+            button.setAttribute('aria-expanded', open ? 'true' : 'false');
+            button.setAttribute('aria-label', open ? button.dataset.labelCollapse : button.dataset.labelExpand);
+            button.hidden = false;
+            anyOpen ||= open;
+
+            if (! open && ! row.el.hidden) {
+                closedAt = row.depth;
+            }
+        }
+
+        const all = host.querySelector('[data-tree-all]');
+
+        if (all !== null) {
+            all.textContent = anyOpen ? all.dataset.labelCollapse : all.dataset.labelExpand;
+            all.hidden = false;
+        }
+    }
+
+    host.addEventListener('click', (event) => {
+        const toggle = event.target.closest('[data-tree-toggle]');
+        const all = event.target.closest('[data-tree-all]');
+
+        if (toggle !== null) {
+            const row = rows().find((item) => item.el.contains(toggle));
+
+            choose({ [row.id]: toggle.getAttribute('aria-expanded') !== 'true' });
+            apply();
+            arm();
+        } else if (all !== null) {
+            const parents = rows().filter((row) => toggleOf(row) !== null);
+            const open = ! parents.some((row) => toggleOf(row).getAttribute('aria-expanded') === 'true');
+
+            choose(Object.fromEntries(parents.map((row) => [row.id, open])));
+            apply();
+            arm();
         }
     });
 
@@ -472,15 +586,15 @@ if (host !== null) {
      * ------------------------------------------------------------------------------------------------------------ */
 
     function indent() {
-        return parseFloat(getComputedStyle(list()).getPropertyValue('--boom-inspring')) || 44;
+        return parseFloat(getComputedStyle(list()).getPropertyValue('--boom-inspring')) || 26;
     }
 
-    /* The gap the pointer is in: before the first row whose middle lies below it. */
+    /* The gap the pointer is in: before the first row that shows whose middle lies below it. */
     function gapAt(others, y) {
         const index = others.findIndex((item) => {
             const box = item.el.getBoundingClientRect();
 
-            return y < box.top + box.height / 2;
+            return item.shown && y < box.top + box.height / 2;
         });
 
         return index === -1 ? others.length : index;
@@ -517,10 +631,10 @@ if (host !== null) {
 
         const tree = list();
         const next = others[gap] ?? null;
-        const previous = others[gap - 1] ?? null;
+        const previous = shownBefore(others, gap);
         const top = next !== null
-            ? next.el.offsetTop - 5
-            : previous.el.offsetTop + previous.el.offsetHeight + 5;
+            ? next.el.offsetTop
+            : previous.el.offsetTop + previous.el.offsetHeight;
 
         line.style.top = top + 'px';
         line.style.setProperty('--plek-diepte', String(to.depth));
@@ -640,5 +754,6 @@ if (host !== null) {
         }
     });
 
+    apply();
     arm();
 }

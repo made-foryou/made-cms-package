@@ -32,6 +32,14 @@ function pagesScreen(Role $role = Role::ContentManager): string
         ->getContent();
 }
 
+/**
+ * The row of a page in the tree, from its opening tag to its end.
+ */
+function rowOf(string $html, Page $page): string
+{
+    return str($html)->after('data-page="'.$page->id.'"')->before('</li>')->value();
+}
+
 it('opens the pages screen at its own address', function (): void {
     expect(route('made-cms-package.screens.pages', [], false))->toBe('/made-cms/pages');
 });
@@ -71,9 +79,17 @@ it('lists the pages in the order of the menu, the pages under a page indented be
     expect($html)->toContain('<li class="boomrij concept" data-diepte="1" data-page="'.$team->id.'" data-parent="'.$about->id.'" data-depth="1" data-move="/made-cms/pages/'.$team->id.'/position">')
         ->and(strpos($html, '>Home</a>'))->toBeLessThan(strpos($html, '>Over ons</a>'))
         ->and(strpos($html, '>Over ons</a>'))->toBeLessThan(strpos($html, '>Team</a>'))
-        ->and($html)->toContain('<span class="boomrij-pad">/over-ons/team</span>')
-        ->toContain('href="/made-cms/pages/'.$team->id.'" aria-label="Overzicht van Team">Overzicht</a>')
-        ->toContain('href="/made-cms/pages/'.$team->id.'/edit" aria-label="Team bewerken op de site">Bewerken op de site</a>');
+        ->and($html)->toContain('<span class="boomrij-pad" title="/over-ons/team">…/team</span>');
+});
+
+it('opens the overview of a page from its name and the edit shell from Bewerken', function (): void {
+    $team = Page::factory()->atPosition(0)->at('/team')->create(['title' => 'Team']);
+
+    $html = pagesScreen();
+
+    expect($html)->toContain('<a class="boomrij-naam" href="/made-cms/pages/'.$team->id.'">Team</a>')
+        ->toContain('<a class="actie klein met-icoon" href="/made-cms/pages/'.$team->id.'/edit" aria-label="Team bewerken op de site">Bewerken<svg')
+        ->not->toContain('>Overzicht</a>');
 });
 
 it('gives every page but the home page a grip and the buttons that move it', function (): void {
@@ -92,6 +108,102 @@ it('gives every page but the home page a grip and the buttons that move it', fun
         ->toContain('data-move-to="down" aria-label="Over ons een plek omlaag"')
         ->toContain('data-move-to="indent" aria-label="Over ons onder de vorige pagina hangen"')
         ->toContain('data-move-to="outdent" aria-label="Over ons een niveau omhoog"');
+});
+
+describe('collapsing the tree', function (): void {
+    /**
+     * A site of twenty pages: Over ons with Team (with Jeugd under it) and Geschiedenis under it, Jeugd and
+     * Geschiedenis asking for attention, and fifteen pages at the top.
+     *
+     * @return array{about: Page, team: Page, youth: Page}
+     */
+    function bigSite(): array
+    {
+        Page::factory()->atPosition(0)->at('/')->create(['title' => 'Home']);
+        $about = Page::factory()->atPosition(1)->at('/over-ons')->create(['title' => 'Over ons']);
+        $team = Page::factory()->under($about)->atPosition(0)->at('/over-ons/team')->create(['title' => 'Team']);
+        $youth = Page::factory()->under($team)->atPosition(0)->published()->withStrips([storedStrip()])->at('/over-ons/team/jeugd')->create(['title' => 'Jeugd']);
+        Page::factory()->under($about)->atPosition(1)->published()->withStrips([storedStrip()])->at('/over-ons/geschiedenis')->create(['title' => 'Geschiedenis']);
+
+        foreach (range(1, 15) as $number) {
+            Page::factory()->atPosition(1 + $number)->at('/pagina-'.$number)->create(['title' => 'Pagina '.$number]);
+        }
+
+        return ['about' => $about, 'team' => $team, 'youth' => $youth];
+    }
+
+    it('starts collapsed from twenty pages: the pages under a page hidden, its button to expand them', function (): void {
+        ['about' => $about, 'team' => $team, 'youth' => $youth] = bigSite();
+
+        $html = pagesScreen();
+
+        expect($html)->toContain('data-page="'.$about->id.'" data-parent="" data-depth="0" data-move="/made-cms/pages/'.$about->id.'/position">')
+            ->toContain('data-page="'.$team->id.'" data-parent="'.$about->id.'" hidden="" data-depth="1" data-move="/made-cms/pages/'.$team->id.'/position">')
+            ->toContain('data-page="'.$youth->id.'" data-parent="'.$team->id.'" hidden="" data-depth="2" data-move="/made-cms/pages/'.$youth->id.'/position">')
+            ->and(rowOf($html, $about))->toContain('<button type="button" class="boomklap" data-tree-toggle aria-expanded="false" aria-label="Pagina’s onder Over ons uitklappen" data-label-expand="Pagina’s onder Over ons uitklappen" data-label-collapse="Pagina’s onder Over ons inklappen" hidden>');
+    });
+
+    it('says on a page how many pages hang under it and how many of those ask for attention, at every level', function (): void {
+        ['about' => $about, 'team' => $team, 'youth' => $youth] = bigSite();
+
+        $html = pagesScreen();
+
+        expect(rowOf($html, $about))->toContain('<span class="boomrij-eronder">3 pagina’s eronder</span>')
+            ->toContain('<span class="boomrij-aandacht-eronder"><span class="boomrij-stip" aria-hidden="true"></span>2 eronder vragen aandacht</span>')
+            ->and(rowOf($html, $team))->toContain('<span class="boomrij-eronder">1 pagina eronder</span>')
+            ->toContain('<span class="boomrij-aandacht-eronder"><span class="boomrij-stip" aria-hidden="true"></span>1 eronder vraagt aandacht</span>')
+            ->and(rowOf($html, $youth))->not->toContain('boomrij-eronder')
+            ->not->toContain('boomrij-aandacht-eronder')
+            ->not->toContain('data-tree-toggle');
+    });
+
+    it('offers to expand everything on a collapsed tree', function (): void {
+        bigSite();
+
+        expect(pagesScreen())->toContain('<button type="button" class="tekstlink klein" data-tree-all data-label-expand="Alles uitklappen" data-label-collapse="Alles inklappen" hidden>Alles uitklappen</button>');
+    });
+
+    it('stands open below twenty pages, with the buttons to collapse', function (): void {
+        Page::factory()->atPosition(0)->at('/')->create(['title' => 'Home']);
+        $about = Page::factory()->atPosition(1)->at('/over-ons')->create(['title' => 'Over ons']);
+        $team = Page::factory()->under($about)->at('/over-ons/team')->create(['title' => 'Team']);
+
+        $html = pagesScreen();
+
+        expect($html)->toContain('data-page="'.$about->id.'" data-parent="" data-depth="0" data-move="/made-cms/pages/'.$about->id.'/position">')
+            ->toContain('data-page="'.$team->id.'" data-parent="'.$about->id.'" data-depth="1" data-move="/made-cms/pages/'.$team->id.'/position">')
+            ->toContain('data-tree-toggle aria-expanded="true" aria-label="Pagina’s onder Over ons inklappen"')
+            ->toContain('data-tree-all data-label-expand="Alles uitklappen" data-label-collapse="Alles inklappen" hidden>Alles inklappen</button>');
+    });
+
+    it('has nothing to collapse when no page hangs under another', function (): void {
+        Page::factory()->atPosition(0)->at('/')->create(['title' => 'Home']);
+        Page::factory()->atPosition(1)->at('/contact')->create(['title' => 'Contact']);
+
+        expect(pagesScreen())->not->toContain('data-tree-toggle')
+            ->not->toContain('data-tree-all');
+    });
+
+    it('shortens the address of a page under another to its own part, the whole address beside it', function (): void {
+        ['team' => $team] = bigSite();
+
+        expect(rowOf(pagesScreen(), $team))->toContain('<span class="boomrij-pad" title="/over-ons/team">…/team</span>');
+    });
+
+    it('collapses nothing while it searches or filters, and shows whole addresses', function (string $query): void {
+        ['about' => $about, 'team' => $team] = bigSite();
+
+        $html = (string) test()->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages'.$query)->assertOk()->getContent();
+
+        expect($html)->not->toContain('data-tree-toggle')
+            ->not->toContain('data-tree-all')
+            ->not->toContain('" hidden="" data-depth')
+            ->and(rowOf($html, $team))->toContain('<span class="boomrij-pad">/over-ons/team</span>')
+            ->not->toContain('boomrij-eronder');
+    })->with([
+        'search' => ['?q=team'],
+        'filter' => ['?filter=draft'],
+    ]);
 });
 
 it('tells how to move a page and hands the tree what it needs to move one', function (): void {
@@ -124,19 +236,18 @@ it('tells per page what still needs doing', function (): void {
 });
 
 it('names a hidden page hidden and says it is out of the menu and the sitemap, a hidden draft a draft', function (): void {
-    Page::factory()->atPosition(0)->published()->hidden()->withStrips([storedStrip()])->at('/privacy')->create(['title' => 'Privacy']);
-    Page::factory()->atPosition(1)->published()->hidden()->withStrips([storedStrip()])->withDraft([])->at('/bedankt')->create(['title' => 'Bedankt', 'draft_started_at' => null]);
-    Page::factory()->atPosition(2)->hidden()->at('/jeugd')->create(['title' => 'Jeugd']);
+    $privacy = Page::factory()->atPosition(0)->published()->hidden()->withStrips([storedStrip()])->at('/privacy')->create(['title' => 'Privacy']);
+    $thanks = Page::factory()->atPosition(1)->published()->hidden()->withStrips([storedStrip()])->withDraft([])->at('/bedankt')->create(['title' => 'Bedankt', 'draft_started_at' => null]);
+    $youth = Page::factory()->atPosition(2)->hidden()->at('/jeugd')->create(['title' => 'Jeugd']);
 
     $html = pagesScreen();
 
-    expect($html)
-        ->toContain('<span class="status">Verborgen</span>
-                                <span class="boomrij-noot">niet in menu en sitemap</span>')
-        ->toContain('<span class="status">Verborgen</span>
-                                <span class="boomrij-noot">wijzigingen in concept, niet in menu en sitemap</span>')
-        ->toContain('<span class="status">Concept</span>
-                                <span class="boomrij-noot">nog leeg, nooit gepubliceerd, verborgen</span>')
+    expect(rowOf($html, $privacy))->toContain('<span class="boomrij-noot">niet in menu en sitemap</span>')
+        ->toContain('<span class="status">Verborgen</span>')
+        ->and(rowOf($html, $thanks))->toContain('<span class="boomrij-noot">wijzigingen in concept, niet in menu en sitemap</span>')
+        ->toContain('<span class="status">Verborgen</span>')
+        ->and(rowOf($html, $youth))->toContain('<span class="boomrij-noot">nog leeg, nooit gepubliceerd, verborgen</span>')
+        ->toContain('<span class="status">Concept</span>')
         ->and(substr_count($html, '<span class="status">Verborgen</span>'))->toBe(2);
 });
 

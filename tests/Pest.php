@@ -479,6 +479,47 @@ function valueAfter(string $expression, int $milliseconds = 800): string
 }
 
 /**
+ * A script for $page->script() that resolves to true once the pages tree announced the text to a screen reader.
+ */
+function announced(string $text): string
+{
+    return waitUntil("document.querySelector('[data-slot=\"tree-announce\"]').textContent === ".json_encode($text, JSON_THROW_ON_ERROR));
+}
+
+/**
+ * Drags the grip of a page to a half of another row, a number of levels to the right (left when negative), with
+ * pointer events at exact places: Playwright's drag lets go on the middle of its target, where above and below meet.
+ * Resolves to the label of the line where the page lands just before it is let go, null without a line.
+ */
+function dragRow(int $from, int $to, string $half, int $levels = 0, bool $escape = false): string
+{
+    $part = $half === 'below' ? '.75' : '.25';
+    $end = $escape
+        ? "window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); window.dispatchEvent(new PointerEvent('pointerup', at(toX, toY)));"
+        : "window.dispatchEvent(new PointerEvent('pointerup', at(toX, toY)));";
+
+    return <<<JS
+        () => {
+            const grip = document.querySelector('[data-page="{$from}"] .greep').getBoundingClientRect();
+            const row = document.querySelector('[data-page="{$to}"]').getBoundingClientRect();
+            const unit = parseFloat(getComputedStyle(document.querySelector('[data-tree]')).getPropertyValue('--boom-inspring'));
+            const x = grip.left + grip.width / 2;
+            const y = grip.top + grip.height / 2;
+            const toX = x + {$levels} * unit;
+            const toY = row.top + row.height * {$part};
+            const at = (clientX, clientY) => ({ bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, clientX, clientY });
+
+            document.querySelector('[data-page="{$from}"] .greep').dispatchEvent(new PointerEvent('pointerdown', at(x, y)));
+            window.dispatchEvent(new PointerEvent('pointermove', at(toX, toY)));
+            const label = document.querySelector('[data-tree] .boom-plek')?.textContent.trim() ?? null;
+            {$end}
+
+            return label;
+        }
+        JS;
+}
+
+/**
  * The edit shell of a page with two strips, the strip chosen and its fields in the panel.
  */
 function openStrip(Page $page, string $strip, string $ready): mixed

@@ -52,6 +52,23 @@ final readonly class PageNode
     }
 
     /**
+     * Every page under this one, at every level: each followed by the pages under it, the order of an indented list.
+     *
+     * @return list<PageNode>
+     */
+    public function below(): array
+    {
+        $below = [];
+
+        foreach ($this->children as $child) {
+            $below[] = $child;
+            array_push($below, ...$child->below());
+        }
+
+        return $below;
+    }
+
+    /**
      * The node at another depth, the pages under it along.
      */
     public function atDepth(int $depth): self

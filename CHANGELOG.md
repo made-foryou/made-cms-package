@@ -2,6 +2,11 @@
 
 ## [Unreleased](https://github.com/made-foryou/made-cms-package/compare/v0.4.0...main)
 
+### Changed
+
+- The tree of the pages screen collapses (MADE-258): a page with pages under it gets an arrow that hides and shows them, and "Alles uitklappen" or "Alles inklappen" above the tree opens or closes every page at once. A site of 20 pages or more, every page counted, starts with only the pages at the top; a smaller site starts open. The browser remembers per site what an editor opened and closed. A collapsed page says how many pages hang under it, every level counted, and how many of those ask for attention. A page dragged or indented under a collapsed page goes last under it, and the page opens. A search or a filter shows its pages as before, without arrows.
+- The rows of the pages screen are more compact, in one list: a page under another shows the last part of its address (`…/team`, the whole address on hover), and beside the name stand what still needs doing and when it changed, the status and "Bewerken". The name opens the overview of the page, so the button "Overzicht" is gone; "Bewerken op de site" is now "Bewerken". Hosts that published `lang/vendor/made-cms-package` remove `pages.index.overview` and `pages.index.overview_label`, take the new `pages.index.edit` and add `pages.tree.expand`, `collapse`, `expand_all`, `collapse_all`, `below` and `attention_below`.
+
 ## [v0.4.0](https://github.com/made-foryou/made-cms-package/releases/tag/v0.4.0) - 2026-12-05
 
 ### Added

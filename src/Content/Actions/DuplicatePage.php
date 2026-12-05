@@ -11,6 +11,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\PageSlug;
 use Made\CmsPackage\Content\Data\PageStrips;
+use Made\CmsPackage\Content\Data\PageTagChoice;
 use Made\CmsPackage\Content\Data\Strip;
 use Made\CmsPackage\Content\Events\PageDuplicated;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
@@ -21,6 +22,7 @@ use Made\CmsPackage\Content\Exceptions\ParentPageNotFound;
 use Made\CmsPackage\Content\Menus\Menus;
 use Made\CmsPackage\Content\Models\MenuItem;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\PageTag;
 use Made\CmsPackage\Content\Models\Route;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Support\Locale;
@@ -95,6 +97,8 @@ final class DuplicatePage
                         PutPageInMenu::run($copy, $menu, after: $original->id);
                     }
                 }
+
+                SyncPageTags::run($copy, new PageTagChoice(PageTag::query()->ofPage($original)->tagIds()));
 
                 return [$copy->load('route'), $original];
             });

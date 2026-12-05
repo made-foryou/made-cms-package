@@ -10,6 +10,7 @@ use Made\CmsPackage\Content\Actions\UpdatePage;
 use Made\CmsPackage\Content\Data\ForwardedAddress;
 use Made\CmsPackage\Content\Data\PageChanges;
 use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Data\PageTagChoice;
 use Made\CmsPackage\Content\Data\PageTypeChoice;
 use Made\CmsPackage\Content\Data\ScheduleChoice;
 use Made\CmsPackage\Content\Data\UpdatedPage;
@@ -24,11 +25,14 @@ use Made\CmsPackage\Content\Exceptions\InvalidPageSlug;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\PublicationMomentPassed;
+use Made\CmsPackage\Content\Exceptions\TagNameTooLong;
 use Made\CmsPackage\Content\Exceptions\UnknownPageType;
 use Made\CmsPackage\Content\Models\MenuItem;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\PageTag;
 use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Content\Models\Route;
+use Made\CmsPackage\Content\Models\Tag;
 use Made\CmsPackage\Tests\Fixtures\PageTypes\InlinePageType;
 
 it('changes the title and the menu flag without touching the address', function (): void {
@@ -506,5 +510,44 @@ describe('the other menus', function (): void {
         UpdatePage::run($page, new PageChanges('Kontakt', 'contact', null, inMenu: true));
 
         expect(MenuItem::query()->ofPage($page)->pluck('menu')->all())->toBe(['footer']);
+    });
+});
+
+describe('the tags', function (): void {
+    it('gives the page exactly the tags the editor chose, a new one too', function (): void {
+        $actie = Tag::factory()->named('Actie')->create();
+        $page = Page::factory()->at('/contact')->withTags('Archief')->create(['title' => 'Contact', 'slug' => 'contact']);
+
+        UpdatePage::run($page, new PageChanges('Contact', 'contact', null, inMenu: true, tags: new PageTagChoice([$actie->id], newName: 'Zomer')));
+
+        expect(PageTag::query()->ofPage($page)->with('tag')->get()->map(fn (PageTag $row): string => (string) $row->tag?->name)->sort()->values()->all())
+            ->toBe(['Actie', 'Zomer']);
+    });
+
+    it('changes only the tags when nothing else changes, and keeps the time of the last change', function (): void {
+        $page = Page::factory()->at('/contact')->create(['title' => 'Contact', 'slug' => 'contact', 'updated_at' => now()->subDay()]);
+        $before = $page->updated_at;
+
+        UpdatePage::run($page, new PageChanges('Contact', 'contact', null, inMenu: true, tags: new PageTagChoice([], newName: 'Actie')));
+
+        expect(PageTag::query()->ofPage($page)->count())->toBe(1)
+            ->and($page->refresh()->updated_at->equalTo($before))->toBeTrue();
+    });
+
+    it('keeps the tags without a choice', function (): void {
+        $page = Page::factory()->at('/contact')->withTags('Actie')->create(['title' => 'Contact', 'slug' => 'contact']);
+
+        UpdatePage::run($page, new PageChanges('Kontakt', 'contact', null, inMenu: true));
+
+        expect(PageTag::query()->ofPage($page)->count())->toBe(1);
+    });
+
+    it('changes nothing when the new name of a tag is refused', function (): void {
+        $page = Page::factory()->at('/contact')->withTags('Actie')->create(['title' => 'Contact', 'slug' => 'contact']);
+
+        expect(fn () => UpdatePage::run($page, new PageChanges('Kontakt', 'contact', null, inMenu: true, tags: new PageTagChoice([], newName: str_repeat('a', 41)))))
+            ->toThrow(TagNameTooLong::class)
+            ->and($page->refresh()->title)->toBe('Contact')
+            ->and(PageTag::query()->ofPage($page)->count())->toBe(1);
     });
 });

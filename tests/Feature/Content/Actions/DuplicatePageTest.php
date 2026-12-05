@@ -19,6 +19,7 @@ use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaUsage;
 use Made\CmsPackage\Content\Models\MenuItem;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\PageTag;
 use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Content\Models\Route;
 
@@ -319,4 +320,14 @@ it('puts the copy in the other menus of the page, right after it', function (): 
     expect(MenuItem::query()->inMenu('footer')->inMenuOrder()->pluck('page_id')->all())->toBe([$page->id, $copy->id, $privacy->id])
         ->and(MenuItem::query()->inMenu('top-bar')->inMenuOrder()->pluck('page_id')->all())->toBe([$news->id, $page->id, $copy->id])
         ->and(MenuItem::query()->ofPage($copy)->orderBy('menu')->pluck('menu')->all())->toBe(['footer', 'top-bar']);
+});
+
+it('gives the copy the tags of the page', function (): void {
+    $page = Page::factory()->at('/contact')->withTags('Actie', 'Nakijken')->create(['slug' => 'contact']);
+
+    $copy = DuplicatePage::run($page);
+
+    expect(PageTag::query()->ofPage($copy)->orderBy('tag_id')->pluck('tag_id')->all())
+        ->toBe(PageTag::query()->ofPage($page)->orderBy('tag_id')->pluck('tag_id')->all())
+        ->and(PageTag::query()->ofPage($copy)->count())->toBe(2);
 });

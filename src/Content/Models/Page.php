@@ -171,6 +171,16 @@ class Page extends Model
     }
 
     /**
+     * The tags of the page, labels in the CMS only.
+     *
+     * @return HasMany<PageTag, $this>
+     */
+    public function pageTags(): HasMany
+    {
+        return $this->hasMany(PageTag::class, 'page_id');
+    }
+
+    /**
      * The places of files on the page, in every version (SyncMediaUsage).
      *
      * @return HasMany<MediaUsage, $this>

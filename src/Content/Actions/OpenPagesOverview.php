@@ -9,6 +9,7 @@ use Made\CmsPackage\Content\Data\OtherMenus;
 use Made\CmsPackage\Content\Data\PageNode;
 use Made\CmsPackage\Content\Data\PageSearch;
 use Made\CmsPackage\Content\Data\PagesOverview;
+use Made\CmsPackage\Content\Data\PageTags;
 use Made\CmsPackage\Content\Data\PageTree;
 use Made\CmsPackage\Content\Enums\PageFilter;
 
@@ -18,14 +19,16 @@ final class OpenPagesOverview
 
     /**
      * The pages screen: every page, the pages of the other menus, what it asks for attention, the pages of every filter
-     * over the whole site and the part of the tree the search shows. A page matches when it is in the filter and its name or address holds the
-     * text, whatever the capitals; the tree keeps the pages above it, so its place stays clear.
+     * over the whole site, the tags of the pages and the part of the tree the search shows. A page matches when it is in
+     * the filter and its name, its address or one of its tags holds the text, whatever the capitals; the tree keeps the
+     * pages above it, so its place stays clear.
      */
     public function handle(PageSearch $search): PagesOverview
     {
         $tree = ListPages::run();
         $menus = ListOtherMenus::run();
         $attention = ListAttentionByPage::run();
+        $tags = ListPageTags::run();
         $pages = $tree->flatten();
 
         $filtered = [];
@@ -36,7 +39,7 @@ final class OpenPagesOverview
 
         $matches = array_values(array_map(
             static fn (PageNode $node): int => $node->id,
-            array_filter($filtered[$search->filter->value], fn (PageNode $node): bool => $this->holds($node, $search->text)),
+            array_filter($filtered[$search->filter->value], fn (PageNode $node): bool => $this->holds($node, $search->text, $tags)),
         ));
 
         return new PagesOverview(
@@ -48,6 +51,7 @@ final class OpenPagesOverview
             filtered: $filtered,
             inSiteMenu: self::inSomeMenu($tree, $menus),
             menus: $menus,
+            tags: $tags,
         );
     }
 
@@ -65,10 +69,18 @@ final class OpenPagesOverview
         return count(array_unique($ids));
     }
 
-    private function holds(PageNode $node, string $text): bool
+    private function holds(PageNode $node, string $text, PageTags $tags): bool
     {
-        return $text === ''
-            || mb_stripos($node->title, $text) !== false
-            || ($node->path !== null && mb_stripos($node->path->value, $text) !== false);
+        if ($text === '' || mb_stripos($node->title, $text) !== false || ($node->path !== null && mb_stripos($node->path->value, $text) !== false)) {
+            return true;
+        }
+
+        foreach ($tags->namesOf($node->id) as $tag) {
+            if (mb_stripos($tag, $text) !== false) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

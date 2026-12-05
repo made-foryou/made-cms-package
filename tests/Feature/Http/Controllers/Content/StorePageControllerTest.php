@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Models\MenuItem;
 use Made\CmsPackage\Content\Models\Page;
 
 beforeEach(function (): void {
@@ -127,4 +128,16 @@ it('notes the editor who creates the page', function (): void {
     $this->post('made-cms/pages', ['title' => 'Jeugd', 'slug' => '', 'parent_id' => '', 'in_menu' => '1']);
 
     expect(Page::query()->sole()->updated_by)->toBe($editor->id);
+});
+
+it('puts the new page last in each other menu the editor switched on', function (): void {
+    config(['made-cms-package.menus' => ['footer' => 'Footermenu', 'top-bar' => 'Topbalk']]);
+    $contact = Page::factory()->inOtherMenu('footer', 0)->create();
+
+    $this->post('made-cms/pages', ['title' => 'Jeugd', 'in_menu' => '0', 'menus' => ['footer' => '1', 'top-bar' => '0']]);
+    $page = Page::query()->where('title', 'Jeugd')->sole();
+
+    expect(MenuItem::query()->inMenu('footer')->inMenuOrder()->pluck('page_id')->all())->toBe([$contact->id, $page->id])
+        ->and(MenuItem::query()->inMenu('top-bar')->count())->toBe(0)
+        ->and($page->in_menu)->toBeFalse();
 });

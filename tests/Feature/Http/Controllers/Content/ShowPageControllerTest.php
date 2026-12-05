@@ -99,7 +99,7 @@ it('shows the basics in a form with the other pages as a parent', function (): v
         ->toContain('<option value="'.$contact->id.'">Contact</option>')
         ->not->toContain('<option value="'.$home->id.'"')
         ->not->toContain('<option value="'.$team->id.'"')
-        ->toContain('Plek 2 van 3 in het menu.');
+        ->toContain('Plek 2 van 3 in het hoofdmenu.');
 });
 
 it('lets the editor choose the type of the page among the types of the site, an ordinary page first', function (): void {
@@ -142,7 +142,7 @@ it('counts the place in the menu among the pages the site shows there', function
     $about = Page::factory()->published()->atPosition(2)->at('/over-ons')->create(['title' => 'Over ons']);
     Page::factory()->published()->inMenu(false)->atPosition(3)->at('/privacy')->create(['title' => 'Privacy']);
 
-    expect(pageScreen($about))->toContain('Plek 2 van 2 in het menu.');
+    expect(pageScreen($about))->toContain('Plek 2 van 2 in het hoofdmenu.');
 });
 
 it('says where a draft comes in the menu once it is published', function (): void {
@@ -151,7 +151,7 @@ it('says where a draft comes in the menu once it is published', function (): voi
     Page::factory()->atPosition(2)->at('/blog')->create(['title' => 'Blog']);
     Page::factory()->published()->atPosition(3)->at('/over-ons')->create(['title' => 'Over ons']);
 
-    expect(pageScreen($youth))->toContain('Komt op plek 2 van 3 in het menu zodra je hem publiceert.');
+    expect(pageScreen($youth))->toContain('Komt op plek 2 van 3 in het hoofdmenu zodra je hem publiceert.');
 });
 
 it('names the page above that keeps a page out of the menu of the site', function (): void {
@@ -161,16 +161,16 @@ it('names the page above that keeps a page out of the menu of the site', functio
     $cookies = Page::factory()->published()->under($privacy)->at('/privacy/cookies')->create(['title' => 'Cookies']);
     $youth = Page::factory()->under($privacy)->at('/privacy/jeugd')->create(['title' => 'Jeugd']);
 
-    expect(pageScreen($team))->toContain('Komt in het menu zodra Over ons erin staat.')
-        ->and(pageScreen($cookies))->toContain('Komt in het menu zodra Privacy erin staat.')
-        ->and(pageScreen($youth))->toContain('Komt in het menu zodra Privacy erin staat.');
+    expect(pageScreen($team))->toContain('Komt in het hoofdmenu zodra Over ons erin staat.')
+        ->and(pageScreen($cookies))->toContain('Komt in het hoofdmenu zodra Privacy erin staat.')
+        ->and(pageScreen($youth))->toContain('Komt in het hoofdmenu zodra Privacy erin staat.');
 });
 
 it('explains the switch for a page outside the menu', function (): void {
     $page = Page::factory()->published()->inMenu(false)->at('/privacy')->create(['title' => 'Privacy']);
 
     expect(pageScreen($page))
-        ->toContain('Uit betekent: alleen te vinden via het adres, niet in het menu.')
+        ->toContain('Uit betekent: niet in het hoofdmenu, wel te vinden via het adres.')
         ->not->toContain('Plek ');
 });
 
@@ -190,7 +190,7 @@ it('names a hidden page hidden, with the switch off and its place in the menu on
     expect(pageScreen($page))
         ->toContain('<span class="status">Verborgen</span>')
         ->toContain('id="made-cms-visible" name="visible" value="1" aria-describedby')
-        ->toContain('Staat niet in het menu zolang hij verborgen is voor bezoekers.')
+        ->toContain('Staat niet in het hoofdmenu zolang hij verborgen is voor bezoekers.')
         ->not->toContain('Plek ')
         ->toContain('href="/privacy" target="_blank" rel="noopener"');
 });
@@ -400,7 +400,7 @@ it('says once that a new page is ready', function (): void {
 
     $this->get('made-cms/pages/'.$page->id)
         ->assertSee('Jeugd staat klaar, nog leeg en nog niet zichtbaar.')
-        ->assertSee('Hij staat als concept op /over-ons/jeugd, onder Over ons, achteraan in het menu.')
+        ->assertSee('Hij staat als concept op /over-ons/jeugd, onder Over ons, achteraan in het hoofdmenu.')
         ->assertSee('href="/made-cms/pages/'.$page->id.'/edit">Nu vullen op de site</a>', false)
         ->assertSee('href="/made-cms/pages/'.$page->id.'">Eerst het overzicht</a>', false)
         ->assertSee('href="/made-cms/pages">Later</a>', false);
@@ -949,7 +949,7 @@ describe('the column "In het kort"', function (): void {
             ->toContain('<dl class="paginakort-feiten" aria-label="Over de pagina">')
             ->toContain('<dt>Soort</dt><dd>Teampagina</dd>')
             ->toContain('<dt>Ligt onder</dt><dd>Home</dd>')
-            ->toContain('<dt>Menu</dt><dd>Plek 1 van 2</dd>')
+            ->toContain('<dt>Hoofdmenu</dt><dd>Plek 1 van 2</dd>')
             ->toContain('<dt>Hieronder</dt><dd>1 pagina</dd>')
             ->toContain('<dt>Stroken</dt><dd>2, met 8 velden</dd>')
             ->toContain('<dt>Gemaakt</dt><dd>12 maart 2024</dd>')
@@ -962,7 +962,7 @@ describe('the column "In het kort"', function (): void {
         expect(pageScreen($page))
             ->toContain('<dt>Soort</dt><dd>Gewone pagina</dd>')
             ->toContain('<dt>Ligt onder</dt><dd>Bovenaan</dd>')
-            ->toContain('<dt>Menu</dt><dd>Niet in het menu</dd>')
+            ->toContain('<dt>Hoofdmenu</dt><dd>Staat er niet in</dd>')
             ->toContain('<dt>Hieronder</dt><dd>Niets</dd>')
             ->toContain('<dt>Stroken</dt><dd>Nog geen</dd>')
             ->toContain('<dt>Bestanden</dt><dd>Geen</dd>');
@@ -1309,5 +1309,73 @@ describe('the line of Google under the sitemap switch', function (): void {
 
         expect(pageScreen($page))->not->toContain('made-cms-in_sitemap-noot')
             ->toContain('aria-describedby="made-cms-in_sitemap-hint"');
+    });
+});
+
+describe('the other menus of the site', function (): void {
+    beforeEach(function (): void {
+        config(['made-cms-package.menus' => ['footer' => 'Footermenu', 'top-bar' => 'Topbalk']]);
+    });
+
+    it('gives a switch per menu after the one of the main menu, on for the menus that hold the page', function (): void {
+        Page::factory()->published()->inOtherMenu('footer', 0)->at('/contact')->create(['title' => 'Contact']);
+        $page = Page::factory()->published()->inOtherMenu('footer', 1)->at('/lid-worden')->create(['title' => 'Lid worden']);
+        Page::factory()->published()->inOtherMenu('footer', 2)->at('/privacy')->create(['title' => 'Privacy']);
+
+        $html = pageScreen($page);
+
+        expect($html)
+            ->toContain('<label class="schakel-label" for="made-cms-in_menu">In het hoofdmenu</label>')
+            ->toContain('<label class="schakel-label" for="made-cms-menu-footer">In Footermenu</label>')
+            ->toContain('<span class="veld-hint" id="made-cms-menu-footer-hint">Plek 2 van 3 in Footermenu.</span>')
+            ->toContain('<input type="hidden" name="menus[footer]" value="0">')
+            ->toContain('id="made-cms-menu-footer" name="menus[footer]" value="1" checked aria-describedby="made-cms-menu-footer-hint"')
+            ->toContain('<label class="schakel-label" for="made-cms-menu-top-bar">In Topbalk</label>')
+            ->toContain('<span class="veld-hint" id="made-cms-menu-top-bar-hint">Aan zet je hem achteraan in Topbalk.</span>')
+            ->toContain('id="made-cms-menu-top-bar" name="menus[top-bar]" value="1" aria-describedby="made-cms-menu-top-bar-hint"')
+            ->and(strpos($html, 'made-cms-in_menu'))->toBeLessThan(strpos($html, 'made-cms-menu-footer'))
+            ->and(strpos($html, 'made-cms-menu-footer'))->toBeLessThan(strpos($html, 'made-cms-menu-top-bar'));
+    });
+
+    it('says where a draft comes in a menu once it is published, and that a hidden page waits', function (): void {
+        Page::factory()->published()->inOtherMenu('footer', 0)->at('/contact')->create(['title' => 'Contact']);
+        $draft = Page::factory()->inOtherMenu('footer', 1)->at('/lid-worden')->create(['title' => 'Lid worden']);
+        $hidden = Page::factory()->published()->hidden()->inOtherMenu('footer', 2)->at('/privacy')->create(['title' => 'Privacy']);
+
+        expect(pageScreen($draft))->toContain('Komt op plek 2 van 2 in Footermenu zodra je hem publiceert.')
+            ->and(pageScreen($hidden))->toContain('Staat niet in Footermenu zolang hij verborgen is voor bezoekers.');
+    });
+
+    it('names the other menus that hold the page in short', function (): void {
+        $page = Page::factory()->published()->inOtherMenu('footer', 0)->at('/contact')->create(['title' => 'Contact']);
+        Page::factory()->published()->inOtherMenu('footer', 1)->at('/privacy')->create(['title' => 'Privacy']);
+
+        expect(pageScreen($page))->toContain('<dt>Footermenu</dt><dd>Plek 1 van 2</dd>')
+            ->not->toContain('<dt>Topbalk</dt>');
+    });
+
+    it('offers only the switch of the main menu on a site without other menus', function (): void {
+        config(['made-cms-package.menus' => []]);
+        $page = Page::factory()->at('/contact')->create(['title' => 'Contact']);
+
+        expect(pageScreen($page))->toContain('for="made-cms-in_menu">In het hoofdmenu</label>')
+            ->not->toContain('name="menus[');
+    });
+
+    it('says once that a new page is ready, last in the menus it is in', function (): void {
+        $this->post('made-cms/pages', ['title' => 'Jeugd', 'in_menu' => '1', 'menus' => ['footer' => '1', 'top-bar' => '0']]);
+        $page = Page::query()->where('title', 'Jeugd')->sole();
+
+        $this->get('made-cms/pages/'.$page->id)->assertSee('Hij staat als concept op /jeugd, bovenaan, achteraan in het hoofdmenu en Footermenu.');
+
+        $this->post('made-cms/pages', ['title' => 'Actie', 'in_menu' => '0', 'menus' => ['footer' => '0', 'top-bar' => '1']]);
+        $other = Page::query()->where('title', 'Actie')->sole();
+
+        $this->get('made-cms/pages/'.$other->id)->assertSee('Hij staat als concept op /actie, bovenaan, achteraan in Topbalk.');
+
+        $this->post('made-cms/pages', ['title' => 'Bedankt', 'in_menu' => '0']);
+        $none = Page::query()->where('title', 'Bedankt')->sole();
+
+        $this->get('made-cms/pages/'.$none->id)->assertSee('Hij staat als concept op /bedankt, bovenaan, in geen menu.');
     });
 });

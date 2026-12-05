@@ -8,6 +8,7 @@ use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\SyncLinkUsage;
 use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\MenuItem;
 use Made\CmsPackage\Content\Models\Page;
 
 beforeEach(function (): void {
@@ -288,5 +289,52 @@ describe('Publiceren op een moment', function (): void {
             ->toContain('id="made-cms-scheduled" name="scheduled" value="1" checked aria-describedby')
             ->toContain('value="2026-11-27T13:00"')
             ->toContain('<p class="veld-fout" id="made-cms-publish_at-fout">Dat moment is al voorbij. Kies een moment in de toekomst.</p>');
+    });
+});
+
+describe('the other menus of the site', function (): void {
+    beforeEach(function (): void {
+        config(['made-cms-package.menus' => ['footer' => 'Footermenu', 'top-bar' => 'Topbalk']]);
+        $this->contact = Page::factory()->inOtherMenu('footer', 0)->at('/contact')->create(['title' => 'Contact', 'slug' => 'contact']);
+        $this->page = Page::factory()->inOtherMenu('top-bar', 0)->at('/lid-worden')->create(['title' => 'Lid worden', 'slug' => 'lid-worden']);
+        $this->basics = ['title' => 'Lid worden', 'slug' => 'lid-worden', 'parent_id' => '', 'in_menu' => '1'];
+    });
+
+    /**
+     * @return list<int>
+     */
+    function pagesInMenu(string $menu): array
+    {
+        return MenuItem::query()->inMenu($menu)->inMenuOrder()->pluck('page_id')->map(intval(...))->all();
+    }
+
+    it('puts the page last in the menus switched on and takes it out of the menus switched off', function (): void {
+        $this->put('made-cms/pages/'.$this->page->id, [...$this->basics, 'menus' => ['footer' => '1', 'top-bar' => '0']])
+            ->assertRedirect('/made-cms/pages/'.$this->page->id);
+
+        expect(pagesInMenu('footer'))->toBe([$this->contact->id, $this->page->id])
+            ->and(pagesInMenu('top-bar'))->toBe([]);
+    });
+
+    it('leaves the other menus as they are for a form without their switches', function (): void {
+        $this->put('made-cms/pages/'.$this->page->id, $this->basics);
+
+        expect(pagesInMenu('top-bar'))->toBe([$this->page->id])
+            ->and(pagesInMenu('footer'))->toBe([$this->contact->id]);
+    });
+
+    it('passes over a menu the site does not name', function (): void {
+        $this->put('made-cms/pages/'.$this->page->id, [...$this->basics, 'menus' => ['footer' => '1', 'top-bar' => '1', 'zijbalk' => '1']]);
+
+        expect(MenuItem::query()->where('menu', 'zijbalk')->count())->toBe(0)
+            ->and(pagesInMenu('footer'))->toBe([$this->contact->id, $this->page->id]);
+    });
+
+    it('refuses switches that are no list', function (): void {
+        $this->from('/made-cms/pages/'.$this->page->id)
+            ->put('made-cms/pages/'.$this->page->id, [...$this->basics, 'menus' => 'footer'])
+            ->assertSessionHasErrors(['menus' => 'Kies per menu of de pagina erin staat.']);
+
+        expect(pagesInMenu('top-bar'))->toBe([$this->page->id]);
     });
 });

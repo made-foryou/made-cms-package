@@ -64,6 +64,25 @@ abstract class LauncherRequest extends FormRequest
         return (string) __('made-cms-package::launcher.errors.'.$key);
     }
 
+    /**
+     * The keys of a group of switches that are on, such as menus[footer]: each sends "0" when off and "1" when on.
+     *
+     * @return list<string>
+     */
+    protected function switchedOn(string $group): array
+    {
+        $switches = $this->input($group);
+        $on = [];
+
+        foreach (is_array($switches) ? $switches : [] as $key => $value) {
+            if (is_string($key) && filter_var($value, FILTER_VALIDATE_BOOLEAN)) {
+                $on[] = $key;
+            }
+        }
+
+        return $on;
+    }
+
     protected function login(): LoginSession
     {
         return LoginSession::of($this);

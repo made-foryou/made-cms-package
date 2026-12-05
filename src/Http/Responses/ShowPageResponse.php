@@ -15,8 +15,10 @@ use Made\CmsPackage\Content\Data\EditableStrip;
 use Made\CmsPackage\Content\Data\EditableStrips;
 use Made\CmsPackage\Content\Data\IncomingRedirect;
 use Made\CmsPackage\Content\Data\MediaFile;
+use Made\CmsPackage\Content\Data\Menu as SiteMenu;
 use Made\CmsPackage\Content\Data\MenuPlace;
 use Made\CmsPackage\Content\Data\MetaLength;
+use Made\CmsPackage\Content\Data\OtherMenus;
 use Made\CmsPackage\Content\Data\PageAttention;
 use Made\CmsPackage\Content\Data\PageHistory;
 use Made\CmsPackage\Content\Data\PageLinkOverview;
@@ -39,6 +41,7 @@ use Made\CmsPackage\Content\Enums\MetaField;
 use Made\CmsPackage\Content\Enums\PageState;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Enums\ShareImageRefusal;
+use Made\CmsPackage\Content\Menus\Menus;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\PageTypes\PageType;
@@ -100,6 +103,8 @@ final class ShowPageResponse
      * @param  PageLinkOverview  $links  the links on the page and the redirects to it (DescribePageLinks)
      * @param  PagePath|null  $formerAddress  the newest address the page left that sends its visitors to it (FindFormerAddress)
      * @param  array{from: string, to: string, under: int}|null  $moved  where the basics moved the page right before
+     * @param  Menus  $menus  the menus the site names next to the main menu, a switch each in the basics
+     * @param  OtherMenus  $otherMenus  the pages in those menus (ListOtherMenus)
      * @param  string|null  $removalStep  the step of removing the page that is open (ShowPageRequest); null for none
      * @param  int|string|null  $removalChoice  the destination chosen for its visitors: a page, ShowPageRequest::NONE or null
      */
@@ -126,6 +131,8 @@ final class ShowPageResponse
         PageLinkOverview $links,
         ?PagePath $formerAddress,
         ?array $moved,
+        Menus $menus,
+        OtherMenus $otherMenus,
         ?string $removalStep = null,
         int|string|null $removalChoice = null,
     ): Response {
@@ -168,6 +175,7 @@ final class ShowPageResponse
                 'showUrl' => PageLinks::show($child->id),
             ], $node->children ?? []),
             'menuPlace' => self::menuPlace($pages, $pages->menuPlaceOf($page->id)),
+            'menuSwitches' => self::menuSwitches($page, $pages, $menus, $otherMenus),
             'schedule' => self::schedule($page),
             'keepDays' => (int) config('made-cms-package.pages.keep_deleted_days', 30),
             'basics' => self::basics($page, $screens, $removal, $formerAddress, $moved),
@@ -176,7 +184,7 @@ final class ShowPageResponse
             'share' => self::share($page, $screens, $meta, $share, $folder, $shareSaved),
             'attention' => self::attention($page, $screens, $attention, $summary->media),
             'strips' => self::strips($page, $summary->strips),
-            'summary' => self::summary($pages, $types, $summary, $names),
+            'summary' => self::summary($pages, $types, $summary, $names, self::otherMenuPlaces($page, $pages, $menus, $otherMenus)),
             'files' => self::files($page, $screens, $summary->media),
             'links' => self::links($page, $screens, $links, $removal->references),
             'versions' => self::versions($page, $history, $restored, $names),
@@ -678,9 +686,10 @@ final class ShowPageResponse
      * The column "In het kort": how the page stands in one sentence, the facts about it, and how saving works here.
      *
      * @param  array<int, string>  $names
+     * @param  list<array{label: string, value: string}>  $otherMenus  the place of the page in each other menu that holds it
      * @return array{line: string, facts: list<array{label: string, value: string}>, note: string}
      */
-    private static function summary(PageTree $pages, PageTypes $types, PageSummary $summary, array $names): array
+    private static function summary(PageTree $pages, PageTypes $types, PageSummary $summary, array $names, array $otherMenus): array
     {
         $locale = Locale::launcher();
         $text = static fn (string $key, array $replace = []): string => (string) __('made-cms-package::pages.show.summary.'.$key, $replace, $locale);
@@ -693,6 +702,7 @@ final class ShowPageResponse
             ['label' => $text('type'), 'value' => self::typeName($types, $summary->type, $locale)],
             ['label' => $text('parent'), 'value' => $summary->parentTitle ?? (string) __('made-cms-package::pages.show.parent.root', [], $locale)],
             ['label' => $text('menu.label'), 'value' => self::menuName($pages, $summary->menuPlace, $text)],
+            ...$otherMenus,
             ['label' => $text('children.label'), 'value' => $count('children.count', $summary->children)],
             ['label' => $text('strips.label'), 'value' => $count('strips.count', count($summary->strips->strips), [
                 'fields' => $count('strips.fields', $summary->fields),
@@ -1078,6 +1088,71 @@ final class ShowPageResponse
         };
 
         return ['key' => $key, 'replace' => ['count' => $length->length, 'limit' => $length->limit], 'state' => $state];
+    }
+
+    /**
+     * A switch per menu the site names next to the main menu, on for the menus that hold the page, with its place in
+     * each: among the pages the site shows there, after publishing for a draft, or on hold while it is hidden.
+     *
+     * @return list<array{name: string, switchId: string, switchOld: string, label: string, hint: string, checked: bool}>
+     */
+    private static function menuSwitches(Page $page, PageTree $pages, Menus $menus, OtherMenus $otherMenus): array
+    {
+        $locale = Locale::launcher();
+
+        return array_map(static function (SiteMenu $menu) use ($page, $pages, $otherMenus, $locale): array {
+            $place = $pages->placeInMenu($otherMenus->pagesIn($menu->key), $page->id);
+            $replace = ['menu' => $menu->name, 'position' => (int) $place?->position, 'total' => (int) $place?->total];
+
+            return [
+                'name' => 'menus['.$menu->key.']',
+                'switchId' => 'made-cms-menu-'.$menu->key,
+                'switchOld' => 'menus.'.$menu->key,
+                'label' => (string) __('made-cms-package::pages.show.menus.label', ['menu' => $menu->name], $locale),
+                'hint' => (string) __('made-cms-package::pages.show.menus.'.self::otherMenuPlace($place), $replace, $locale),
+                'checked' => in_array($page->id, $otherMenus->pagesIn($menu->key), true),
+            ];
+        }, $menus->all());
+    }
+
+    /**
+     * The place of the page in each other menu that holds it, for "In het kort".
+     *
+     * @return list<array{label: string, value: string}>
+     */
+    private static function otherMenuPlaces(Page $page, PageTree $pages, Menus $menus, OtherMenus $otherMenus): array
+    {
+        $locale = Locale::launcher();
+        $places = [];
+
+        foreach ($menus->all() as $menu) {
+            $place = $pages->placeInMenu($otherMenus->pagesIn($menu->key), $page->id);
+
+            if ($place !== null) {
+                $places[] = [
+                    'label' => $menu->name,
+                    'value' => (string) __('made-cms-package::pages.show.summary.menu.'.self::otherMenuPlace($place), [
+                        'position' => (int) $place->position,
+                        'total' => (int) $place->total,
+                    ], $locale),
+                ];
+            }
+        }
+
+        return $places;
+    }
+
+    /**
+     * The text of a place in another menu: one level, so never on hold for a page above it.
+     */
+    private static function otherMenuPlace(?MenuPlace $place): string
+    {
+        return match ($place?->reason) {
+            null => 'off',
+            MenuPlaceReason::Publish => 'publish',
+            MenuPlaceReason::WhileHidden => 'while_hidden',
+            MenuPlaceReason::Position, MenuPlaceReason::Parent => 'position',
+        };
     }
 
     /**

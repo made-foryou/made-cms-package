@@ -1287,7 +1287,6 @@ ul.lijst {
     position: relative;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
     margin: 0;
     padding: 0;
     border: 1.5px solid var(--made-rand);
@@ -1310,6 +1309,17 @@ ul.lijst {
 
 .boomrij:hover {
     background: var(--made-oppervlak);
+}
+
+/* The list does not clip, so the line of a dragged page shows past its edge; the rows round its corners themselves. */
+.boomrij:first-child {
+    border-top-left-radius: 14px;
+    border-top-right-radius: 14px;
+}
+
+.boomrij:not(:has(~ .boomrij:not([hidden]))) {
+    border-bottom-left-radius: 14px;
+    border-bottom-right-radius: 14px;
 }
 
 .boomrij-klap {

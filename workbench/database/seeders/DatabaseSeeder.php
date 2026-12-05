@@ -12,6 +12,7 @@ use Made\CmsPackage\Access\Data\NewEditor;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Content\Actions\CreateMediaFolder;
 use Made\CmsPackage\Content\Actions\CreateRedirect;
+use Made\CmsPackage\Content\Actions\PutPageInMenu;
 use Made\CmsPackage\Content\Actions\RebuildLinks;
 use Made\CmsPackage\Content\Actions\RebuildMediaUsage;
 use Made\CmsPackage\Content\Actions\RecordLinkCheck;
@@ -143,7 +144,7 @@ class DatabaseSeeder extends Seeder
         ])->create(['title' => 'Downloads', 'slug' => 'bestanden']);
 
         // A hidden page: its address serves it, with noindex, but the menu and the sitemap leave it out.
-        Page::factory()->published()->hidden()->atPosition(5)->at('/privacy')->withStrips([
+        $privacy = Page::factory()->published()->hidden()->atPosition(5)->at('/privacy')->withStrips([
             $this->strip('hero', ['kop' => 'Privacy']),
         ])->create(['title' => 'Privacy', 'slug' => 'privacy']);
 
@@ -164,7 +165,7 @@ class DatabaseSeeder extends Seeder
 
         // Lid worden shows numbers and amounts (MADE-179): the price of the youth is a text a former text field stored,
         // which the panel shows as an amount. Its training times are a table in rich text (MADE-241).
-        Page::factory()->published()->atPosition(7)->at('/lid-worden')->withStrips([
+        $join = Page::factory()->published()->atPosition(7)->at('/lid-worden')->withStrips([
             $this->strip('hero', ['kop' => 'Lid worden']),
             $this->strip('contributie', [
                 'kop' => 'Contributie 2027',
@@ -201,6 +202,13 @@ class DatabaseSeeder extends Seeder
         Redirect::factory()->at('/inschrijven')->toUrl('/lid-oud')->create();
 
         UpdatePage::run($downloads, new PageChanges(title: 'Downloads', slug: 'downloads', parentId: null, inMenu: true, editorId: $this->editor));
+
+        // The footer menu and the top bar (MADE-259), each in an order of its own. Privacy is hidden: it keeps its place in
+        // the footer menu, but the site leaves it out until it shows again.
+        PutPageInMenu::run($join, 'footer');
+        PutPageInMenu::run($downloads, 'footer');
+        PutPageInMenu::run($privacy, 'footer');
+        PutPageInMenu::run($join, 'topbar');
 
         $this->deadDoors();
         $this->checkedLinks();

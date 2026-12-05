@@ -1,7 +1,14 @@
 {{--
     A page of the CMS as a site renders it: every strip with its view in resources/views/strips. The main heading of the
-    page comes from a strip (the hero), as on most sites; the footer has a fixed heading of the site itself.
+    page comes from a strip (the hero), as on most sites; the footer has a fixed heading of the site itself. The header
+    holds the main menu and the footer the footer menu (MADE-259), as a site reads them. The browser tests serve this
+    page without the menus of the workbench (WorkbenchServiceProvider), so it stays as they know it.
 --}}
+@php
+    $showMenus = app(\Made\CmsPackage\Content\Menus\Menus::class)->has('footer');
+    $mainMenu = $showMenus ? \Made\CmsPackage\Content\Actions\ListMenuPages::run()->roots : [];
+    $footerMenu = $showMenus ? \Made\CmsPackage\Content\Actions\ListMenuPages::run('footer')->roots : [];
+@endphp
 <!DOCTYPE html>
 <html lang="nl">
 <head>
@@ -35,9 +42,32 @@
         .tekst em { font-style: normal; color: #b4532a; }
         .tekst table { width: 100%; table-layout: fixed; border-collapse: collapse; overflow-wrap: anywhere; hyphens: auto; }
         .tekst th, .tekst td { padding: .4em .6em; border-bottom: 1px solid #dedbcd; text-align: left; vertical-align: top; }
+        .menu { display: flex; flex-wrap: wrap; gap: .4em 1.2em; margin: 0; padding: 0; list-style: none; }
+        .menu ul { margin: .2em 0 0; padding: 0 0 0 .8em; list-style: none; font-size: .9em; }
     </style>
 </head>
 <body>
+    @if ($mainMenu !== [])
+        <header>
+            <nav aria-label="Hoofdmenu">
+                <ul class="menu">
+                    @foreach ($mainMenu as $item)
+                        <li>
+                            <a href="{{ $item->path?->value }}">{{ $item->title }}</a>
+                            @if ($item->children !== [])
+                                <ul>
+                                    @foreach ($item->children as $child)
+                                        <li><a href="{{ $child->path?->value }}">{{ $child->title }}</a></li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            </nav>
+        </header>
+    @endif
+
     <main>
         <x-made-cms::strips :page="$page" />
     </main>
@@ -45,6 +75,15 @@
     <footer>
         <h2>Contact</h2>
         <p>Made CMS Workbench</p>
+        @if ($footerMenu !== [])
+            <nav aria-label="Footermenu">
+                <ul class="menu">
+                    @foreach ($footerMenu as $item)
+                        <li><a href="{{ $item->path?->value }}">{{ $item->title }}</a></li>
+                    @endforeach
+                </ul>
+            </nav>
+        @endif
     </footer>
 </body>
 </html>

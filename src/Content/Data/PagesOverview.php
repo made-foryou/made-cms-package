@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Content\Data;
 
+use Made\CmsPackage\Content\Enums\PageFacet;
 use Made\CmsPackage\Content\Enums\PageFilter;
 
 /**
@@ -20,6 +21,10 @@ final readonly class PagesOverview
      * @param  int  $inSiteMenu  how many pages the site shows in at least one of its menus
      * @param  OtherMenus  $menus  the pages of the menus the site names next to the main menu
      * @param  PageTags  $tags  the tags of the pages, and every tag in use
+     * @param  PageSearch  $search  the search as it is applied: what the site does not know is left out
+     * @param  list<PageNode>  $found  the pages that match the search, in menu order, without the pages above them
+     * @param  array<string, list<PageSearchOption>>  $options  per list of the search its options, with the pages of the
+     *                                                          whole site that answer to each
      */
     public function __construct(
         public PageTree $tree,
@@ -31,7 +36,19 @@ final readonly class PagesOverview
         public int $inSiteMenu,
         public OtherMenus $menus,
         public PageTags $tags,
+        public array $found = [],
+        public array $options = [],
     ) {}
+
+    /**
+     * The options of a list of the search in their order, each with its number of pages over the whole site.
+     *
+     * @return list<PageSearchOption>
+     */
+    public function options(PageFacet $facet): array
+    {
+        return $this->options[$facet->value] ?? [];
+    }
 
     /**
      * The pages of a filter over the whole site, in menu order.

@@ -56,6 +56,16 @@ final readonly class PageTags
     }
 
     /**
+     * The ids of the tags of a page in the order of their names; none for a page without tags or a deleted page.
+     *
+     * @return list<int>
+     */
+    public function idsOf(int $pageId): array
+    {
+        return $this->pages[$pageId] ?? [];
+    }
+
+    /**
      * @return list<string>
      */
     public function namesOf(int $pageId): array

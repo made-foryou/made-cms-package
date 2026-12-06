@@ -5,8 +5,12 @@ declare(strict_types=1);
 use Made\CmsPackage\Content\Actions\OpenPagesOverview;
 use Made\CmsPackage\Content\Data\PageNode;
 use Made\CmsPackage\Content\Data\PageSearch;
+use Made\CmsPackage\Content\Data\PageSearchOption;
+use Made\CmsPackage\Content\Data\PagesOverview;
 use Made\CmsPackage\Content\Enums\AttentionReason;
+use Made\CmsPackage\Content\Enums\PageFacet;
 use Made\CmsPackage\Content\Enums\PageFilter;
+use Made\CmsPackage\Content\Enums\PageState;
 use Made\CmsPackage\Content\Models\MenuItem;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Tag;
@@ -122,4 +126,121 @@ it('never lets an empty page stand out as asking for attention', function (): vo
 
     expect(titlesOf($overview->shown->flatten()))->toBe(['Onze teams'])
         ->and($overview->attention->of($this->ids['Jeugd'])->isEmpty())->toBeTrue();
+});
+
+/**
+ * The titles of the pages a search finds, in the order of the tree.
+ *
+ * @return list<string>
+ */
+function foundTitles(PagesOverview $overview): array
+{
+    return titlesOf($overview->found);
+}
+
+/**
+ * The options of a list of the search with their number of pages over the whole site, as "value:pages".
+ *
+ * @return list<string>
+ */
+function optionCounts(PagesOverview $overview, PageFacet $facet): array
+{
+    return array_map(static fn (PageSearchOption $option): string => $option->value.':'.$option->pages, $overview->options($facet));
+}
+
+describe('combining filters', function (): void {
+    beforeEach(function (): void {
+        config(['made-cms-package.menus' => ['footer' => 'Footermenu', 'topbalk' => 'Topbalk']]);
+        usePageTypes();
+
+        MenuItem::factory()->create(['menu' => 'footer', 'page_id' => $this->ids['Contact'], 'position' => 0]);
+        MenuItem::factory()->create(['menu' => 'footer', 'page_id' => $this->ids['Home'], 'position' => 1]);
+
+        Page::query()->whereKey($this->ids['Onze teams'])->update(['type' => 'team']);
+        Page::query()->whereKey($this->ids['Merwestad 1'])->update(['type' => 'team']);
+        Page::query()->whereKey($this->ids['Jeugd'])->update(['type' => 'landing']);
+
+        $this->actie = Tag::factory()->named('Actie')->create();
+        $this->nakijken = Tag::factory()->named('Nakijken')->create();
+
+        foreach (['Over ons' => [$this->actie], 'Jeugd' => [$this->actie, $this->nakijken], 'Contact' => [$this->nakijken]] as $title => $tags) {
+            foreach ($tags as $tag) {
+                Page::query()->findOrFail($this->ids[$title])->pageTags()->create(['tag_id' => $tag->id]);
+            }
+        }
+    });
+
+    it('finds the pages that answer to one of the choices within a list', function (): void {
+        expect(foundTitles(OpenPagesOverview::run(new PageSearch(states: [PageState::Draft, PageState::Hidden]))))->toBe(['Jeugd', 'Privacy'])
+            ->and(foundTitles(OpenPagesOverview::run(new PageSearch(menus: ['footer', PageSearch::NO_MENU]))))->toBe(['Home', 'Contact'])
+            ->and(foundTitles(OpenPagesOverview::run(new PageSearch(types: ['team', 'landing']))))->toBe(['Onze teams', 'Merwestad 1', 'Jeugd'])
+            ->and(foundTitles(OpenPagesOverview::run(new PageSearch(tags: [$this->actie->id, $this->nakijken->id]))))->toBe(['Over ons', 'Jeugd', 'Contact']);
+    });
+
+    it('finds the pages that answer to every list at once', function (): void {
+        expect(foundTitles(OpenPagesOverview::run(new PageSearch(states: [PageState::Live], tags: [$this->nakijken->id]))))->toBe(['Contact'])
+            ->and(foundTitles(OpenPagesOverview::run(new PageSearch(menus: ['main'], tags: [$this->actie->id], types: [PageSearch::NO_TYPE]))))->toBe(['Over ons'])
+            ->and(foundTitles(OpenPagesOverview::run(new PageSearch(states: [PageState::Live], menus: ['topbalk']))))->toBe([]);
+    });
+
+    it('finds an ordinary page next to a page type', function (): void {
+        expect(foundTitles(OpenPagesOverview::run(new PageSearch(types: ['landing', PageSearch::NO_TYPE]))))->toBe(['Home', 'Over ons', 'Jeugd', 'Privacy', 'Contact']);
+    });
+
+    it('finds the pages with something to publish, or asking for attention, with the other lists', function (): void {
+        expect(foundTitles(OpenPagesOverview::run(new PageSearch(filters: [PageFilter::Draft]))))->toBe(['Over ons', 'Jeugd'])
+            ->and(foundTitles(OpenPagesOverview::run(new PageSearch(filters: [PageFilter::Draft], states: [PageState::Live]))))->toBe(['Over ons'])
+            ->and(foundTitles(OpenPagesOverview::run(new PageSearch(filters: [PageFilter::Attention]))))->toBe(['Onze teams'])
+            ->and(foundTitles(OpenPagesOverview::run(new PageSearch(filters: [PageFilter::Attention, PageFilter::Draft]))))->toBe([]);
+    });
+
+    it('searches the text within the lists, and finds a page without the pages above it', function (): void {
+        expect(foundTitles(OpenPagesOverview::run(new PageSearch(text: 'merwestad'))))->toBe(['Merwestad 1'])
+            ->and(foundTitles(OpenPagesOverview::run(new PageSearch(text: 'o', tags: [$this->actie->id]))))->toBe(['Over ons']);
+    });
+
+    it('counts every option over the whole site, whatever the search, and offers the options without pages too', function (): void {
+        $overview = OpenPagesOverview::run(new PageSearch(text: 'merwestad', states: [PageState::Draft]));
+
+        expect(optionCounts($overview, PageFacet::Status))->toBe(['live:5', 'draft:1', 'hidden:1'])
+            ->and(optionCounts($overview, PageFacet::Menu))->toBe(['main:6', 'footer:2', 'topbalk:0', 'no_menu:0'])
+            ->and(optionCounts($overview, PageFacet::Type))->toBe(['no_type:4', 'landing:1', 'team:2'])
+            ->and(optionCounts($overview, PageFacet::Tags))->toBe([$this->actie->id.':2', $this->nakijken->id.':2']);
+    });
+
+    it('offers a page type the site no longer has while a page still has it, and finds that page', function (): void {
+        Page::query()->whereKey($this->ids['Contact'])->update(['type' => 'actiepagina']);
+
+        $overview = OpenPagesOverview::run(new PageSearch(types: ['actiepagina']));
+
+        expect(optionCounts($overview, PageFacet::Type))->toBe(['no_type:3', 'landing:1', 'team:2', 'actiepagina:1'])
+            ->and(foundTitles($overview))->toBe(['Contact']);
+    });
+
+    it('leaves out what the site does not know, keeps each choice once and in the order of the options', function (): void {
+        $gone = Page::factory()->withTags('Archief')->create(['title' => 'Oud']);
+        $archief = Tag::query()->where('name', 'Archief')->firstOrFail();
+        $gone->delete();
+
+        $overview = OpenPagesOverview::run(new PageSearch(
+            filters: [PageFilter::All, PageFilter::Draft, PageFilter::Draft],
+            states: [PageState::Hidden, PageState::Live, PageState::Hidden],
+            menus: ['zijbalk', 'footer', 'main', 'footer'],
+            types: ['onbekend', 'team'],
+            tags: [$archief->id, $this->nakijken->id, $this->actie->id],
+        ));
+
+        expect($overview->search->filters)->toBe([PageFilter::Draft])
+            ->and($overview->search->states)->toBe([PageState::Live, PageState::Hidden])
+            ->and($overview->search->menus)->toBe(['main', 'footer'])
+            ->and($overview->search->types)->toBe(['team'])
+            ->and($overview->search->tags)->toBe([$this->actie->id, $this->nakijken->id]);
+    });
+
+    it('shows every page when nothing it is asked for is known', function (): void {
+        $overview = OpenPagesOverview::run(new PageSearch(filters: [PageFilter::All], menus: ['zijbalk'], types: ['onbekend'], tags: [999999]));
+
+        expect($overview->search->isFiltered())->toBeFalse()
+            ->and(foundTitles($overview))->toBe(['Home', 'Over ons', 'Onze teams', 'Merwestad 1', 'Jeugd', 'Privacy', 'Contact']);
+    });
 });

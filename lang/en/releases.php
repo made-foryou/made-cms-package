@@ -17,6 +17,37 @@ declare(strict_types=1);
 */
 
 return [
+    '0.5.0' => [
+        'date' => '2026-12-06',
+        'title' => 'Overview, even with many pages',
+        'lead' => 'The screen Pages is ready for a large site. The list collapses, every menu of your site gets a block of its own, and with tags and filters you quickly find the page you look for.',
+        'announcement' => 'On the screen Pages you now quickly find every page, even on a large site.',
+        'bar' => 'Among other things tags and filters on the screen Pages',
+        'new' => [
+            'tags' => [
+                'title' => 'Tags',
+                'text' => 'Give a page labels, such as Action or Check, in its row or in The basics. You only see tags in the CMS, not on your site. On the screen Tags you rename a tag, merge two tags or remove one.',
+                'screen' => 'pages',
+            ],
+            'filters' => [
+                'title' => 'Filters',
+                'text' => 'Combine filters on status, menu, kind and tags, such as every page with the tag Action that is in no menu. You see them at once in one list. The address remembers your filters, so you can share a filtered list.',
+                'screen' => 'pages',
+            ],
+            'menus' => [
+                'title' => 'More than one menu',
+                'text' => 'When your site has other menus next to the main menu, such as a footer menu, every menu gets a block of its own on the screen Pages. There you put a page in a menu and choose the order. A page can be in more than one menu.',
+                'screen' => 'pages',
+            ],
+        ],
+        'improved' => [
+            'collapse' => 'You collapse and expand a page with pages under it, or collapse everything at once. A site of 20 pages or more starts collapsed, and your browser remembers what you chose.',
+            'compact-rows' => 'The rows on the screen Pages are more compact, so you see more pages at once. Click the name of a page for its overview.',
+            'search-tags' => 'The search field on the screen Pages also finds a page by its tags.',
+        ],
+        'fixed' => [],
+    ],
+
     '0.4.0' => [
         'date' => '2026-12-05',
         'title' => 'More room to edit',

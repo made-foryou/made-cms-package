@@ -145,16 +145,18 @@ describe('a site of twenty pages or more', function (): void {
         $screen->assertNoJavaScriptErrors();
     });
 
-    it('shows a found page with the pages above it, without arrows, and the tree as it was after the search', function (): void {
+    it('shows a found page in a flat list without arrows, and the tree as it was after the search', function (): void {
         $screen = visit('/made-cms/pages')->resize(1280, 1600);
 
         $screen->type('#made-cms-pagina-zoek', 'jeugd');
+        $screen->keys('#made-cms-pagina-zoek', 'Enter');
 
-        expect($screen->script(shownRowsAre('Over ons,Team,Jeugd')))->toBeTrue()
+        expect($screen->script(waitUntil("[...document.querySelectorAll('[data-list=\"found\"] > li.boomrij')].map((row) => row.querySelector('.boomrij-naam').textContent.trim()).join(',') === 'Jeugd'")))->toBeTrue()
             ->and($screen->script('() => document.querySelectorAll("[data-tree-toggle], [data-tree-all]").length'))->toBe(0)
             ->and($screen->script(shownWordsOf($this->youth, '.boomrij-pad')))->toBe('/over-ons/team/jeugd');
 
         $screen->clear('#made-cms-pagina-zoek');
+        $screen->keys('#made-cms-pagina-zoek', 'Enter');
 
         expect($screen->script(shownRowsAre('Home,Over ons,Contact')))->toBeTrue();
 

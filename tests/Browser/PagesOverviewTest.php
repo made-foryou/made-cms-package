@@ -17,51 +17,16 @@ beforeEach(function (): void {
     $this->actingAs(Editor::factory()->create(), 'made-cms');
 });
 
-/** The rows of the list in the browser, a page that only holds a place in brackets. */
-function overviewRows(): string
-{
-    return "() => [...document.querySelectorAll('[data-tree] > li.boomrij')].map((row) => (row.classList.contains('ouder') ? '(' : '') + row.querySelector('.boomrij-naam').textContent.trim() + (row.classList.contains('ouder') ? ')' : '')).join(',')";
-}
-
+/** Whether the rows of the tree of the main menu are these names. */
 function rowsAre(string $rows): string
 {
-    return waitUntil("[...document.querySelectorAll('[data-tree] > li.boomrij')].map((row) => (row.classList.contains('ouder') ? '(' : '') + row.querySelector('.boomrij-naam').textContent.trim() + (row.classList.contains('ouder') ? ')' : '')).join(',') === ".json_encode($rows, JSON_THROW_ON_ERROR));
+    return waitUntil("[...document.querySelectorAll('[data-tree][data-list=\"main\"] > li.boomrij')].map((row) => row.querySelector('.boomrij-naam').textContent.trim()).join(',') === ".json_encode($rows, JSON_THROW_ON_ERROR));
 }
 
-it('shows only the pages with something to publish for the filter Concept, and keeps the focus on the filter', function (): void {
-    $screen = visit('/made-cms/pages')->resize(1280, 1600);
-
-    $screen->click('[data-filter="draft"]');
-
-    expect($screen->script(rowsAre('Over ons,(Team),Jeugd')))->toBeTrue()
-        ->and($screen->script('() => document.activeElement.dataset.filter'))->toBe('draft')
-        ->and($screen->script('() => document.querySelector(\'[data-filter="draft"]\').getAttribute("aria-pressed")'))->toBe('true')
-        ->and($screen->script('() => window.location.search'))->toBe('?filter=draft')
-        ->and($screen->script('() => document.querySelectorAll("[data-tree] .greep").length'))->toBe(0)
-        ->and($screen->script(announcedOverview('2 pagina’s gevonden')))->toBeTrue();
-
-    $screen->assertNoJavaScriptErrors();
-});
-
-it('searches while the editor types, and keeps the text and the focus in the field', function (): void {
-    $screen = visit('/made-cms/pages')->resize(1280, 1600);
-
-    $screen->type('#made-cms-pagina-zoek', 'jeugd');
-
-    expect($screen->script(rowsAre('(Team),Jeugd')))->toBeTrue()
-        ->and($screen->script('() => document.activeElement.id'))->toBe('made-cms-pagina-zoek')
-        ->and($screen->script('() => document.querySelector("#made-cms-pagina-zoek").value'))->toBe('jeugd')
-        ->and($screen->script('() => window.location.search'))->toBe('?q=jeugd');
-
-    $screen->assertNoJavaScriptErrors();
-});
-
 it('says when nothing is found', function (): void {
-    $screen = visit('/made-cms/pages')->resize(1280, 1600);
+    $screen = visit('/made-cms/pages?q=zwembad')->resize(1280, 1600);
 
-    $screen->type('#made-cms-pagina-zoek', 'zwembad');
-
-    expect($screen->script(waitUntil("document.querySelector('[data-swap=\"list\"] .leeg')?.textContent.includes('Geen pagina gevonden voor “zwembad”.') === true")))->toBeTrue();
+    expect($screen->script(waitUntil("document.querySelector('[data-swap=\"list\"] .vondst-leeg')?.textContent.includes('Geen pagina’s met deze filters.') === true")))->toBeTrue();
 
     $screen->assertNoJavaScriptErrors();
 });
@@ -69,9 +34,9 @@ it('says when nothing is found', function (): void {
 it('moves pages again once it shows all of them', function (): void {
     $screen = visit('/made-cms/pages?filter=live')->resize(1280, 1600);
 
-    expect($screen->script('() => document.querySelectorAll("[data-tree] [data-move-to]").length'))->toBe(0);
+    expect($screen->script('() => document.querySelectorAll("[data-tree]").length'))->toBe(0);
 
-    $screen->click('[data-filter="all"]');
+    $screen->click('.filterstand [data-filter-link]:not(.filterchip)');
 
     expect($screen->script(rowsAre('Home,Over ons,Team,Jeugd,Contact')))->toBeTrue()
         ->and($screen->script('() => window.location.search'))->toBe('');

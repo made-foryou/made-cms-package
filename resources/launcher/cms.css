@@ -1534,17 +1534,18 @@ ul.lijst {
     color: var(--made-accent-op-nadruk);
 }
 
-/* Searching and filtering the pages (#63): a plain form each, the list below them. */
+/* Searching and filtering the pages (design 5.3): one plain form, the field above the filters, the list below. */
 .paginazoek {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 14px;
 }
 
 .paginazoek-veld {
-    flex: 1 1 300px;
-    max-width: 420px;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 520px;
 }
 
 .paginazoek-veld .zoek-icoon {
@@ -1563,14 +1564,122 @@ ul.lijst {
     gap: 8px;
 }
 
+/* A list of the search: a button that opens a window of options, like the tags of a row. It looks chosen while an
+   option is ticked, also before the screen shows its pages. */
+.filterkeuze {
+    position: relative;
+}
+
+.filterkeuze > summary {
+    list-style: none;
+}
+
+.filterkeuze > summary::-webkit-details-marker {
+    display: none;
+}
+
+.filter-pijl {
+    flex-shrink: 0;
+    margin: 0 -4px 0 -2px;
+    transition: transform 200ms var(--ease-uit);
+}
+
+.filterkeuze[open] .filter-pijl {
+    transform: rotate(180deg);
+}
+
+.filterkeuze-paneel {
+    width: 280px;
+}
+
+.filterkeuze .tagkeuze-voet > button {
+    margin-left: auto;
+}
+
+/* A switch of the search: a checkbox that looks like the other buttons. */
+.filterschakel {
+    position: relative;
+}
+
+.filterschakel input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.filterschakel:has(input:focus-visible) {
+    outline: 2px solid var(--made-focus);
+    outline-offset: 2px;
+}
+
+.filterkeuze:has(input:checked) > summary,
+.filterschakel:has(input:checked) {
+    border-color: var(--made-pil-vlak);
+    background: var(--made-pil-vlak);
+    color: var(--made-pil-tekst);
+}
+
+.filter-aantal {
+    font-family: var(--font-tekst);
+    font-weight: 500;
+    opacity: .78;
+}
+
+/* What the search holds (design 5.4): how many pages, a chip for each choice, and the way back to every page. */
+.filterstand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    font-size: 15px;
+}
+
+.filterstand-aantal {
+    margin: 0;
+    font-weight: 600;
+}
+
+.filterchips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.filterchip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px 7px 12px;
+    border: 1.5px solid var(--made-rand-sterk);
+    border-radius: var(--made-radius-pil);
+    background: var(--made-oppervlak-verhoogd);
+    color: var(--made-inhoud);
+    font: 600 13px/1 var(--font-tekst);
+    text-decoration: none;
+}
+
+.filterchip:hover {
+    border-color: var(--made-accent);
+}
+
+.filterchip span {
+    font-size: 15px;
+    line-height: .8;
+}
+
 .paginalijst {
     display: flex;
     flex-direction: column;
     gap: 14px;
 }
 
-.paginalijst .leeg a,
-.paginalijst .boom-hint a {
+.paginalijst .leeg a {
     color: var(--made-link);
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -1590,35 +1699,7 @@ ul.lijst {
     text-underline-offset: 3px;
 }
 
-/* A page in a part of the tree only for the place of a page under it that matches. */
-.boomrij.ouder .boomrij-naam,
-.boomrij.ouder .boomrij-pad,
-.boomrij.ouder .boomrij-noot,
-.boomrij.ouder .boomrij-datum {
-    color: var(--made-inhoud-subtiel);
-}
-
 /* Moving a page (#64): the grip drags it, the buttons move it with the keyboard. */
-.boom-hint {
-    margin: -6px 0 0;
-    font-size: 13px;
-    line-height: 1.5;
-    color: var(--made-inhoud-zwak);
-}
-
-.boom-kop {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 4px 16px;
-    margin-top: -6px;
-}
-
-.boom-kop .boom-hint {
-    margin: 0;
-}
-
 .boom-meldplek:empty {
     display: none;
 }
@@ -1705,6 +1786,46 @@ ul.lijst {
     padding: 14px 16px;
     border: 1.5px dashed var(--made-rand);
     border-radius: var(--made-radius-m);
+}
+
+/* What a search or filter finds (design 5.4): one block that does not close, so its head is no button. */
+.vondst {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.vondst > .menublok-kop {
+    cursor: default;
+}
+
+.vondst > .menublok-kop:hover {
+    color: var(--made-inhoud-zwak);
+}
+
+/* Nothing found (design 5.6): what happened, what to do, and the way back to every page. */
+.vondst-leeg {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    max-width: none;
+    margin: 0;
+    padding: 18px 20px;
+    border: 1.5px dashed var(--made-rand);
+    border-radius: var(--made-radius-m);
+}
+
+.vondst-leeg strong {
+    font-family: var(--font-kop);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--made-inhoud);
+}
+
+.vondst-leeg a {
+    font-size: 14px;
+    font-weight: 600;
 }
 
 /* "Pagina toevoegen": a panel under its link, like the account menu, with a list of the pages not in the menu yet. */
@@ -1807,6 +1928,22 @@ ul.lijst {
     min-width: 3.5em;
 }
 
+/* A tag of a row filters on it (design 5.4); it looks chosen while the search holds it. */
+a.boomrij-tag {
+    text-decoration: none;
+}
+
+a.boomrij-tag:hover {
+    border-color: var(--made-accent);
+    color: var(--made-inhoud);
+}
+
+a.boomrij-tag.aan {
+    border-color: var(--made-pil-vlak);
+    background: var(--made-pil-vlak);
+    color: var(--made-pil-tekst);
+}
+
 .boomrij-tagmeer {
     font-size: 12.5px;
     line-height: 1.45;
@@ -1858,7 +1995,7 @@ ul.lijst {
     max-height: min(560px, 80vh);
     overflow-y: auto;
     padding: 8px;
-    border: 1.5px solid var(--made-rand);
+    border: 1.5px solid var(--made-rand-sterk);
     border-radius: var(--made-radius-m);
     background: var(--made-oppervlak-verhoogd);
     box-shadow: 0 12px 32px rgb(14 43 38 / 18%);
@@ -6206,6 +6343,21 @@ button.tekstlink.alarm {
 
     .boomrij-tags .tagkeuze {
         position: static;
+    }
+
+    /* The window of a list hangs from the row of buttons, as wide as the screen allows. */
+    .paginafilters {
+        position: relative;
+    }
+
+    .filterkeuze {
+        position: static;
+    }
+
+    .filterkeuze-paneel {
+        right: 0;
+        width: auto;
+        max-width: none;
     }
 
     .boomrij-verplaats {

@@ -16,6 +16,7 @@ use Made\CmsPackage\Content\Data\UpdatedPage;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Http\Cms\Day;
+use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Support\Locale;
 
@@ -215,8 +216,8 @@ final class PageRedirect
     }
 
     /**
-     * The row of a page in a block of the pages screen (in a searched tree the block of the main menu), where saving
-     * its tags goes back to.
+     * The row of a page in a block of the pages screen (in the list of what a search finds the block of the main
+     * menu), where saving its tags goes back to.
      */
     public static function row(string $block, int $pageId): string
     {
@@ -232,14 +233,14 @@ final class PageRedirect
     }
 
     /**
-     * Back to the row of the page on the pages screen, with its search and filter, which says once which tags the
-     * page has now.
+     * Back to the row of the page on the pages screen, with its search, which says once which tags the page has now.
+     * The address is absolute, so a redirect never puts the base path of an app in a subdirectory in front twice.
      *
-     * @param  array<string, string>  $query  the search and the filter of the screen
+     * @param  array<string, string|list<string>>  $query  the search of the screen (PagesAddress)
      */
     public static function tagsSaved(TaggedPage $tagged, string $block, array $query): RedirectResponse
     {
-        return redirect()->route('made-cms-package.screens.pages', $query)
+        return redirect()->to(route('made-cms-package.screens.pages').($query === [] ? '' : '?'.PageLinks::query($query)))
             ->withFragment(self::row($block, $tagged->page->id))
             ->with(self::TAGS_SAVED, ['block' => $block, 'title' => $tagged->page->title, 'tags' => $tagged->tags]);
     }

@@ -35,25 +35,25 @@
         @if ($cards === [])
             <p class="leeg">{{ $t('pages.index.empty') }}</p>
         @else
-            {{-- Plain forms that work without a script; pages.js searches and filters in place. --}}
-            <div class="paginazoek">
-                <form class="zoek paginazoek-veld" role="search" method="get" action="{{ $indexUrl }}" data-pages-search>
+            {{-- One plain form that works without a script (design 5.3); pages.js takes it over and shows the pages of every
+                 tick at once. The search field stands outside every part pages.js swaps, so it keeps what is typed. --}}
+            <form class="paginazoek" method="get" action="{{ $indexUrl }}" role="search" data-pages-filters>
+                <div class="zoek paginazoek-veld">
                     <label class="sr-only" for="made-cms-pagina-zoek">{{ $t('pages.index.search') }}</label>
                     <span class="zoek-icoon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
                     <input class="zoekveld" id="made-cms-pagina-zoek" type="search" name="q" value="{{ $search }}" autocomplete="off" placeholder="{{ $t('pages.index.search_placeholder') }}">
-                    @if ($filter !== 'all')
-                        <input type="hidden" name="filter" value="{{ $filter }}">
-                    @endif
-                </form>
-                <form class="paginafilters" method="get" action="{{ $indexUrl }}" role="group" aria-label="{{ $t('pages.index.filters_label') }}" data-swap="filters">
-                    @if ($search !== '')
-                        <input type="hidden" name="q" value="{{ $search }}">
-                    @endif
-                    @foreach ($filters as $item)
-                        <button type="submit" class="filter" name="filter" value="{{ $item['value'] }}" aria-pressed="{{ $item['pressed'] ? 'true' : 'false' }}" data-filter="{{ $item['value'] }}">@if ($item['dot'])<span class="filter-bol" aria-hidden="true"></span>@endif{{ $item['label'] }} <span>{{ $item['count'] }}</span></button>
+                </div>
+                {{-- The first button of the form, so Enter in the field and a switch show their pages without a script. --}}
+                <noscript><button type="submit" class="knop klein">{{ $t('pages.filters.show') }}</button></noscript>
+                <div class="paginafilters" role="group" aria-label="{{ $t('pages.filters.label') }}" data-swap="filters">
+                    @foreach ($filterBar['lists'] as $list)
+                        @include('made-cms-package-launcher::cms.pages.partials.filter-popover')
                     @endforeach
-                </form>
-            </div>
+                    @foreach ($filterBar['switches'] as $switch)
+                        <label class="filter filterschakel"><input type="checkbox" name="{{ $switch['key'] }}" value="1"{!! $switch['on'] ? ' checked' : '' !!}>@if ($switch['dot'])<span class="filter-bol" aria-hidden="true"></span>@endif{{ $switch['label'] }} <span class="filter-aantal">{{ $switch['count'] }}</span></label>
+                    @endforeach
+                </div>
+            </form>
 
             {{-- What a move that did not work says, until the editor closes it or moves another page. --}}
             <div class="boom-meldplek" role="status" data-slot="tree-notice"></div>
@@ -71,8 +71,21 @@
             </template>
 
             {{-- pages.js reads this screen again after every move, search and filter, and takes this part from it. --}}
-            <div class="paginalijst" data-swap="list">
-                <p class="sr-only" data-slot="pages-found">{{ $found }}</p>
+            <div class="paginalijst" data-swap="list" data-address="{{ $address }}">
+                @if ($filterBar['filtered'])
+                    {{-- Design 5.4: how many pages it shows, a chip for everything the search holds, and the way back. --}}
+                    <div class="filterstand">
+                        <p class="filterstand-aantal" data-slot="pages-found">{{ $filterBar['found'] }}</p>
+                        <ul class="filterchips" aria-label="{{ $t('pages.filters.chips') }}">
+                            @foreach ($filterBar['chips'] as $chip)
+                                <li><a class="filterchip" href="{{ $chip['url'] }}" aria-label="{{ $chip['label'] }}" data-filter-link>{{ $chip['name'] }}<span aria-hidden="true">×</span></a></li>
+                            @endforeach
+                        </ul>
+                        <a class="tekstlink klein" href="{{ $filterBar['clear'] }}" data-filter-link>{{ $t('pages.filters.clear') }}</a>
+                    </div>
+                @else
+                    <p class="sr-only" data-slot="pages-found">{{ $filterBar['found'] }}</p>
+                @endif
                 {{-- Every tag once, with its count of pages: pages.js fills the window of a row with them. --}}
                 <template data-tag-options>
                     @foreach ($tagOptions as $tag)
@@ -85,15 +98,29 @@
                         <span class="melding-tekst">{{ $taggedNotice }}</span>
                     </div>
                 @endif
-                @if ($rows === [])
-                    <p class="leeg">{{ $search === '' ? $t('pages.index.none') : $t('pages.index.none_for', ['search' => $search]) }} <a href="{{ $indexUrl }}">{{ $t('pages.index.show_all') }}</a></p>
-                @elseif ($filtered)
-                    <p class="boom-hint">{!! str_replace(':link', '<a href="'.e($indexUrl).'">'.e($t('pages.index.show_all')).'</a>', e($t('pages.index.part', ['link' => ':link']))) !!}</p>
-                    <ul class="boom" data-tree data-list="main">
-                        @foreach ($rows as $row)
-                            @include('made-cms-package-launcher::cms.pages.partials.row')
-                        @endforeach
-                    </ul>
+                @if ($foundList !== null && $foundList['rows'] === [])
+                    {{-- Design 5.6: one text for every search that finds nothing. --}}
+                    <div class="leeg vondst-leeg">
+                        <strong>{{ $t('pages.filters.none') }}</strong>
+                        <span>{{ $t('pages.filters.none_hint') }}</span>
+                        <a class="tekstlink" href="{{ $filterBar['clear'] }}" data-filter-link>{{ $t('pages.filters.clear') }}</a>
+                    </div>
+                @elseif ($foundList !== null)
+                    {{-- Design 5.4: what a search finds over the whole site, flat, with whole addresses; it moves nothing. --}}
+                    <section class="menublok vondst" id="{{ $foundList['id'] }}" aria-labelledby="{{ $foundList['id'] }}-naam">
+                        <div class="menublok-kop">
+                            <span class="menublok-naam" id="{{ $foundList['id'] }}-naam">{{ $foundList['name'] }}</span>
+                            <span class="menublok-aantal">{{ $foundList['count'] }}<span class="sr-only"> {{ $foundList['pages'] }}</span></span>
+                        </div>
+                        <div class="menublok-balk">
+                            <p class="menublok-hint">{{ $foundList['hint'] }}</p>
+                        </div>
+                        <ul class="boom" data-list="{{ $foundList['key'] }}">
+                            @foreach ($foundList['rows'] as $row)
+                                @include('made-cms-package-launcher::cms.pages.partials.row')
+                            @endforeach
+                        </ul>
+                    </section>
                 @else
                     {{-- A block per menu (design 5.1). It opens and closes without a script; pages.js remembers it. --}}
                     @foreach ($blocks as $block)

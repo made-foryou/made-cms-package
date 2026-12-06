@@ -10,6 +10,7 @@ use Made\CmsPackage\Access\Actions\NameEditors;
 use Made\CmsPackage\Content\Actions\ListDeletedPages;
 use Made\CmsPackage\Content\Actions\OpenPagesOverview;
 use Made\CmsPackage\Content\Menus\Menus;
+use Made\CmsPackage\Content\PageTypes\PageTypes;
 use Made\CmsPackage\Http\Launcher\Visitor;
 use Made\CmsPackage\Http\Requests\Content\ShowPagesRequest;
 use Made\CmsPackage\Http\Responses\PageRedirect;
@@ -21,7 +22,7 @@ use Made\CmsPackage\Http\Responses\PagesResponse;
  */
 final class PagesController
 {
-    public function __invoke(ShowPagesRequest $request, Menus $menus): Response
+    public function __invoke(ShowPagesRequest $request, Menus $menus, PageTypes $types): Response
     {
         $editor = Visitor::requireEditor($request);
         $overview = OpenPagesOverview::run($request->toData());
@@ -30,9 +31,10 @@ final class PagesController
             editor: $editor,
             screens: ListScreens::run($editor),
             overview: $overview,
-            names: NameEditors::run($overview->shown->editors()),
+            names: NameEditors::run($overview->tree->editors()),
             deleted: ListDeletedPages::run(),
             menus: $menus,
+            types: $types,
             changed: PageRedirect::justChangedMenu($request),
             tagged: PageRedirect::justSavedTags($request),
         );

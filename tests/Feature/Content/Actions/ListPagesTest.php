@@ -87,3 +87,10 @@ it('carries who changed a page last and when its draft began', function (): void
         ->and($unknown->updatedBy)->toBeNull()
         ->and($unknown->draftStartedAt)->toBeNull();
 });
+
+it('carries the type of every page, none for an ordinary page', function (): void {
+    Page::factory()->atPosition(0)->create(['type' => 'team']);
+    Page::factory()->atPosition(1)->create();
+
+    expect(array_map(fn (PageNode $node): ?string => $node->type, ListPages::run()->flatten()))->toBe(['team', null]);
+});

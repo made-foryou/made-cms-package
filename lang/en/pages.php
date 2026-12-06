@@ -27,20 +27,7 @@ return [
         'modified' => 'changed',
         'modified_by' => ':day · :name',
         'search' => 'Find a page',
-        'search_placeholder' => 'Search by name or address',
-        'filters_label' => 'Show',
-        'filters' => [
-            'all' => 'All',
-            'live' => 'Live',
-            'draft' => 'Draft',
-            'attention' => 'Asks for attention',
-            'hidden' => 'Hidden',
-        ],
-        'found' => '{0} No page found|{1} 1 page found|[2,*] :count pages found',
-        'none' => 'No page found.',
-        'none_for' => 'No page found for “:search”.',
-        'show_all' => 'Show all pages',
-        'part' => 'You see a part of the pages. :link to move them.',
+        'search_placeholder' => 'Search by name, address or tag',
         'news' => 'News items are not in this list: they belong to the collection News and get their place on the site by themselves.',
         'news_link' => 'To News',
         'state' => [
@@ -124,6 +111,9 @@ return [
         'pages' => '{1} 1 page|[0,*] :count pages',
         'saved' => '{0} :title has no tags.|{1} :title now has the tag :tags.|[2,*] :title now has the tags :tags.',
         'manage' => 'Manage tags',
+        // On hover over a tag of a row, which filters on it.
+        'filter' => 'Filter by :tag',
+        'unfilter' => 'Remove the filter :tag',
     ],
     'tags_screen' => [
         'title' => 'Tags',
@@ -171,7 +161,47 @@ return [
             'also' => 'also in :menus',
             'not_main' => 'not in the main menu',
             'not_main_but' => 'not in the main menu, but in :menus',
+            // By the address of a page in the list of what a search finds.
+            'in' => 'in :menus',
+            'none' => 'in no menu',
         ],
+    ],
+    // The search and the filters of the pages screen, and the list of what they find.
+    'filters' => [
+        'label' => 'Filters',
+        // Only without a script: it shows the pages of the search field and the switches.
+        'show' => 'Show',
+        'lists' => [
+            'status' => 'Status',
+            'menu' => 'Menu',
+            'type' => 'Kind',
+            'tags' => 'Tags',
+        ],
+        // The button of a list with one option ticked, and with more.
+        'one' => ':list: :option',
+        'more' => ':list: :count chosen',
+        'window' => 'Filter by :list',
+        'notes' => [
+            'status' => 'Draft: never published.',
+            'menu' => 'A page can be in more than one menu.',
+        ],
+        'done' => 'Done',
+        'switches' => [
+            'attention' => 'Asks for attention',
+            'changes' => 'Changes in draft',
+        ],
+        'count' => '{1} :found of 1 page|[0,*] :found of :total pages',
+        // Only for a screen reader, without a search.
+        'all' => '{1} 1 page|[0,*] All :total pages',
+        'chips' => 'Active filters',
+        'chip_tag' => 'tag: :name',
+        'chip_text' => '“:text”',
+        'chip_remove' => 'Remove filter :name',
+        'found' => 'Found in the whole site',
+        'found_hint' => 'The address shows where a page hangs. Changing the order works without filters.',
+        'none' => 'No pages with these filters.',
+        'none_hint' => 'No page meets all of them at once. Remove a filter, or start again.',
+        'clear' => 'Clear filters',
     ],
     'notes' => [
         'draft_changes' => 'changes in draft',

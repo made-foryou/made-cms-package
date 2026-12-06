@@ -12,9 +12,33 @@ use Made\CmsPackage\Http\Responses\PageRedirect;
  */
 final class PageLinks
 {
-    public static function index(): string
+    /**
+     * The pages screen, with a search when one is given (PagesAddress).
+     *
+     * @param  array<string, string|list<string>>  $query
+     */
+    public static function index(array $query = []): string
     {
-        return self::url('made-cms-package.screens.pages');
+        return self::url('made-cms-package.screens.pages').($query === [] ? '' : '?'.self::query($query));
+    }
+
+    /**
+     * A query as a form of the browser sends it: a list as `key[]=value` for each value, in its order, where route()
+     * would number them (`key[0]=value`).
+     *
+     * @param  array<string, string|list<string>>  $query
+     */
+    public static function query(array $query): string
+    {
+        $parts = [];
+
+        foreach ($query as $key => $value) {
+            foreach (is_array($value) ? $value : [$value] as $one) {
+                $parts[] = urlencode(is_array($value) ? $key.'[]' : $key).'='.urlencode($one);
+            }
+        }
+
+        return implode('&', $parts);
     }
 
     public static function create(?int $parentId = null): string

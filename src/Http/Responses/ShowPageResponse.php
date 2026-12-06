@@ -59,6 +59,7 @@ use Made\CmsPackage\Http\Cms\MediaLinks;
 use Made\CmsPackage\Http\Cms\Menu;
 use Made\CmsPackage\Http\Cms\MissingAltLinks;
 use Made\CmsPackage\Http\Cms\PageLinks;
+use Made\CmsPackage\Http\Cms\PageTypeName;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Cms\SiteAddress;
 use Made\CmsPackage\Http\Cms\TagOptions;
@@ -705,7 +706,7 @@ final class ShowPageResponse
         $creator = $summary->createdBy === null ? null : ($names[$summary->createdBy] ?? null);
 
         $facts = [
-            ['label' => $text('type'), 'value' => self::typeName($types, $summary->type, $locale)],
+            ['label' => $text('type'), 'value' => PageTypeName::of($types, $summary->type, $locale)],
             ['label' => $text('parent'), 'value' => $summary->parentTitle ?? (string) __('made-cms-package::pages.show.parent.root', [], $locale)],
             ['label' => $text('menu.label'), 'value' => self::menuName($pages, $summary->menuPlace, $text)],
             ...$otherMenus,
@@ -858,15 +859,6 @@ final class ShowPageResponse
         $last = (string) array_pop($shown);
 
         return $shown === [] ? $last : implode(', ', $shown).' '.__('made-cms-package::pages.show.list.and', [], $locale).' '.$last;
-    }
-
-    private static function typeName(PageTypes $types, ?string $type, string $locale): string
-    {
-        return match (true) {
-            $type === null => (string) __('made-cms-package::pages.types.ordinary', [], $locale),
-            $types->has($type) => $types->find($type)->label(),
-            default => (string) __('made-cms-package::pages.show.type.unknown', ['key' => $type], $locale),
-        };
     }
 
     /**

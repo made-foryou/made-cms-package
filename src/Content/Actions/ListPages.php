@@ -52,6 +52,7 @@ final class ListPages
             updatedBy: $page->updated_by,
             draftStartedAt: $page->draft_started_at,
             children: $this->nodes($byParent, $page->id, $depth + 1),
+            type: $page->type,
         ), $byParent[$parentId] ?? []);
     }
 }

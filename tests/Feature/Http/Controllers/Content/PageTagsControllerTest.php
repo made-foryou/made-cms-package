@@ -55,7 +55,7 @@ it('says that there are no tags yet and how a page gets one', function (): void 
         ->not->toContain('tagkaart');
 });
 
-it('is linked from the window of a row, the basics of a page and, once there are tags, the head of the pages', function (): void {
+it('is linked from the window of a row, the basics of a page and, once there are tags, the head of the pages and the window Tags of the search', function (): void {
     $page = Page::factory()->at('/contact')->create(['title' => 'Contact']);
     $link = 'href="/made-cms/pages/tags">Tags beheren';
 
@@ -67,7 +67,10 @@ it('is linked from the window of a row, the basics of a page and, once there are
 
     $page->pageTags()->create(['tag_id' => Tag::factory()->named('Actie')->create()->id]);
 
-    expect(substr_count((string) $this->get('made-cms/pages')->getContent(), $link))->toBe(2);
+    $pages = (string) $this->get('made-cms/pages')->getContent();
+
+    expect(substr_count($pages, $link))->toBe(3)
+        ->and(str($pages)->after('data-filter-popover="tags"')->before('</details>')->value())->toContain($link);
 });
 
 it('asks nothing for a question in its address it cannot read', function (string $query): void {

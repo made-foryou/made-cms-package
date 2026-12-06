@@ -72,8 +72,10 @@ it('keeps a block closed after a reload', function (): void {
 
     $screen->click('#made-cms-blok-footer .menublok-kop');
 
+    // The block is remembered on its toggle event, which the browser fires after the click: a reload before it loses it.
     expect($screen->script(waitUntil("! document.querySelector('#made-cms-blok-footer details').open")))->toBeTrue()
-        ->and($screen->script('() => document.querySelector(\'[data-list="footer"]\').checkVisibility()'))->toBeFalse();
+        ->and($screen->script('() => document.querySelector(\'[data-list="footer"]\').checkVisibility()'))->toBeFalse()
+        ->and($screen->script(waitUntil("JSON.parse(localStorage.getItem('made-cms-pages-blocks') ?? '{}').footer === false")))->toBeTrue();
 
     $screen->refresh();
 

@@ -155,6 +155,7 @@ function pageNode(
     bool $isEmpty = true,
     ?int $updatedBy = null,
     ?CarbonImmutable $draftStartedAt = null,
+    ?string $type = null,
 ): PageNode {
     return new PageNode(
         id: $id,
@@ -173,6 +174,7 @@ function pageNode(
         updatedBy: $updatedBy,
         draftStartedAt: $draftStartedAt,
         children: $children,
+        type: $type,
     );
 }
 

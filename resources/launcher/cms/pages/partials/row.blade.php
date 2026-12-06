@@ -18,7 +18,7 @@
     $tagErrors = $errors->getBag($tags['errors']);
     $tagError = $tagErrors->first('new_tag') ?: ($tagErrors->first('tags') ?: null);
 @endphp
-<li @class(['boomrij', 'concept' => ! $row['live'], 'ouder' => ! $row['match']])@if ($row['depth'] > 0) data-diepte="{{ min($row['depth'], 4) }}"@endif data-page="{{ $row['id'] }}" id="{{ $row['rowId'] }}" data-parent="{{ $row['parentId'] }}"@if ($row['hidden']) hidden=""@endif data-depth="{{ $row['depth'] }}"@if ($row['home']) data-home=""@elseif ($row['moveUrl'] !== null) data-move="{{ $row['moveUrl'] }}"@endif>
+<li @class(['boomrij', 'concept' => ! $row['live']])@if ($row['depth'] > 0) data-diepte="{{ min($row['depth'], 4) }}"@endif data-page="{{ $row['id'] }}" id="{{ $row['rowId'] }}" data-parent="{{ $row['parentId'] }}"@if ($row['hidden']) hidden=""@endif data-depth="{{ $row['depth'] }}"@if ($row['home']) data-home=""@elseif ($row['moveUrl'] !== null) data-move="{{ $row['moveUrl'] }}"@endif>
     @if ($row['grip'])
         <span class="greep" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" focusable="false"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg></span>
     @elseif ($row['tree'])
@@ -46,7 +46,7 @@
         </span>
     </span>
     <span class="boomrij-tags">
-        @foreach ($tags['shown'] as $tag)<span class="boomrij-tag">{{ $tag }}</span>@endforeach
+        @foreach ($tags['shown'] as $tag)<a @class(['boomrij-tag', 'aan' => $tag['on']]) id="{{ $tag['id'] }}" href="{{ $tag['url'] }}" title="{{ $tag['title'] }}" data-filter-link>{{ $tag['name'] }}</a>@endforeach
         @if ($tags['more'] > 0)<span class="boomrij-tagmeer">+{{ $tags['more'] }}<span class="sr-only"> {{ $tags['moreText'] }}</span></span>@endif
         <details class="tagkeuze"@if ($tagError !== null) open @endif data-tag-picker>
             <summary class="tagplus" aria-label="{{ $tags['label'] }}">{{ $tags['add'] }}</summary>
@@ -55,12 +55,9 @@
                     @csrf
                     @method('PUT')
                     <input type="hidden" name="block" value="{{ $tags['block'] }}">
-                    @if ($search !== '')
-                        <input type="hidden" name="q" value="{{ $search }}">
-                    @endif
-                    @if ($filter !== 'all')
-                        <input type="hidden" name="filter" value="{{ $filter }}">
-                    @endif
+                    @foreach ($screenFields as $field)
+                        <input type="hidden" name="{{ $field['name'] }}" value="{{ $field['value'] }}">
+                    @endforeach
                     <p class="tagkeuze-kop" id="{{ $tags['field'] }}-kop">{{ $tags['label'] }}</p>
                     <div @class(['veld', 'fout' => $tagError !== null])>
                         <label class="sr-only" for="{{ $tags['field'] }}">{{ $t('pages.tags.search') }}</label>

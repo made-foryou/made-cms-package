@@ -27,20 +27,7 @@ return [
         'modified' => 'gewijzigd',
         'modified_by' => ':day · :name',
         'search' => 'Zoek een pagina',
-        'search_placeholder' => 'Zoek op naam of adres',
-        'filters_label' => 'Toon',
-        'filters' => [
-            'all' => 'Alle',
-            'live' => 'Live',
-            'draft' => 'Concept',
-            'attention' => 'Vraagt aandacht',
-            'hidden' => 'Verborgen',
-        ],
-        'found' => '{0} Geen pagina gevonden|{1} 1 pagina gevonden|[2,*] :count pagina’s gevonden',
-        'none' => 'Geen pagina gevonden.',
-        'none_for' => 'Geen pagina gevonden voor “:search”.',
-        'show_all' => 'Toon alle pagina’s',
-        'part' => 'Je ziet een deel van de pagina’s. :link om ze te verplaatsen.',
+        'search_placeholder' => 'Zoek op naam, adres of tag',
         'news' => 'Nieuwsberichten staan niet in deze lijst: die horen bij de verzameling Nieuws en krijgen vanzelf hun plek op de site.',
         'news_link' => 'Naar Nieuws',
         'state' => [
@@ -124,6 +111,9 @@ return [
         'pages' => '{1} 1 pagina|[0,*] :count pagina’s',
         'saved' => '{0} :title heeft geen tags.|{1} :title heeft nu de tag :tags.|[2,*] :title heeft nu de tags :tags.',
         'manage' => 'Tags beheren',
+        // On hover over a tag of a row, which filters on it.
+        'filter' => 'Filter op :tag',
+        'unfilter' => 'Filter op :tag weghalen',
     ],
     'tags_screen' => [
         'title' => 'Tags',
@@ -171,7 +161,47 @@ return [
             'also' => 'ook in :menus',
             'not_main' => 'niet in het hoofdmenu',
             'not_main_but' => 'niet in het hoofdmenu, wel in :menus',
+            // By the address of a page in the list of what a search finds.
+            'in' => 'in :menus',
+            'none' => 'in geen menu',
         ],
+    ],
+    // The search and the filters of the pages screen, and the list of what they find.
+    'filters' => [
+        'label' => 'Filters',
+        // Only without a script: it shows the pages of the search field and the switches.
+        'show' => 'Toon',
+        'lists' => [
+            'status' => 'Status',
+            'menu' => 'Menu',
+            'type' => 'Soort',
+            'tags' => 'Tags',
+        ],
+        // The button of a list with one option ticked, and with more.
+        'one' => ':list: :option',
+        'more' => ':list: :count gekozen',
+        'window' => 'Filter op :list',
+        'notes' => [
+            'status' => 'Concept: nog nooit gepubliceerd.',
+            'menu' => 'Een pagina kan in meer menu’s staan.',
+        ],
+        'done' => 'Klaar',
+        'switches' => [
+            'attention' => 'Vraagt aandacht',
+            'changes' => 'Wijzigingen in concept',
+        ],
+        'count' => '{1} :found van 1 pagina|[0,*] :found van :total pagina’s',
+        // Only for a screen reader, without a search.
+        'all' => '{1} 1 pagina|[0,*] Alle :total pagina’s',
+        'chips' => 'Actieve filters',
+        'chip_tag' => 'tag: :name',
+        'chip_text' => '“:text”',
+        'chip_remove' => 'Filter :name weghalen',
+        'found' => 'Gevonden in de hele site',
+        'found_hint' => 'Het adres laat zien waar een pagina hangt. Volgorde veranderen kan zonder filters.',
+        'none' => 'Geen pagina’s met deze filters.',
+        'none_hint' => 'Er is geen pagina waar alles tegelijk voor geldt. Haal een filter weg, of begin opnieuw.',
+        'clear' => 'Wis filters',
     ],
     'notes' => [
         'draft_changes' => 'wijzigingen in concept',

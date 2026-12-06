@@ -6,21 +6,20 @@ namespace Made\CmsPackage\Http\Requests\Content;
 
 use Illuminate\Support\Str;
 use Made\CmsPackage\Content\Data\PageTagChoice;
-use Made\CmsPackage\Content\Enums\PageFilter;
 use Made\CmsPackage\Content\Menus\Menus;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Http\Cms\PagesAddress;
 use Made\CmsPackage\Http\Requests\LauncherRequest;
 use Made\CmsPackage\Http\Responses\PageRedirect;
 
 /**
  * The tags an editor chose in the window of a row on the pages screen: the ticked ones, and with "Maak" the typed name
  * as a tag next to them. With "Klaar" the field only searched the list, so its text is left out. The block of the row
- * and the search and filter of the screen go along, so a refusal and the answer go back to that row.
+ * and the search of the screen (under PagesAddress::CARRIED, apart from the tags of the page) go along, so a refusal
+ * and the answer go back to that row.
  */
 final class SavePageTagsRequest extends LauncherRequest
 {
-    private const int MAX_SEARCH = 255;
-
     /**
      * @return array<string, list<string>>
      */
@@ -56,8 +55,8 @@ final class SavePageTagsRequest extends LauncherRequest
     }
 
     /**
-     * The block the row stands in: a key of a menu, the pages in no menu (PagesResponse::NONE), or the main menu for a
-     * searched tree and for what it does not know.
+     * The block the row stands in: a key of a menu, the pages in no menu (PagesResponse::NONE), or the main menu for the
+     * list of what a search finds and for what it does not know.
      */
     public function block(): string
     {
@@ -67,21 +66,15 @@ final class SavePageTagsRequest extends LauncherRequest
     }
 
     /**
-     * The search and the filter of the screen the row stood on, without what the screen leaves out of its address.
+     * The search of the screen the row stood on, as its address, without what is no option.
      *
-     * @return array<string, string>
+     * @return array<string, string|list<string>>
      */
     public function screenQuery(): array
     {
-        $text = $this->input('q');
-        $text = is_string($text) ? mb_substr(trim($text), 0, self::MAX_SEARCH) : '';
-        $filter = $this->input('filter');
-        $filter = is_string($filter) ? PageFilter::tryFrom($filter) : null;
+        $screen = $this->input(PagesAddress::CARRIED);
 
-        return array_filter([
-            'q' => $text,
-            'filter' => $filter === null || $filter === PageFilter::All ? '' : $filter->value,
-        ], static fn (string $value): bool => $value !== '');
+        return PagesAddress::query(PagesAddress::read(is_array($screen) ? $screen : []));
     }
 
     protected function prepareForValidation(): void

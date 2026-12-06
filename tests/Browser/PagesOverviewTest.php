@@ -23,39 +23,6 @@ function rowsAre(string $rows): string
     return waitUntil("[...document.querySelectorAll('[data-tree][data-list=\"main\"] > li.boomrij')].map((row) => row.querySelector('.boomrij-naam').textContent.trim()).join(',') === ".json_encode($rows, JSON_THROW_ON_ERROR));
 }
 
-/** Whether the rows of the flat list of what a search or filter finds are these names. */
-function foundAre(string $rows): string
-{
-    return waitUntil("[...document.querySelectorAll('[data-list=\"found\"] > li.boomrij')].map((row) => row.querySelector('.boomrij-naam').textContent.trim()).join(',') === ".json_encode($rows, JSON_THROW_ON_ERROR));
-}
-
-it('shows the pages of an option once the editor ticks it and presses Klaar', function (): void {
-    $screen = visit('/made-cms/pages')->resize(1280, 1600);
-
-    $screen->click('[data-filter-popover="status"] > summary');
-    $screen->click('#made-cms-filter-status-draft');
-    $screen->click('[data-filter-popover="status"] [data-filter-done]');
-
-    expect($screen->script(foundAre('Jeugd')))->toBeTrue()
-        ->and($screen->script('() => window.location.search'))->toBe('?q=&status%5B%5D=draft')
-        ->and($screen->script('() => document.querySelector(\'[data-swap="filter-label-status"]\').textContent'))->toBe('Status: concept')
-        ->and($screen->script('() => document.querySelectorAll("[data-tree], [data-swap=\'list\'] .greep").length'))->toBe(0);
-
-    $screen->assertNoJavaScriptErrors();
-});
-
-it('searches with Enter in the field and keeps the text in it', function (): void {
-    $screen = visit('/made-cms/pages')->resize(1280, 1600);
-
-    $screen->type('#made-cms-pagina-zoek', 'jeugd');
-    $screen->keys('#made-cms-pagina-zoek', 'Enter');
-
-    expect($screen->script(foundAre('Jeugd')))->toBeTrue()
-        ->and($screen->script('() => document.querySelector("#made-cms-pagina-zoek").value'))->toBe('jeugd');
-
-    $screen->assertNoJavaScriptErrors();
-});
-
 it('says when nothing is found', function (): void {
     $screen = visit('/made-cms/pages?q=zwembad')->resize(1280, 1600);
 

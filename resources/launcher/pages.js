@@ -6,8 +6,12 @@
 // draws a list itself: after every answer, also a refusal, it reads the screen again and takes the lists and the menu
 // from it, so the server's markup is the only one and a list always shows how the pages are stored.
 //
-// Searching and filtering is one plain form (data-pages-filters) that works without this script. What a search finds is
-// one flat list that moves nothing: the server leaves out its grips and buttons.
+// Searching and filtering is one plain form (data-pages-filters) that works without this script. The script shows the
+// pages of every tick and switch at once, of typing after a pause, and of a chip, "Wis filters" or a tag of a row,
+// without leaving the screen: it reads the screen again at that address and takes the parts that follow the pages from
+// it. A tick keeps the windows as they are, so an open window and the focus stay; Klaar and Escape only close it. One
+// window is open at a time, a window of the search or of the tags of a row. What a search finds is one flat list that
+// moves nothing: the server leaves out its grips and buttons.
 //
 // An arrow collapses the pages under a page. The server draws the start (collapsed from PagesResponse::COLLAPSE_FROM
 // pages); the browser remembers per site what an editor opened and closed, and a page it remembers nothing of keeps
@@ -275,9 +279,13 @@ if (host !== null) {
     }
 
     /* Takes every part of the screen that follows the pages (data-swap: the cards, the filters, the list) and the items
-     * of the menu from a screen read again. */
-    function swap(page) {
+     * of the menu from a screen read again; a part it keeps stays, but the parts inside it are taken. */
+    function swap(page, keep = []) {
         for (const part of document.querySelectorAll('[data-swap]')) {
+            if (keep.includes(part.dataset.swap)) {
+                continue;
+            }
+
             const fresh = page.querySelector('[data-swap="' + part.dataset.swap + '"]');
 
             if (fresh !== null) {
@@ -526,6 +534,149 @@ if (host !== null) {
             remember(BLOCKS, blocks, { [key]: block.open });
         }
     }, true);
+
+    /* ---------------------------------------------------------------------------------------------------------------
+     * Searching and filtering in place: the form shows its pages without leaving the screen. The server reads the
+     * address and draws the list; the address bar takes the address it hands back (data-address).
+     * ------------------------------------------------------------------------------------------------------------ */
+
+    const filters = host.querySelector('form[data-pages-filters]');
+    const field = filters?.querySelector('input[name="q"]') ?? null;
+    const popovers = () => [...host.querySelectorAll('details[data-filter-popover]')];
+    const WAIT = 250;
+    let generation = 0;
+    let reading = null;
+    let typing = 0;
+
+    /* The address the form sends, built as the browser builds it. */
+    function formAddress() {
+        const url = new URL(filters.action, window.location.href);
+
+        url.search = new URLSearchParams(new FormData(filters)).toString();
+
+        return url;
+    }
+
+    /* Shows the screen at an address: only the newest answer counts, and one that cannot be read becomes a visit. A
+     * tick keeps the windows (keep), a link takes them and the text of the field from the answer too. */
+    async function refresh(url, { keep = true, focus = null } = {}) {
+        const mine = ++generation;
+
+        reading?.abort();
+        reading = new AbortController();
+        host.setAttribute('aria-busy', 'true');
+
+        const page = await read(url.toString(), reading.signal);
+
+        if (mine !== generation) {
+            return;
+        }
+
+        host.removeAttribute('aria-busy');
+
+        if (page === null) {
+            window.location.assign(url.toString());
+
+            return;
+        }
+
+        swap(page, keep ? ['filters'] : []);
+
+        const address = host.querySelector('[data-swap="list"]')?.dataset.address;
+
+        if (address !== undefined) {
+            window.history.replaceState(window.history.state, '', address);
+
+            if (! keep) {
+                field.value = new URL(address, window.location.href).searchParams.get('q') ?? '';
+            }
+        }
+
+        if (! keep) {
+            // The link that was followed, when it is still there (a tag of a row); else the field.
+            ((focus === null ? null : document.getElementById(focus)) ?? field).focus();
+        }
+
+        announce(slot('pages-found')?.textContent.trim() ?? '');
+    }
+
+    /* Closes a window of the search; its ticks show their pages already. */
+    function close(popover, focus = false) {
+        popover.open = false;
+
+        if (focus) {
+            popover.querySelector('summary').focus();
+        }
+    }
+
+    if (filters !== null && field !== null) {
+        filters.addEventListener('change', (event) => {
+            if (event.target.matches('input[type="checkbox"]')) {
+                window.clearTimeout(typing);
+                refresh(formAddress());
+            }
+        });
+
+        field.addEventListener('input', () => {
+            // An answer for an older text never overwrites what the editor typed since.
+            window.clearTimeout(typing);
+            generation++;
+            reading?.abort();
+            typing = window.setTimeout(() => refresh(formAddress()), WAIT);
+        });
+
+        /* Enter in the field shows its pages at once; Klaar, or Enter on an option, closes its window. */
+        filters.addEventListener('submit', (event) => {
+            event.preventDefault();
+
+            const inField = document.activeElement === field;
+            const popover = inField ? null : (document.activeElement?.closest('[data-filter-popover]') ?? event.submitter?.closest('[data-filter-popover]') ?? null);
+
+            if (popover !== null) {
+                close(popover, true);
+
+                return;
+            }
+
+            window.clearTimeout(typing);
+            refresh(formAddress());
+        });
+
+        /* A chip, "Wis filters" or a tag of a row: a plain link, shown in place unless the editor opens it elsewhere. */
+        host.addEventListener('click', (event) => {
+            const link = event.target.closest('a[data-filter-link]');
+
+            if (link === null || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                return;
+            }
+
+            event.preventDefault();
+            window.clearTimeout(typing);
+            refresh(new URL(link.href), { keep: false, focus: link.id === '' ? null : link.id });
+        });
+
+        host.addEventListener('toggle', (event) => {
+            const popover = event.target;
+
+            if (popover instanceof HTMLDetailsElement && popover.matches('[data-filter-popover]') && popover.open) {
+                popovers().filter((other) => other !== popover && other.open).forEach((other) => close(other));
+                pickers().filter((picker) => picker.open).forEach((picker) => shut(picker));
+            }
+        }, true);
+
+        document.addEventListener('keydown', (event) => {
+            const popover = popovers().find((item) => item.open);
+
+            if (event.key === 'Escape' && popover !== undefined) {
+                event.preventDefault();
+                close(popover, true);
+            }
+        });
+
+        document.addEventListener('click', (event) => {
+            popovers().filter((popover) => popover.open && ! popover.contains(event.target)).forEach((popover) => close(popover));
+        });
+    }
 
     /* ---------------------------------------------------------------------------------------------------------------
      * Dragging: the grip takes the page with the pages under it. Up and down choose the gap between two rows, right
@@ -781,6 +932,7 @@ if (host !== null) {
         }
 
         pickers().filter((other) => other !== picker && other.open).forEach((other) => shut(other));
+        popovers().filter((popover) => popover.open).forEach((popover) => close(popover));
         fill(picker);
         narrow(picker);
         picker.querySelector('[data-tag-search]').focus();

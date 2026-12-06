@@ -21,9 +21,12 @@ use Made\CmsPackage\Content\Enums\PageFilter;
 use Made\CmsPackage\Content\Enums\PageState;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Menus\Menus;
+use Made\CmsPackage\Content\PageTypes\PageTypes;
 use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\Menu;
+use Made\CmsPackage\Http\Cms\PageFilterBar;
 use Made\CmsPackage\Http\Cms\PageLinks;
+use Made\CmsPackage\Http\Cms\PagesAddress;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Cms\TagOptions;
 use Made\CmsPackage\Http\Cms\Words;
@@ -69,10 +72,11 @@ final class PagesResponse
      * @param  list<Screen>  $screens  the screens of the editor, in menu order (ListScreens)
      * @param  array<int, string>  $names  the names of the editors who changed the pages last, by id (NameEditors)
      * @param  Menus  $menus  the menus the site names next to the main menu
+     * @param  PageTypes  $types  the page types of the site, the options of the list Soort
      * @param  array{menu: string, change: string, title: string}|null  $changed  the menu a page came in or went out of right before
      * @param  array{block: string, title: string, tags: list<string>}|null  $tagged  the row that saved the tags of its page right before
      */
-    public static function make(Editor $editor, array $screens, PagesOverview $overview, array $names, DeletedPages $deleted, Menus $menus, ?array $changed = null, ?array $tagged = null): Response
+    public static function make(Editor $editor, array $screens, PagesOverview $overview, array $names, DeletedPages $deleted, Menus $menus, PageTypes $types, ?array $changed = null, ?array $tagged = null): Response
     {
         $locale = Locale::launcher();
         $pages = $overview->tree->flatten();
@@ -92,16 +96,11 @@ final class PagesResponse
             'indexUrl' => PageLinks::index(),
             'newsUrl' => in_array(Screen::News, $screens, true) ? Menu::url(Screen::News) : null,
             'search' => $overview->search->text,
-            'filter' => $overview->search->filter->value,
-            'filtered' => $filtered,
-            'filters' => array_map(static fn (PageFilter $filter): array => [
-                'value' => $filter->value,
-                'label' => (string) __('made-cms-package::pages.index.filters.'.$filter->value, [], $locale),
-                'count' => $overview->count($filter),
-                'pressed' => $filter === $overview->search->filter,
-                'dot' => $filter === PageFilter::Attention,
-            ], PageFilter::cases()),
-            'found' => trans_choice('made-cms-package::pages.index.found', count($overview->found), ['count' => count($overview->found)], $locale),
+            'filterBar' => PageFilterBar::of($overview, $menus, $types, $locale),
+            // The address of what the screen shows, as the server reads it, for pages.js to put in the address bar.
+            'address' => PagesAddress::url($overview->search),
+            // The search goes along in the window of the tags of a row, apart from the tags of its page.
+            'screenFields' => PagesAddress::fields($overview->search),
             'tree' => self::tree($locale),
             'expandAll' => (string) __('made-cms-package::pages.tree.expand_all', [], $locale),
             'collapseAll' => (string) __('made-cms-package::pages.tree.collapse_all', [], $locale),

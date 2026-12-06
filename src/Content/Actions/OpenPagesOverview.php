@@ -128,7 +128,6 @@ final class OpenPagesOverview
      */
     private static function applied(PageSearch $search, array $options): PageSearch
     {
-        $asked = [$search->filter, ...$search->filters];
         $chosen = [];
 
         foreach (PageFacet::cases() as $facet) {
@@ -141,12 +140,11 @@ final class OpenPagesOverview
 
         return new PageSearch(
             text: $search->text,
-            filters: array_values(array_filter(PageFilter::cases(), static fn (PageFilter $filter): bool => $filter !== PageFilter::All && in_array($filter, $asked, true))),
+            filters: array_values(array_filter(PageFilter::cases(), static fn (PageFilter $filter): bool => $filter !== PageFilter::All && in_array($filter, $search->filters, true))),
             states: array_map(PageState::from(...), $chosen[PageFacet::Status->value]),
             menus: $chosen[PageFacet::Menu->value],
             types: $chosen[PageFacet::Type->value],
             tags: array_map(intval(...), $chosen[PageFacet::Tags->value]),
-            filter: $search->filter,
         );
     }
 

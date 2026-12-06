@@ -505,25 +505,162 @@ describe('searching and filtering', function (): void {
         return treeNames(str($html)->after('<ul class="boom" data-list="found">')->before('</ul>')->value());
     }
 
-    it('offers a search field and the filters with the number of pages of each', function (): void {
-        $html = pagesScreenAt('');
+    /**
+     * The window of a list of the search, from its summary to its end; empty when the screen has none.
+     */
+    function filterWindow(string $html, string $list): string
+    {
+        if (! str_contains($html, 'data-filter-popover="'.$list.'"')) {
+            return '';
+        }
 
-        expect($html)
+        return str($html)->after('data-filter-popover="'.$list.'"')->before('</details>')->value();
+    }
+
+    /**
+     * An option to tick in the window of a list, with its number of pages.
+     */
+    function filterOption(string $list, string $value, string $name, int $pages, bool $on = false): string
+    {
+        return '<label class="tagkeuze-optie"><input type="checkbox" id="made-cms-filter-'.$list.'-'.$value.'" name="'.$list.'[]" value="'.$value.'"'.($on ? ' checked' : '').'>'
+            .'<span class="tagkeuze-naam">'.$name.'</span><span class="tagkeuze-aantal">'.$pages.'<span class="sr-only"> '.($pages === 1 ? 'pagina' : 'pagina’s').'</span></span></label>';
+    }
+
+    /**
+     * A chip of what the search holds, with the address without it.
+     */
+    function filterChip(string $name, string $url): string
+    {
+        return '<a class="filterchip" href="'.e($url).'" aria-label="Filter '.$name.' weghalen" data-filter-link>'.$name.'<span aria-hidden="true">×</span></a>';
+    }
+
+    it('offers one form with a search field, which shows its pages without a script too', function (): void {
+        expect(pagesScreenAt(''))
+            ->toContain('<form class="paginazoek" method="get" action="/made-cms/pages" role="search" data-pages-filters>')
             ->toContain('<label class="sr-only" for="made-cms-pagina-zoek">Zoek een pagina</label>')
-            ->toContain('placeholder="Zoek op naam of adres"')
-            ->toContain('<button type="submit" class="filter" name="filter" value="all" aria-pressed="true" data-filter="all">Alle <span>6</span></button>')
-            ->toContain('<button type="submit" class="filter" name="filter" value="live" aria-pressed="false" data-filter="live">Live <span>4</span></button>')
-            ->toContain('<button type="submit" class="filter" name="filter" value="draft" aria-pressed="false" data-filter="draft">Concept <span>2</span></button>')
-            ->toContain('<button type="submit" class="filter" name="filter" value="attention" aria-pressed="false" data-filter="attention"><span class="filter-bol" aria-hidden="true"></span>Vraagt aandacht <span>1</span></button>')
-            ->toContain('<button type="submit" class="filter" name="filter" value="hidden" aria-pressed="false" data-filter="hidden">Verborgen <span>1</span></button>');
+            ->toContain('name="q" value="" autocomplete="off" placeholder="Zoek op naam, adres of tag"')
+            ->toContain('<noscript><button type="submit" class="knop klein">Toon</button></noscript>')
+            ->toContain('<div class="paginafilters" role="group" aria-label="Filters" data-swap="filters">');
     });
 
-    it('shows only the pages with something to publish for the filter Concept', function (): void {
+    it('offers a window per list with every option and its pages over the whole site', function (): void {
+        $html = pagesScreenAt('');
+
+        expect(filterWindow($html, 'status'))
+            ->toContain('<summary class="filter"><span data-swap="filter-label-status">Status</span>')
+            ->toContain('role="group" aria-label="Filter op status"')
+            ->toContain(filterOption('status', 'live', 'Live', 4))
+            ->toContain(filterOption('status', 'draft', 'Concept', 1))
+            ->toContain(filterOption('status', 'hidden', 'Verborgen', 1))
+            ->toContain('<span class="tagkeuze-uitleg">Concept: nog nooit gepubliceerd.</span>')
+            ->toContain('<button type="submit" class="knop klein" data-filter-done>Klaar</button>')
+            ->and(filterWindow($html, 'menu'))
+            ->toContain('<span data-swap="filter-label-menu">Menu</span>')
+            ->toContain(filterOption('menu', 'main', 'Hoofdmenu', 6))
+            ->toContain(filterOption('menu', 'no_menu', 'In geen menu', 0))
+            ->toContain('<span class="tagkeuze-uitleg">Een pagina kan in meer menu’s staan.</span>')
+            ->and(strpos($html, 'data-filter-popover="status"'))->toBeLessThan(strpos($html, 'data-filter-popover="menu"'));
+    });
+
+    it('leaves out the window Soort for a site of one kind of page, and Tags for a site without tags', function (): void {
+        $html = pagesScreenAt('');
+
+        expect(filterWindow($html, 'type'))->toBe('')
+            ->and(filterWindow($html, 'tags'))->toBe('');
+    });
+
+    it('offers the kinds of page and the tags, a kind the site no longer has too', function (): void {
+        usePageTypes();
+        Page::query()->where('title', 'Onze teams')->update(['type' => 'team']);
+        Page::query()->where('title', 'Locatie')->update(['type' => 'actie']);
+        Page::factory()->atPosition(9)->at('/zomer')->withTags('Zomer', 'Actie')->create(['title' => 'Zomer']);
+        Page::factory()->atPosition(10)->at('/winter')->withTags('Actie')->create(['title' => 'Winter']);
+        $actie = Tag::query()->named(TagName::fromString('Actie'))->firstOrFail();
+        $zomer = Tag::query()->named(TagName::fromString('Zomer'))->firstOrFail();
+        $html = pagesScreenAt('');
+
+        expect(filterWindow($html, 'type'))
+            ->toContain('<span data-swap="filter-label-type">Soort</span>')
+            ->toContain(filterOption('type', 'no_type', 'Gewone pagina', 6))
+            ->toContain(filterOption('type', 'landing', 'Landing Page', 0))
+            ->toContain(filterOption('type', 'team', 'Teampagina', 1))
+            ->toContain(filterOption('type', 'actie', 'actie · niet meer gedefinieerd', 1))
+            ->not->toContain('tagkeuze-uitleg')
+            ->and(filterWindow($html, 'tags'))
+            ->toContain(filterOption('tags', (string) $actie->id, 'Actie', 2))
+            ->toContain(filterOption('tags', (string) $zomer->id, 'Zomer', 1))
+            ->toContain('<a class="tekstlink klein" href="/made-cms/pages/tags">Tags beheren</a>')
+            ->and(strpos($html, 'data-filter-popover="type"'))->toBeLessThan(strpos($html, 'data-filter-popover="tags"'));
+    });
+
+    it('offers the switches with their pages over the whole site', function (): void {
+        expect(pagesScreenAt(''))
+            ->toContain('<label class="filter filterschakel"><input type="checkbox" name="attention" value="1"><span class="filter-bol" aria-hidden="true"></span>Vraagt aandacht <span class="filter-aantal">1</span></label>')
+            ->toContain('<label class="filter filterschakel"><input type="checkbox" name="changes" value="1">Wijzigingen in concept <span class="filter-aantal">2</span></label>');
+    });
+
+    it('names a list by what is ticked in it: its fixed words small, the names of the site as they are', function (string $query, string $list, string $label): void {
+        config(['made-cms-package.menus' => ['footer' => 'Footermenu']]);
+
+        expect(pagesScreenAt($query))->toContain('<span data-swap="filter-label-'.$list.'">'.$label.'</span>');
+    })->with([
+        'one status' => ['?status[]=live', 'status', 'Status: live'],
+        'two statuses' => ['?status[]=live&status[]=hidden', 'status', 'Status: 2 gekozen'],
+        'the main menu' => ['?menu[]=main', 'menu', 'Menu: hoofdmenu'],
+        'a menu of the site' => ['?menu[]=footer', 'menu', 'Menu: Footermenu'],
+        'no menu' => ['?menu[]=no_menu', 'menu', 'Menu: in geen menu'],
+    ]);
+
+    it('ticks what the address holds and leaves the counts of the whole site', function (): void {
+        $html = pagesScreenAt('?status[]=hidden&q=privacy');
+
+        expect(filterWindow($html, 'status'))
+            ->toContain(filterOption('status', 'hidden', 'Verborgen', 1, on: true))
+            ->toContain(filterOption('status', 'live', 'Live', 4))
+            ->and($html)->toContain('name="q" value="privacy"');
+    });
+
+    it('shows only the pages with something to publish for the filter of before, with its switch on', function (): void {
         $html = pagesScreenAt('?filter=draft');
 
         expect(foundNames($html))->toBe(['Over ons', 'Jeugd'])
-            ->and($html)->toContain('value="draft" aria-pressed="true"')
-            ->toContain('<input type="hidden" name="filter" value="draft">');
+            ->and($html)->toContain('<input type="checkbox" name="changes" value="1" checked>');
+    });
+
+    it('shows a chip for everything the search holds, each with the address without it', function (): void {
+        $html = pagesScreenAt('?q=team&status[]=live&attention=1&changes=1');
+
+        expect($html)->toContain('<ul class="filterchips" aria-label="Actieve filters">')
+            ->toContain(filterChip('Live', '/made-cms/pages?q=team&attention=1&changes=1'))
+            ->toContain(filterChip('Vraagt aandacht', '/made-cms/pages?q=team&status%5B%5D=live&changes=1'))
+            ->toContain(filterChip('Wijzigingen in concept', '/made-cms/pages?q=team&status%5B%5D=live&attention=1'))
+            ->toContain(filterChip('“team”', '/made-cms/pages?status%5B%5D=live&attention=1&changes=1'))
+            ->toContain('<a class="tekstlink klein" href="/made-cms/pages" data-filter-link>Wis filters</a>')
+            ->and(strpos($html, 'aria-label="Filter Live weghalen"'))->toBeLessThan(strpos($html, 'aria-label="Filter Vraagt aandacht weghalen"'))
+            ->and(strpos($html, 'aria-label="Filter Wijzigingen in concept weghalen"'))->toBeLessThan(strpos($html, 'aria-label="Filter “team” weghalen"'));
+    });
+
+    it('names a chip of a menu and of a tag', function (): void {
+        config(['made-cms-package.menus' => ['footer' => 'Footermenu']]);
+        Page::factory()->atPosition(9)->at('/zomer')->withTags('Zomer')->create(['title' => 'Zomer']);
+        $zomer = Tag::query()->named(TagName::fromString('Zomer'))->firstOrFail();
+
+        expect(pagesScreenAt('?menu[]=footer&menu[]=no_menu&tags[]='.$zomer->id))
+            ->toContain(filterChip('Footermenu', '/made-cms/pages?menu%5B%5D=no_menu&tags%5B%5D='.$zomer->id))
+            ->toContain(filterChip('In geen menu', '/made-cms/pages?menu%5B%5D=footer&tags%5B%5D='.$zomer->id))
+            ->toContain(filterChip('tag: Zomer', '/made-cms/pages?menu%5B%5D=footer&menu%5B%5D=no_menu'));
+    });
+
+    it('says how many of the pages it shows, and only to a screen reader when it shows them all', function (): void {
+        expect(pagesScreenAt('?filter=draft'))->toContain('<p class="filterstand-aantal" data-slot="pages-found">2 van 6 pagina’s</p>')
+            ->and(pagesScreenAt(''))->toContain('<p class="sr-only" data-slot="pages-found">Alle 6 pagina’s</p>')
+            ->not->toContain('class="filterchips"')
+            ->not->toContain('data-filter-link>Wis filters');
+    });
+
+    it('hands the script the address of what it shows, as the server reads it', function (): void {
+        expect(pagesScreenAt('?filter=live&menu[]=bestaatniet&q=+team+'))
+            ->toContain('<div class="paginalijst" data-swap="list" data-address="/made-cms/pages?q=team&amp;status%5B%5D=live">');
     });
 
     it('shows a page found by its address in a flat list with its whole address, without the page above it', function (): void {
@@ -533,17 +670,11 @@ describe('searching and filtering', function (): void {
             ->and($html)->toContain('<span class="boomrij-pad">/teams/merwestad-1</span>');
     });
 
-    it('keeps the search in its field and along with the filters', function (): void {
-        $html = pagesScreenAt('?q=team&filter=live');
+    it('finds the pages that answer to the search and every list at once', function (): void {
+        $html = pagesScreenAt('?q=team&status[]=live&status[]=draft');
 
-        expect($html)->toContain('value="team"')
-            ->toContain('<input type="hidden" name="q" value="team">')
+        expect($html)->toContain('name="q" value="team"')
             ->and(foundNames($html))->toBe(['Onze teams', 'Merwestad 1']);
-    });
-
-    it('counts the filters over the whole site while it searches', function (): void {
-        expect(pagesScreenAt('?q=jeugd'))->toContain('data-filter="all">Alle <span>6</span>')
-            ->toContain('data-filter="live">Live <span>4</span>');
     });
 
     it('shows what it finds in one flat list over the whole site, without the blocks, that moves nothing', function (): void {
@@ -578,20 +709,28 @@ describe('searching and filtering', function (): void {
         expect(treeNames($html))->toBe([])
             ->and($html)->toContain('<strong>Geen pagina’s met deze filters.</strong>')
             ->toContain('Er is geen pagina waar alles tegelijk voor geldt. Haal een filter weg, of begin opnieuw.')
-            ->toContain('<a href="/made-cms/pages">Wis filters</a>')
+            ->toContain('<a class="tekstlink" href="/made-cms/pages" data-filter-link>Wis filters</a>')
+            ->toContain(filterChip('“zwembad”', '/made-cms/pages'))
             ->not->toContain('Je site heeft nog geen pagina’s');
     });
 
-    it('tells a screen reader how many pages it shows', function (): void {
-        expect(pagesScreenAt('?filter=draft'))->toContain('<p class="sr-only" data-slot="pages-found">2 pagina’s gevonden</p>');
-    });
-
     it('never refuses its address: what it does not know is left out', function (string $query): void {
-        expect(treeNames(pagesScreenAt($query)))->toHaveCount(6);
+        $html = pagesScreenAt($query);
+
+        expect(treeNames($html))->toHaveCount(6)
+            ->and($html)->not->toContain('class="filterchips"');
     })->with([
         'lists' => ['?q[]=team&filter[]=draft'],
         'unknown filter' => ['?filter=zwembad'],
         'blank search' => ['?q=%20%20'],
+        'unknown status' => ['?status=zwembad'],
+        'no key of a menu' => ['?menu[]=Footer!'],
+        'a menu the site does not name' => ['?menu[]=bestaatniet'],
+        'a type the site does not have' => ['?type[]=actiepagina'],
+        'a nested list' => ['?type[][]=team'],
+        'no tag' => ['?tags[]=abc'],
+        'a tag nobody has' => ['?tags[]=999999'],
+        'a switch that is no switch' => ['?attention=ja'],
     ]);
 
     it('asks the database the same, however many pages the site has', function (): void {
@@ -617,6 +756,24 @@ describe('searching and filtering', function (): void {
             ->each(fn (Page $page) => $page->route()->create(['path' => '/extra-'.$page->id]));
 
         expect($count())->toBe($few);
+    });
+
+    it('asks the database no more with every list and switch in use', function (): void {
+        noteRunningVersion();
+        Page::factory()->atPosition(9)->at('/zomer')->withTags('Zomer')->create(['title' => 'Zomer']);
+        $zomer = Tag::query()->named(TagName::fromString('Zomer'))->firstOrFail();
+
+        $queries = 0;
+        DB::listen(function (QueryExecuted $query) use (&$queries): void {
+            $queries++;
+        });
+
+        pagesScreenAt('');
+        $plain = $queries;
+        $queries = 0;
+        pagesScreenAt('?q=e&status[]=live&menu[]=main&type[]=no_type&tags[]='.$zomer->id.'&attention=1&changes=1');
+
+        expect($queries)->toBe($plain);
     });
 });
 
@@ -835,11 +992,15 @@ describe('the tags of a page', function (): void {
             ->and(strpos($template, 'Nakijken'))->toBeLessThan(strpos($template, 'Zomer'));
     });
 
-    it('keeps the search and the filter in the window of a searched tree', function (): void {
-        $html = (string) $this->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages?q=lid&filter=draft')->getContent();
+    it('carries the search of the screen in the window of a row, apart from the tags of its page', function (): void {
+        $actie = Tag::query()->named(TagName::fromString('Actie'))->firstOrFail();
+        $html = (string) $this->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages?q=lid&filter=draft&tags[]='.$actie->id)->getContent();
 
-        expect(rowOf($html, $this->join))->toContain('<input type="hidden" name="q" value="lid">')
-            ->toContain('<input type="hidden" name="filter" value="draft">');
+        expect(rowOf($html, $this->join))->toContain('<input type="hidden" name="screen[q]" value="lid">')
+            ->toContain('<input type="hidden" name="screen[tags][]" value="'.$actie->id.'">')
+            ->toContain('<input type="hidden" name="screen[changes]" value="1">')
+            ->not->toContain('name="q"')
+            ->not->toContain('name="filter"');
     });
 
     it('opens the window of the row with the refusal and the name as typed', function (): void {

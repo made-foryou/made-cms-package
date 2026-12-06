@@ -39,7 +39,6 @@ final readonly class PageSearch
         public array $menus = [],
         public array $types = [],
         public array $tags = [],
-        public PageFilter $filter = PageFilter::All,
     ) {}
 
     /**
@@ -47,7 +46,7 @@ final readonly class PageSearch
      */
     public function isFiltered(): bool
     {
-        return $this->text !== '' || $this->filter !== PageFilter::All || $this->filters !== []
+        return $this->text !== '' || $this->filters !== []
             || array_any(PageFacet::cases(), fn (PageFacet $facet): bool => $this->chosen($facet) !== []);
     }
 

@@ -38,7 +38,7 @@ final class PagesAddress
     /**
      * The switches of the screen by their key in the address, in their order.
      */
-    private const array SWITCHES = ['attention' => PageFilter::Attention, 'changes' => PageFilter::Draft];
+    public const array SWITCHES = ['attention' => PageFilter::Attention, 'changes' => PageFilter::Draft];
 
     /**
      * @param  array<array-key, mixed>  $query  the address as PHP reads it, or what a form carries under self::CARRIED

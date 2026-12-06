@@ -55,12 +55,9 @@
                     @csrf
                     @method('PUT')
                     <input type="hidden" name="block" value="{{ $tags['block'] }}">
-                    @if ($search !== '')
-                        <input type="hidden" name="q" value="{{ $search }}">
-                    @endif
-                    @if ($filter !== 'all')
-                        <input type="hidden" name="filter" value="{{ $filter }}">
-                    @endif
+                    @foreach ($screenFields as $field)
+                        <input type="hidden" name="{{ $field['name'] }}" value="{{ $field['value'] }}">
+                    @endforeach
                     <p class="tagkeuze-kop" id="{{ $tags['field'] }}-kop">{{ $tags['label'] }}</p>
                     <div @class(['veld', 'fout' => $tagError !== null])>
                         <label class="sr-only" for="{{ $tags['field'] }}">{{ $t('pages.tags.search') }}</label>

@@ -6,9 +6,8 @@
 // draws a list itself: after every answer, also a refusal, it reads the screen again and takes the lists and the menu
 // from it, so the server's markup is the only one and a list always shows how the pages are stored.
 //
-// Searching and filtering are plain forms that work without this script; it takes them over to read the screen again
-// at their address and take the parts that follow the pages from it, so the search field keeps the text and the focus.
-// A searched or filtered tree moves nothing: the server leaves out its grips and buttons.
+// Searching and filtering is one plain form (data-pages-filters) that works without this script. What a search finds is
+// one flat list that moves nothing: the server leaves out its grips and buttons.
 //
 // An arrow collapses the pages under a page. The server draws the start (collapsed from PagesResponse::COLLAPSE_FROM
 // pages); the browser remembers per site what an editor opened and closed, and a page it remembers nothing of keeps
@@ -527,111 +526,6 @@ if (host !== null) {
             remember(BLOCKS, blocks, { [key]: block.open });
         }
     }, true);
-
-    /* ---------------------------------------------------------------------------------------------------------------
-     * Searching and filtering in place
-     * ------------------------------------------------------------------------------------------------------------ */
-
-    const search = host.querySelector('[data-pages-search]');
-    const field = search?.querySelector('input[name="q"]') ?? null;
-    const WAIT = 250;
-    let generation = 0;
-    let reading = null;
-    let typing = 0;
-
-    const pressed = () => host.querySelector('[data-filter][aria-pressed="true"]')?.dataset.filter ?? 'all';
-
-    /* The address of the screen for the text in the field and a filter, without what is the default. */
-    function address(filter) {
-        const url = new URL(search.action, window.location.href);
-        const text = field.value.trim();
-
-        if (text !== '') {
-            url.searchParams.set('q', text);
-        }
-
-        if (filter !== 'all') {
-            url.searchParams.set('filter', filter);
-        }
-
-        return url;
-    }
-
-    /* The search form keeps the filter, so Enter in the field without this script searches within it too. */
-    function keep(filter) {
-        let hidden = search.querySelector('input[name="filter"]');
-
-        if (filter === 'all') {
-            hidden?.remove();
-
-            return;
-        }
-
-        if (hidden === null) {
-            hidden = Object.assign(document.createElement('input'), { type: 'hidden', name: 'filter' });
-            search.append(hidden);
-        }
-
-        hidden.value = filter;
-    }
-
-    /* Shows the screen at an address: only the newest answer counts, and one that cannot be read becomes a visit. */
-    async function refresh(url, filter, focus) {
-        const mine = ++generation;
-
-        reading?.abort();
-        reading = new AbortController();
-        host.setAttribute('aria-busy', 'true');
-
-        const page = await read(url.toString(), reading.signal);
-
-        if (mine !== generation) {
-            return;
-        }
-
-        host.removeAttribute('aria-busy');
-
-        if (page === null) {
-            window.location.assign(url.toString());
-
-            return;
-        }
-
-        swap(page);
-        keep(filter);
-        window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
-
-        if (focus) {
-            host.querySelector('[data-filter="' + filter + '"]')?.focus();
-        }
-
-        announce(slot('pages-found')?.textContent.trim() ?? '');
-    }
-
-    if (search !== null && field !== null) {
-        search.addEventListener('submit', (event) => {
-            event.preventDefault();
-            window.clearTimeout(typing);
-            refresh(address(pressed()), pressed(), false);
-        });
-
-        field.addEventListener('input', () => {
-            window.clearTimeout(typing);
-            typing = window.setTimeout(() => refresh(address(pressed()), pressed(), false), WAIT);
-        });
-
-        host.addEventListener('submit', (event) => {
-            const button = event.submitter;
-
-            if (button?.dataset.filter === undefined || event.target === search) {
-                return;
-            }
-
-            event.preventDefault();
-            window.clearTimeout(typing);
-            refresh(address(button.dataset.filter), button.dataset.filter, true);
-        });
-    }
 
     /* ---------------------------------------------------------------------------------------------------------------
      * Dragging: the grip takes the page with the pages under it. Up and down choose the gap between two rows, right

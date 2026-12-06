@@ -1534,17 +1534,18 @@ ul.lijst {
     color: var(--made-accent-op-nadruk);
 }
 
-/* Searching and filtering the pages (#63): a plain form each, the list below them. */
+/* Searching and filtering the pages (design 5.3): one plain form, the field above the filters, the list below. */
 .paginazoek {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 14px;
 }
 
 .paginazoek-veld {
-    flex: 1 1 300px;
-    max-width: 420px;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 520px;
 }
 
 .paginazoek-veld .zoek-icoon {
@@ -1561,6 +1562,115 @@ ul.lijst {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+}
+
+/* A list of the search: a button that opens a window of options, like the tags of a row. It looks chosen while an
+   option is ticked, also before the screen shows its pages. */
+.filterkeuze {
+    position: relative;
+}
+
+.filterkeuze > summary {
+    list-style: none;
+}
+
+.filterkeuze > summary::-webkit-details-marker {
+    display: none;
+}
+
+.filter-pijl {
+    flex-shrink: 0;
+    margin: 0 -4px 0 -2px;
+    transition: transform 200ms var(--ease-uit);
+}
+
+.filterkeuze[open] .filter-pijl {
+    transform: rotate(180deg);
+}
+
+.filterkeuze-paneel {
+    width: 280px;
+}
+
+.filterkeuze .tagkeuze-voet > button {
+    margin-left: auto;
+}
+
+/* A switch of the search: a checkbox that looks like the other buttons. */
+.filterschakel {
+    position: relative;
+}
+
+.filterschakel input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.filterschakel:has(input:focus-visible) {
+    outline: 2px solid var(--made-focus);
+    outline-offset: 2px;
+}
+
+.filterkeuze:has(input:checked) > summary,
+.filterschakel:has(input:checked) {
+    border-color: var(--made-pil-vlak);
+    background: var(--made-pil-vlak);
+    color: var(--made-pil-tekst);
+}
+
+.filter-aantal {
+    font-family: var(--font-tekst);
+    font-weight: 500;
+    opacity: .78;
+}
+
+/* What the search holds (design 5.4): how many pages, a chip for each choice, and the way back to every page. */
+.filterstand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    font-size: 15px;
+}
+
+.filterstand-aantal {
+    margin: 0;
+    font-weight: 600;
+}
+
+.filterchips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.filterchip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px 7px 12px;
+    border: 1.5px solid var(--made-rand-sterk);
+    border-radius: var(--made-radius-pil);
+    background: var(--made-oppervlak-verhoogd);
+    color: var(--made-inhoud);
+    font: 600 13px/1 var(--font-tekst);
+    text-decoration: none;
+}
+
+.filterchip:hover {
+    border-color: var(--made-accent);
+}
+
+.filterchip span {
+    font-size: 15px;
+    line-height: .8;
 }
 
 .paginalijst {
@@ -6217,6 +6327,21 @@ button.tekstlink.alarm {
 
     .boomrij-tags .tagkeuze {
         position: static;
+    }
+
+    /* The window of a list hangs from the row of buttons, as wide as the screen allows. */
+    .paginafilters {
+        position: relative;
+    }
+
+    .filterkeuze {
+        position: static;
+    }
+
+    .filterkeuze-paneel {
+        right: 0;
+        width: auto;
+        max-width: none;
     }
 
     .boomrij-verplaats {

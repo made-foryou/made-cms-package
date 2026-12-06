@@ -77,16 +77,43 @@ it('saves the ticked tags for Maak without a name', function (): void {
     expect(savedTags($this->page))->toBe([]);
 });
 
-it('keeps the search and the filter of the screen', function (): void {
-    $this->put('made-cms/pages/'.$this->page->id.'/tags', ['block' => 'main', 'q' => 'cont', 'filter' => 'draft'])
-        ->assertRedirect('/made-cms/pages?q=cont&filter=draft#made-cms-rij-main-'.$this->page->id);
+it('goes back to the search of the screen, apart from the tags of the page', function (): void {
+    $actie = Tag::factory()->named('Actie')->create();
+    $archief = Tag::query()->named(TagName::fromString('Archief'))->firstOrFail();
 
-    $this->get('made-cms/pages?q=cont&filter=draft')->assertSee('Contact heeft geen tags.');
+    $this->put('made-cms/pages/'.$this->page->id.'/tags', [
+        'block' => 'main',
+        'tags' => [$actie->id],
+        'screen' => ['q' => 'cont', 'menu' => ['footer', 'no_menu'], 'tags' => [(string) $archief->id], 'changes' => '1'],
+    ])->assertRedirect('/made-cms/pages?q=cont&menu%5B%5D=footer&menu%5B%5D=no_menu&tags%5B%5D='.$archief->id.'&changes=1#made-cms-rij-main-'.$this->page->id);
+
+    expect(savedTags($this->page))->toBe(['Actie']);
 });
 
-it('leaves out a filter and a block it does not know', function (): void {
-    $this->put('made-cms/pages/'.$this->page->id.'/tags', ['block' => '#zijbalk', 'filter' => 'alles'])
+it('says the tags it saved on the screen of the search', function (): void {
+    $this->put('made-cms/pages/'.$this->page->id.'/tags', ['block' => 'main', 'screen' => ['q' => 'cont', 'changes' => '1']]);
+
+    $this->get('made-cms/pages?q=cont&changes=1')->assertSee('Contact heeft geen tags.');
+});
+
+it('goes back to the filter of before as the search of now', function (): void {
+    $this->put('made-cms/pages/'.$this->page->id.'/tags', ['block' => 'main', 'screen' => ['filter' => 'draft']])
+        ->assertRedirect('/made-cms/pages?changes=1#made-cms-rij-main-'.$this->page->id);
+});
+
+it('leaves out a search and a block it does not know', function (array|string $screen): void {
+    $this->put('made-cms/pages/'.$this->page->id.'/tags', ['block' => '#zijbalk', 'screen' => $screen])
         ->assertRedirect('/made-cms/pages#made-cms-rij-main-'.$this->page->id);
+})->with([
+    'a filter of before it does not know' => [['filter' => 'alles']],
+    'options that are no options' => [['status' => ['zwembad'], 'menu' => ['Footer!'], 'tags' => ['abc'], 'attention' => 'ja']],
+    'no list' => ['zwembad'],
+]);
+
+it('keeps the base path of an app in a subdirectory when it goes back', function (): void {
+    $this->withServerVariables(['SCRIPT_NAME' => '/sub/index.php', 'SCRIPT_FILENAME' => '/var/www/sub/index.php'])
+        ->put('/sub/made-cms/pages/'.$this->page->id.'/tags', ['block' => 'main', 'screen' => ['q' => 'cont']])
+        ->assertRedirect('http://localhost/sub/made-cms/pages?q=cont#made-cms-rij-main-'.$this->page->id);
 });
 
 it('refuses a name that is too long at the row, in an error bag of its own', function (): void {

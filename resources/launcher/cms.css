@@ -1995,7 +1995,7 @@ a.boomrij-tag.aan {
     max-height: min(560px, 80vh);
     overflow-y: auto;
     padding: 8px;
-    border: 1.5px solid var(--made-rand);
+    border: 1.5px solid var(--made-rand-sterk);
     border-radius: var(--made-radius-m);
     background: var(--made-oppervlak-verhoogd);
     box-shadow: 0 12px 32px rgb(14 43 38 / 18%);

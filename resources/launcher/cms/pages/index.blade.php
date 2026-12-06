@@ -25,7 +25,12 @@
     <section class="blok" aria-labelledby="made-cms-alle" data-pages data-config="{{ json_encode($tree, JSON_THROW_ON_ERROR) }}">
         <div class="sectiekop">
             <h2 id="made-cms-alle">{{ $t('pages.index.heading') }}</h2>
-            <span class="sectienoot">{{ $t('pages.index.order') }}</span>
+            <span class="sectiekop-rechts">
+                <span class="sectienoot">{{ $t('pages.index.order') }}</span>
+                @if ($tagOptions !== [])
+                    <a class="tekstlink klein" href="{{ $tagsUrl }}">{{ $t('pages.tags.manage') }} <span aria-hidden="true">→</span></a>
+                @endif
+            </span>
         </div>
         @if ($cards === [])
             <p class="leeg">{{ $t('pages.index.empty') }}</p>
@@ -68,6 +73,18 @@
             {{-- pages.js reads this screen again after every move, search and filter, and takes this part from it. --}}
             <div class="paginalijst" data-swap="list">
                 <p class="sr-only" data-slot="pages-found">{{ $found }}</p>
+                {{-- Every tag once, with its count of pages: pages.js fills the window of a row with them. --}}
+                <template data-tag-options>
+                    @foreach ($tagOptions as $tag)
+                        @include('made-cms-package-launcher::cms.pages.partials.tag-option')
+                    @endforeach
+                </template>
+                @if ($taggedNotice !== null)
+                    <div class="melding" role="status">
+                        <span class="bol goed" aria-hidden="true"></span>
+                        <span class="melding-tekst">{{ $taggedNotice }}</span>
+                    </div>
+                @endif
                 @if ($rows === [])
                     <p class="leeg">{{ $search === '' ? $t('pages.index.none') : $t('pages.index.none_for', ['search' => $search]) }} <a href="{{ $indexUrl }}">{{ $t('pages.index.show_all') }}</a></p>
                 @elseif ($filtered)

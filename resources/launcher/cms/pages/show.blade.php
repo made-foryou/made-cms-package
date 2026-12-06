@@ -92,6 +92,7 @@
                             </div>
                         @endif
                     </div>
+                    @include('made-cms-package-launcher::cms.pages.partials.page-tags')
                     <div class="schakels">
                         @include('made-cms-package-launcher::cms.pages.partials.switch', [
                             'name' => 'in_menu',

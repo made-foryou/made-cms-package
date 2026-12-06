@@ -83,6 +83,18 @@ abstract class LauncherRequest extends FormRequest
         return $on;
     }
 
+    /**
+     * The ids of the ticked boxes of a list, such as tags[]: every value that is a number, the rest left out.
+     *
+     * @return list<int>
+     */
+    protected function ticked(string $list): array
+    {
+        $values = $this->input($list, []);
+
+        return array_values(array_map(intval(...), is_array($values) ? array_filter($values, is_numeric(...)) : []));
+    }
+
     protected function login(): LoginSession
     {
         return LoginSession::of($this);

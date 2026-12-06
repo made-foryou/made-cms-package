@@ -11,6 +11,7 @@ use Made\CmsPackage\Content\Data\ForwardedAddress;
 use Made\CmsPackage\Content\Data\RemovedPage;
 use Made\CmsPackage\Content\Data\RestoredPage;
 use Made\CmsPackage\Content\Data\RestoredVersion;
+use Made\CmsPackage\Content\Data\TaggedPage;
 use Made\CmsPackage\Content\Data\UpdatedPage;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Models\Page;
@@ -52,6 +53,9 @@ final class PageRedirect
 
     /** The flash that makes the block of a menu on the pages screen say once which page came in or went out. */
     private const string MENU_CHANGED = 'made-cms-package.menu_changed';
+
+    /** The flash that makes the pages screen say once which tags a page has now. */
+    private const string TAGS_SAVED = 'made-cms-package.tags_saved';
 
     public static function created(Page $page): RedirectResponse
     {
@@ -208,6 +212,56 @@ final class PageRedirect
         }
 
         return ['menu' => $flash['menu'], 'change' => $flash['change'], 'title' => $flash['title']];
+    }
+
+    /**
+     * The row of a page in a block of the pages screen (in a searched tree the block of the main menu), where saving
+     * its tags goes back to.
+     */
+    public static function row(string $block, int $pageId): string
+    {
+        return 'made-cms-rij-'.$block.'-'.$pageId;
+    }
+
+    /**
+     * The error bag of the window with the tags of a row, so only that window shows a refusal.
+     */
+    public static function tagErrors(string $block, int $pageId): string
+    {
+        return 'tags-'.$block.'-'.$pageId;
+    }
+
+    /**
+     * Back to the row of the page on the pages screen, with its search and filter, which says once which tags the
+     * page has now.
+     *
+     * @param  array<string, string>  $query  the search and the filter of the screen
+     */
+    public static function tagsSaved(TaggedPage $tagged, string $block, array $query): RedirectResponse
+    {
+        return redirect()->route('made-cms-package.screens.pages', $query)
+            ->withFragment(self::row($block, $tagged->page->id))
+            ->with(self::TAGS_SAVED, ['block' => $block, 'title' => $tagged->page->title, 'tags' => $tagged->tags]);
+    }
+
+    /**
+     * The block whose row saved its tags right before, the name of the page and its tags now; null when none did.
+     *
+     * @return array{block: string, title: string, tags: list<string>}|null
+     */
+    public static function justSavedTags(Request $request): ?array
+    {
+        $flash = $request->hasSession() ? $request->session()->get(self::TAGS_SAVED) : null;
+
+        if (! is_array($flash) || ! is_string($flash['block'] ?? null) || ! is_string($flash['title'] ?? null) || ! is_array($flash['tags'] ?? null)) {
+            return null;
+        }
+
+        return [
+            'block' => $flash['block'],
+            'title' => $flash['title'],
+            'tags' => array_values(array_filter($flash['tags'], is_string(...))),
+        ];
     }
 
     public static function published(Page $page): RedirectResponse

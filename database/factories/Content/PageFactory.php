@@ -9,10 +9,13 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Data\Strip;
+use Made\CmsPackage\Content\Data\TagName;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MenuItem;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\PageTag;
+use Made\CmsPackage\Content\Models\Tag;
 
 /**
  * @extends Factory<Page>
@@ -82,6 +85,19 @@ final class PageFactory extends Factory
     {
         return $this->afterCreating(function (Page $page) use ($menu, $position): void {
             MenuItem::factory()->for($page)->create(['menu' => $menu, 'position' => $position]);
+        });
+    }
+
+    /**
+     * Gives the page tags: a tag itself, or a name that becomes a tag (the tag of that name when there is one).
+     */
+    public function withTags(Tag|string ...$tags): self
+    {
+        return $this->afterCreating(function (Page $page) use ($tags): void {
+            foreach ($tags as $tag) {
+                $tag = is_string($tag) ? (Tag::query()->named(TagName::fromString($tag))->first() ?? Tag::factory()->named($tag)->create()) : $tag;
+                PageTag::factory()->for($page)->for($tag)->create();
+            }
         });
     }
 

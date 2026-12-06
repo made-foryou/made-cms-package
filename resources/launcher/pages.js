@@ -20,6 +20,11 @@
 // ("Ligt onder" on the page itself and MovePage go deeper); a list of another menu has one level.
 //
 // A block opens and closes without this script (details); the browser remembers per site what an editor closed.
+//
+// The window with the tags of a row is a plain form that works without this script, with only the tags of the page.
+// The script fills it with every tag (template[data-tag-options], with their counts), keeps the ticks of the page,
+// hides the tags that do not hold what the editor types and says what "Maak" makes; Escape or a click beside it
+// closes it without saving. It decides nothing: the server makes, finds and refuses a tag.
 
 const host = document.querySelector('[data-pages]');
 const lists = () => [...(host?.querySelectorAll('[data-tree]') ?? [])];
@@ -803,6 +808,122 @@ if (host !== null) {
         if (grip !== null && listOf(grip) !== null) {
             drag(event, grip);
         }
+    });
+
+    /* ---------------------------------------------------------------------------------------------------------------
+     * The window with the tags of a row
+     * ------------------------------------------------------------------------------------------------------------ */
+
+    const pickers = () => [...host.querySelectorAll('details[data-tag-picker]')];
+
+    /* Every tag in the window, the ones the page has ticked, once: the server drew only the tags of the page. */
+    function fill(picker) {
+        const list = picker.querySelector('[data-tag-options]');
+        const template = host.querySelector('template[data-tag-options]');
+
+        if (list.dataset.filled !== undefined || template === null) {
+            return;
+        }
+
+        const ticked = [...list.querySelectorAll('input[name="tags[]"]')].map((box) => box.value);
+
+        list.replaceChildren(...[...template.content.children].map((option) => {
+            const copy = option.cloneNode(true);
+            const box = copy.querySelector('input');
+
+            box.defaultChecked = ticked.includes(box.value);
+            box.checked = box.defaultChecked;
+
+            return copy;
+        }));
+        list.dataset.filled = '';
+    }
+
+    /* Hides the tags that do not hold the typed text, whatever the capitals, and names the tag Maak makes; without a
+     * text, or with the name of a tag, there is nothing to make. */
+    function narrow(picker) {
+        const typed = picker.querySelector('[data-tag-search]').value.trim().replace(/\s+/g, ' ');
+        const wanted = typed.toLowerCase();
+        const make = picker.querySelector('[data-tag-make]');
+        let exact = false;
+
+        for (const option of picker.querySelectorAll('[data-tag-options] [data-tag-name]')) {
+            option.hidden = wanted !== '' && ! option.dataset.tagName.includes(wanted);
+            exact ||= option.dataset.tagName === wanted;
+        }
+
+        make.hidden = wanted === '' || exact;
+        make.textContent = format(texts.tag_make, { name: typed });
+    }
+
+    /* Puts the ticks and the field of a window back as the server drew them: what was not saved goes. */
+    function undo(picker) {
+        picker.querySelector('form').reset();
+        narrow(picker);
+    }
+
+    /* Closes a window without saving, at once: the toggle that follows comes later. */
+    function shut(picker, focus = false) {
+        picker.open = false;
+        undo(picker);
+
+        if (focus) {
+            picker.querySelector('summary').focus();
+        }
+    }
+
+    host.addEventListener('toggle', (event) => {
+        const picker = event.target;
+
+        if (! (picker instanceof HTMLDetailsElement) || ! picker.matches('[data-tag-picker]')) {
+            return;
+        }
+
+        // Closed by its plus too.
+        if (! picker.open) {
+            undo(picker);
+
+            return;
+        }
+
+        pickers().filter((other) => other !== picker && other.open).forEach((other) => shut(other));
+        fill(picker);
+        narrow(picker);
+        picker.querySelector('[data-tag-search]').focus();
+    }, true);
+
+    host.addEventListener('input', (event) => {
+        const picker = event.target.closest('details[data-tag-picker]');
+
+        if (picker !== null && event.target.matches('[data-tag-search]')) {
+            narrow(picker);
+        }
+    });
+
+    /* Enter without a name would only save the ticks: Klaar does that. */
+    host.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && event.target.matches?.('[data-tag-search]') && event.target.value.trim() === '') {
+            event.preventDefault();
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        const picker = pickers().find((item) => item.open);
+
+        if (event.key === 'Escape' && picker !== undefined) {
+            event.preventDefault();
+            shut(picker, true);
+        }
+    });
+
+    document.addEventListener('click', (event) => {
+        pickers().filter((picker) => picker.open && ! picker.contains(event.target)).forEach((picker) => shut(picker));
+    });
+
+    /* A window that came back open with a refusal shows every tag too. */
+    pickers().filter((picker) => picker.open).forEach((picker) => {
+        fill(picker);
+        narrow(picker);
     });
 
     apply();

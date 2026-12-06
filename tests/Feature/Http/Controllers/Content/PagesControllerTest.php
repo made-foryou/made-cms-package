@@ -10,12 +10,14 @@ use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\DeletePage;
 use Made\CmsPackage\Content\Actions\SyncMediaUsage;
+use Made\CmsPackage\Content\Data\TagName;
 use Made\CmsPackage\Content\Enums\LinkCheckStatus;
 use Made\CmsPackage\Content\Enums\LinkProblem;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\LinkUsage;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\Tag;
 use Made\CmsPackage\Content\Strips\Fields\Heading;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\InlineStripType;
@@ -76,7 +78,7 @@ it('lists the pages in the order of the menu, the pages under a page indented be
 
     $html = pagesScreen();
 
-    expect($html)->toContain('<li class="boomrij concept" data-diepte="1" data-page="'.$team->id.'" data-parent="'.$about->id.'" data-depth="1" data-move="/made-cms/pages/'.$team->id.'/position">')
+    expect($html)->toContain('<li class="boomrij concept" data-diepte="1" data-page="'.$team->id.'" id="made-cms-rij-main-'.$team->id.'" data-parent="'.$about->id.'" data-depth="1" data-move="/made-cms/pages/'.$team->id.'/position">')
         ->and(strpos($html, '>Home</a>'))->toBeLessThan(strpos($html, '>Over ons</a>'))
         ->and(strpos($html, '>Over ons</a>'))->toBeLessThan(strpos($html, '>Team</a>'))
         ->and($html)->toContain('<span class="boomrij-pad" title="/over-ons/team">…/team</span>');
@@ -100,7 +102,7 @@ it('gives every page but the home page a grip and the buttons that move it', fun
     $homeRow = str($html)->after('data-page="'.$home->id.'"')->before('</li>')->value();
     $aboutRow = str($html)->after('data-page="'.$about->id.'"')->before('</li>')->value();
 
-    expect($html)->toContain('<li class="boomrij concept" data-page="'.$home->id.'" data-parent="" data-depth="0" data-home="">')
+    expect($html)->toContain('<li class="boomrij concept" data-page="'.$home->id.'" id="made-cms-rij-main-'.$home->id.'" data-parent="" data-depth="0" data-home="">')
         ->and($homeRow)->not->toContain('class="greep"')->not->toContain('data-move-to')
         ->and($aboutRow)->toContain('<span class="greep" aria-hidden="true">')
         ->toContain('role="group" aria-label="Over ons verplaatsen"')
@@ -137,9 +139,9 @@ describe('collapsing the tree', function (): void {
 
         $html = pagesScreen();
 
-        expect($html)->toContain('data-page="'.$about->id.'" data-parent="" data-depth="0" data-move="/made-cms/pages/'.$about->id.'/position">')
-            ->toContain('data-page="'.$team->id.'" data-parent="'.$about->id.'" hidden="" data-depth="1" data-move="/made-cms/pages/'.$team->id.'/position">')
-            ->toContain('data-page="'.$youth->id.'" data-parent="'.$team->id.'" hidden="" data-depth="2" data-move="/made-cms/pages/'.$youth->id.'/position">')
+        expect($html)->toContain('data-page="'.$about->id.'" id="made-cms-rij-main-'.$about->id.'" data-parent="" data-depth="0" data-move="/made-cms/pages/'.$about->id.'/position">')
+            ->toContain('data-page="'.$team->id.'" id="made-cms-rij-main-'.$team->id.'" data-parent="'.$about->id.'" hidden="" data-depth="1" data-move="/made-cms/pages/'.$team->id.'/position">')
+            ->toContain('data-page="'.$youth->id.'" id="made-cms-rij-main-'.$youth->id.'" data-parent="'.$team->id.'" hidden="" data-depth="2" data-move="/made-cms/pages/'.$youth->id.'/position">')
             ->and(rowOf($html, $about))->toContain('<button type="button" class="boomklap" data-tree-toggle aria-expanded="false" aria-label="Pagina’s onder Over ons uitklappen" data-label-expand="Pagina’s onder Over ons uitklappen" data-label-collapse="Pagina’s onder Over ons inklappen" hidden>');
     });
 
@@ -170,8 +172,8 @@ describe('collapsing the tree', function (): void {
 
         $html = pagesScreen();
 
-        expect($html)->toContain('data-page="'.$about->id.'" data-parent="" data-depth="0" data-move="/made-cms/pages/'.$about->id.'/position">')
-            ->toContain('data-page="'.$team->id.'" data-parent="'.$about->id.'" data-depth="1" data-move="/made-cms/pages/'.$team->id.'/position">')
+        expect($html)->toContain('data-page="'.$about->id.'" id="made-cms-rij-main-'.$about->id.'" data-parent="" data-depth="0" data-move="/made-cms/pages/'.$about->id.'/position">')
+            ->toContain('data-page="'.$team->id.'" id="made-cms-rij-main-'.$team->id.'" data-parent="'.$about->id.'" data-depth="1" data-move="/made-cms/pages/'.$team->id.'/position">')
             ->toContain('data-tree-toggle aria-expanded="true" aria-label="Pagina’s onder Over ons inklappen"')
             ->toContain('data-tree-all data-label-expand="Alles uitklappen" data-label-collapse="Alles inklappen" hidden>Alles inklappen</button>');
     });
@@ -673,7 +675,7 @@ describe('the menus of the site', function (): void {
         $footer = blockOf(pagesScreen(), 'made-cms-blok-footer');
 
         expect($footer)->toContain('<ul class="boom" data-list="footer" data-tree data-levels="1" data-moved=":title staat nu op plek :n van :m in Footermenu.">')
-            ->toContain('<li class="boomrij concept" data-page="'.$this->contact->id.'" data-parent="" data-depth="0" data-move="/made-cms/pages/'.$this->contact->id.'/menus/footer/position">')
+            ->toContain('<li class="boomrij concept" data-page="'.$this->contact->id.'" id="made-cms-rij-footer-'.$this->contact->id.'" data-parent="" data-depth="0" data-move="/made-cms/pages/'.$this->contact->id.'/menus/footer/position">')
             ->and(rowOf($footer, $this->contact))
             ->toContain('<span class="greep" aria-hidden="true">')
             ->toContain('role="group" aria-label="Contact verplaatsen in Footermenu"')
@@ -749,5 +751,73 @@ describe('the menus of the site', function (): void {
         expect($html)->not->toContain('class="menublok"')
             ->toContain('<ul class="boom" data-tree data-list="main">')
             ->and(rowOf($html, $this->join))->toContain('niet in het hoofdmenu, wel in Footermenu');
+    });
+});
+
+describe('the tags of a page', function (): void {
+    beforeEach(function (): void {
+        $this->contact = Page::factory()->atPosition(0)->at('/contact')->withTags('Zomer', 'Actie', 'Nakijken', 'Archief')->create(['title' => 'Contact', 'slug' => 'contact']);
+        $this->join = Page::factory()->atPosition(1)->at('/lid-worden')->withTags('Actie')->create(['title' => 'Lid worden', 'slug' => 'lid-worden']);
+        $this->privacy = Page::factory()->atPosition(2)->at('/privacy')->create(['title' => 'Privacy', 'slug' => 'privacy']);
+    });
+
+    it('shows the first two tags of a page in the order of their names, and how many more', function (): void {
+        $row = rowOf(pagesScreen(), $this->contact);
+
+        expect($row)->toContain('<span class="boomrij-tag">Actie</span><span class="boomrij-tag">Archief</span>')
+            ->toContain('+2<span class="sr-only"> en nog 2 tags: Nakijken en Zomer</span>')
+            ->and(rowOf(pagesScreen(), $this->join))->toContain('<span class="boomrij-tag">Actie</span>')
+            ->not->toContain('boomrij-tagmeer');
+    });
+
+    it('gives every row a window with its own tags ticked, which saves with a plain form', function (): void {
+        $row = rowOf(pagesScreen(), $this->join);
+        $actie = Tag::query()->named(TagName::fromString('Actie'))->firstOrFail();
+
+        expect($row)->toContain('id="made-cms-rij-main-'.$this->join->id.'"')
+            ->toContain('<summary class="tagplus" aria-label="Tags van Lid worden">+</summary>')
+            ->toContain('action="/made-cms/pages/'.$this->join->id.'/tags"')
+            ->toContain('name="_method" value="PUT"')
+            ->toContain('<input type="hidden" name="block" value="main">')
+            ->toContain('name="tags[]" value="'.$actie->id.'" checked')
+            ->toContain('placeholder="Zoek of maak een tag"')
+            ->toContain('name="make" value="1"')
+            ->toContain('Tags zie je alleen hier, niet op de site.')
+            ->and(rowOf(pagesScreen(), $this->privacy))->toContain('<summary class="tagplus" aria-label="Tags van Privacy">+ tag</summary>');
+    });
+
+    it('hands the script every tag once, with its count of pages', function (): void {
+        $html = pagesScreen();
+        $template = str($html)->after('<template data-tag-options>')->before('</template>')->value();
+        $actie = Tag::query()->named(TagName::fromString('Actie'))->firstOrFail();
+
+        expect(substr_count($html, '<template data-tag-options>'))->toBe(1)
+            ->and($template)->toContain('data-tag-name="actie"')
+            ->toContain('value="'.$actie->id.'"')
+            ->toContain('2 pagina’s')
+            ->toContain('1 pagina<')
+            ->and(strpos($template, 'Actie'))->toBeLessThan(strpos($template, 'Archief'))
+            ->and(strpos($template, 'Nakijken'))->toBeLessThan(strpos($template, 'Zomer'));
+    });
+
+    it('keeps the search and the filter in the window of a searched tree', function (): void {
+        $html = (string) $this->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages?q=lid&filter=draft')->getContent();
+
+        expect(rowOf($html, $this->join))->toContain('<input type="hidden" name="q" value="lid">')
+            ->toContain('<input type="hidden" name="filter" value="draft">');
+    });
+
+    it('opens the window of the row with the refusal and the name as typed', function (): void {
+        $this->actingAs(Editor::factory()->create(), 'made-cms')
+            ->from('/made-cms/pages')
+            ->put('made-cms/pages/'.$this->join->id.'/tags', ['new_tag' => str_repeat('a', 41), 'make' => '1', 'block' => 'main']);
+
+        $html = (string) $this->get('made-cms/pages')->getContent();
+        $row = rowOf($html, $this->join);
+
+        expect($row)->toContain('<details class="tagkeuze" open')
+            ->toContain('Houd de naam van een tag op hooguit 40 tekens.')
+            ->toContain('value="'.str_repeat('a', 41).'"')
+            ->and(rowOf($html, $this->contact))->not->toContain('Houd de naam van een tag');
     });
 });

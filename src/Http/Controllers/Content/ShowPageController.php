@@ -18,6 +18,7 @@ use Made\CmsPackage\Content\Actions\ListEditableStrips;
 use Made\CmsPackage\Content\Actions\ListOtherMenus;
 use Made\CmsPackage\Content\Actions\ListPageAttention;
 use Made\CmsPackage\Content\Actions\ListPages;
+use Made\CmsPackage\Content\Actions\ListPageTags;
 use Made\CmsPackage\Content\Actions\ListPageVersions;
 use Made\CmsPackage\Content\Actions\ListParentOptions;
 use Made\CmsPackage\Content\Actions\MakeFallbackTitle;
@@ -33,7 +34,7 @@ use Made\CmsPackage\Http\Responses\ShowPageResponse;
 use Made\CmsPackage\Http\Session\MediaFolderMemory;
 
 /**
- * One page: what it asks for attention, its basics, what is on it, how Google sees it, how a shared link shows it, the
+ * One page: what it asks for attention, its basics with its tags, what is on it, how Google sees it, how a shared link shows it, the
  * pages under it, its files, its links from and to it, its versions, removing it and the page in short. The links read
  * after the attention, which loads the places of the links of the page already. Right after the wizard: that it is ready.
  */
@@ -78,6 +79,7 @@ final class ShowPageController
             moved: PageRedirect::justMoved($request, $page),
             menus: $menus,
             otherMenus: $otherMenus,
+            tags: ListPageTags::run(),
             removalStep: $request->removalStep(),
             removalChoice: $request->removalChoice(),
         );

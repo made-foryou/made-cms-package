@@ -15,6 +15,7 @@ use Made\CmsPackage\Content\Data\Menu as SiteMenu;
 use Made\CmsPackage\Content\Data\PageAttention;
 use Made\CmsPackage\Content\Data\PageNode;
 use Made\CmsPackage\Content\Data\PagesOverview;
+use Made\CmsPackage\Content\Data\TagSummary;
 use Made\CmsPackage\Content\Enums\AttentionReason;
 use Made\CmsPackage\Content\Enums\PageFilter;
 use Made\CmsPackage\Content\Enums\PageState;
@@ -24,6 +25,7 @@ use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\Menu;
 use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\Shell;
+use Made\CmsPackage\Http\Cms\TagOptions;
 use Made\CmsPackage\Http\Cms\Words;
 use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
 use Made\CmsPackage\Support\Locale;
@@ -53,12 +55,19 @@ final class PagesResponse
     public const string NO_MENU = 'made-cms-geen-menu';
 
     /**
+     * The key of the block of the pages in no menu: with an underscore, which no key of a menu holds
+     * (StripTypes::KEY_PATTERN), so its rows never share a fragment with the rows of a menu.
+     */
+    public const string NONE = 'geen_menu';
+
+    /**
      * @param  list<Screen>  $screens  the screens of the editor, in menu order (ListScreens)
      * @param  array<int, string>  $names  the names of the editors who changed the pages last, by id (NameEditors)
      * @param  Menus  $menus  the menus the site names next to the main menu
      * @param  array{menu: string, change: string, title: string}|null  $changed  the menu a page came in or went out of right before
+     * @param  array{block: string, title: string, tags: list<string>}|null  $tagged  the row that saved the tags of its page right before
      */
-    public static function make(Editor $editor, array $screens, PagesOverview $overview, array $names, DeletedPages $deleted, Menus $menus, ?array $changed = null): Response
+    public static function make(Editor $editor, array $screens, PagesOverview $overview, array $names, DeletedPages $deleted, Menus $menus, ?array $changed = null, ?array $tagged = null): Response
     {
         $locale = Locale::launcher();
         $rows = $overview->shown->flatten();
@@ -66,6 +75,10 @@ final class PagesResponse
         $collapsed = ! $filtered && $overview->count(PageFilter::All) >= self::COLLAPSE_FROM;
         $menuNames = self::menuNames($menus);
         $tree = array_map(static fn (PageNode $node): array => self::row($node, $overview, $names, $collapsed, $menuNames, $locale), $rows);
+        $taggedNotice = $tagged === null ? null : trans_choice('made-cms-package::pages.tags.saved', count($tagged['tags']), [
+            'title' => $tagged['title'],
+            'tags' => Words::list($tagged['tags'], (string) __('made-cms-package::media.and', [], $locale)),
+        ], $locale);
 
         return Shell::respond('made-cms-package-launcher::cms.pages.index', $editor, $screens, Screen::Pages, [
             'screen' => Screen::Pages,
@@ -90,7 +103,12 @@ final class PagesResponse
             'rows' => $tree,
             'collapsible' => array_filter($rows, static fn (PageNode $node): bool => ! $filtered && $node->children !== []) !== [],
             'collapsed' => $collapsed,
-            'blocks' => $filtered || $rows === [] ? [] : self::blocks($overview, $tree, $menus, $names, $changed, $locale),
+            'blocks' => $filtered || $rows === [] ? [] : self::blocks($overview, $tree, $menus, $names, $changed, $tagged === null ? null : [$tagged['block'], (string) $taggedNotice], $locale),
+            // A searched tree has no blocks: the notice of its window stands above it.
+            'taggedNotice' => $filtered ? $taggedNotice : null,
+            'tagOptions' => TagOptions::of($overview->tags->all(), $locale),
+            'tagMake' => (string) __('made-cms-package::pages.tags.make', [], $locale),
+            'tagsUrl' => PageLinks::tagsScreen(),
             'deleted' => array_map(static fn (DeletedPage $page): array => [
                 'title' => $page->title,
                 'path' => $page->formerPath->value,
@@ -169,9 +187,10 @@ final class PagesResponse
      * @param  list<array<string, mixed>>  $tree  the rows of the tree
      * @param  array<int, string>  $names
      * @param  array{menu: string, change: string, title: string}|null  $changed
+     * @param  array{0: string, 1: string}|null  $tagged  the block whose row saved its tags right before, and what it says
      * @return list<array<string, mixed>>
      */
-    private static function blocks(PagesOverview $overview, array $tree, Menus $menus, array $names, ?array $changed, string $locale): array
+    private static function blocks(PagesOverview $overview, array $tree, Menus $menus, array $names, ?array $changed, ?array $tagged, string $locale): array
     {
         $text = static fn (string $key, array $replace = []): string => (string) __('made-cms-package::pages.menus.'.$key, $replace, $locale);
         $menuNames = self::menuNames($menus);
@@ -181,7 +200,7 @@ final class PagesResponse
 
         foreach ($menus->all() as $menu) {
             $listed = $overview->tree->listed($overview->menus->pagesIn($menu->key))->roots;
-            $rows = array_map(static fn (PageNode $node): array => self::flatRow($node, $overview, $names, $locale, $menu, self::menuNote($node, $overview, $menuNames, $menu->key, $locale)), $listed);
+            $rows = array_map(static fn (PageNode $node): array => self::flatRow($node, $overview, $names, $locale, $menu->key, $menu, self::menuNote($node, $overview, $menuNames, $menu->key, $locale)), $listed);
             $listedIds = array_map(static fn (PageNode $node): int => $node->id, $listed);
             $options = array_values(array_filter($pages, static fn (PageNode $node): bool => ! in_array($node->id, $listedIds, true)));
 
@@ -209,11 +228,15 @@ final class PagesResponse
         $none = array_values(array_filter($pages, static fn (PageNode $node): bool => ! $node->inMenu && ! $overview->menus->holds($node->id)));
 
         if ($none !== []) {
-            $rows = array_map(static fn (PageNode $node): array => self::flatRow($node, $overview, $names, $locale), $none);
-            $blocks[] = self::block('none', self::NO_MENU, $text('none'), count($rows), $text('hints.none'), 0, $rows, $locale);
+            $rows = array_map(static fn (PageNode $node): array => self::flatRow($node, $overview, $names, $locale, self::NONE), $none);
+            $blocks[] = self::block(self::NONE, self::NO_MENU, $text('none'), count($rows), $text('hints.none'), 0, $rows, $locale);
         }
 
-        return $blocks;
+        if ($tagged === null) {
+            return $blocks;
+        }
+
+        return array_map(static fn (array $block): array => $block['key'] === $tagged[0] ? [...$block, 'notice' => $block['notice'] ?? $tagged[1]] : $block, $blocks);
     }
 
     /**
@@ -307,7 +330,7 @@ final class PagesResponse
         $text = static fn (string $key): string => (string) __('made-cms-package::pages.tree.'.$key, ['title' => $node->title], $locale);
 
         return [
-            ...self::common($node, $overview, $names, $locale),
+            ...self::common($node, $overview, $names, Menus::MAIN, $locale),
             'tree' => true,
             'parentId' => $node->parentId,
             'home' => $home,
@@ -335,12 +358,12 @@ final class PagesResponse
      * @param  array<int, string>  $names
      * @return array<string, mixed>
      */
-    private static function flatRow(PageNode $node, PagesOverview $overview, array $names, string $locale, ?SiteMenu $menu = null, ?string $menuNote = null): array
+    private static function flatRow(PageNode $node, PagesOverview $overview, array $names, string $locale, string $block, ?SiteMenu $menu = null, ?string $menuNote = null): array
     {
         $replace = ['title' => $node->title, 'menu' => $menu?->name];
 
         return [
-            ...self::common($node, $overview, $names, $locale),
+            ...self::common($node, $overview, $names, $block, $locale),
             'tree' => false,
             'parentId' => null,
             'home' => false,
@@ -363,15 +386,17 @@ final class PagesResponse
     }
 
     /**
-     * What a row of every list shows of its page.
+     * What a row of every list shows of its page, in the block with this key.
      *
      * @param  array<int, string>  $names
      * @return array<string, mixed>
      */
-    private static function common(PageNode $node, PagesOverview $overview, array $names, string $locale): array
+    private static function common(PageNode $node, PagesOverview $overview, array $names, string $block, string $locale): array
     {
         return [
             'id' => $node->id,
+            'rowId' => PageRedirect::row($block, $node->id),
+            'tags' => self::tags($node, $overview, $block, $locale),
             'title' => $node->title,
             'path' => $node->path?->value,
             'state' => PageState::of($node->status, $node->hidden)->value,
@@ -384,6 +409,35 @@ final class PagesResponse
             'removeUrl' => null,
             'remove' => null,
             'removeLabel' => null,
+        ];
+    }
+
+    /**
+     * The tags of a row: the first two in the order of their names, how many more with their names for a screen
+     * reader, and its window, a plain form that saves them (SavePageTagsRequest) with the tags of the page ticked.
+     *
+     * @return array<string, mixed>
+     */
+    private static function tags(PageNode $node, PagesOverview $overview, string $block, string $locale): array
+    {
+        $tags = $overview->tags->of($node->id);
+        $names = array_map(static fn (TagSummary $tag): string => $tag->name, $tags);
+        $more = array_slice($names, 2);
+
+        return [
+            'shown' => array_slice($names, 0, 2),
+            'more' => count($more),
+            'moreText' => $more === [] ? null : trans_choice('made-cms-package::pages.tags.more', count($more), [
+                'count' => count($more),
+                'names' => Words::list($more, (string) __('made-cms-package::media.and', [], $locale)),
+            ], $locale),
+            'add' => (string) __('made-cms-package::pages.tags.'.($tags === [] ? 'add' : 'add_more'), [], $locale),
+            'label' => (string) __('made-cms-package::pages.tags.label', ['title' => $node->title], $locale),
+            'url' => PageLinks::tags($node->id),
+            'block' => $block,
+            'field' => 'made-cms-tag-'.$block.'-'.$node->id,
+            'errors' => PageRedirect::tagErrors($block, $node->id),
+            'ticked' => TagOptions::of($tags, $locale, array_map(static fn (TagSummary $tag): int => $tag->id, $tags)),
         ];
     }
 

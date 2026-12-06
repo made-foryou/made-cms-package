@@ -2,6 +2,10 @@
     A row of a list on the pages screen. In the tree (the block of the main menu, or the part a search or filter shows)
     with the arrow that collapses the pages under it; in the list of another menu flat, with its grip, its buttons and
     "Uit het menu"; in the pages in no menu flat without moving. pages.js reads its data attributes.
+
+    Its tags stand between the name and what still needs doing, with a window that saves them: a plain form with the
+    tags of the page ticked and a field for a name, which works without a script. pages.js fills it with every tag
+    from template[data-tag-options] and searches it while the editor types.
 --}}
 @php
     $arrows = [
@@ -10,8 +14,11 @@
         'indent' => '<path d="M6 5v8a3 3 0 0 0 3 3h10"/><path d="M15 12l4 4-4 4"/>',
         'outdent' => '<path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/>',
     ];
+    $tags = $row['tags'];
+    $tagErrors = $errors->getBag($tags['errors']);
+    $tagError = $tagErrors->first('new_tag') ?: ($tagErrors->first('tags') ?: null);
 @endphp
-<li @class(['boomrij', 'concept' => ! $row['live'], 'ouder' => ! $row['match']])@if ($row['depth'] > 0) data-diepte="{{ min($row['depth'], 4) }}"@endif data-page="{{ $row['id'] }}" data-parent="{{ $row['parentId'] }}"@if ($row['hidden']) hidden=""@endif data-depth="{{ $row['depth'] }}"@if ($row['home']) data-home=""@elseif ($row['moveUrl'] !== null) data-move="{{ $row['moveUrl'] }}"@endif>
+<li @class(['boomrij', 'concept' => ! $row['live'], 'ouder' => ! $row['match']])@if ($row['depth'] > 0) data-diepte="{{ min($row['depth'], 4) }}"@endif data-page="{{ $row['id'] }}" id="{{ $row['rowId'] }}" data-parent="{{ $row['parentId'] }}"@if ($row['hidden']) hidden=""@endif data-depth="{{ $row['depth'] }}"@if ($row['home']) data-home=""@elseif ($row['moveUrl'] !== null) data-move="{{ $row['moveUrl'] }}"@endif>
     @if ($row['grip'])
         <span class="greep" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" focusable="false"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg></span>
     @elseif ($row['tree'])
@@ -37,6 +44,45 @@
                 <span class="boomrij-aandacht-eronder"><span class="boomrij-stip" aria-hidden="true"></span>{{ $row['attentionBelow'] }}</span>
             @endif
         </span>
+    </span>
+    <span class="boomrij-tags">
+        @foreach ($tags['shown'] as $tag)<span class="boomrij-tag">{{ $tag }}</span>@endforeach
+        @if ($tags['more'] > 0)<span class="boomrij-tagmeer">+{{ $tags['more'] }}<span class="sr-only"> {{ $tags['moreText'] }}</span></span>@endif
+        <details class="tagkeuze"@if ($tagError !== null) open @endif data-tag-picker>
+            <summary class="tagplus" aria-label="{{ $tags['label'] }}">{{ $tags['add'] }}</summary>
+            <div class="tagkeuze-paneel">
+                <form class="tagkeuze-formulier" method="post" action="{{ $tags['url'] }}">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="block" value="{{ $tags['block'] }}">
+                    @if ($search !== '')
+                        <input type="hidden" name="q" value="{{ $search }}">
+                    @endif
+                    @if ($filter !== 'all')
+                        <input type="hidden" name="filter" value="{{ $filter }}">
+                    @endif
+                    <p class="tagkeuze-kop" id="{{ $tags['field'] }}-kop">{{ $tags['label'] }}</p>
+                    <div @class(['veld', 'fout' => $tagError !== null])>
+                        <label class="sr-only" for="{{ $tags['field'] }}">{{ $t('pages.tags.search') }}</label>
+                        <input id="{{ $tags['field'] }}" type="text" name="new_tag" value="{{ $tagError !== null ? old('new_tag') : '' }}" autocomplete="off" placeholder="{{ $t('pages.tags.search') }}" data-tag-search @if ($tagError !== null) aria-invalid="true" aria-describedby="{{ $tags['field'] }}-fout" @endif>
+                        @if ($tagError !== null)
+                            <p class="veld-fout" id="{{ $tags['field'] }}-fout" role="alert">{{ $tagError }}</p>
+                        @endif
+                    </div>
+                    <div class="tagkeuze-lijst" role="group" aria-labelledby="{{ $tags['field'] }}-kop" data-tag-options>
+                        @foreach ($tags['ticked'] as $tag)
+                            @include('made-cms-package-launcher::cms.pages.partials.tag-option')
+                        @endforeach
+                    </div>
+                    {{-- The first button of the form, so Enter in the field makes the name a tag; Klaar only saves the ticks. --}}
+                    <button type="submit" class="tagkeuze-maak" name="make" value="1" data-tag-make>{{ $tagMake }}</button>
+                    <div class="tagkeuze-voet">
+                        <span class="tagkeuze-uitleg">{{ $t('pages.tags.only_here') }} <a class="tekstlink" href="{{ $tagsUrl }}">{{ $t('pages.tags.manage') }}</a></span>
+                        <button type="submit" class="knop klein">{{ $t('pages.tags.done') }}</button>
+                    </div>
+                </form>
+            </div>
+        </details>
     </span>
     <span class="boomrij-meta">
         <span class="boomrij-noot">@if ($row['attention'])<span class="boomrij-stip" aria-hidden="true"></span><span class="sr-only">{{ $t('pages.index.attention') }} </span>@endif{{ $row['note'] }}</span>

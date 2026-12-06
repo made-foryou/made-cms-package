@@ -10,6 +10,8 @@ use Made\CmsPackage\Content\Actions\SyncLinkUsage;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\MenuItem;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\PageTag;
+use Made\CmsPackage\Content\Models\Tag;
 
 beforeEach(function (): void {
     config(['app.url' => 'http://localhost', 'app.name' => 'TTV Merwestad']);
@@ -336,5 +338,63 @@ describe('the other menus of the site', function (): void {
             ->assertSessionHasErrors(['menus' => 'Kies per menu of de pagina erin staat.']);
 
         expect(pagesInMenu('top-bar'))->toBe([$this->page->id]);
+    });
+});
+
+describe('the tags of the page', function (): void {
+    beforeEach(function (): void {
+        $this->page = Page::factory()->withTags('Archief')->at('/contact')->create(['title' => 'Contact', 'slug' => 'contact']);
+        $this->basics = ['title' => 'Contact', 'slug' => 'contact', 'parent_id' => '', 'in_menu' => '1', 'tags_sent' => '1'];
+    });
+
+    /**
+     * @return list<string>
+     */
+    function tagsOfPage(Page $page): array
+    {
+        return PageTag::query()->ofPage($page)->with('tag')->get()->map(fn (PageTag $row): string => (string) $row->tag?->name)->sort()->values()->all();
+    }
+
+    it('gives the page the ticked tags and the new one with Opslaan', function (): void {
+        $actie = Tag::factory()->named('Actie')->create();
+
+        $this->put('made-cms/pages/'.$this->page->id, [...$this->basics, 'tags' => [$actie->id], 'new_tag' => ' Zomer '])
+            ->assertRedirect('/made-cms/pages/'.$this->page->id);
+
+        expect(tagsOfPage($this->page))->toBe(['Actie', 'Zomer']);
+    });
+
+    it('takes every tag off the page when the list is sent without a tick', function (): void {
+        $this->put('made-cms/pages/'.$this->page->id, [...$this->basics, 'new_tag' => '']);
+
+        expect(tagsOfPage($this->page))->toBe([]);
+    });
+
+    it('keeps the tags for a form without the list', function (): void {
+        $basics = $this->basics;
+        unset($basics['tags_sent']);
+
+        $this->put('made-cms/pages/'.$this->page->id, [...$basics, 'new_tag' => 'Zomer']);
+
+        expect(tagsOfPage($this->page))->toBe(['Archief'])
+            ->and(Tag::query()->count())->toBe(1);
+    });
+
+    it('refuses a new tag with a name that is too long, and saves nothing', function (): void {
+        $this->from('/made-cms/pages/'.$this->page->id)
+            ->put('made-cms/pages/'.$this->page->id, [...$this->basics, 'title' => 'Neem contact op', 'new_tag' => str_repeat('a', 41)])
+            ->assertRedirect('/made-cms/pages/'.$this->page->id)
+            ->assertSessionHasErrors(['new_tag' => 'Houd de naam van een tag op hooguit 40 tekens.']);
+
+        expect($this->page->refresh()->title)->toBe('Contact')
+            ->and(tagsOfPage($this->page))->toBe(['Archief']);
+    });
+
+    it('refuses a choice that is no list of tags', function (): void {
+        $this->from('/made-cms/pages/'.$this->page->id)
+            ->put('made-cms/pages/'.$this->page->id, [...$this->basics, 'tags' => 'Actie'])
+            ->assertSessionHasErrors(['tags' => 'Kies tags uit de lijst.']);
+
+        expect(tagsOfPage($this->page))->toBe(['Archief']);
     });
 });

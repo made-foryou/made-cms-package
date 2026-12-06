@@ -19,6 +19,7 @@ use Made\CmsPackage\Content\Actions\RecordLinkCheck;
 use Made\CmsPackage\Content\Actions\ReplaceMedia;
 use Made\CmsPackage\Content\Actions\ResolveLink;
 use Made\CmsPackage\Content\Actions\SetPageShareImage;
+use Made\CmsPackage\Content\Actions\SyncPageTags;
 use Made\CmsPackage\Content\Actions\UpdateAltText;
 use Made\CmsPackage\Content\Actions\UpdatePage;
 use Made\CmsPackage\Content\Actions\UploadMedia;
@@ -26,6 +27,7 @@ use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Data\NewRedirect;
 use Made\CmsPackage\Content\Data\PageChanges;
 use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Data\PageTagChoice;
 use Made\CmsPackage\Content\Data\UploadedMedia;
 use Made\CmsPackage\Content\Enums\HitOutcome;
 use Made\CmsPackage\Content\Enums\RedirectType;
@@ -35,6 +37,7 @@ use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\NotFoundPath;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\PageTag;
 use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Support\HttpAnswer;
 use Workbench\Database\Factories\UserFactory;
@@ -209,6 +212,12 @@ class DatabaseSeeder extends Seeder
         PutPageInMenu::run($downloads, 'footer');
         PutPageInMenu::run($privacy, 'footer');
         PutPageInMenu::run($join, 'topbar');
+
+        // Tags (MADE-260): the pages of the spring campaign, and what still needs a look before the season starts.
+        SyncPageTags::run($join, new PageTagChoice([], 'Actie'));
+        SyncPageTags::run($about, new PageTagChoice([], 'Nakijken'));
+        SyncPageTags::run($downloads, new PageTagChoice([], 'Nakijken'));
+        SyncPageTags::run($privacy, new PageTagChoice(PageTag::query()->ofPage($downloads)->tagIds(), 'Actie'));
 
         $this->deadDoors();
         $this->checkedLinks();

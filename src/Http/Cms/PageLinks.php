@@ -75,6 +75,48 @@ final class PageLinks
     }
 
     /**
+     * Where the window of a row on the pages screen saves the tags of a page.
+     */
+    public static function tags(Page|int $page): string
+    {
+        return self::url('made-cms-package.pages.tags', ['page' => self::id($page)]);
+    }
+
+    /**
+     * The screen Tags, at a tag when one is given, with a question of that tag in the address when one is given.
+     *
+     * @param  array<string, int|string>  $query
+     */
+    public static function tagsScreen(?int $tagId = null, array $query = []): string
+    {
+        return self::url('made-cms-package.pages.tags.index', $query).($tagId === null ? '' : '#'.self::tagCard($tagId));
+    }
+
+    /**
+     * The card of a tag on the screen Tags, the place a change of it goes back to.
+     */
+    public static function tagCard(int $tagId): string
+    {
+        return 'made-cms-tag-'.$tagId;
+    }
+
+    /**
+     * Where the screen Tags renames a tag, or puts it together with the tag of that name.
+     */
+    public static function renameTag(int $tagId): string
+    {
+        return self::url('made-cms-package.pages.tags.update', ['tag' => $tagId]);
+    }
+
+    /**
+     * Where the screen Tags takes a tag off every page and away.
+     */
+    public static function deleteTag(int $tagId): string
+    {
+        return self::url('made-cms-package.pages.tags.destroy', ['tag' => $tagId]);
+    }
+
+    /**
      * Where the list of a menu next to the main menu moves a page in that menu.
      */
     public static function moveInMenu(Page|int $page, string $menu): string

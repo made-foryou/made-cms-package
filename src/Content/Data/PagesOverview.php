@@ -19,6 +19,7 @@ final readonly class PagesOverview
      * @param  array<string, list<PageNode>>  $filtered  the pages of every filter over the whole site, by filter, in menu order
      * @param  int  $inSiteMenu  how many pages the site shows in at least one of its menus
      * @param  OtherMenus  $menus  the pages of the menus the site names next to the main menu
+     * @param  PageTags  $tags  the tags of the pages, and every tag in use
      */
     public function __construct(
         public PageTree $tree,
@@ -29,6 +30,7 @@ final readonly class PagesOverview
         public array $filtered,
         public int $inSiteMenu,
         public OtherMenus $menus,
+        public PageTags $tags,
     ) {}
 
     /**

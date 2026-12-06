@@ -81,7 +81,7 @@ final class UpdatePage
         $changed = $moving || $page->isDirty();
         $hidden = $changes->hidden ?? $page->hidden;
 
-        if (! $changed && $hidden === $page->hidden && $changes->schedule === null && $changes->menus === null) {
+        if (! $changed && $hidden === $page->hidden && $changes->schedule === null && $changes->menus === null && $changes->tags === null) {
             return new UpdatedPage($page);
         }
 
@@ -125,6 +125,10 @@ final class UpdatePage
 
                 if ($changes->menus !== null) {
                     SyncPageMenus::run($page, $changes->menus);
+                }
+
+                if ($changes->tags !== null) {
+                    SyncPageTags::run($page, $changes->tags);
                 }
             });
         } catch (UniqueConstraintViolationException) {

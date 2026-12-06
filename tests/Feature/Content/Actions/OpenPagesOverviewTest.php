@@ -9,6 +9,7 @@ use Made\CmsPackage\Content\Enums\AttentionReason;
 use Made\CmsPackage\Content\Enums\PageFilter;
 use Made\CmsPackage\Content\Models\MenuItem;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\Tag;
 
 beforeEach(function (): void {
     config(['app.url' => 'https://example.test', 'app.name' => 'TTV Merwestad']);
@@ -91,6 +92,16 @@ it('finds a page by its name or its address whatever the capitals, with the page
         ->and($overview->matches($this->ids['Merwestad 1']))->toBeTrue()
         ->and($overview->matches($this->ids['Onze teams']))->toBeFalse();
 })->with(['name' => ['MERWESTAD'], 'address' => ['teams/merwestad']]);
+
+it('finds a page by the name of one of its tags, whatever the capitals', function (): void {
+    Page::query()->findOrFail($this->ids['Merwestad 1'])->pageTags()->create(['tag_id' => Tag::factory()->named('Competitie')->create()->id]);
+    Page::query()->findOrFail($this->ids['Jeugd'])->pageTags()->create(['tag_id' => Tag::factory()->named('Nakijken')->create()->id]);
+
+    $overview = OpenPagesOverview::run(new PageSearch(text: 'COMPETITIE'));
+
+    expect(titlesOf($overview->shown->flatten()))->toBe(['Onze teams', 'Merwestad 1'])
+        ->and($overview->tags->namesOf($this->ids['Merwestad 1']))->toBe(['Competitie']);
+});
 
 it('searches within a filter', function (): void {
     $overview = OpenPagesOverview::run(new PageSearch(text: 'o', filter: PageFilter::Draft));

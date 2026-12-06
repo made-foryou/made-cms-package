@@ -107,6 +107,7 @@ it('turns into arrays with nested children', function (): void {
         'updated_at' => '2026-11-03T10:00:00+00:00',
         'updated_by' => null,
         'draft_started_at' => null,
+        'type' => null,
     ])->and($array[0]['children'][0]['path'])->toBe('/over-ons/team');
 });
 
@@ -133,6 +134,16 @@ it('keeps who changed a node last and when its draft began, at another depth and
     }
 
     expect($node->toArray())->toMatchArray(['updated_by' => 7, 'draft_started_at' => '2026-11-20T09:00:00+00:00']);
+});
+
+it('keeps the type of a page at another depth, with other children and in another menu', function (): void {
+    $node = pageNode(2, '/over-ons', type: 'team');
+
+    foreach ([$node->atDepth(2), $node->withChildren([pageNode(3, '/over-ons/team', parentId: 2, depth: 1)]), (new PageTree([$node]))->listed([2])->roots[0]] as $changed) {
+        expect($changed->type)->toBe('team');
+    }
+
+    expect($node->toArray())->toMatchArray(['type' => 'team']);
 });
 
 it('lists the editors who changed its pages last, each once and without the unknown', function (): void {

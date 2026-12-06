@@ -10,7 +10,7 @@ use Made\CmsPackage\Content\Enums\PageStatus;
 /**
  * A page in the tree of the site, with the pages under it in menu order.
  *
- * @phpstan-type PageNodeArray array{id: int, title: string, slug: string, path: string|null, status: string, in_menu: bool, hidden: bool, position: int, parent_id: int|null, depth: int, has_draft: bool, is_empty: bool, updated_at: string, updated_by: int|null, draft_started_at: string|null, children: list<mixed>}
+ * @phpstan-type PageNodeArray array{id: int, title: string, slug: string, path: string|null, status: string, in_menu: bool, hidden: bool, position: int, parent_id: int|null, depth: int, has_draft: bool, is_empty: bool, updated_at: string, updated_by: int|null, draft_started_at: string|null, children: list<mixed>, type: string|null}
  */
 final readonly class PageNode
 {
@@ -23,6 +23,7 @@ final readonly class PageNode
      * @param  int|null  $updatedBy  the editor who changed the page last; null when that is not known
      * @param  CarbonImmutable|null  $draftStartedAt  when the draft that is there began; null without one
      * @param  list<PageNode>  $children  in menu order
+     * @param  string|null  $type  the key of its page type; null for an ordinary page
      */
     public function __construct(
         public int $id,
@@ -41,6 +42,7 @@ final readonly class PageNode
         public ?int $updatedBy = null,
         public ?CarbonImmutable $draftStartedAt = null,
         public array $children = [],
+        public ?string $type = null,
     ) {}
 
     /**
@@ -98,6 +100,7 @@ final readonly class PageNode
             'updated_by' => $this->updatedBy,
             'draft_started_at' => $this->draftStartedAt?->toIso8601String(),
             'children' => array_map(static fn (PageNode $child): array => $child->toArray(), $this->children),
+            'type' => $this->type,
         ];
     }
 
@@ -123,6 +126,7 @@ final readonly class PageNode
             updatedBy: $this->updatedBy,
             draftStartedAt: $this->draftStartedAt,
             children: $children,
+            type: $this->type,
         );
     }
 }

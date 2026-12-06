@@ -1,6 +1,8 @@
 # Release Notes
 
-## [Unreleased](https://github.com/made-foryou/made-cms-package/compare/v0.4.0...main)
+## [Unreleased](https://github.com/made-foryou/made-cms-package/compare/v0.5.0...main)
+
+## [v0.5.0](https://github.com/made-foryou/made-cms-package/releases/tag/v0.5.0) - 2026-12-06
 
 ### Added
 

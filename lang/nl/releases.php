@@ -17,6 +17,37 @@ declare(strict_types=1);
 */
 
 return [
+    '0.5.0' => [
+        'date' => '2026-12-06',
+        'title' => 'Overzicht, ook bij veel pagina’s',
+        'lead' => 'Het scherm Pagina’s is klaar voor een grote site. De lijst klapt in, elk menu van je site krijgt een eigen blok, en met tags en filters vind je snel de pagina die je zoekt.',
+        'announcement' => 'Op het scherm Pagina’s vind je nu snel elke pagina terug, ook op een grote site.',
+        'bar' => 'Onder meer tags en filters op het scherm Pagina’s',
+        'new' => [
+            'tags' => [
+                'title' => 'Tags',
+                'text' => 'Geef een pagina labels, zoals Actie of Nakijken, in haar rij of in De basis. Tags zie je alleen in het CMS, niet op je site. Op het scherm Tags hernoem je een tag, voeg je twee tags samen of haal je er een weg.',
+                'screen' => 'pages',
+            ],
+            'filters' => [
+                'title' => 'Filters',
+                'text' => 'Combineer filters op status, menu, soort en tags, zoals alle pagina’s met de tag Actie die in geen menu staan. Je ziet ze meteen in één lijst. Het adres onthoudt je filters, dus je kunt een gefilterde lijst delen.',
+                'screen' => 'pages',
+            ],
+            'menus' => [
+                'title' => 'Meerdere menu’s',
+                'text' => 'Heeft je site naast het hoofdmenu andere menu’s, zoals een footermenu, dan krijgt elk menu een eigen blok op het scherm Pagina’s. Daar zet je een pagina in een menu en kies je de volgorde. Een pagina kan in meer menu’s staan.',
+                'screen' => 'pages',
+            ],
+        ],
+        'improved' => [
+            'collapse' => 'Een pagina met pagina’s eronder klap je in en uit, of je klapt alles tegelijk in. Een site met 20 pagina’s of meer begint ingeklapt, en je browser onthoudt wat je koos.',
+            'compact-rows' => 'De rijen op het scherm Pagina’s zijn compacter, zodat je meer pagina’s tegelijk ziet. Klik op de naam van een pagina voor haar overzicht.',
+            'search-tags' => 'Het zoekveld op het scherm Pagina’s vindt een pagina ook op haar tags.',
+        ],
+        'fixed' => [],
+    ],
+
     '0.4.0' => [
         'date' => '2026-12-05',
         'title' => 'Meer ruimte bij het bewerken',

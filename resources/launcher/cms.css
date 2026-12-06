@@ -1928,6 +1928,22 @@ ul.lijst {
     min-width: 3.5em;
 }
 
+/* A tag of a row filters on it (design 5.4); it looks chosen while the search holds it. */
+a.boomrij-tag {
+    text-decoration: none;
+}
+
+a.boomrij-tag:hover {
+    border-color: var(--made-accent);
+    color: var(--made-inhoud);
+}
+
+a.boomrij-tag.aan {
+    border-color: var(--made-pil-vlak);
+    background: var(--made-pil-vlak);
+    color: var(--made-pil-tekst);
+}
+
 .boomrij-tagmeer {
     font-size: 12.5px;
     line-height: 1.45;

@@ -46,7 +46,7 @@
         </span>
     </span>
     <span class="boomrij-tags">
-        @foreach ($tags['shown'] as $tag)<span class="boomrij-tag">{{ $tag }}</span>@endforeach
+        @foreach ($tags['shown'] as $tag)<a @class(['boomrij-tag', 'aan' => $tag['on']]) id="{{ $tag['id'] }}" href="{{ $tag['url'] }}" title="{{ $tag['title'] }}" data-filter-link>{{ $tag['name'] }}</a>@endforeach
         @if ($tags['more'] > 0)<span class="boomrij-tagmeer">+{{ $tags['more'] }}<span class="sr-only"> {{ $tags['moreText'] }}</span></span>@endif
         <details class="tagkeuze"@if ($tagError !== null) open @endif data-tag-picker>
             <summary class="tagplus" aria-label="{{ $tags['label'] }}">{{ $tags['add'] }}</summary>

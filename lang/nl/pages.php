@@ -111,6 +111,9 @@ return [
         'pages' => '{1} 1 pagina|[0,*] :count pagina’s',
         'saved' => '{0} :title heeft geen tags.|{1} :title heeft nu de tag :tags.|[2,*] :title heeft nu de tags :tags.',
         'manage' => 'Tags beheren',
+        // On hover over a tag of a row, which filters on it.
+        'filter' => 'Filter op :tag',
+        'unfilter' => 'Filter op :tag weghalen',
     ],
     'tags_screen' => [
         'title' => 'Tags',

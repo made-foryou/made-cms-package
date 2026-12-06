@@ -461,8 +461,9 @@ final class PagesResponse
     }
 
     /**
-     * The tags of a row: the first two in the order of their names, how many more with their names for a screen
-     * reader, and its window, a plain form that saves them (SavePageTagsRequest) with the tags of the page ticked.
+     * The tags of a row: the first two in the order of their names, each a link that adds it to the search or takes it
+     * away when it is on (design 5.4), how many more with their names for a screen reader, and its window, a plain form
+     * that saves them (SavePageTagsRequest) with the tags of the page ticked.
      *
      * @return array<string, mixed>
      */
@@ -471,9 +472,16 @@ final class PagesResponse
         $tags = $overview->tags->of($node->id);
         $names = array_map(static fn (TagSummary $tag): string => $tag->name, $tags);
         $more = array_slice($names, 2);
+        $search = $overview->search;
 
         return [
-            'shown' => array_slice($names, 0, 2),
+            'shown' => array_map(static fn (TagSummary $tag): array => [
+                'id' => PageRedirect::row($block, $node->id).'-tag-'.$tag->id,
+                'name' => $tag->name,
+                'url' => PagesAddress::withTag($search, $tag->id),
+                'on' => in_array($tag->id, $search->tags, true),
+                'title' => (string) __('made-cms-package::pages.tags.'.(in_array($tag->id, $search->tags, true) ? 'unfilter' : 'filter'), ['tag' => $tag->name], $locale),
+            ], array_slice($tags, 0, 2)),
             'more' => count($more),
             'moreText' => $more === [] ? null : trans_choice('made-cms-package::pages.tags.more', count($more), [
                 'count' => count($more),

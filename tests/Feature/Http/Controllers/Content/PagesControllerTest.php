@@ -953,13 +953,34 @@ describe('the tags of a page', function (): void {
         $this->privacy = Page::factory()->atPosition(2)->at('/privacy')->create(['title' => 'Privacy', 'slug' => 'privacy']);
     });
 
-    it('shows the first two tags of a page in the order of their names, and how many more', function (): void {
+    /**
+     * A tag of a row: a link that filters on it, or takes that filter away when it is on.
+     */
+    function rowTag(Page $page, Tag $tag, string $url, bool $on = false): string
+    {
+        return '<a class="boomrij-tag'.($on ? ' aan' : '').'" id="made-cms-rij-main-'.$page->id.'-tag-'.$tag->id.'" href="'.e($url).'" title="Filter op '.$tag->name.($on ? ' weghalen' : '').'" data-filter-link>'.$tag->name.'</a>';
+    }
+
+    it('shows the first two tags of a page in the order of their names, each filtering on itself, and how many more', function (): void {
+        $actie = Tag::query()->named(TagName::fromString('Actie'))->firstOrFail();
+        $archief = Tag::query()->named(TagName::fromString('Archief'))->firstOrFail();
         $row = rowOf(pagesScreen(), $this->contact);
 
-        expect($row)->toContain('<span class="boomrij-tag">Actie</span><span class="boomrij-tag">Archief</span>')
+        expect($row)->toContain(rowTag($this->contact, $actie, '/made-cms/pages?tags%5B%5D='.$actie->id).rowTag($this->contact, $archief, '/made-cms/pages?tags%5B%5D='.$archief->id))
             ->toContain('+2<span class="sr-only"> en nog 2 tags: Nakijken en Zomer</span>')
-            ->and(rowOf(pagesScreen(), $this->join))->toContain('<span class="boomrij-tag">Actie</span>')
+            ->and(rowOf(pagesScreen(), $this->join))->toContain(rowTag($this->join, $actie, '/made-cms/pages?tags%5B%5D='.$actie->id))
             ->not->toContain('boomrij-tagmeer');
+    });
+
+    it('adds a tag of a row to the search, or takes it away when it is on', function (): void {
+        $actie = Tag::query()->named(TagName::fromString('Actie'))->firstOrFail();
+        $archief = Tag::query()->named(TagName::fromString('Archief'))->firstOrFail();
+        $html = (string) $this->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages?status[]=draft&tags[]='.$actie->id)->getContent();
+
+        expect(rowOf($html, $this->contact))
+            ->toContain(rowTag($this->contact, $actie, '/made-cms/pages?status%5B%5D=draft', on: true))
+            ->toContain(rowTag($this->contact, $archief, '/made-cms/pages?status%5B%5D=draft&tags%5B%5D='.$actie->id.'&tags%5B%5D='.$archief->id))
+            ->and(rowOf($html, $this->join))->toContain(rowTag($this->join, $actie, '/made-cms/pages?status%5B%5D=draft', on: true));
     });
 
     it('gives every row a window with its own tags ticked, which saves with a plain form', function (): void {

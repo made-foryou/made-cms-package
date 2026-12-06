@@ -111,6 +111,9 @@ return [
         'pages' => '{1} 1 page|[0,*] :count pages',
         'saved' => '{0} :title has no tags.|{1} :title now has the tag :tags.|[2,*] :title now has the tags :tags.',
         'manage' => 'Manage tags',
+        // On hover over a tag of a row, which filters on it.
+        'filter' => 'Filter by :tag',
+        'unfilter' => 'Remove the filter :tag',
     ],
     'tags_screen' => [
         'title' => 'Tags',

@@ -18,7 +18,7 @@
     $tagErrors = $errors->getBag($tags['errors']);
     $tagError = $tagErrors->first('new_tag') ?: ($tagErrors->first('tags') ?: null);
 @endphp
-<li @class(['boomrij', 'concept' => ! $row['live'], 'ouder' => ! $row['match']])@if ($row['depth'] > 0) data-diepte="{{ min($row['depth'], 4) }}"@endif data-page="{{ $row['id'] }}" id="{{ $row['rowId'] }}" data-parent="{{ $row['parentId'] }}"@if ($row['hidden']) hidden=""@endif data-depth="{{ $row['depth'] }}"@if ($row['home']) data-home=""@elseif ($row['moveUrl'] !== null) data-move="{{ $row['moveUrl'] }}"@endif>
+<li @class(['boomrij', 'concept' => ! $row['live']])@if ($row['depth'] > 0) data-diepte="{{ min($row['depth'], 4) }}"@endif data-page="{{ $row['id'] }}" id="{{ $row['rowId'] }}" data-parent="{{ $row['parentId'] }}"@if ($row['hidden']) hidden=""@endif data-depth="{{ $row['depth'] }}"@if ($row['home']) data-home=""@elseif ($row['moveUrl'] !== null) data-move="{{ $row['moveUrl'] }}"@endif>
     @if ($row['grip'])
         <span class="greep" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" focusable="false"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg></span>
     @elseif ($row['tree'])

@@ -37,10 +37,6 @@ return [
             'hidden' => 'Hidden',
         ],
         'found' => '{0} No page found|{1} 1 page found|[2,*] :count pages found',
-        'none' => 'No page found.',
-        'none_for' => 'No page found for “:search”.',
-        'show_all' => 'Show all pages',
-        'part' => 'You see a part of the pages. :link to move them.',
         'news' => 'News items are not in this list: they belong to the collection News and get their place on the site by themselves.',
         'news_link' => 'To News',
         'state' => [
@@ -171,7 +167,18 @@ return [
             'also' => 'also in :menus',
             'not_main' => 'not in the main menu',
             'not_main_but' => 'not in the main menu, but in :menus',
+            // By the address of a page in the list of what a search finds.
+            'in' => 'in :menus',
+            'none' => 'in no menu',
         ],
+    ],
+    // The search and the filters of the pages screen, and the list of what they find.
+    'filters' => [
+        'found' => 'Found in the whole site',
+        'found_hint' => 'The address shows where a page hangs. Changing the order works without filters.',
+        'none' => 'No pages with these filters.',
+        'none_hint' => 'No page meets all of them at once. Remove a filter, or start again.',
+        'clear' => 'Clear filters',
     ],
     'notes' => [
         'draft_changes' => 'changes in draft',

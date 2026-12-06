@@ -156,17 +156,6 @@ it('lists the editors who changed its pages last, each once and without the unkn
         ->and((new PageTree([]))->editors())->toBe([]);
 });
 
-it('keeps the pages that match with the pages above them, at their own depth, without the pages under them', function (): void {
-    $kept = sampleTree()->keeping(static fn (PageNode $node): bool => in_array($node->id, [3, 7], true));
-
-    expect(array_map(fn (PageNode $node): array => [$node->id, $node->depth], $kept->flatten()))
-        ->toBe([[2, 0], [3, 1], [6, 0], [7, 1]]);
-});
-
-it('keeps nothing when nothing matches', function (): void {
-    expect(sampleTree()->keeping(static fn (): bool => false)->isEmpty())->toBeTrue();
-});
-
 it('keeps the menu of the site: the published pages visitors see with the menu switch on', function (): void {
     $tree = new PageTree([
         pageNode(1, '/', status: PageStatus::Published),

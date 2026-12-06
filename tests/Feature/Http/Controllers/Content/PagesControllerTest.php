@@ -480,15 +480,29 @@ describe('searching and filtering', function (): void {
     }
 
     /**
-     * The names in the tree, a page that only holds the place of a match marked with brackets.
+     * The names of every row on the screen, in their order.
      *
      * @return list<string>
      */
     function treeNames(string $html): array
     {
-        preg_match_all('~<li class="boomrij([^"]*)"[^>]*>.*?<a class="boomrij-naam"[^>]*>(.*?)</a>~s', $html, $rows, PREG_SET_ORDER);
+        preg_match_all('~<li class="boomrij[^"]*"[^>]*>.*?<a class="boomrij-naam"[^>]*>(.*?)</a>~s', $html, $rows);
 
-        return array_map(static fn (array $row): string => str_contains($row[1], 'ouder') ? '('.$row[2].')' : $row[2], $rows);
+        return $rows[1];
+    }
+
+    /**
+     * The names in the flat list of the pages a search or a filter finds; none without that list.
+     *
+     * @return list<string>
+     */
+    function foundNames(string $html): array
+    {
+        if (! str_contains($html, '<ul class="boom" data-list="found">')) {
+            return [];
+        }
+
+        return treeNames(str($html)->after('<ul class="boom" data-list="found">')->before('</ul>')->value());
     }
 
     it('offers a search field and the filters with the number of pages of each', function (): void {
@@ -507,13 +521,16 @@ describe('searching and filtering', function (): void {
     it('shows only the pages with something to publish for the filter Concept', function (): void {
         $html = pagesScreenAt('?filter=draft');
 
-        expect(treeNames($html))->toBe(['Over ons', 'Jeugd'])
+        expect(foundNames($html))->toBe(['Over ons', 'Jeugd'])
             ->and($html)->toContain('value="draft" aria-pressed="true"')
             ->toContain('<input type="hidden" name="filter" value="draft">');
     });
 
-    it('shows a page found by its address with the page above it, which only holds its place', function (): void {
-        expect(treeNames(pagesScreenAt('?q=MERWESTAD')))->toBe(['(Onze teams)', 'Merwestad 1']);
+    it('shows a page found by its address in a flat list with its whole address, without the page above it', function (): void {
+        $html = pagesScreenAt('?q=MERWESTAD');
+
+        expect(foundNames($html))->toBe(['Merwestad 1'])
+            ->and($html)->toContain('<span class="boomrij-pad">/teams/merwestad-1</span>');
     });
 
     it('keeps the search in its field and along with the filters', function (): void {
@@ -521,7 +538,7 @@ describe('searching and filtering', function (): void {
 
         expect($html)->toContain('value="team"')
             ->toContain('<input type="hidden" name="q" value="team">')
-            ->and(treeNames($html))->toBe(['Onze teams', 'Merwestad 1']);
+            ->and(foundNames($html))->toBe(['Onze teams', 'Merwestad 1']);
     });
 
     it('counts the filters over the whole site while it searches', function (): void {
@@ -529,21 +546,39 @@ describe('searching and filtering', function (): void {
             ->toContain('data-filter="live">Live <span>4</span>');
     });
 
-    it('moves nothing in a part of the tree and says how to move again', function (): void {
+    it('shows what it finds in one flat list over the whole site, without the blocks, that moves nothing', function (): void {
         $html = pagesScreenAt('?filter=live');
 
-        expect($html)->not->toContain('data-move=')
+        expect(foundNames($html))->toBe(['Onze teams', 'Merwestad 1', 'Over ons', 'Locatie'])
+            ->and($html)->toContain('<span class="menublok-naam" id="made-cms-gevonden-naam">Gevonden in de hele site</span>')
+            ->toContain('<span class="menublok-aantal">4<span class="sr-only"> pagina’s</span></span>')
+            ->toContain('<p class="menublok-hint">Het adres laat zien waar een pagina hangt. Volgorde veranderen kan zonder filters.</p>')
+            ->not->toContain('data-block=')
+            ->not->toMatch('~ data-tree[\s>]~')
+            ->not->toContain('data-move=')
             ->not->toContain('class="greep"')
             ->not->toContain('data-move-to=')
-            ->not->toContain('Sleep een pagina')
-            ->toContain('Je ziet een deel van de pagina’s. <a href="/made-cms/pages">Toon alle pagina’s</a> om ze te verplaatsen.');
+            ->not->toContain('Sleep een pagina');
     });
 
-    it('says when nothing is found', function (): void {
+    it('names the menus of a page it finds, or says it is in none', function (): void {
+        config(['made-cms-package.menus' => ['footer' => 'Footermenu']]);
+        $location = Page::query()->where('title', 'Locatie')->firstOrFail();
+        $location->menuItems()->create(['menu' => 'footer', 'position' => 0]);
+        $thanks = Page::factory()->atPosition(5)->published()->inMenu(false)->withStrips([storedStrip()])->at('/bedankt')->create(['title' => 'Bedankt']);
+        $html = pagesScreenAt('?filter=live');
+
+        expect(rowOf($html, $location))->toContain('<span class="boomrij-menus"><span aria-hidden="true">· </span>in het hoofdmenu en Footermenu</span>')
+            ->and(rowOf($html, $thanks))->toContain('<span class="boomrij-menus"><span aria-hidden="true">· </span>in geen menu</span>');
+    });
+
+    it('says when nothing is found, with a way to clear the filters', function (): void {
         $html = pagesScreenAt('?q=zwembad');
 
         expect(treeNames($html))->toBe([])
-            ->and($html)->toContain('Geen pagina gevonden voor “zwembad”. <a href="/made-cms/pages">Toon alle pagina’s</a>')
+            ->and($html)->toContain('<strong>Geen pagina’s met deze filters.</strong>')
+            ->toContain('Er is geen pagina waar alles tegelijk voor geldt. Haal een filter weg, of begin opnieuw.')
+            ->toContain('<a href="/made-cms/pages">Wis filters</a>')
             ->not->toContain('Je site heeft nog geen pagina’s');
     });
 
@@ -745,12 +780,12 @@ describe('the menus of the site', function (): void {
             ->and(rowOf(blockOf($html, 'made-cms-blok-main'), $this->join))->toContain('niet in het hoofdmenu</span>');
     });
 
-    it('shows only the part of the tree a search finds, without the blocks', function (): void {
+    it('shows what a search finds in one flat list, without the blocks', function (): void {
         $html = (string) $this->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages?q=lid')->getContent();
 
-        expect($html)->not->toContain('class="menublok"')
-            ->toContain('<ul class="boom" data-tree data-list="main">')
-            ->and(rowOf($html, $this->join))->toContain('niet in het hoofdmenu, wel in Footermenu');
+        expect($html)->not->toContain('data-block=')
+            ->toContain('<ul class="boom" data-list="found">')
+            ->and(rowOf($html, $this->join))->toContain('in Footermenu</span>');
     });
 });
 

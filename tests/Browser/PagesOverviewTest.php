@@ -17,15 +17,16 @@ beforeEach(function (): void {
     $this->actingAs(Editor::factory()->create(), 'made-cms');
 });
 
-/** The rows of the list in the browser, a page that only holds a place in brackets. */
-function overviewRows(): string
-{
-    return "() => [...document.querySelectorAll('[data-tree] > li.boomrij')].map((row) => (row.classList.contains('ouder') ? '(' : '') + row.querySelector('.boomrij-naam').textContent.trim() + (row.classList.contains('ouder') ? ')' : '')).join(',')";
-}
-
+/** Whether the rows of the tree of the main menu are these names. */
 function rowsAre(string $rows): string
 {
-    return waitUntil("[...document.querySelectorAll('[data-tree] > li.boomrij')].map((row) => (row.classList.contains('ouder') ? '(' : '') + row.querySelector('.boomrij-naam').textContent.trim() + (row.classList.contains('ouder') ? ')' : '')).join(',') === ".json_encode($rows, JSON_THROW_ON_ERROR));
+    return waitUntil("[...document.querySelectorAll('[data-tree][data-list=\"main\"] > li.boomrij')].map((row) => row.querySelector('.boomrij-naam').textContent.trim()).join(',') === ".json_encode($rows, JSON_THROW_ON_ERROR));
+}
+
+/** Whether the rows of the flat list of what a search or filter finds are these names. */
+function foundAre(string $rows): string
+{
+    return waitUntil("[...document.querySelectorAll('[data-list=\"found\"] > li.boomrij')].map((row) => row.querySelector('.boomrij-naam').textContent.trim()).join(',') === ".json_encode($rows, JSON_THROW_ON_ERROR));
 }
 
 it('shows only the pages with something to publish for the filter Concept, and keeps the focus on the filter', function (): void {
@@ -33,11 +34,11 @@ it('shows only the pages with something to publish for the filter Concept, and k
 
     $screen->click('[data-filter="draft"]');
 
-    expect($screen->script(rowsAre('Over ons,(Team),Jeugd')))->toBeTrue()
+    expect($screen->script(foundAre('Over ons,Jeugd')))->toBeTrue()
         ->and($screen->script('() => document.activeElement.dataset.filter'))->toBe('draft')
         ->and($screen->script('() => document.querySelector(\'[data-filter="draft"]\').getAttribute("aria-pressed")'))->toBe('true')
         ->and($screen->script('() => window.location.search'))->toBe('?filter=draft')
-        ->and($screen->script('() => document.querySelectorAll("[data-tree] .greep").length'))->toBe(0)
+        ->and($screen->script('() => document.querySelectorAll("[data-tree], [data-swap=\'list\'] .greep").length'))->toBe(0)
         ->and($screen->script(announcedOverview('2 pagina’s gevonden')))->toBeTrue();
 
     $screen->assertNoJavaScriptErrors();
@@ -48,7 +49,7 @@ it('searches while the editor types, and keeps the text and the focus in the fie
 
     $screen->type('#made-cms-pagina-zoek', 'jeugd');
 
-    expect($screen->script(rowsAre('(Team),Jeugd')))->toBeTrue()
+    expect($screen->script(foundAre('Jeugd')))->toBeTrue()
         ->and($screen->script('() => document.activeElement.id'))->toBe('made-cms-pagina-zoek')
         ->and($screen->script('() => document.querySelector("#made-cms-pagina-zoek").value'))->toBe('jeugd')
         ->and($screen->script('() => window.location.search'))->toBe('?q=jeugd');
@@ -61,7 +62,7 @@ it('says when nothing is found', function (): void {
 
     $screen->type('#made-cms-pagina-zoek', 'zwembad');
 
-    expect($screen->script(waitUntil("document.querySelector('[data-swap=\"list\"] .leeg')?.textContent.includes('Geen pagina gevonden voor “zwembad”.') === true")))->toBeTrue();
+    expect($screen->script(waitUntil("document.querySelector('[data-swap=\"list\"] .vondst-leeg')?.textContent.includes('Geen pagina’s met deze filters.') === true")))->toBeTrue();
 
     $screen->assertNoJavaScriptErrors();
 });

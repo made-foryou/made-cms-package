@@ -37,10 +37,6 @@ return [
             'hidden' => 'Verborgen',
         ],
         'found' => '{0} Geen pagina gevonden|{1} 1 pagina gevonden|[2,*] :count pagina’s gevonden',
-        'none' => 'Geen pagina gevonden.',
-        'none_for' => 'Geen pagina gevonden voor “:search”.',
-        'show_all' => 'Toon alle pagina’s',
-        'part' => 'Je ziet een deel van de pagina’s. :link om ze te verplaatsen.',
         'news' => 'Nieuwsberichten staan niet in deze lijst: die horen bij de verzameling Nieuws en krijgen vanzelf hun plek op de site.',
         'news_link' => 'Naar Nieuws',
         'state' => [
@@ -171,7 +167,18 @@ return [
             'also' => 'ook in :menus',
             'not_main' => 'niet in het hoofdmenu',
             'not_main_but' => 'niet in het hoofdmenu, wel in :menus',
+            // By the address of a page in the list of what a search finds.
+            'in' => 'in :menus',
+            'none' => 'in geen menu',
         ],
+    ],
+    // The search and the filters of the pages screen, and the list of what they find.
+    'filters' => [
+        'found' => 'Gevonden in de hele site',
+        'found_hint' => 'Het adres laat zien waar een pagina hangt. Volgorde veranderen kan zonder filters.',
+        'none' => 'Geen pagina’s met deze filters.',
+        'none_hint' => 'Er is geen pagina waar alles tegelijk voor geldt. Haal een filter weg, of begin opnieuw.',
+        'clear' => 'Wis filters',
     ],
     'notes' => [
         'draft_changes' => 'wijzigingen in concept',

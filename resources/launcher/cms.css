@@ -1569,8 +1569,7 @@ ul.lijst {
     gap: 14px;
 }
 
-.paginalijst .leeg a,
-.paginalijst .boom-hint a {
+.paginalijst .leeg a {
     color: var(--made-link);
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -1590,35 +1589,7 @@ ul.lijst {
     text-underline-offset: 3px;
 }
 
-/* A page in a part of the tree only for the place of a page under it that matches. */
-.boomrij.ouder .boomrij-naam,
-.boomrij.ouder .boomrij-pad,
-.boomrij.ouder .boomrij-noot,
-.boomrij.ouder .boomrij-datum {
-    color: var(--made-inhoud-subtiel);
-}
-
 /* Moving a page (#64): the grip drags it, the buttons move it with the keyboard. */
-.boom-hint {
-    margin: -6px 0 0;
-    font-size: 13px;
-    line-height: 1.5;
-    color: var(--made-inhoud-zwak);
-}
-
-.boom-kop {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 4px 16px;
-    margin-top: -6px;
-}
-
-.boom-kop .boom-hint {
-    margin: 0;
-}
-
 .boom-meldplek:empty {
     display: none;
 }
@@ -1705,6 +1676,46 @@ ul.lijst {
     padding: 14px 16px;
     border: 1.5px dashed var(--made-rand);
     border-radius: var(--made-radius-m);
+}
+
+/* What a search or filter finds (design 5.4): one block that does not close, so its head is no button. */
+.vondst {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.vondst > .menublok-kop {
+    cursor: default;
+}
+
+.vondst > .menublok-kop:hover {
+    color: var(--made-inhoud-zwak);
+}
+
+/* Nothing found (design 5.6): what happened, what to do, and the way back to every page. */
+.vondst-leeg {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    max-width: none;
+    margin: 0;
+    padding: 18px 20px;
+    border: 1.5px dashed var(--made-rand);
+    border-radius: var(--made-radius-m);
+}
+
+.vondst-leeg strong {
+    font-family: var(--font-kop);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--made-inhoud);
+}
+
+.vondst-leeg a {
+    font-size: 14px;
+    font-weight: 600;
 }
 
 /* "Pagina toevoegen": a panel under its link, like the account menu, with a list of the pages not in the menu yet. */

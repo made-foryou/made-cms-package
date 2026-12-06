@@ -74,27 +74,23 @@ it('counts a page the site shows in another menu once, and gives the pages of th
         ->and($overview->menus->pagesIn('footer'))->toBe([$this->ids['Contact'], $this->ids['Home'], $this->ids['Privacy'], $this->ids['Jeugd']]);
 });
 
-it('shows the whole tree without a search or a filter', function (): void {
+it('finds every page in menu order without a search or a filter', function (): void {
     $overview = OpenPagesOverview::run(new PageSearch);
 
     expect($overview->search->isFiltered())->toBeFalse()
-        ->and(titlesOf($overview->shown->flatten()))->toBe(['Home', 'Over ons', 'Onze teams', 'Merwestad 1', 'Jeugd', 'Privacy', 'Contact'])
+        ->and(titlesOf($overview->found))->toBe(['Home', 'Over ons', 'Onze teams', 'Merwestad 1', 'Jeugd', 'Privacy', 'Contact'])
         ->and($overview->tree->flatten())->toHaveCount(7);
 });
 
-it('shows only the pages of a filter, with the pages above them', function (): void {
-    $overview = OpenPagesOverview::run(new PageSearch(filter: PageFilter::Draft));
+it('finds only the pages of a filter', function (): void {
+    $overview = OpenPagesOverview::run(new PageSearch(filters: [PageFilter::Draft]));
 
-    expect(titlesOf($overview->shown->flatten()))->toBe(['Over ons', 'Jeugd'])
+    expect(titlesOf($overview->found))->toBe(['Over ons', 'Jeugd'])
         ->and($overview->search->isFiltered())->toBeTrue();
 });
 
-it('finds a page by its name or its address whatever the capitals, with the pages above it', function (string $text): void {
-    $overview = OpenPagesOverview::run(new PageSearch(text: $text));
-
-    expect(titlesOf($overview->shown->flatten()))->toBe(['Onze teams', 'Merwestad 1'])
-        ->and($overview->matches($this->ids['Merwestad 1']))->toBeTrue()
-        ->and($overview->matches($this->ids['Onze teams']))->toBeFalse();
+it('finds a page by its name or its address whatever the capitals, without the page above it', function (string $text): void {
+    expect(titlesOf(OpenPagesOverview::run(new PageSearch(text: $text))->found))->toBe(['Merwestad 1']);
 })->with(['name' => ['MERWESTAD'], 'address' => ['teams/merwestad']]);
 
 it('finds a page by the name of one of its tags, whatever the capitals', function (): void {
@@ -103,28 +99,28 @@ it('finds a page by the name of one of its tags, whatever the capitals', functio
 
     $overview = OpenPagesOverview::run(new PageSearch(text: 'COMPETITIE'));
 
-    expect(titlesOf($overview->shown->flatten()))->toBe(['Onze teams', 'Merwestad 1'])
+    expect(titlesOf($overview->found))->toBe(['Merwestad 1'])
         ->and($overview->tags->namesOf($this->ids['Merwestad 1']))->toBe(['Competitie']);
 });
 
 it('searches within a filter', function (): void {
-    $overview = OpenPagesOverview::run(new PageSearch(text: 'o', filter: PageFilter::Draft));
+    $overview = OpenPagesOverview::run(new PageSearch(text: 'o', filters: [PageFilter::Draft]));
 
-    expect(titlesOf($overview->shown->flatten()))->toBe(['Over ons']);
+    expect(titlesOf($overview->found))->toBe(['Over ons']);
 });
 
 it('leaves the counts and the cards alone while it searches', function (): void {
-    $overview = OpenPagesOverview::run(new PageSearch(text: 'jeugd', filter: PageFilter::Live));
+    $overview = OpenPagesOverview::run(new PageSearch(text: 'jeugd', filters: [PageFilter::Live]));
 
-    expect($overview->shown->isEmpty())->toBeTrue()
+    expect($overview->found)->toBe([])
         ->and($overview->count(PageFilter::All))->toBe(7)
         ->and(titlesOf($overview->inFilter(PageFilter::Draft)))->toBe(['Over ons', 'Jeugd']);
 });
 
 it('never lets an empty page stand out as asking for attention', function (): void {
-    $overview = OpenPagesOverview::run(new PageSearch(filter: PageFilter::Attention));
+    $overview = OpenPagesOverview::run(new PageSearch(filters: [PageFilter::Attention]));
 
-    expect(titlesOf($overview->shown->flatten()))->toBe(['Onze teams'])
+    expect(titlesOf($overview->found))->toBe(['Onze teams'])
         ->and($overview->attention->of($this->ids['Jeugd'])->isEmpty())->toBeTrue();
 });
 

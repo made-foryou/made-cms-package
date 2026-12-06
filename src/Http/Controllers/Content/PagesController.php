@@ -30,7 +30,7 @@ final class PagesController
             editor: $editor,
             screens: ListScreens::run($editor),
             overview: $overview,
-            names: NameEditors::run($overview->shown->editors()),
+            names: NameEditors::run($overview->tree->editors()),
             deleted: ListDeletedPages::run(),
             menus: $menus,
             changed: PageRedirect::justChangedMenu($request),

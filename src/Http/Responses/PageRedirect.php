@@ -215,8 +215,8 @@ final class PageRedirect
     }
 
     /**
-     * The row of a page in a block of the pages screen (in a searched tree the block of the main menu), where saving
-     * its tags goes back to.
+     * The row of a page in a block of the pages screen (in the list of what a search finds the block of the main
+     * menu), where saving its tags goes back to.
      */
     public static function row(string $block, int $pageId): string
     {

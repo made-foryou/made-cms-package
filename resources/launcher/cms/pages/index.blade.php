@@ -85,15 +85,29 @@
                         <span class="melding-tekst">{{ $taggedNotice }}</span>
                     </div>
                 @endif
-                @if ($rows === [])
-                    <p class="leeg">{{ $search === '' ? $t('pages.index.none') : $t('pages.index.none_for', ['search' => $search]) }} <a href="{{ $indexUrl }}">{{ $t('pages.index.show_all') }}</a></p>
-                @elseif ($filtered)
-                    <p class="boom-hint">{!! str_replace(':link', '<a href="'.e($indexUrl).'">'.e($t('pages.index.show_all')).'</a>', e($t('pages.index.part', ['link' => ':link']))) !!}</p>
-                    <ul class="boom" data-tree data-list="main">
-                        @foreach ($rows as $row)
-                            @include('made-cms-package-launcher::cms.pages.partials.row')
-                        @endforeach
-                    </ul>
+                @if ($foundList !== null && $foundList['rows'] === [])
+                    {{-- Design 5.6: one text for every search that finds nothing. --}}
+                    <div class="leeg vondst-leeg">
+                        <strong>{{ $t('pages.filters.none') }}</strong>
+                        <span>{{ $t('pages.filters.none_hint') }}</span>
+                        <a href="{{ $indexUrl }}">{{ $t('pages.filters.clear') }}</a>
+                    </div>
+                @elseif ($foundList !== null)
+                    {{-- Design 5.4: what a search finds over the whole site, flat, with whole addresses; it moves nothing. --}}
+                    <section class="menublok vondst" id="{{ $foundList['id'] }}" aria-labelledby="{{ $foundList['id'] }}-naam">
+                        <div class="menublok-kop">
+                            <span class="menublok-naam" id="{{ $foundList['id'] }}-naam">{{ $foundList['name'] }}</span>
+                            <span class="menublok-aantal">{{ $foundList['count'] }}<span class="sr-only"> {{ $foundList['pages'] }}</span></span>
+                        </div>
+                        <div class="menublok-balk">
+                            <p class="menublok-hint">{{ $foundList['hint'] }}</p>
+                        </div>
+                        <ul class="boom" data-list="{{ $foundList['key'] }}">
+                            @foreach ($foundList['rows'] as $row)
+                                @include('made-cms-package-launcher::cms.pages.partials.row')
+                            @endforeach
+                        </ul>
+                    </section>
                 @else
                     {{-- A block per menu (design 5.1). It opens and closes without a script; pages.js remembers it. --}}
                     @foreach ($blocks as $block)

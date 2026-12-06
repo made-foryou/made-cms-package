@@ -55,20 +55,16 @@ final class OpenPagesOverview
 
         $options = $this->options($pages, $menus, $tags);
         $applied = self::applied($search, $options);
-        $found = array_values(array_filter($pages, fn (PageNode $node): bool => $this->matches($node, $applied, $menus, $tags, $attention)));
-        $matches = array_map(static fn (PageNode $node): int => $node->id, $found);
 
         return new PagesOverview(
             tree: $tree,
-            shown: $applied->isFiltered() ? $tree->keeping(static fn (PageNode $node): bool => in_array($node->id, $matches, true)) : $tree,
-            matches: $matches,
             search: $applied,
             attention: $attention,
             filtered: $filtered,
             inSiteMenu: self::inSomeMenu($tree, $menus),
             menus: $menus,
             tags: $tags,
-            found: $found,
+            found: array_values(array_filter($pages, fn (PageNode $node): bool => $this->matches($node, $applied, $menus, $tags, $attention))),
             options: $options,
         );
     }

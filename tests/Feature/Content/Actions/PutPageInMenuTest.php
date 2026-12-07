@@ -101,3 +101,10 @@ it('puts a page in by its id and hands it back, and refuses a deleted page or on
         ->and(fn () => PutPageInMenu::run($deleted->id, 'footer'))->toThrow(PageNotFound::class, "Page [{$deleted->id}] is not on the site.")
         ->and(fn () => PutPageInMenu::run(missingId(), 'footer'))->toThrow(PageNotFound::class);
 });
+
+it('never puts an article of a collection in a menu', function (): void {
+    $article = Page::factory()->article(newsOverview())->at('/nieuws/open-dag')->create();
+
+    expect(fn () => PutPageInMenu::run($article, 'footer'))->toThrow(PageNotFound::class)
+        ->and(footerOrder())->toBe([]);
+});

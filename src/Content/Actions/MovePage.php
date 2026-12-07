@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Events\PageMoved;
+use Made\CmsPackage\Content\Exceptions\ArticleNotInTree;
 use Made\CmsPackage\Content\Exceptions\CircularPageMove;
 use Made\CmsPackage\Content\Exceptions\HomePageProtected;
 use Made\CmsPackage\Content\Exceptions\InvalidPagePosition;
@@ -37,15 +38,20 @@ final class MovePage
      * @throws HomePageProtected
      * @throws CircularPageMove
      * @throws InvalidPagePosition
+     * @throws ArticleNotInTree
      * @throws PagePathTaken
      * @throws PagePathTooLong when the address of the page or of a page under it gets too long
      */
     public function handle(Page $page, ?int $parentId, ?int $position = null, ?int $editorId = null): Page
     {
+        if ($page->collection !== null) {
+            throw ArticleNotInTree::for($page);
+        }
+
         $page->loadMissing('route');
         $parent = FindParentPage::run($parentId);
 
-        $siblings = Page::query()->childrenOf($parent)->inMenuOrder()->get()->map(static fn (Page $sibling): int => $sibling->id)->all();
+        $siblings = Page::query()->inTree()->childrenOf($parent)->inMenuOrder()->get()->map(static fn (Page $sibling): int => $sibling->id)->all();
         $others = array_values(array_filter($siblings, static fn (int $id): bool => $id !== $page->id));
         $position ??= count($others);
 
@@ -70,7 +76,7 @@ final class MovePage
                     throw PagePathTaken::at($to);
                 }
 
-                $leaving = $sameParent ? [] : Page::query()->childrenOf($page->parent)->inMenuOrder()->get()->map(static fn (Page $sibling): int => $sibling->id)->all();
+                $leaving = $sameParent ? [] : Page::query()->inTree()->childrenOf($page->parent)->inMenuOrder()->get()->map(static fn (Page $sibling): int => $sibling->id)->all();
 
                 $page->parent_id = $parent?->id;
                 $page->position = $position;

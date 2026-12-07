@@ -9,6 +9,7 @@ use Made\CmsPackage\Content\Actions\MovePage;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Events\PageMoved;
+use Made\CmsPackage\Content\Exceptions\ArticleNotInTree;
 use Made\CmsPackage\Content\Exceptions\CircularPageMove;
 use Made\CmsPackage\Content\Exceptions\HomePageProtected;
 use Made\CmsPackage\Content\Exceptions\InvalidPagePosition;
@@ -387,4 +388,23 @@ it('leaves who changed the page last when a gap in the places leaves the page wh
 
     expect($last->refresh()->updated_by)->toBe($before->id)
         ->and(siblingIds(null))->toBe([$first->id, $last->id]);
+});
+
+it('never moves an article of a collection', function (): void {
+    $article = Page::factory()->article(newsOverview())->at('/nieuws/open-dag')->create();
+
+    expect(fn () => MovePage::run($article, null))->toThrow(ArticleNotInTree::class);
+});
+
+it('numbers the pages under the overview page without its articles', function (): void {
+    $overview = newsOverview();
+    $archive = Page::factory()->under($overview)->atPosition(0)->at('/nieuws/archief')->create();
+    $article = Page::factory()->article($overview)->atPosition(0)->at('/nieuws/open-dag')->create();
+    $press = Page::factory()->atPosition(1)->at('/persberichten')->create();
+
+    MovePage::run($press, $overview->id, 0);
+
+    expect(Page::query()->findOrFail($press->id)->position)->toBe(0)
+        ->and(Page::query()->findOrFail($archive->id)->position)->toBe(1)
+        ->and(Page::query()->findOrFail($article->id)->position)->toBe(0);
 });

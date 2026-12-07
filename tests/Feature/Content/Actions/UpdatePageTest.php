@@ -19,6 +19,7 @@ use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Events\PageUpdated;
 use Made\CmsPackage\Content\Events\PageVisibilityChanged;
 use Made\CmsPackage\Content\Events\PublicationScheduled;
+use Made\CmsPackage\Content\Exceptions\ArticleNotInTree;
 use Made\CmsPackage\Content\Exceptions\CircularPageMove;
 use Made\CmsPackage\Content\Exceptions\HomePageProtected;
 use Made\CmsPackage\Content\Exceptions\InvalidPageSlug;
@@ -550,4 +551,33 @@ describe('the tags', function (): void {
             ->and($page->refresh()->title)->toBe('Contact')
             ->and(PageTag::query()->ofPage($page)->count())->toBe(1);
     });
+});
+
+it('keeps an article of a collection under its overview page, without a type, menus or tags', function (string $change): void {
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->at('/nieuws/open-dag')->create(['title' => 'Open dag', 'slug' => 'open-dag']);
+    $changes = match ($change) {
+        'parent' => new PageChanges(title: 'Open dag', slug: 'open-dag', parentId: null, inMenu: false),
+        'type' => new PageChanges(title: 'Open dag', slug: 'open-dag', parentId: $overview->id, inMenu: false, type: new PageTypeChoice('team')),
+        'menus' => new PageChanges(title: 'Open dag', slug: 'open-dag', parentId: $overview->id, inMenu: false, menus: []),
+        default => new PageChanges(title: 'Open dag', slug: 'open-dag', parentId: $overview->id, inMenu: false, tags: new PageTagChoice([])),
+    };
+
+    expect(fn () => UpdatePage::run($article, $changes))->toThrow(ArticleNotInTree::class)
+        ->and(Page::query()->findOrFail($article->id))
+        ->parent_id->toBe($overview->id)
+        ->type->toBeNull();
+})->with(['parent', 'type', 'menus', 'tags']);
+
+it('changes the name and the address of an article under its overview page, and keeps it out of the menu', function (): void {
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->published()->at('/nieuws/open-dag')->create(['title' => 'Open dag', 'slug' => 'open-dag']);
+
+    UpdatePage::run($article, new PageChanges(title: 'Open *dag* 2027', slug: null, parentId: $overview->id, inMenu: true));
+
+    expect($article->refresh()->load('route'))
+        ->title->toBe('Open *dag* 2027')
+        ->in_menu->toBeFalse()
+        ->parent_id->toBe($overview->id)
+        ->and($article->route?->path)->toBe('/nieuws/open-dag-2027');
 });

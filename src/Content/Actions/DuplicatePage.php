@@ -159,13 +159,13 @@ final class DuplicatePage
     }
 
     /**
-     * The ids of the pages under a parent, in the order of the menu.
+     * The ids of the pages of the tree under a parent, in the order of the menu.
      *
      * @return list<int>
      */
     private static function siblingIds(?Page $parent): array
     {
-        return array_values(Page::query()->childrenOf($parent)->inMenuOrder()->get()->map(static fn (Page $sibling): int => $sibling->id)->all());
+        return array_values(Page::query()->inTree()->childrenOf($parent)->inMenuOrder()->get()->map(static fn (Page $sibling): int => $sibling->id)->all());
     }
 
     /**

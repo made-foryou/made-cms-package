@@ -96,7 +96,7 @@ final class DeletePage
             $page->unsetRelation('route');
             $page->delete();
 
-            RenumberPages::run(array_values(Page::query()->childrenOf($page->parent)->inMenuOrder()->get()
+            RenumberPages::run(array_values(Page::query()->inTree()->childrenOf($page->parent)->inMenuOrder()->get()
                 ->map(static fn (Page $sibling): int => $sibling->id)->all()));
 
             if ($destination === null) {

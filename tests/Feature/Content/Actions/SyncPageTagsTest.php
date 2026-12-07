@@ -112,3 +112,10 @@ it('refuses a new name without letters or one that is too long, before it change
     'empty' => ['  ', InvalidTagName::class],
     'too long' => [str_repeat('a', 41), TagNameTooLong::class],
 ]);
+
+it('never tags an article of a collection', function (): void {
+    $article = Page::factory()->article(newsOverview())->at('/nieuws/open-dag')->create();
+
+    expect(fn () => SyncPageTags::run($article, new PageTagChoice([], 'Actie')))->toThrow(PageNotFound::class)
+        ->and(PageTag::query()->count())->toBe(0);
+});

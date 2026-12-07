@@ -64,7 +64,7 @@ final class CreatePage
 
                 RemoveRedirectsAt::run([$path]);
 
-                $last = Page::query()->childrenOf($parent)->max('position');
+                $last = Page::query()->inTree()->childrenOf($parent)->max('position');
 
                 $page = Page::query()->make([
                     'parent_id' => $parent?->id,

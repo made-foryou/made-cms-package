@@ -16,13 +16,16 @@ final class ListPages
     use AsAction;
 
     /**
-     * Every page of the site as a tree in menu order, the pages outside the menu included.
+     * Every page of the site as a tree in menu order, the pages outside the menu included. The articles of a
+     * collection are no part of it, as they are outside the tree; with $articles they hang under their overview page,
+     * for a read that looks a page up by its id whatever it is (PageTree::withoutArticles() gives the tree again).
      */
-    public function handle(): PageTree
+    public function handle(bool $articles = false): PageTree
     {
         $byParent = [];
+        $pages = Page::query()->with('route')->inMenuOrder();
 
-        foreach (Page::query()->with('route')->inMenuOrder()->get() as $page) {
+        foreach (($articles ? $pages : $pages->inTree())->get() as $page) {
             $byParent[$page->parent_id ?? 0][] = $page;
         }
 
@@ -53,6 +56,7 @@ final class ListPages
             draftStartedAt: $page->draft_started_at,
             children: $this->nodes($byParent, $page->id, $depth + 1),
             type: $page->type,
+            collection: $page->collection,
         ), $byParent[$parentId] ?? []);
     }
 }

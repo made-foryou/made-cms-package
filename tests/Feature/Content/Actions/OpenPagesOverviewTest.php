@@ -240,3 +240,13 @@ describe('combining filters', function (): void {
             ->and(foundTitles($overview))->toBe(['Home', 'Over ons', 'Onze teams', 'Merwestad 1', 'Jeugd', 'Privacy', 'Contact']);
     });
 });
+
+it('counts and finds no article of a collection', function (): void {
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->published()->at('/nieuws/open-dag')->create(['title' => 'Open dag']);
+    $pages = OpenPagesOverview::run(new PageSearch);
+
+    expect(array_map(static fn (PageNode $node): int => $node->id, $pages->tree->flatten()))->toContain($overview->id)->not->toContain($article->id)
+        ->and($pages->count(PageFilter::All))->toBe(count($pages->tree->flatten()))
+        ->and(OpenPagesOverview::run(new PageSearch(text: 'open dag'))->found)->toBe([]);
+});

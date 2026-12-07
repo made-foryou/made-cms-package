@@ -68,7 +68,7 @@ final class RestorePage
 
                 RemoveRedirectsAt::run([$path]);
 
-                $last = Page::query()->childrenOf($parent)->max('position');
+                $last = Page::query()->inTree()->childrenOf($parent)->max('position');
 
                 $page->position = is_numeric($last) ? (int) $last + 1 : 0;
                 // Restoring always writes (deleted_at), also when the place stays the same.

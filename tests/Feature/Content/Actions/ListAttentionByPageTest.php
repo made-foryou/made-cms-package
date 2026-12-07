@@ -100,3 +100,10 @@ it('reads the pages, their addresses, their photos without an alt text and their
         ->and($attention->flagged())->toBe($count)
         ->and($attention->reasons())->toContain(AttentionReason::ImageWithoutAlt, AttentionReason::ManyH1, AttentionReason::BrokenLink);
 })->with([3, 30]);
+
+it('leaves the articles of a collection out of the list of pages', function (): void {
+    $overview = newsOverview();
+    Page::factory()->article($overview)->published()->at('/nieuws/open-dag')->create();
+
+    expect(ListAttentionByPage::run()->flagged())->toBe(1);
+});

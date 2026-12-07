@@ -14,7 +14,8 @@ final class FindParentPage
     use AsAction;
 
     /**
-     * The page another page goes under; null for the top of the site.
+     * The page another page goes under; null for the top of the site. An article of a collection is never a parent:
+     * for the tree it is not there.
      *
      * @throws ParentPageNotFound
      * @throws ParentPageDeleted
@@ -25,7 +26,7 @@ final class FindParentPage
             return null;
         }
 
-        $parent = Page::query()->withTrashed()->with('route')->find($id) ?? throw ParentPageNotFound::id($id);
+        $parent = Page::query()->withTrashed()->inTree()->with('route')->find($id) ?? throw ParentPageNotFound::id($id);
 
         if ($parent->trashed()) {
             throw ParentPageDeleted::for($parent);

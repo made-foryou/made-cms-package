@@ -51,13 +51,15 @@ final class OpenRedirectsOverview
     {
         $now = CarbonImmutable::now();
         $since = RateNotFoundPath::since($now);
-        $tree = ListPages::run();
+        // A redirect may lead to an article of a collection, so the destinations are looked up among them too.
+        $pages = ListPages::run(articles: true);
+        $tree = $pages->withoutArticles();
         $deleted = ListDeletedPages::run();
         $redirects = Redirect::query()->with(['route', 'link', 'fromPage'])->get();
         $notFound = AddressHit::query()->outcome(HitOutcome::NotFound)->since($since)->hitsPerPathAndSource();
         $context = MakeRedirectSuggestionContext::run($tree, $deleted, $redirects);
 
-        $rows = $this->rows($redirects, $tree, $deleted, $now, $since, $notFound);
+        $rows = $this->rows($redirects, $pages, $deleted, $now, $since, $notFound);
         $doors = $this->doors($since, $notFound, $context);
         $chains = count(array_filter($rows, static fn (RedirectRow $row): bool => $row->standing === RedirectStanding::Chain));
         $broken = count(array_filter($rows, static fn (RedirectRow $row): bool => ! $row->standing->sendsVisitors()));

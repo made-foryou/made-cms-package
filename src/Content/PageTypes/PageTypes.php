@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Content\PageTypes;
 
 use Illuminate\Container\Container;
+use Made\CmsPackage\Content\Collections\Collection;
 use Made\CmsPackage\Content\Exceptions\DuplicatePageType;
 use Made\CmsPackage\Content\Exceptions\InvalidPageType;
 use Made\CmsPackage\Content\Exceptions\UnknownPageType;
@@ -45,15 +46,20 @@ final class PageTypes
     }
 
     /**
-     * Builds the catalogue from the page type classes in a folder and its sub-folders (PSR-4).
+     * Builds the catalogue from the page type classes in a folder and its sub-folders (PSR-4). A collection there is
+     * passed over: it is the type of its articles, no kind of page an editor chooses.
      */
     public static function discover(string $path, string $namespace, StripTypes $strips): self
     {
         $container = Container::getInstance();
+        $classes = array_filter(
+            ClassesInFolder::find($path, $namespace, PageType::class),
+            static fn (string $class): bool => ! is_subclass_of($class, Collection::class),
+        );
 
         return new self(array_map(
             static fn (string $class): PageType => $container->make($class),
-            ClassesInFolder::find($path, $namespace, PageType::class),
+            array_values($classes),
         ), $strips);
     }
 
@@ -81,9 +87,11 @@ final class PageTypes
     }
 
     /**
+     * The rules of a definition, also for a collection, the page type of its articles.
+     *
      * @throws InvalidPageType
      */
-    private static function check(PageType $type, StripTypes $strips): void
+    public static function check(PageType $type, StripTypes $strips): void
     {
         if (preg_match(StripTypes::KEY_PATTERN, $type->key()) !== 1) {
             throw InvalidPageType::key($type::class, $type->key());

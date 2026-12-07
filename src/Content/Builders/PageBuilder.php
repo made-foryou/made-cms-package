@@ -101,6 +101,30 @@ final class PageBuilder extends Builder
     }
 
     /**
+     * The pages of the tree, the menus and the pages screen: every page that is no article of a collection.
+     */
+    public function inTree(): self
+    {
+        return $this->whereNull('collection');
+    }
+
+    /**
+     * The articles of the collections, or of one collection.
+     */
+    public function articles(?string $collection = null): self
+    {
+        return $collection === null ? $this->whereNotNull('collection') : $this->where('collection', $collection);
+    }
+
+    /**
+     * The pages of a page type of the site.
+     */
+    public function ofType(string $type): self
+    {
+        return $this->where('type', $type);
+    }
+
+    /**
      * The pages at the top of the site, without a parent; the home page is one of them.
      */
     public function roots(): self

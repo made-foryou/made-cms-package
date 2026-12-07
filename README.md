@@ -184,6 +184,8 @@ AssignRoles::run(new RoleAssignment(by: $admin, editor: $editor, roles: [Role::C
 
 In the menu the screens sit in four groups, in this order: your site (pages), collections (news, media, messages), findability (meta tags, alt texts, links, redirects, sitemap, keywords) and management (users and roles, forms, backups, log, domain). `Screen::group()` gives the `ScreenGroup` of a screen.
 
+An article of a [collection](#news) belongs to the news screen: its edit shell, its edit mode and "Bewerken" on the site open for an editor who opens the news, and the pages screen does not know it.
+
 Every screen has its own route, `/made-cms/<screen>` (named `made-cms-package.screens.<screen>`, e.g. `/made-cms/redirects`). The pages screen, the media library, the Meta-overzicht, Alt-teksten, Redirects and the screen Sitemap are built; the other screens show that they are coming until they are. The routes are guarded by the `EnsureScreenAccess` middleware: a guest is sent to the login page, an editor without a role for the screen gets a 403.
 
 ```php
@@ -447,9 +449,65 @@ final class TeamPage extends PageType
 
 A page without a type is an ordinary page ("Gewone pagina"): every strip type, and it starts empty. Without page type classes every page is ordinary, and the wizard for a new page does not ask the type. With them, the wizard asks it first and the editor can change it in the basics of a page. A new type only decides which strip types can be added: strips already on the page stay, also those of a type it does not allow, and publishing never refuses them. A page whose type the site no longer defines keeps its key, takes every strip type and shows the key as "niet meer gedefinieerd".
 
-Every definition is checked against the strip types when the catalogue is built; a mistake (an invalid or duplicate key, an empty `strips()`, a strip type that is not in the catalogue, a default that `strips()` does not allow) throws `InvalidPageType` or `DuplicatePageType` at once. Read the catalogue through `Made\CmsPackage\Content\PageTypes\PageTypes`: `app(PageTypes::class)->all()`, `->has('team')` and `->find('team')`; `ListAllowedStripTypes::run($page->type)` gives the strip types an editor can add to a page.
+Every definition is checked against the strip types when the catalogue is built; a mistake (an invalid or duplicate key, an empty `strips()`, a strip type that is not in the catalogue, a default that `strips()` does not allow) throws `InvalidPageType` or `DuplicatePageType` at once. Read the catalogue through `Made\CmsPackage\Content\PageTypes\PageTypes`: `app(PageTypes::class)->all()`, `->has('team')` and `->find('team')`; `ListAllowedStripTypes::run($page)` gives the strip types an editor can add to a page (the key of a page type works too). A class of a [collection](#news) in the folder is no page type.
 
 Config keys: `page_types.path` (default `app_path('Cms/PageTypes')`) and `page_types.namespace` (default `App\Cms\PageTypes`).
+
+## News
+
+A site with news or a blog defines a collection: one PHP class in `app/Cms/Collections`, found like the page types. A collection is the page type of its articles (`key()`, `label()`, `description()`, `strips()` and `defaults()`, with the same rules) and names the page type of the site whose page lists them:
+
+```php
+namespace App\Cms\Collections;
+
+use Made\CmsPackage\Content\Collections\Collection;
+
+final class News extends Collection
+{
+    public function key(): string
+    {
+        return 'nieuws';
+    }
+
+    public function label(): string
+    {
+        return 'Nieuws';
+    }
+
+    public function overviewType(): string
+    {
+        return 'nieuwsoverzicht'; // a page type in app/Cms/PageTypes
+    }
+
+    public function strips(): array
+    {
+        return ['text', 'gallery'];
+    }
+
+    public function defaults(): array
+    {
+        return ['text'];
+    }
+}
+```
+
+An article is a page: it has a draft, publishing, a planned publication, versions and the edit shell. It hangs under the overview page, the one page with the overview type, and lives at its address plus its own slug (`/nieuws/open-dag`). It stays out of the tree, the menus and the pages screen: it never moves, never gets a page type, a menu or tags (`ArticleNotInTree`), is never the parent of a page and is not copied. The screen Nieuws, where editors find and write the articles, comes in a later version.
+
+- **The overview page.** An editor gives one page the overview type in the wizard or the basics. From then on no other page is offered that type (`ListOfferedPageTypes`), and creating, changing or restoring another page with it is refused (`OverviewPageTaken`). `FindOverviewPage::run($collection)` gives the page, `null` while there is none. While articles hang under it, the overview page keeps its type and cannot be deleted (`PageHasArticles`; its card Weghalen says how many articles hold it). A copy of it is an ordinary page.
+- **Addresses follow.** Change the address of the overview page, or move it, and every article goes along; a published article leaves a permanent redirect at its old address, as a page under it does. Pages under the overview page are allowed (`/nieuws/archief`); an address is never a page and an article at once (`PagePathTaken`).
+- **Your responder** gets an article like any page. `$page->collection` holds the key of its collection (`null` for a page of the tree) and `$page->parent` is the overview page:
+
+```php
+Route::madeCms(fn (Page $page) => view($page->collection === null ? 'page' : 'article', ['page' => $page]));
+```
+
+- **Emphasis in the title.** An editor gives words of the title of an article emphasis with asterisks, as in a heading ("De \*open\* dag"). Print it with `<x-made-cms::emphasis :text="$page->title" />`. The title in Google, a shared link and the name in the edit bar leave the asterisks out (`Emphasis::plain()`), and so does the address made from the title.
+- **Who edits an article** is an editor who opens the screen Nieuws: the edit shell, the edit mode on the site and "Bewerken" in the edit bar follow the screen of the page (`Http\Cms\PageScreen`). The SEO specialist opens the pages but not the news, so it gets the site as a visitor sees it. The routes of the pages screen answer 404 for an article.
+- **One collection for now.** A second class throws `InvalidCollection` when the catalogue is built, and so does an overview type that is no page type of the site. The key is stored with every article (`cms_pages.collection`), so it never changes once an article uses it.
+
+Read the catalogue through `Made\CmsPackage\Content\Collections\Collections`: `all()`, `has('nieuws')`, `find('nieuws')` and `ofOverviewType('nieuwsoverzicht')`. Query with `Page::query()->inTree()` (the pages of the tree), `->articles('nieuws')` and `->ofType('nieuwsoverzicht')`. `ListAllowedStripTypes::run($page)` follows the collection of an article. Articles are not yet in `sitemap.xml`, the Meta-overzicht, Alt-teksten, the link picker or the bin; a redirect to an article works and Redirects shows it as working.
+
+Config keys: `collections.path` (default `app_path('Cms/Collections')`) and `collections.namespace` (default `App\Cms\Collections`).
 
 ## Serving pages
 
@@ -487,7 +545,7 @@ The address of a page is in `$page->route->path`. Addresses live in their own ta
 
 ### Edit mode
 
-The CMS edits a page with the site in an iframe on the same origin, at the address of the page with `?made-cms=edit`. For a logged-in editor who opens the pages screen, the same route then serves the edit mode:
+The CMS edits a page with the site in an iframe on the same origin, at the address of the page with `?made-cms=edit`. For a logged-in editor who opens the screen of the page (the pages screen, or the news screen for an [article](#news)), the same route then serves the edit mode:
 
 - your responder gets the page whatever its status, so also a page that was never published;
 - `RenderStrips::run($page)` and `<x-made-cms::strips>` render the working copy: the draft, or the published strips when there is no draft. Hidden strips stay out;

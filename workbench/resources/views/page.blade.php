@@ -2,7 +2,8 @@
     A page of the CMS as a site renders it: every strip with its view in resources/views/strips. The main heading of the
     page comes from a strip (the hero), as on most sites; the footer has a fixed heading of the site itself. The header
     holds the main menu and the footer the footer menu (MADE-259), as a site reads them. The browser tests serve this
-    page without the menus of the workbench (WorkbenchServiceProvider), so it stays as they know it.
+    page without the menus of the workbench (WorkbenchServiceProvider), so it stays as they know it. An article of the
+    news (MADE-243) has its title as its main heading, with emphasis, under a link back to its overview page.
 --}}
 @php
     $showMenus = app(\Made\CmsPackage\Content\Menus\Menus::class)->has('footer');
@@ -35,7 +36,8 @@
     </script>
     <style>
         [data-laat] main { display: none; }
-        .hero__kop em, .kaart__titel em { color: #b4532a; }
+        .hero__kop em, .kaart__titel em, .bericht__titel em { color: #b4532a; }
+        .kruimelpad { margin: 1em 0 0; font-size: .9em; }
         .tekst > [data-heading-style="h2"] { font-size: 1.5em; }
         .tekst > [data-heading-style="h3"] { font-size: 1.17em; }
         .tekst h3, .tekst h4 { margin: 1.4em 0 .4em; }
@@ -69,7 +71,15 @@
     @endif
 
     <main>
-        <x-made-cms::strips :page="$page" />
+        @if ($page->collection !== null)
+            <article>
+                <p class="kruimelpad"><a href="{{ $page->parent?->route?->path }}">{{ $page->parent?->title }}</a></p>
+                <h1 class="bericht__titel"><x-made-cms::emphasis :text="$page->title" /></h1>
+                <x-made-cms::strips :page="$page" />
+            </article>
+        @else
+            <x-made-cms::strips :page="$page" />
+        @endif
     </main>
 
     <footer>

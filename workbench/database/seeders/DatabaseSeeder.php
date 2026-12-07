@@ -64,7 +64,7 @@ class DatabaseSeeder extends Seeder
         // Logs in with a code (see storage/logs) or with the password "password".
         $this->editor = CreateEditor::run(new NewEditor(email: 'editor@example.com', name: 'Menno Tempelaar', password: 'password', roles: [Role::Admin]))->id;
 
-        // Served by Route::madeCms() in workbench/routes/web.php: "/", "/over-ons", "/over-ons/team", "/fotos", "/downloads" and "/lid-worden" open. "/concept" is
+        // Served by Route::madeCms() in workbench/routes/web.php: "/", "/over-ons", "/over-ons/team", "/fotos", "/downloads", "/lid-worden" and "/nieuws" with its articles open. "/concept" is
         // a draft and answers 404, except to a logged-in editor in the edit mode of the CMS: "/concept?made-cms=edit".
         // The positions give the order of the menu and of the pages screen.
         // The first photo clears the files of the library of an earlier build, so it goes before every other one.
@@ -190,6 +190,31 @@ class DatabaseSeeder extends Seeder
                     .'<ol><li>Kom een kwartier eerder.</li><li>Neem sportschoenen mee.</li><li>Een batje lenen kan.</li></ol>',
             ]),
         ])->create(['title' => 'Lid worden', 'slug' => 'lid-worden']);
+
+        // News (MADE-243): Nieuws lists the articles of the collection "nieuws" (app/Cms/Collections/News.php), each at
+        // its address under it. "De *open* dag" has emphasis in its title; "/nieuws/zomertoernooi" is a draft. There is
+        // no screen to write one yet, so the factory writes them.
+        $news = Page::factory()->published()->atPosition(8)->at('/nieuws')->withStrips([
+            $this->strip('hero', ['kop' => 'Nieuws', 'intro' => '<p>Wat er speelt bij de club.</p>']),
+        ])->create(['title' => 'Nieuws', 'slug' => 'nieuws', 'type' => 'nieuwsoverzicht']);
+        Page::factory()->article($news)->published()->at('/nieuws/open-dag')->withStrips([
+            $this->strip('tekst', [
+                'kop' => ['text' => 'Kom een balletje slaan', 'tag' => 'h2', 'style' => 'h2'],
+                'tekst' => '<p>Op zaterdag 14 maart staat de zaal open voor iedereen. Neem sportschoenen mee; een batje lenen kan.</p>',
+            ]),
+        ])->create(['title' => 'De *open* dag', 'slug' => 'open-dag']);
+        Page::factory()->article($news)->published()->at('/nieuws/kampioen')->withStrips([
+            $this->strip('tekst', [
+                'kop' => ['text' => 'Na een spannende laatste avond', 'tag' => 'h2', 'style' => 'h2'],
+                'tekst' => '<p>Merwestad 1 werd kampioen in de derde divisie en speelt volgend seizoen een klasse hoger.</p>',
+            ]),
+        ])->create(['title' => 'Merwestad 1 kampioen', 'slug' => 'kampioen']);
+        Page::factory()->article($news)->at('/nieuws/zomertoernooi')->withDraft([
+            $this->strip('tekst', [
+                'kop' => ['text' => 'Schrijf je in', 'tag' => 'h2', 'style' => 'h2'],
+                'tekst' => '<p>Het zomertoernooi is in juli, voor leden en hun vrienden.</p>',
+            ]),
+        ])->create(['title' => 'Zomertoernooi', 'slug' => 'zomertoernooi']);
 
         // The factories write the strips without the Actions, so the library learns from them where its photo is.
         RebuildMediaUsage::run();

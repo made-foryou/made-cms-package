@@ -19,7 +19,7 @@ use Made\CmsPackage\Content\Strips\StripType;
 use Made\CmsPackage\Http\Cms\CropStep;
 use Made\CmsPackage\Http\Cms\EditExits;
 use Made\CmsPackage\Http\Cms\MediaBrowser;
-use Made\CmsPackage\Http\Cms\PageLinks;
+use Made\CmsPackage\Http\Cms\PageScreen;
 use Made\CmsPackage\Http\Cms\ReleaseNoteCards;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Cms\SiteAddress;
@@ -49,7 +49,8 @@ final class EditPageResponse
         $t = fn (string $key, array $replace = []): string => (string) __('made-cms-package::cms.edit.'.$key, $replace, $locale);
         $base = request()->getBaseUrl();
         $draft = DraftResponse::data($changes, $page);
-        $pagesUrl = PageLinks::show($page);
+        $screen = PageScreen::of($page);
+        $pagesUrl = PageScreen::url($page);
         $exits = EditExits::of($page)->toArray();
         $site = SiteAddress::of($page);
         // The media element uploads a photo into the folder the editor chose last in the picker, the element of a file
@@ -61,7 +62,7 @@ final class EditPageResponse
             'file' => UploadField::file($folder, MediaKind::Document, MediaKind::Video),
         ]);
 
-        return Shell::respond('made-cms-package-launcher::cms.edit', $editor, $screens, Screen::Pages, [
+        return Shell::respond('made-cms-package-launcher::cms.edit', $editor, $screens, $screen, [
             'page' => [
                 'title' => $page->title,
                 'status' => $page->status->value,
@@ -69,8 +70,11 @@ final class EditPageResponse
             ],
             'draft' => $draft,
             'counts' => PageStripsResponse::counts($strips),
+            // The way back names the screen of the page: Pagina's, or Nieuws for an article.
             'pagesUrl' => $pagesUrl,
-            'scheduleUrl' => PageLinks::basics($page),
+            'pagesText' => $t($screen->value),
+            'pagesLabel' => $t($screen->value.'_label'),
+            'scheduleUrl' => PageScreen::schedule($page),
             'stopUrl' => $exits['stop'],
             // A relative address keeps the frame on the origin of the shell, whatever app.url says.
             'frameUrl' => $site === null ? null : $site.'?'.ResolvePage::QUERY.'='.ResolvePage::EDIT,
@@ -137,6 +141,7 @@ final class EditPageResponse
                         'live' => (string) __('made-cms-package::pages.status.'.PageStatus::Published->value, [], $locale),
                         'draft' => (string) __('made-cms-package::pages.status.'.PageStatus::Draft->value, [], $locale),
                         ...self::texts('cms.edit.bar_texts', $locale),
+                        'pages_waiting' => $t('bar_texts.'.$screen->value.'_waiting'),
                     ],
                     ...($headingLevels ? ['headings' => self::headingTexts($locale)] : []),
                 ],

@@ -8,6 +8,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\View\Component;
 use Made\CmsPackage\Content\Actions\DescribePageMeta;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Strips\Emphasis as EmphasisRule;
 
 /**
  * <x-made-cms::meta :page="$page" />: what the head of a page tells Google and an app that shows a shared link to it,
@@ -47,7 +48,7 @@ final class Meta extends Component implements Htmlable
             $sized ? self::property('og:image:height', (string) $image->height) : null,
             $image?->alt === null ? null : self::property('og:image:alt', $image->alt),
             '<meta name="twitter:card" content="'.($image === null ? 'summary' : 'summary_large_image').'">',
-            '<meta name="made-cms:page" content="'.e($this->page->title).'">',
+            '<meta name="made-cms:page" content="'.e(EmphasisRule::plain($this->page->title)).'">',
         ]));
     }
 

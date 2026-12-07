@@ -20,10 +20,10 @@
                 <svg viewBox="0 0 120 120" width="28" height="28" aria-hidden="true" focusable="false"><rect width="120" height="120" rx="34" fill="#f3f1e8"/><path d="M45 92 L75 28" fill="none" stroke="#be8a1c" stroke-width="21" stroke-linecap="round"/></svg>
             </a>
             {{-- A plain link, so it works without script too; bar.js waits for the side panel to save first. --}}
-            <a class="bewerkbalk-terug" data-slot="bar-pages" href="{{ $pagesUrl }}" aria-label="{{ $t('cms.edit.pages_label') }}">
+            <a class="bewerkbalk-terug" data-slot="bar-pages" href="{{ $pagesUrl }}" aria-label="{{ $pagesLabel }}">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
                 <span class="wachtstreep" data-slot="bar-pages-wait" aria-hidden="true" hidden></span>
-                <span data-slot="bar-pages-text">{{ $t('cms.edit.pages') }}</span>
+                <span data-slot="bar-pages-text">{{ $pagesText }}</span>
             </a>
             <span class="bewerkbalk-streep" aria-hidden="true"></span>
             <span class="bewerkbalk-site">{{ $site }}</span>

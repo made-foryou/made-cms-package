@@ -11,6 +11,7 @@ use Made\CmsPackage\Content\Data\DraftChanges;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\EditExits;
+use Made\CmsPackage\Http\Cms\PageScreen;
 use Made\CmsPackage\Support\Locale;
 
 /**
@@ -65,7 +66,7 @@ final class DraftResponse
             // On a narrow bar the label drops the word "Concept".
             'short_label' => $count === 0 && ! $changes->live ? $t('unpublished_short') : $choice('changes_short'),
             'stop_title' => $changes->live ? $t('stop_title') : $t('stop_title_new'),
-            'stop_text' => $exits->stopsAtPages ? $stopText.' '.$t('stop_to_pages') : $stopText,
+            'stop_text' => $exits->stopsAtPages ? $stopText.' '.$t('stop_to_'.PageScreen::of($page)->value) : $stopText,
             'exits' => $exits->toArray(),
             'scheduled' => $page->publish_at === null ? null : self::scheduled($page->publish_at, $locale),
         ];

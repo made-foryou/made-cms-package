@@ -99,8 +99,10 @@ use Made\CmsPackage\Http\Controllers\Content\UpdateSitemapPageController;
 use Made\CmsPackage\Http\Controllers\Content\UpdateStripController;
 use Made\CmsPackage\Http\Controllers\Content\UploadMediaController;
 use Made\CmsPackage\Http\Middleware\EnsureEditor;
+use Made\CmsPackage\Http\Middleware\EnsurePageScreenAccess;
 use Made\CmsPackage\Http\Middleware\EnsureScanAccess;
 use Made\CmsPackage\Http\Middleware\EnsureScreenAccess;
+use Made\CmsPackage\Http\Middleware\EnsureTreePage;
 use Made\CmsPackage\Http\Middleware\SetLauncherLocale;
 
 /** @var string $prefix */
@@ -205,7 +207,8 @@ Route::prefix($prefix)
             // The pages screen: a block per menu of the site, a page with its basics, a new page, deleting and
             // restoring, and the tags of the pages. Plain forms; a refusal goes back to the form with the error. The tree and the other menus move a
             // page with JSON, because they read the screen again afterwards and keep the focus where the editor is.
-            Route::middleware(EnsureScreenAccess::using(Screen::Pages))->group(function (): void {
+            // An article of a collection belongs to the news screen, never to these routes (EnsureTreePage).
+            Route::middleware([EnsureScreenAccess::using(Screen::Pages), EnsureTreePage::class])->group(function (): void {
                 Route::get('pages', PagesController::class)->name('screens.pages');
                 Route::get('pages/new', NewPageController::class)->name('pages.create');
                 Route::post('pages', StorePageController::class)->name('pages.store');
@@ -239,8 +242,11 @@ Route::prefix($prefix)
                     ->scopeBindings()
                     ->whereNumber(['page', 'version'])
                     ->name('pages.versions.restore');
+            });
 
-                // The edit shell: the page in the edit mode of the site, in a frame of the CMS.
+            // The edit shell: the page in the edit mode of the site, in a frame of the CMS. It opens for an editor who
+            // opens the screen of the page (PageScreen): the pages for a page of the tree, the news for an article.
+            Route::middleware(EnsurePageScreenAccess::class)->group(function (): void {
                 Route::get('pages/{page}/edit', EditPageController::class)->whereNumber('page')->name('pages.edit');
 
                 // The side panel of the edit shell talks JSON, so the shell and the site in its frame stay loaded.
@@ -280,10 +286,10 @@ Route::prefix($prefix)
                 Route::post('pages/{page}/publish', PublishPageController::class)->whereNumber('page')->name('pages.publish');
             });
 
-            // The upload field, the picker and the crop step talk JSON. They stand in the edit shell (the pages) and in
-            // the media library, so they open for an editor who opens one of the two. The list has an address of its own:
-            // made-cms/media is the screen of the library.
-            Route::middleware(EnsureScreenAccess::using(Screen::Pages, Screen::Media))->group(function (): void {
+            // The upload field, the picker and the crop step talk JSON. They stand in the edit shell (of a page or an
+            // article) and in the media library, so they open for an editor who opens one of those screens. The list
+            // has an address of its own: made-cms/media is the screen of the library.
+            Route::middleware(EnsureScreenAccess::using(Screen::Pages, Screen::News, Screen::Media))->group(function (): void {
                 Route::get('media/files', ListMediaController::class)->name('media.files');
                 Route::get('media/folders', ListMediaFoldersController::class)->name('media.folders');
                 Route::put('media/chosen-folder', RememberMediaFolderController::class)->name('media.chosen-folder.update');

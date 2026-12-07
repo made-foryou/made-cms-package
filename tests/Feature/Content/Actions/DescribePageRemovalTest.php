@@ -82,3 +82,16 @@ it('counts the pages under it, which keep it from going', function (): void {
     expect($removal->children)->toBe(3)
         ->and($removal->blocked())->toBeTrue();
 });
+
+it('counts the articles under the overview page of a collection, which keep it from going', function (): void {
+    $overview = newsOverview();
+    Page::factory()->article($overview)->at('/nieuws/open-dag')->create();
+    Page::factory()->article($overview)->at('/nieuws/kerst')->create();
+    Page::factory()->article($overview)->trashed()->create();
+
+    $removal = removalOf($overview);
+
+    expect($removal->articles)->toBe(2)
+        ->and($removal->children)->toBe(0)
+        ->and($removal->blocked())->toBeTrue();
+});

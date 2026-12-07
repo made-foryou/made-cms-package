@@ -18,6 +18,7 @@ use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Events\PageDeleted;
 use Made\CmsPackage\Content\Exceptions\HomePageProtected;
+use Made\CmsPackage\Content\Exceptions\PageHasArticles;
 use Made\CmsPackage\Content\Exceptions\PageHasChildren;
 use Made\CmsPackage\Content\Exceptions\RemovalDestinationRefused;
 use Made\CmsPackage\Content\Models\Link as Destination;
@@ -227,3 +228,23 @@ it('refuses a destination visitors cannot open and writes nothing', function (Cl
     'a page in the bin' => [fn (): int => Page::factory()->published()->create(['slug' => 'weg', 'deleted_at' => now()])->id],
     'a page that is not there' => [fn (): int => missingId()],
 ]);
+
+it('keeps the overview page of a collection while articles hang under it, before it counts its pages', function (): void {
+    Event::fake([PageDeleted::class]);
+    $overview = newsOverview();
+    Page::factory()->article($overview)->at('/nieuws/open-dag')->create();
+    Page::factory()->under($overview)->at('/nieuws/archief')->create();
+
+    expect(fn () => DeletePage::run($overview))->toThrow(PageHasArticles::class)
+        ->and($overview->refresh()->trashed())->toBeFalse();
+    Event::assertNotDispatched(PageDeleted::class);
+});
+
+it('deletes the overview page of a collection whose articles are deleted already', function (): void {
+    $overview = newsOverview();
+    Page::factory()->article($overview)->trashed()->create();
+
+    DeletePage::run($overview);
+
+    expect($overview->refresh()->trashed())->toBeTrue();
+});

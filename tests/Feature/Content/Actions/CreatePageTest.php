@@ -10,6 +10,7 @@ use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Events\PageCreated;
 use Made\CmsPackage\Content\Exceptions\InvalidPageSlug;
+use Made\CmsPackage\Content\Exceptions\OverviewPageTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\ParentPageDeleted;
@@ -277,4 +278,30 @@ it('puts a new page under the overview page last among its pages, whatever its a
 
     expect($page->position)->toBe(1)
         ->and($page->route?->path)->toBe('/nieuws/persberichten');
+});
+
+it('gives a new page the overview type of a collection while no page has it', function (): void {
+    useCollections();
+
+    $page = CreatePage::run(new NewPage(title: 'Nieuws', slug: null, parentId: null, type: 'nieuwsoverzicht'));
+
+    expect($page->type)->toBe('nieuwsoverzicht');
+});
+
+it('refuses the overview type of a collection when another page lists its articles, and creates nothing', function (): void {
+    useCollections();
+    newsOverview();
+
+    expect(fn () => CreatePage::run(new NewPage(title: 'Blog', slug: null, parentId: null, type: 'nieuwsoverzicht')))
+        ->toThrow(OverviewPageTaken::class);
+
+    expect(Page::query()->count())->toBe(1);
+});
+
+it('never puts a page at the address of an article', function (): void {
+    $overview = newsOverview();
+    Page::factory()->article($overview)->at('/nieuws/open-dag')->create();
+
+    expect(fn () => CreatePage::run(new NewPage(title: 'Open dag', slug: null, parentId: $overview->id)))
+        ->toThrow(PagePathTaken::class);
 });

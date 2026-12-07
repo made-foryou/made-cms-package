@@ -10,6 +10,8 @@ use Made\CmsPackage\Content\Exceptions\CircularPageMove;
 use Made\CmsPackage\Content\Exceptions\HomePageProtected;
 use Made\CmsPackage\Content\Exceptions\InvalidPageSlug;
 use Made\CmsPackage\Content\Exceptions\InvalidTagName;
+use Made\CmsPackage\Content\Exceptions\OverviewPageTaken;
+use Made\CmsPackage\Content\Exceptions\PageHasArticles;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\PageSlugTooLong;
@@ -45,6 +47,10 @@ final class UpdatePageController
             $request->reject('parent_id', 'parent_invalid');
         } catch (UnknownPageType) {
             $request->reject('type', 'type_invalid');
+        } catch (OverviewPageTaken) {
+            $request->reject('type', 'type_taken');
+        } catch (PageHasArticles) {
+            $request->reject('type', 'type_has_articles');
         } catch (PublicationMomentPassed) {
             $request->reject('publish_at', 'publish_at_passed');
         } catch (InvalidTagName) {

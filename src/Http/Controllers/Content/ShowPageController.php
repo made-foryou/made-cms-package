@@ -15,6 +15,7 @@ use Made\CmsPackage\Content\Actions\FindFormerAddress;
 use Made\CmsPackage\Content\Actions\FindGooglebotVisit;
 use Made\CmsPackage\Content\Actions\FindMediaFolder;
 use Made\CmsPackage\Content\Actions\ListEditableStrips;
+use Made\CmsPackage\Content\Actions\ListOfferedPageTypes;
 use Made\CmsPackage\Content\Actions\ListOtherMenus;
 use Made\CmsPackage\Content\Actions\ListPageAttention;
 use Made\CmsPackage\Content\Actions\ListPages;
@@ -69,6 +70,7 @@ final class ShowPageController
             shareSaved: PageRedirect::justSavedShare($request, $page),
             attention: ListPageAttention::run($page),
             types: $types,
+            offeredTypes: ListOfferedPageTypes::run($page),
             summary: $summary,
             history: $history,
             restored: PageRedirect::justRestoredVersion($request, $page),

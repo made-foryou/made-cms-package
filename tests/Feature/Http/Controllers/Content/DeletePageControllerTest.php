@@ -97,3 +97,15 @@ it('sends a guest to the login page', function (): void {
 
     expect(Page::query()->find($page->id))->not->toBeNull();
 });
+
+it('refuses the overview page of a collection while articles hang under it', function (): void {
+    $overview = newsOverview();
+    Page::factory()->article($overview)->at('/nieuws/open-dag')->create();
+
+    $this->from('/made-cms/pages/'.$overview->id)
+        ->delete('made-cms/pages/'.$overview->id)
+        ->assertRedirect('/made-cms/pages/'.$overview->id)
+        ->assertSessionHasErrors(['delete' => 'Onder deze pagina staan nog berichten. Zolang die er staan, kan hij niet weg.']);
+
+    expect(Page::query()->find($overview->id))->not->toBeNull();
+});

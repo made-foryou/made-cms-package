@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Http\Controllers\Content;
 use Illuminate\Http\RedirectResponse;
 use Made\CmsPackage\Content\Actions\CreatePage;
 use Made\CmsPackage\Content\Exceptions\InvalidPageSlug;
+use Made\CmsPackage\Content\Exceptions\OverviewPageTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\PageSlugTooLong;
@@ -37,6 +38,8 @@ final class StorePageController
             $request->reject('parent_id', 'parent_invalid');
         } catch (UnknownPageType) {
             $request->reject('type', 'type_invalid');
+        } catch (OverviewPageTaken) {
+            $request->reject('type', 'type_taken');
         }
 
         return PageRedirect::created($page);

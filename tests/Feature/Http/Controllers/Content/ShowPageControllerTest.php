@@ -1433,3 +1433,22 @@ describe('the tags of the page', function (): void {
             ->toContain('<p class="veld-fout" id="made-cms-new_tag-fout">Houd de naam van een tag op hooguit 40 tekens.</p>');
     });
 });
+
+it('offers the overview type of a collection only to the page that lists its articles', function (): void {
+    useCollections();
+    $overview = newsOverview();
+    $about = Page::factory()->at('/over-ons')->create(['title' => 'Over ons']);
+
+    expect(pageScreen($overview))->toContain('<option value="nieuwsoverzicht" selected>Nieuwsoverzicht</option>')
+        ->and(pageScreen($about))->not->toContain('value="nieuwsoverzicht"');
+});
+
+it('keeps the overview page of a collection from going while articles hang under it, and says how many', function (): void {
+    $overview = newsOverview();
+    Page::factory()->article($overview)->at('/nieuws/open-dag')->create();
+    Page::factory()->article($overview)->at('/nieuws/kerst')->create();
+
+    expect(pageScreen($overview))
+        ->toContain('Verwijderen kan nog niet: onder deze pagina staan 2 berichten.')
+        ->toContain('<button type="button" class="knop stil" disabled>Verwijderen</button>');
+});

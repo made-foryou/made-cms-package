@@ -8,12 +8,14 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Made\CmsPackage\Content\Collections\Collections;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\PageSlug;
 use Made\CmsPackage\Content\Data\PageStrips;
 use Made\CmsPackage\Content\Data\PageTagChoice;
 use Made\CmsPackage\Content\Data\Strip;
 use Made\CmsPackage\Content\Events\PageDuplicated;
+use Made\CmsPackage\Content\Exceptions\ArticleNotInTree;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\PageSlugTooLong;
@@ -34,6 +36,7 @@ final class DuplicatePage
     public function __construct(
         private readonly StripTypes $stripTypes,
         private readonly Menus $menus,
+        private readonly Collections $collections,
     ) {}
 
     /**
@@ -43,13 +46,15 @@ final class DuplicatePage
      * and its working copy as its draft, each
      * strip under an id of its own. A strip whose type left the catalogue stays behind: nothing renders it, and the
      * catalogue no longer says which of its values are files. The pages under the page stay where they are, and the
-     * copy was never published. Duplicating the home page gives an ordinary page at the top.
+     * copy was never published. Duplicating the home page gives an ordinary page at the top; duplicating the overview
+     * page of a collection gives a page without a type, because one page lists the articles. An article is never copied.
      *
      * It reads the page again with its row locked, so the copy holds what is stored now, and the share image cannot
      * leave the page before the copy holds it too.
      *
      * @param  int|null  $editorId  the editor who copies it; null when that is not known
      *
+     * @throws ArticleNotInTree
      * @throws ParentPageNotFound
      * @throws ParentPageDeleted
      * @throws PageSlugTooLong
@@ -58,6 +63,10 @@ final class DuplicatePage
      */
     public function handle(Page $page, ?int $editorId = null): Page
     {
+        if ($page->collection !== null) {
+            throw ArticleNotInTree::copy($page);
+        }
+
         $path = null;
 
         try {
@@ -72,7 +81,7 @@ final class DuplicatePage
                     'parent_id' => $parent?->id,
                     'title' => (string) __('made-cms-package::pages.copy.title', ['title' => $original->title], Locale::launcher()),
                     'slug' => $slug->value,
-                    'type' => $original->type,
+                    'type' => $this->collections->ofOverviewType((string) $original->type) === null ? $original->type : null,
                     'position' => $place,
                     'in_menu' => $original->in_menu,
                     'hidden' => $original->hidden,

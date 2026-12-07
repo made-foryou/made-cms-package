@@ -16,6 +16,8 @@ use Made\CmsPackage\Content\Exceptions\ArticleNotInTree;
 use Made\CmsPackage\Content\Exceptions\CircularPageMove;
 use Made\CmsPackage\Content\Exceptions\HomePageProtected;
 use Made\CmsPackage\Content\Exceptions\InvalidPageSlug;
+use Made\CmsPackage\Content\Exceptions\OverviewPageTaken;
+use Made\CmsPackage\Content\Exceptions\PageHasArticles;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\PageSlugTooLong;
@@ -40,11 +42,14 @@ final class UpdatePage
      * publication (SchedulePublication, CancelScheduledPublication), all or nothing. A new parent puts the page last
      * among its new siblings; the pages under it move along and every address follows, an address a published page
      * left sending its visitors on (RewritePagePaths). A new type leaves the strips as they are, also those it does not
-     * allow: it only decides which strip types can be added. An article of a collection keeps its place under its
-     * overview page: it changes its name, its address, its visibility and its planned publication only.
+     * allow: it only decides which strip types can be added. The overview page of a collection keeps its type while
+     * articles hang under it; they follow its address. An article of a collection keeps its place under its overview
+     * page: it changes its name, its address, its visibility and its planned publication only.
      *
      * @throws ArticleNotInTree when an article would get another parent, a type, menus or tags
      * @throws UnknownPageType when the type is not in the catalogue and the page does not have it already
+     * @throws PageHasArticles when the overview page of a collection would get another type
+     * @throws OverviewPageTaken when another page lists the articles of the collection of the type
      * @throws ParentPageNotFound
      * @throws ParentPageDeleted
      * @throws InvalidPageSlug
@@ -79,6 +84,14 @@ final class UpdatePage
 
         if ($type !== null && $type !== $page->type && ! $this->types->has($type)) {
             throw UnknownPageType::key($type);
+        }
+
+        if ($type !== $page->type) {
+            if (Page::query()->articles()->childrenOf($page)->exists()) {
+                throw PageHasArticles::for($page);
+            }
+
+            CheckOverviewType::run($type, $page);
         }
 
         $page->fill(['title' => trim($changes->title), 'slug' => $slug->value, 'in_menu' => $article ? $page->in_menu : $changes->inMenu]);

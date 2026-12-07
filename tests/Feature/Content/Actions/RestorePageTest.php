@@ -13,6 +13,7 @@ use Made\CmsPackage\Content\Data\PageChanges;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\RestoredPage;
 use Made\CmsPackage\Content\Events\PageRestored;
+use Made\CmsPackage\Content\Exceptions\OverviewPageTaken;
 use Made\CmsPackage\Content\Exceptions\PageNotDeleted;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
@@ -194,4 +195,21 @@ it('puts the restored page last in the other menus it was in', function (): void
     RestorePage::run($page);
 
     expect(MenuItem::query()->inMenu('footer')->ofPagesNotDeleted()->inMenuOrder()->pluck('page_id')->all())->toBe([$contact->id, $terms->id, $page->id]);
+});
+
+it('refuses to bring back the overview page of a collection once another page lists its articles', function (): void {
+    useCollections();
+    $overview = deletedPage(newsOverview());
+    $blog = newsOverview('/blog');
+
+    expect(fn () => RestorePage::run($overview))->toThrow(OverviewPageTaken::class)
+        ->and(Page::query()->withTrashed()->findOrFail($overview->id)->trashed())->toBeTrue()
+        ->and(Page::query()->findOrFail($blog->id)->type)->toBe('nieuwsoverzicht');
+});
+
+it('brings back the overview page of a collection with its type while no other page has it', function (): void {
+    useCollections();
+    $overview = deletedPage(newsOverview());
+
+    expect(RestorePage::run($overview)->page)->type->toBe('nieuwsoverzicht')->trashed()->toBeFalse();
 });

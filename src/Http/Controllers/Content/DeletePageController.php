@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Http\Controllers\Content;
 use Illuminate\Http\RedirectResponse;
 use Made\CmsPackage\Content\Actions\DeletePage;
 use Made\CmsPackage\Content\Exceptions\HomePageProtected;
+use Made\CmsPackage\Content\Exceptions\PageHasArticles;
 use Made\CmsPackage\Content\Exceptions\PageHasChildren;
 use Made\CmsPackage\Content\Exceptions\RemovalDestinationRefused;
 use Made\CmsPackage\Content\Models\Page;
@@ -24,6 +25,8 @@ final class DeletePageController
             $removed = DeletePage::run($page, $request->destinationId(), $request->editorId());
         } catch (RemovalDestinationRefused) {
             $request->reject('destination', 'destination_invalid');
+        } catch (PageHasArticles) {
+            $request->reject('delete', 'has_articles');
         } catch (PageHasChildren) {
             $request->reject('delete', 'has_children');
         } catch (HomePageProtected) {

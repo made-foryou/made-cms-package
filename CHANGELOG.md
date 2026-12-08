@@ -12,6 +12,9 @@
 - `UpdateArticleBasics` stores the title, the address and the author of an article at once (`ArticleBasics`), and `UpdateArticleListing` its photo and summary (`ArticleListing`), all or nothing (MADE-244). Both refuse a page of the tree (`NotAnArticle`); a summary that is too long throws `ArticleSummaryTooLong`, and a photo a shared link cannot show (gone, a document or an svg) `ArticlePhotoRefused`.
 - `Http\Site\Article::of($page)` gives the site an article (MADE-244): its title, date (in `app.timezone`), the name of its author, photo (with `srcset`), summary (its own, else the opening of its text) and the number of words of its running text, from which the site works out the time it takes to read; `toArray()` for Inertia, the date as ISO 8601. `DescribeArticle::run($page)` gives the same with the id of the author. In the edit mode the words and the opening follow the draft.
 - The photo of an article counts as used in the media library (MADE-244), named "Foto bij het bericht" and linked to the edit shell of the article. Hosts that published `lang/vendor/made-cms-package` add `media.places.photo`.
+- The news screen (`/made-cms/news`, MADE-245) lists every article of the collection: four cards of how the news stands, then "Nog niet op de site" (planned, then drafts) and "Op de site" (newest first), each a group that opens and closes. A row shows the photo, the title, the short address, what the article asks for attention or how it stands, when it appeared or changed and by whom, its pill (Live, Ingepland, Concept) and "Bewerken". "Zoek een bericht", the window Status and the switches "Vraagt aandacht" and "Wijzigingen in concept" show one list "Gevonden", with chips and "Wis filters", in the address as `?q=…&status[]=live&attention=1&changes=1`. The articles on the site and what a search finds come 50 at a time with "Meer tonen" (`?shown=100`). Without an overview page the screen links to a new page with the overview type chosen and to the pages screen. A site without a collection still shows "komt eraan". Its texts are in the new `news.php` of the translations.
+- `OpenNewsOverview::run($collection, new NewsSearch(...))` gives the overview of the news screen (`NewsOverview`, with `ListedArticle`s), and `ArticleState::of($status, $publishAt)` the word of an article: live, planned or draft (MADE-245).
+- The wizard for a new page takes `?type=` to choose a page type beforehand, when it offers that type (MADE-245).
 
 ### Changed
 
@@ -20,6 +23,7 @@
 - The routes of the edit shell (`pages/{page}/edit`, the strips, the draft and publishing) are guarded by `EnsurePageScreenAccess`, the screen of the page, instead of the pages screen alone; the upload field, the picker and the crop step open for an editor who opens the pages, the news or the media (MADE-243). The route names stay.
 - `PageRemoval` has `articles` next to `children` (MADE-243), and `PageNode` has `collection`.
 - `PagePlace` has a second case, `Photo`, the photo of an article (MADE-244): code of the site that matches every case of it also handles `Photo`.
+- `ListAttentionByPage::run()` takes the key of a collection, for what its articles ask for attention; without it, it gives the pages of the tree as before (MADE-245).
 
 ## [v0.5.0](https://github.com/made-foryou/made-cms-package/releases/tag/v0.5.0) - 2026-12-06
 

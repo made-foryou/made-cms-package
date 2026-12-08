@@ -491,7 +491,7 @@ final class News extends Collection
 }
 ```
 
-An article is a page: it has a draft, publishing, a planned publication, versions and the edit shell. It hangs under the overview page, the one page with the overview type, and lives at its address plus its own slug (`/nieuws/open-dag`). It stays out of the tree, the menus and the pages screen: it never moves, never gets a page type, a menu or tags (`ArticleNotInTree`), is never the parent of a page and is not copied. The screen Nieuws, where editors find and write the articles, comes in a later version.
+An article is a page: it has a draft, publishing, a planned publication, versions and the edit shell. It hangs under the overview page, the one page with the overview type, and lives at its address plus its own slug (`/nieuws/open-dag`). It stays out of the tree, the menus and the pages screen: it never moves, never gets a page type, a menu or tags (`ArticleNotInTree`), is never the parent of a page and is not copied. Editors find the articles on [the news screen](#the-news-screen); writing a new one from there comes in a later version.
 
 - **The overview page.** An editor gives one page the overview type in the wizard or the basics. From then on no other page is offered that type (`ListOfferedPageTypes`), and creating, changing or restoring another page with it is refused (`OverviewPageTaken`). `FindOverviewPage::run($collection)` gives the page, `null` while there is none. While articles hang under it, the overview page keeps its type and cannot be deleted (`PageHasArticles`; its card Weghalen says how many articles hold it). A copy of it is an ordinary page.
 - **Addresses follow.** Change the address of the overview page, or move it, and every article goes along; a published article leaves a permanent redirect at its old address, as a page under it does. Pages under the overview page are allowed (`/nieuws/archief`); an address is never a page and an article at once (`PagePathTaken`).
@@ -551,6 +551,18 @@ The site gets an article with `Made\CmsPackage\Http\Site\Article::of($page)`: it
 ```
 
 For Inertia hand `Article::of($page)->toArray()` to the page as a prop: the same fields, the date as ISO 8601 in `app.timezone` (`'2026-12-08T10:30:00+01:00'`).
+
+### The news screen
+
+The news screen at `/made-cms/news` lists every article of the collection, for every editor who opens `Screen::News` (the menu lists it under "Verzamelingen", without a number). A site without a collection still shows "komt eraan" there.
+
+- **How the news stands**: four cards above the list count the live articles (and the day the latest appeared), the planned ones (and when the next appears), the ones with changes in a draft (split in never published and live with changes) and the ones that ask for attention (with why).
+- **Two groups**: "Nog niet op de site", the planned articles by the moment they appear and then the drafts, last changed first; and "Op de site", newest first by the date of the article, as the overview page shows them. Each group opens and closes; the browser remembers it next to the blocks of the pages screen. A row shows the photo of the article small, its title (which opens it in the edit shell for now), its address short (`…/open-dag`, the whole address on hover), what it asks for attention or how it stands ("verschijnt op 1 november om 09:00", "nog leeg, nooit gepubliceerd", "concept sinds 5 dec"), when it appeared and its author or when it changed and by whom, its pill (Live, Ingepland or Concept) and "Bewerken". The CMS counts no visitors per article; they come with the statistics of Google.
+- **Search and filters**: "Zoek een bericht" finds an article by a piece of its title or address; the window Status (Live, Ingepland, Concept) and the switches "Vraagt aandacht" and "Wijzigingen in concept" narrow it, each with its number of articles over the whole collection. The list then shows one list "Gevonden", what is not on the site yet first, with a chip per choice and "Wis filters". It works as on the pages screen, also without a script, and lives in the address: `?q=open&status[]=live&status[]=planned&attention=1&changes=1`.
+- **Hundreds of articles**: what is not on the site yet always shows whole; the articles on the site and what a search finds come 50 at a time, with "Meer tonen" (`?shown=100`, the focus on the first article that came in). The counts and the search cover every article.
+- **Before the overview page exists** the screen says how to get it: "Nieuwe pagina" opens the wizard with the overview type chosen (`/made-cms/pages/new?type=nieuwsoverzicht`; `?type=` chooses any type the wizard offers), and "Naar Pagina’s" leads to a page that exists, to give it the type in its basics. Once the overview page is published, "Nieuws op de site" opens it.
+
+`OpenNewsOverview::run($collection, new NewsSearch(text: 'open', states: [ArticleState::Live], attention: true))` gives the same overview: the overview page, both groups in their order, what the search finds (`$found`), the options of Status with their counts and what each article asks for attention. `ArticleState::of($page->status, $page->publish_at)` is the word of an article, and `ListAttentionByPage::run('nieuws')` what every article of a collection asks for attention. Until an article has a description of its own for Google, every live article asks for one.
 
 ## Serving pages
 

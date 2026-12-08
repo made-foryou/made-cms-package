@@ -24,6 +24,10 @@
 //
 // A block opens and closes without this script (details); the browser remembers per site what an editor closed.
 //
+// The news screen uses this script too, for its search, its filters, its groups and its rounds of articles: it has the
+// same markup (data-pages, data-swap, data-block) and no list to move a page in (data-tree). The keys of its groups hold
+// an underscore (NewsResponse::UPCOMING, LIVE), which no key of a menu holds, so their state never meets a block's.
+//
 // The window with the tags of a row is a plain form that works without this script, with only the tags of the page.
 // The script fills it with every tag (template[data-tag-options], with their counts), keeps the ticks of the page,
 // hides the tags that do not hold what the editor types and says what "Maak" makes; Escape or a click beside it
@@ -642,7 +646,9 @@ if (host !== null) {
             refresh(formAddress());
         });
 
-        /* A chip, "Wis filters" or a tag of a row: a plain link, shown in place unless the editor opens it elsewhere. */
+        /* A chip, "Wis filters", a tag of a row or the next round of articles: a plain link, shown in place unless the
+         * editor opens it elsewhere. The focus goes to what the link names (data-focus: the first article that came in),
+         * else back to the link itself when it is still there. */
         host.addEventListener('click', (event) => {
             const link = event.target.closest('a[data-filter-link]');
 
@@ -652,7 +658,7 @@ if (host !== null) {
 
             event.preventDefault();
             window.clearTimeout(typing);
-            refresh(new URL(link.href), { keep: false, focus: link.id === '' ? null : link.id });
+            refresh(new URL(link.href), { keep: false, focus: link.dataset.focus ?? (link.id === '' ? null : link.id) });
         });
 
         host.addEventListener('toggle', (event) => {

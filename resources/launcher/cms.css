@@ -11609,3 +11609,49 @@ a.sitemaprij-elders {
         font-size: 21px;
     }
 }
+
+/* The news screen (design Nieuws 1.1): an article is a row of the pages screen with its photo small in front. */
+.berichtrij-beeld {
+    display: flex;
+    flex: 0 0 64px;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    overflow: hidden;
+    border: 1.5px solid var(--made-rand);
+    border-radius: var(--made-radius-s);
+    background: var(--made-oppervlak);
+    color: var(--made-inhoud-subtiel);
+}
+
+.berichtrij-beeld img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.berichtrij-beeld.leeg {
+    border-style: dashed;
+}
+
+/* The way to the next round, under the list, with how many of how many it shows. */
+.berichtlijst-meer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin: 0;
+    padding: 0 16px;
+}
+
+@media (max-width: 720px) {
+    .berichtrij-beeld {
+        flex-basis: 48px;
+        height: 34px;
+    }
+
+    /* What still needs doing and the buttons go under the title, in line with it: past the photo and the gap. */
+    .boomrij.berichtrij :is(.boomrij-meta, .boomrij-acties) {
+        padding-left: 58px;
+    }
+}

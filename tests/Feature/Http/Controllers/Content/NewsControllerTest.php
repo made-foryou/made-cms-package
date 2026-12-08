@@ -1,0 +1,385 @@
+<?php
+
+declare(strict_types=1);
+
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Made\CmsPackage\Access\Enums\Role;
+use Made\CmsPackage\Access\Enums\Screen;
+use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Models\Media;
+use Made\CmsPackage\Content\Models\Page;
+
+beforeEach(function (): void {
+    config(['app.url' => 'http://localhost', 'app.name' => 'TTV Merwestad']);
+    Storage::fake('public');
+    $this->travelTo(CarbonImmutable::parse('2026-10-20 10:00:00'));
+});
+
+function newsScreen(string $query = '', Role $role = Role::ContentManager): string
+{
+    return (string) test()->actingAs(Editor::factory()->withRoles($role)->create(), 'made-cms')
+        ->get('made-cms/news'.$query)
+        ->assertOk()
+        ->getContent();
+}
+
+/**
+ * The row of an article, from its opening tag to its end.
+ */
+function articleRow(string $html, Page $article): string
+{
+    return str($html)->after('id="made-cms-bericht-'.$article->id.'"')->before('</li>')->value();
+}
+
+/**
+ * The titles of the rows of a part of the screen, in their order.
+ *
+ * @return list<string>
+ */
+function articleTitlesIn(string $html): array
+{
+    preg_match_all('/<a class="boomrij-naam" id="made-cms-bericht-\d+-titel" href="[^"]*">([^<]*)<\/a>/', $html, $matches);
+
+    return $matches[1];
+}
+
+/**
+ * A live article with a description for Google, so it asks no attention.
+ */
+function liveArticle(Page $overview, string $slug, string $title, CarbonImmutable $dated): Page
+{
+    return Page::factory()->article($overview)->published()->at('/nieuws/'.$slug)->datedAt($dated)
+        ->withMeta(null, 'Een omschrijving voor Google.')
+        ->create(['title' => $title, 'slug' => $slug]);
+}
+
+it('opens the news screen at its own address', function (): void {
+    expect(route('made-cms-package.screens.news', [], false))->toBe('/made-cms/news');
+});
+
+it('opens for the roles that open the news screen, and for no other', function (Role $role): void {
+    useCollections();
+    $response = $this->actingAs(Editor::factory()->withRoles($role)->create(), 'made-cms')->get('made-cms/news');
+
+    if (in_array(Screen::News, $role->screens(), true)) {
+        $response->assertOk()->assertSee('<h1 id="made-cms-titel">Nieuws</h1>', false)->assertDontSee('wordt nog gebouwd');
+    } else {
+        $response->assertForbidden();
+    }
+})->with(Role::cases());
+
+it('sends a guest to the login page', function (): void {
+    useCollections();
+
+    $this->get('made-cms/news')->assertRedirect(route('made-cms-package.login'));
+});
+
+it('is never stored by a cache, framed or indexed', function (): void {
+    useCollections();
+    $response = $this->actingAs(Editor::factory()->create(), 'made-cms')
+        ->get('made-cms/news')
+        ->assertHeader('X-Frame-Options', 'DENY')
+        ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+
+    expect($response->headers->getCacheControlDirective('no-store'))->toBeTrue();
+});
+
+it('says the screen is still coming while the site has no news', function (): void {
+    expect(newsScreen())->toContain('Dit onderdeel van het CMS wordt nog gebouwd.')
+        ->not->toContain('Alle berichten');
+});
+
+it('marks the screen in the menu, without a number', function (): void {
+    useCollections();
+    $overview = newsOverview();
+    Page::factory()->article($overview)->at('/nieuws/concept')->create();
+
+    $html = newsScreen();
+
+    expect($html)->toContain('href="/made-cms/news" aria-current="page"')
+        ->and(str($html)->after('href="/made-cms/news" aria-current="page"')->before('</a>')->value())->not->toMatch('/\d/');
+});
+
+describe('before a page lists the articles', function (): void {
+    it('says how to get that page: a new page with its type chosen, or a page that exists', function (): void {
+        useCollections();
+
+        expect(newsScreen())
+            ->toContain('Eerst een pagina voor je nieuws')
+            ->toContain('Die pagina heeft de soort Nieuwsoverzicht.')
+            ->toContain('<a class="knop" href="/made-cms/pages/new?type=nieuwsoverzicht">Nieuwe pagina</a>')
+            ->toContain('<a class="tekstlink" href="/made-cms/pages">Naar Pagina’s</a>')
+            ->toContain('Alle berichten van je site, het nieuwste bovenaan. De tekst schrijf je op de site zelf')
+            ->not->toContain('Nieuws op de site')
+            ->not->toContain('Alle berichten</h2>')
+            ->not->toContain('pages.js');
+    });
+
+    it('still lists the articles that lost their page', function (): void {
+        useCollections();
+        $overview = newsOverview();
+        Page::factory()->article($overview)->at('/nieuws/los')->create(['title' => 'Los bericht']);
+        $overview->update(['type' => null]);
+
+        expect(newsScreen())->toContain('Eerst een pagina voor je nieuws')
+            ->toContain('Los bericht')
+            ->toContain('Het nieuwste bovenaan.</p>');
+    });
+});
+
+it('links to the news on the site once its page is published, and says there are no articles yet', function (): void {
+    useCollections();
+    newsOverview();
+
+    expect(newsScreen())
+        ->toContain('Wat je publiceert, staat vanzelf op /nieuws.')
+        ->toContain('href="/nieuws" target="_blank" rel="noopener" aria-label="Nieuws op de site, /nieuws, opent in een nieuw tabblad">Nieuws op de site')
+        ->toContain('Er zijn nog geen berichten.')
+        ->not->toContain('Eerst een pagina voor je nieuws')
+        ->not->toContain('data-pages-filters')
+        ->not->toContain('pages.js');
+});
+
+it('leaves out the link to the site while the page of the news is a draft', function (): void {
+    useCollections();
+    Page::factory()->at('/nieuws')->create(['title' => 'Nieuws', 'slug' => 'nieuws', 'type' => 'nieuwsoverzicht']);
+
+    expect(newsScreen())->toContain('staat vanzelf op /nieuws.')
+        ->not->toContain('Nieuws op de site');
+});
+
+describe('with articles', function (): void {
+    beforeEach(function (): void {
+        useCollections();
+        $this->overview = newsOverview();
+        $this->author = Editor::factory()->create(['name' => 'Marieke de Vries']);
+        $this->changer = Editor::factory()->create(['name' => 'Joost Bakker']);
+
+        $this->open = liveArticle($this->overview, 'open-dag', '*Open* dag op 2 november', CarbonImmutable::parse('2026-10-15 12:00'));
+        $this->open->update(['author_id' => $this->author->id, 'photo_id' => Media::factory()->create()->id]);
+        $this->clubkampioen = Page::factory()->article($this->overview)->published()->at('/nieuws/clubkampioen')
+            ->datedAt(CarbonImmutable::parse('2026-10-02 12:00'))->withDraft([storedStrip('hero')])
+            ->create(['title' => 'Clubkampioen 2026', 'slug' => 'clubkampioen']);
+        $this->planned = Page::factory()->article($this->overview)->at('/nieuws/najaar')
+            ->scheduledAt(CarbonImmutable::parse('2026-11-01 09:00'))->withDraft([storedStrip('hero')])
+            ->create(['title' => 'Najaarscompetitie', 'slug' => 'najaar', 'updated_by' => $this->changer->id]);
+        $this->draft = Page::factory()->article($this->overview)->at('/nieuws/jeugd')
+            ->create(['title' => 'Jeugdtraining', 'slug' => 'jeugd', 'updated_at' => CarbonImmutable::parse('2026-10-19 08:00')]);
+    });
+
+    it('shows how the news stands in four cards', function (): void {
+        $cards = str(newsScreen())->after('<section class="stand" aria-label="Stand van zaken" data-swap="cards">')->before('</section>')->value();
+
+        expect($cards)
+            ->toContain('<span class="standkaart-getal">2</span>')
+            ->toContain('berichten live')
+            ->toContain('het laatste op 15 oktober')
+            ->toContain('ingepland')
+            ->toContain('verschijnt op 1 november om 09:00')
+            ->toContain('met wijzigingen in concept')
+            ->toContain('1 nog nooit gepubliceerd, 1 live met wijzigingen')
+            ->toContain('vraagt aandacht')
+            ->toContain('omschrijving leeg');
+    });
+
+    it('lists what is not on the site yet and what is, each in its own group that remembers whether it is open', function (): void {
+        $html = newsScreen();
+        $upcoming = str($html)->after('data-block="news_upcoming"')->before('</section>')->value();
+        $live = str($html)->after('data-block="news_live"')->before('</section>')->value();
+
+        expect($upcoming)->toContain('Nog niet op de site')
+            ->toContain('Wat klaarstaat en waar je aan werkt. Bezoekers zien dit nog niet.')
+            ->toContain('<details class="menublok-klap" open data-block-toggle>')
+            ->and(articleTitlesIn($upcoming))->toBe(['Najaarscompetitie', 'Jeugdtraining'])
+            ->and($live)->toContain('Op de site')
+            ->toContain('Het nieuwste bovenaan, zoals op /nieuws.')
+            ->and(articleTitlesIn($live))->toBe(['Open dag op 2 november', 'Clubkampioen 2026'])
+            ->and($html)->toContain('<section class="blok" aria-labelledby="made-cms-alle" data-pages data-config="{}">')
+            ->toContain('/made-cms/launcher/pages.js');
+    });
+
+    it('shows an article with its photo, its short address, its pill and the way to edit it', function (): void {
+        $row = articleRow(newsScreen(), $this->open);
+        $photo = Media::query()->findOrFail($this->open->photo_id);
+
+        expect($row)
+            ->toContain('<img src="'.Storage::disk('public')->url($photo->thumb_path).'" alt="" loading="lazy" decoding="async">')
+            ->toContain('<a class="boomrij-naam" id="made-cms-bericht-'.$this->open->id.'-titel" href="/made-cms/pages/'.$this->open->id.'/edit">Open dag op 2 november</a>')
+            ->toContain('<span class="boomrij-pad" title="/nieuws/open-dag">…/open-dag</span>')
+            ->toContain('15 okt · Marieke de Vries')
+            ->toContain('<span class="status live">Live</span>')
+            ->toContain('aria-label="Open dag op 2 november bewerken op de site"');
+    });
+
+    it('says what an article asks, and when it appears or changed', function (): void {
+        $html = newsScreen();
+
+        expect(articleRow($html, $this->clubkampioen))->toContain('<span class="boomrij-stip" aria-hidden="true"></span>')
+            ->toContain('omschrijving leeg, concept sinds vandaag')
+            ->toContain('2 okt')
+            ->and(articleRow($html, $this->planned))->toContain('verschijnt op 1 november om 09:00')
+            ->toContain('vandaag · Joost Bakker')
+            ->toContain('<span class="status gepland">Ingepland</span>')
+            ->not->toContain('boomrij-stip')
+            ->and(articleRow($html, $this->draft))->toContain('nog leeg, nooit gepubliceerd')
+            ->toContain('gisteren')
+            ->toContain('<span class="status">Concept</span>')
+            ->toContain('berichtrij-beeld leeg');
+    });
+
+    it('says when the planned changes of a live article appear', function (): void {
+        $this->open->forceFill(['publish_at' => CarbonImmutable::parse('2026-10-22 07:30'), 'draft_strips' => [storedStrip('hero')], 'draft_started_at' => now()])->save();
+
+        expect(articleRow(newsScreen(), $this->open))->toContain('concept sinds vandaag, wijzigingen verschijnen op 22 oktober om 07:30');
+    });
+
+    it('offers the statuses and the switches with their articles over the whole collection', function (): void {
+        $filters = str(newsScreen())->after('data-swap="filters">')->before('</form>')->value();
+
+        expect($filters)
+            ->toContain('id="made-cms-filter-status-live"')
+            ->toContain('id="made-cms-filter-status-planned"')
+            ->toContain('id="made-cms-filter-status-draft"')
+            ->toContain('Concept: nog nooit gepubliceerd.')
+            ->toContain('<input type="checkbox" name="attention" value="1"><span class="filter-bol" aria-hidden="true"></span>Vraagt aandacht <span class="filter-aantal">1</span>')
+            ->toContain('<input type="checkbox" name="changes" value="1">Wijzigingen in concept <span class="filter-aantal">2</span>');
+    });
+
+    it('shows what a status finds in one list, with a chip, the count and the way back', function (): void {
+        $html = newsScreen('?status[]=planned&status[]=live');
+        $list = str($html)->after('data-swap="list"')->value();
+
+        expect($list)->toContain('data-address="/made-cms/news?status%5B%5D=live&amp;status%5B%5D=planned"')
+            ->toContain('3 van 4 berichten')
+            ->toContain('<a class="filterchip" href="/made-cms/news?status%5B%5D=planned"')
+            ->toContain('href="/made-cms/news" data-filter-link>Wis filters</a>')
+            ->toContain('Gevonden')
+            ->not->toContain('data-block="news_upcoming"')
+            ->and(articleTitlesIn($list))->toBe(['Najaarscompetitie', 'Open dag op 2 november', 'Clubkampioen 2026']);
+    });
+
+    it('finds an article by its title or its address, and by what it asks', function (): void {
+        expect(articleTitlesIn(str(newsScreen('?q=OPEN'))->after('data-swap="list"')->value()))->toBe(['Open dag op 2 november'])
+            ->and(articleTitlesIn(str(newsScreen('?q=jeugd'))->after('data-swap="list"')->value()))->toBe(['Jeugdtraining'])
+            ->and(articleTitlesIn(str(newsScreen('?attention=1'))->after('data-swap="list"')->value()))->toBe(['Clubkampioen 2026'])
+            ->and(articleTitlesIn(str(newsScreen('?changes=1'))->after('data-swap="list"')->value()))->toBe(['Najaarscompetitie', 'Clubkampioen 2026']);
+    });
+
+    it('says when a search finds nothing', function (): void {
+        expect(newsScreen('?q=bestaat-niet'))
+            ->toContain('Geen berichten met deze filters.')
+            ->toContain('0 van 4 berichten');
+    });
+
+    it('never refuses its address', function (string $query): void {
+        expect(newsScreen($query))->toContain('Alle berichten</h2>');
+    })->with([
+        'an unknown status' => ['?status[]=hidden'],
+        'a nested list' => ['?status[][]=live&q[]=x'],
+        'a switch with a word' => ['?attention=nee&changes=misschien'],
+        'a round that is none' => ['?shown=abc'],
+        'too many rounds' => ['?shown=999999999'],
+    ]);
+});
+
+describe('in rounds', function (): void {
+    beforeEach(function (): void {
+        useCollections();
+        $this->overview = newsOverview();
+        Page::factory()->count(52)->article($this->overview)->published()->withMeta(null, 'Omschrijving.')
+            ->sequence(fn ($sequence): array => [
+                'title' => 'Bericht '.($sequence->index + 1),
+                'slug' => 'bericht-'.($sequence->index + 1),
+                'dated_at' => CarbonImmutable::parse('2026-10-01')->addHours($sequence->index),
+            ])
+            ->create()
+            ->each(fn (Page $page) => $page->route()->create(['path' => '/nieuws/'.$page->slug]));
+    });
+
+    it('shows a round of the articles on the site, with the way to the next and where the focus goes', function (): void {
+        $html = newsScreen();
+        $next = Page::query()->where('title', 'Bericht 2')->firstOrFail();
+        $live = str($html)->after('data-block="news_live"')->before('</section>')->value();
+
+        expect(articleTitlesIn($live))->toHaveCount(50)
+            ->and($live)->toContain('<a class="actie klein" href="/made-cms/news?shown=100" data-filter-link data-focus="made-cms-bericht-'.$next->id.'-titel">Meer tonen</a>')
+            ->toContain('50 van 52 getoond');
+    });
+
+    it('shows every round the address asks for', function (): void {
+        $live = str(newsScreen('?shown=100'))->after('data-block="news_live"')->before('</section>')->value();
+
+        expect(articleTitlesIn($live))->toHaveCount(52)
+            ->and($live)->not->toContain('Meer tonen');
+    });
+
+    it('shows what a search finds in rounds too', function (): void {
+        $list = str(newsScreen('?status[]=live'))->after('data-swap="list"')->value();
+
+        expect(articleTitlesIn($list))->toHaveCount(50)
+            ->and($list)->toContain('href="/made-cms/news?status%5B%5D=live&amp;shown=100" data-filter-link data-focus=');
+    });
+
+    it('starts at the first round again when the search changes', function (): void {
+        $html = newsScreen('?status[]=live&shown=100');
+
+        expect($html)->toContain('href="/made-cms/news" data-filter-link>Wis filters</a>')
+            ->toContain('<a class="filterchip" href="/made-cms/news"')
+            ->and(articleTitlesIn(str($html)->after('data-swap="list"')->value()))->toHaveCount(52);
+    });
+
+    it('always shows every article that is not on the site yet', function (): void {
+        Page::factory()->count(55)->article($this->overview)->create();
+
+        $upcoming = str(newsScreen())->after('data-block="news_upcoming"')->before('</section>')->value();
+
+        expect(articleTitlesIn($upcoming))->toHaveCount(55)
+            ->and($upcoming)->not->toContain('Meer tonen');
+    });
+});
+
+it('asks the database the same, however many articles the site has', function (): void {
+    useCollections();
+    noteRunningVersion();
+    $overview = newsOverview();
+    $article = fn () => Page::factory()->article($overview)->published()->datedAt(now()->subDay())
+        ->state(fn (): array => [
+            'author_id' => Editor::factory()->create()->id,
+            'updated_by' => Editor::factory()->create()->id,
+            'photo_id' => Media::factory()->create()->id,
+        ]);
+    $article()->at('/nieuws/eerste')->create();
+
+    $queries = 0;
+    DB::listen(function (QueryExecuted $query) use (&$queries): void {
+        $queries++;
+    });
+    $count = function () use (&$queries): int {
+        $queries = 0;
+        newsScreen();
+
+        return $queries;
+    };
+
+    $few = $count();
+    $article()->count(59)->create()->each(fn (Page $page) => $page->route()->create(['path' => '/nieuws/bericht-'.$page->id]));
+
+    expect($count())->toBe($few);
+});
+
+it('speaks English when the launcher does', function (): void {
+    config(['made-cms-package.launcher.locale' => 'en']);
+    useCollections();
+    $overview = newsOverview();
+    Page::factory()->article($overview)->at('/nieuws/concept')->create(['title' => 'Concept']);
+
+    expect(newsScreen())
+        ->toContain('All articles')
+        ->toContain('Not on the site yet')
+        ->toContain('On the site')
+        ->toContain('Draft')
+        ->not->toContain('Nog niet op de site');
+});

@@ -5,7 +5,7 @@
     $slug = (string) old('slug', '');
     $chosen = (string) old('parent_id', $chosen === null ? '' : (string) $chosen);
     $showSlug = $slug !== '' || $errors->has('slug');
-    $chosenType = (string) old('type', '');
+    $chosenType = (string) old('type', $chosenType);
     // The type is the first step only when the site defines page types; then the name and the place follow.
     $asksType = $types !== [];
     $total = $asksType ? 3 : 2;

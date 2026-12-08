@@ -41,9 +41,13 @@ final class PageLinks
         return implode('&', $parts);
     }
 
-    public static function create(?int $parentId = null): string
+    /**
+     * The new page, under a parent chosen beforehand ("Page below") or with a page type chosen beforehand (the news
+     * screen before its overview page exists).
+     */
+    public static function create(?int $parentId = null, ?string $type = null): string
     {
-        return self::url('made-cms-package.pages.create', $parentId === null ? [] : ['parent' => $parentId]);
+        return self::url('made-cms-package.pages.create', array_filter(['parent' => $parentId, 'type' => $type], static fn (int|string|null $value): bool => $value !== null));
     }
 
     public static function store(): string

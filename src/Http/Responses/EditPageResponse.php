@@ -14,6 +14,7 @@ use Made\CmsPackage\Content\Enums\MediaKind;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Strips\Emphasis;
 use Made\CmsPackage\Content\Strips\Fields\Heading;
 use Made\CmsPackage\Content\Strips\StripType;
 use Made\CmsPackage\Http\Cms\CropStep;
@@ -53,6 +54,8 @@ final class EditPageResponse
         $pagesUrl = PageScreen::url($page);
         $exits = EditExits::of($page)->toArray();
         $site = SiteAddress::of($page);
+        // The shell names the page as a visitor reads it: the title of an article may hold emphasis.
+        $title = Emphasis::plain($page->title);
         // The media element uploads a photo into the folder the editor chose last in the picker, the element of a file
         // field a file of its kinds.
         $upload = UploadField::image($folder);
@@ -64,7 +67,7 @@ final class EditPageResponse
 
         return Shell::respond('made-cms-package-launcher::cms.edit', $editor, $screens, $screen, [
             'page' => [
-                'title' => $page->title,
+                'title' => $title,
                 'status' => $page->status->value,
                 'live' => $page->status === PageStatus::Published,
             ],
@@ -125,7 +128,7 @@ final class EditPageResponse
                     'category' => $type->category(),
                     'preview' => StripPreview::of($type->preview()),
                 ], $types),
-                'page' => ['title' => $page->title],
+                'page' => ['title' => $title],
                 // The folder the picker opens in and the uploads of the panel go into, until the editor opens another.
                 'folder' => $folder === null ? null : ['id' => $folder->id, 'name' => $folder->name],
                 // Only UI: the strip Actions keep the level of a heading for an editor who does not choose it.

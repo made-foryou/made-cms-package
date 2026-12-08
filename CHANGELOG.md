@@ -22,7 +22,7 @@
 ### Changed
 
 - `ListAllowedStripTypes::run()` takes the page itself as well as the key of its page type (MADE-243): for an article its collection decides which strip types the editor adds.
-- The title in Google and of a shared link of a page without a title of its own, and the name of the page in the edit bar, leave the asterisks of emphasis out (MADE-243): "De \*open\* dag" becomes "De open dag".
+- The title in Google and of a shared link of a page without a title of its own, and the name of the page in the edit bar and in the edit shell (its tab, bar and opbouw), leave the asterisks of emphasis out (MADE-243): "De \*open\* dag" becomes "De open dag".
 - The routes of the edit shell (`pages/{page}/edit`, the strips, the draft and publishing) are guarded by `EnsurePageScreenAccess`, the screen of the page, instead of the pages screen alone; the upload field, the picker and the crop step open for an editor who opens the pages, the news or the media (MADE-243). The route names stay.
 - `PageRemoval` has `articles` next to `children` (MADE-243), and `PageNode` has `collection`.
 - `PagePlace` has a second case, `Photo`, the photo of an article (MADE-244): code of the site that matches every case of it also handles `Photo`.

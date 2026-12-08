@@ -25,7 +25,8 @@ final class PutDraftLive
      * The one step that publishes: makes the working copy the published version of the page and keeps it as the next
      * version of the page (RecordPageVersion), with the editor who published it. It runs only inside the change of
      * ChangeDraft (PublishPage, PublishScheduledPage), which hands it the page with its row locked and saves it. A
-     * publication takes the planned publication along, and the note of a planned one a strip stopped.
+     * publication takes the planned publication along, and the note of a planned one a strip stopped. The first
+     * publication of an article gives it its date (dated_at), which a later one keeps.
      *
      * Every strip must pass its strip type, hidden strips too, so they never break once they are shown. A stored value
      * is checked in its current form, so a heading stored as text or a level its field no longer offers never stops
@@ -49,6 +50,10 @@ final class PutDraftLive
         $page->publish_at = null;
         $page->scheduled_by = null;
         $page->publish_failed_at = null;
+
+        if ($page->collection !== null && $page->dated_at === null) {
+            $page->dated_at = $now;
+        }
 
         PagePublished::dispatch($page);
     }

@@ -59,6 +59,15 @@ it('puts a page live that was never published', function (): void {
     Event::assertDispatched(PagePublished::class, fn (PagePublished $event): bool => $event->page->is($page));
 });
 
+it('gives a planned article the moment it appeared as its date', function (): void {
+    $article = Page::factory()->article(Page::factory()->create())
+        ->withDraft([storedStrip('hero', scheduledHero(), id: 'hero')])->scheduledAt($this->moment)->create();
+
+    PublishScheduledPage::run($article, $this->moment);
+
+    expect(Page::query()->findOrFail($article->id)->dated_at?->equalTo(now()))->toBeTrue();
+});
+
 it('leaves a page whose plan moved or was taken away in the meantime', function (?string $planned): void {
     $draft = [storedStrip('hero', scheduledHero(), id: 'hero')];
     $page = Page::factory()->withDraft($draft)->create(['publish_at' => $planned]);

@@ -50,6 +50,33 @@ it('publishes a draft page', function (): void {
         ->and($stored->published_at?->equalTo(now()))->toBeTrue();
 });
 
+it('gives an article the moment of its first publication as its date', function (): void {
+    $this->freezeSecond();
+    $article = Page::factory()->article(Page::factory()->create())->create();
+
+    PublishPage::run($article);
+
+    expect(Page::query()->findOrFail($article->id)->dated_at?->equalTo(now()))->toBeTrue();
+});
+
+it('keeps the date of an article when it is published again', function (): void {
+    $dated = now()->subWeek()->startOfSecond();
+    $article = Page::factory()->article(Page::factory()->create())->published()->datedAt($dated)
+        ->withDraft([storedStrip('hero', publishableHero(), id: 'a')])->create();
+
+    PublishPage::run($article);
+
+    expect(Page::query()->findOrFail($article->id)->dated_at?->equalTo($dated))->toBeTrue();
+});
+
+it('gives a page of the tree no date', function (): void {
+    $page = Page::factory()->create();
+
+    PublishPage::run($page);
+
+    expect(Page::query()->findOrFail($page->id)->dated_at)->toBeNull();
+});
+
 it('makes the draft strips the published strips', function (): void {
     $draft = [storedStrip('hero', publishableHero(), id: 'a'), storedStrip('cards', ['kaarten' => []], visible: false, id: 'b')];
     $page = Page::factory()->withDraft($draft)->create();

@@ -491,7 +491,7 @@ final class News extends Collection
 }
 ```
 
-An article is a page: it has a draft, publishing, a planned publication, versions and the edit shell. It hangs under the overview page, the one page with the overview type, and lives at its address plus its own slug (`/nieuws/open-dag`). It stays out of the tree, the menus and the pages screen: it never moves, never gets a page type, a menu or tags (`ArticleNotInTree`), is never the parent of a page and is not copied. Editors find the articles on [the news screen](#the-news-screen); writing a new one from there comes in a later version.
+An article is a page: it has a draft, publishing, a planned publication, versions and the edit shell. It hangs under the overview page, the one page with the overview type, and lives at its address plus its own slug (`/nieuws/open-dag`). It stays out of the tree, the menus and the pages screen: it never moves, never gets a page type, a menu or tags (`ArticleNotInTree`), is never the parent of a page and is not copied. Editors find the articles on [the news screen](#the-news-screen) and make one there with [Nieuw bericht](#nieuw-bericht).
 
 - **The overview page.** An editor gives one page the overview type in the wizard or the basics. From then on no other page is offered that type (`ListOfferedPageTypes`), and creating, changing or restoring another page with it is refused (`OverviewPageTaken`). `FindOverviewPage::run($collection)` gives the page, `null` while there is none. While articles hang under it, the overview page keeps its type and cannot be deleted (`PageHasArticles`; its card Weghalen says how many articles hold it). A copy of it is an ordinary page.
 - **Addresses follow.** Change the address of the overview page, or move it, and every article goes along; a published article leaves a permanent redirect at its old address, as a page under it does. Pages under the overview page are allowed (`/nieuws/archief`); an address is never a page and an article at once (`PagePathTaken`).
@@ -501,7 +501,7 @@ An article is a page: it has a draft, publishing, a planned publication, version
 Route::madeCms(fn (Page $page) => view($page->collection === null ? 'page' : 'article', ['page' => $page]));
 ```
 
-- **Emphasis in the title.** An editor gives words of the title of an article emphasis with asterisks, as in a heading ("De \*open\* dag"). Print it with `<x-made-cms::emphasis :text="$page->title" />`. The title in Google, a shared link and the name in the edit bar leave the asterisks out (`Emphasis::plain()`), and so does the address made from the title.
+- **Emphasis in the title.** An editor gives words of the title of an article emphasis with asterisks, as in a heading ("De \*open\* dag"). Print it with `<x-made-cms::emphasis :text="$page->title" />`. The title in Google, a shared link, the name in the edit bar and in the edit shell leave the asterisks out (`Emphasis::plain()`), and so does the address made from the title.
 - **Who edits an article** is an editor who opens the screen Nieuws: the edit shell, the edit mode on the site and "Bewerken" in the edit bar follow the screen of the page (`Http\Cms\PageScreen`). The SEO specialist opens the pages but not the news, so it gets the site as a visitor sees it. The routes of the pages screen answer 404 for an article.
 - **One collection for now.** A second class throws `InvalidCollection` when the catalogue is built, and so does an overview type that is no page type of the site. The key is stored with every article (`cms_pages.collection`), so it never changes once an article uses it.
 
@@ -563,6 +563,27 @@ The news screen at `/made-cms/news` lists every article of the collection, for e
 - **Before the overview page exists** the screen says how to get it: "Nieuwe pagina" opens the wizard with the overview type chosen (`/made-cms/pages/new?type=nieuwsoverzicht`; `?type=` chooses any type the wizard offers), and "Naar Pagina’s" leads to a page that exists, to give it the type in its basics. Once the overview page is published, "Nieuws op de site" opens it.
 
 `OpenNewsOverview::run($collection, new NewsSearch(text: 'open', states: [ArticleState::Live], attention: true))` gives the same overview: the overview page, both groups in their order, what the search finds (`$found`), the options of Status with their counts and what each article asks for attention. `ArticleState::of($page->status, $page->publish_at)` is the word of an article, and `ListAttentionByPage::run('nieuws')` what every article of a collection asks for attention. Until an article has a description of its own for Google, every live article asks for one.
+
+### Nieuw bericht
+
+"Nieuw bericht" on the news screen, and the chip "Nieuwsbericht" on the start page, open `/made-cms/news/new` for every editor who opens the news screen, once a page lists the articles (before that the address leads to the news screen, which says how to make one). One form asks in two steps:
+
+1. **The title and the address.** The address follows the title under the overview page (`/nieuws/de-open-dag`, the asterisks of emphasis left out); "Zelf aanpassen" opens the last part of it.
+2. **What visitors see in the list**: a photo and a summary, both optional, beside a sketch of the article in the list that follows the title, the photo and the summary as the editor types. The sketch is roughly what the site shows: how the list really looks is up to the site. The photo is chosen from Media, uploaded or dragged onto the field, and goes through the crop step for its shape and its alt text; a counter keeps the summary within 155 characters.
+
+"Bericht aanmaken" creates a draft that nobody sees yet, written by the editor, with the strips its collection starts with (`defaults()`). Klaar says what the list still misses (a photo, a summary) and offers "Nu schrijven op de site", the edit shell of the article, or "Later", its row on the news screen. When the address is taken, the steps go back to the address with the first free one filled in (`open-dag-2`, then `open-dag-3`), and the photo and the summary stay. "Nieuwe pagina" proposes a free address the same way. Without a script both steps show at once and the form works the same.
+
+In code an article comes to be only through `CreateArticle`, all or nothing, as a draft under the overview page:
+
+```php
+use Made\CmsPackage\Content\Actions\CreateArticle;
+use Made\CmsPackage\Content\Data\NewArticle;
+
+// The slug, the photo and the summary are optional; a null slug makes it from the title.
+$article = CreateArticle::run(new NewArticle(collection: 'nieuws', title: 'De *open* dag', slug: null, photoId: $media->id, summary: 'Kom een balletje slaan.', editorId: $editor->id));
+```
+
+It refuses what a page or the fields of an article refuse (`InvalidPageSlug`, `PageSlugTooLong`, `PagePathTooLong`, `PagePathTaken` with the address in `$path`, `ArticleSummaryTooLong`, `ArticlePhotoRefused`), throws `OverviewPageMissing` while no page lists the articles and `UnknownCollection` for a key the site does not define. A redirect at the address makes way, as for a new page, and `PageCreated` is dispatched once, after the commit.
 
 ## Serving pages
 

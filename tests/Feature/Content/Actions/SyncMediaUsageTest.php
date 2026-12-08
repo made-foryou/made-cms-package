@@ -386,6 +386,57 @@ describe('the share image of a page', function (): void {
     });
 });
 
+describe('the photo of an article', function (): void {
+    it('gives the photo a place of the page itself, next to the share image and the places of its strips', function (): void {
+        [$a, $b, $c] = Media::factory()->count(3)->create()->all();
+        $article = Page::factory()->article(Page::factory()->create())->withPhoto($c)->withShareImage($b)
+            ->withStrips([storedStrip('hero', ['foto' => $a->id], id: 'h')])->create();
+
+        SyncMediaUsage::run($article);
+
+        expect(usageRows($article))->toBe([
+            "page  photo {$c->id}",
+            "page  share_image {$b->id}",
+            "published h foto {$a->id}",
+        ]);
+    });
+
+    it('gives the photo and the share image each a place when they are the same file', function (): void {
+        $a = Media::factory()->create();
+        $article = Page::factory()->article(Page::factory()->create())->withPhoto($a)->withShareImage($a)->create();
+
+        SyncMediaUsage::run($article);
+
+        expect(usageRows($article))->toBe(["page  photo {$a->id}", "page  share_image {$a->id}"]);
+    });
+
+    it('keeps the place when a strip of the article changes', function (): void {
+        [$a, $b] = Media::factory()->count(2)->create()->all();
+        $article = Page::factory()->article(Page::factory()->create())->withPhoto($b)
+            ->withStrips([storedStrip('hero', ['foto' => $a->id], id: 'h')])->create();
+        SyncMediaUsage::run($article);
+
+        SetStripVisibility::run($article, 'h', false);
+
+        expect(usageRows($article))->toBe([
+            "draft h foto {$a->id}",
+            "page  photo {$b->id}",
+            "published h foto {$a->id}",
+        ]);
+    });
+
+    it('drops the place once the article has no photo', function (): void {
+        $a = Media::factory()->create();
+        $article = Page::factory()->article(Page::factory()->create())->withPhoto($a)->create();
+        SyncMediaUsage::run($article);
+
+        $article->photo_id = null;
+        SyncMediaUsage::run($article);
+
+        expect(usageRows($article))->toBe([]);
+    });
+});
+
 it('leaves the places of other pages alone', function (): void {
     $a = Media::factory()->create();
     $other = Page::factory()->withStrips([cardsStrip('c', [$card = iconCard($a->id)])])->create();

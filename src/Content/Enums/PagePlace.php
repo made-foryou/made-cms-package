@@ -11,6 +11,11 @@ enum PagePlace: string
 {
     case ShareImage = 'share_image';
 
+    /**
+     * The photo of an article of a collection: in the list of articles and at the top of the article.
+     */
+    case Photo = 'photo';
+
     public function label(): string
     {
         return (string) __('made-cms-package::media.places.'.$this->value);

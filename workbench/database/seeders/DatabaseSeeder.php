@@ -125,7 +125,7 @@ class DatabaseSeeder extends Seeder
         ])->create(['title' => 'Concept', 'slug' => 'concept']);
 
         // A gallery with one photo: "Kiezen uit media" in Foto 1 picks several photos at once, the rest as new items.
-        [$evening, , $training] = $this->clubFolder();
+        [$evening, $tournament, $training] = $this->clubFolder();
 
         // A shared link to "Over ons" shows the photo of the club evening (the card "Hoe je link gedeeld wordt").
         SetPageShareImage::run($about, $evening->id);
@@ -193,28 +193,34 @@ class DatabaseSeeder extends Seeder
 
         // News (MADE-243): Nieuws lists the articles of the collection "nieuws" (app/Cms/Collections/News.php), each at
         // its address under it. "De *open* dag" has emphasis in its title; "/nieuws/zomertoernooi" is a draft. There is
-        // no screen to write one yet, so the factory writes them.
+        // no screen to write one yet, so the factory writes them. Their fields (MADE-244): "De *open* dag" shows its
+        // author, date, photo and summary; "Merwestad 1 kampioen" hides its author and has no summary or photo, so the
+        // site shows the opening of its text; the draft has no date until it is published.
         $news = Page::factory()->published()->atPosition(8)->at('/nieuws')->withStrips([
             $this->strip('hero', ['kop' => 'Nieuws', 'intro' => '<p>Wat er speelt bij de club.</p>']),
         ])->create(['title' => 'Nieuws', 'slug' => 'nieuws', 'type' => 'nieuwsoverzicht']);
-        Page::factory()->article($news)->published()->at('/nieuws/open-dag')->withStrips([
-            $this->strip('tekst', [
-                'kop' => ['text' => 'Kom een balletje slaan', 'tag' => 'h2', 'style' => 'h2'],
-                'tekst' => '<p>Op zaterdag 14 maart staat de zaal open voor iedereen. Neem sportschoenen mee; een batje lenen kan.</p>',
-            ]),
-        ])->create(['title' => 'De *open* dag', 'slug' => 'open-dag']);
-        Page::factory()->article($news)->published()->at('/nieuws/kampioen')->withStrips([
-            $this->strip('tekst', [
-                'kop' => ['text' => 'Na een spannende laatste avond', 'tag' => 'h2', 'style' => 'h2'],
-                'tekst' => '<p>Merwestad 1 werd kampioen in de derde divisie en speelt volgend seizoen een klasse hoger.</p>',
-            ]),
-        ])->create(['title' => 'Merwestad 1 kampioen', 'slug' => 'kampioen']);
-        Page::factory()->article($news)->at('/nieuws/zomertoernooi')->withDraft([
+        Page::factory()->article($news)->published()->at('/nieuws/open-dag')->byAuthor($this->editor)
+            ->datedAt(now()->subDays(3)->setTime(10, 0))->withPhoto($evening)->withStrips([
+                $this->strip('tekst', [
+                    'kop' => ['text' => 'Kom een balletje slaan', 'tag' => 'h2', 'style' => 'h2'],
+                    'tekst' => '<p>Op zaterdag 14 maart staat de zaal open voor iedereen. Neem sportschoenen mee; een batje lenen kan.</p>'
+                        .'<p>Onze trainers laten zien hoe je een bal met effect slaat, en wie wil speelt een partijtje tegen een van de teams. '
+                        .'Kinderen vanaf acht jaar zijn welkom, net als hun ouders. De koffie staat klaar vanaf tien uur.</p>',
+                ]),
+            ])->create(['title' => 'De *open* dag', 'slug' => 'open-dag', 'summary' => 'Op zaterdag 14 maart staat de zaal open voor iedereen die een balletje wil slaan.']);
+        Page::factory()->article($news)->published()->at('/nieuws/kampioen')->byAuthor($this->editor, shown: false)
+            ->datedAt(now()->subWeeks(2)->setTime(21, 30))->withStrips([
+                $this->strip('tekst', [
+                    'kop' => ['text' => 'Na een spannende laatste avond', 'tag' => 'h2', 'style' => 'h2'],
+                    'tekst' => '<p>Merwestad 1 werd kampioen in de derde divisie en speelt volgend seizoen een klasse hoger.</p>',
+                ]),
+            ])->create(['title' => 'Merwestad 1 kampioen', 'slug' => 'kampioen']);
+        Page::factory()->article($news)->at('/nieuws/zomertoernooi')->byAuthor($this->editor)->withPhoto($tournament)->withDraft([
             $this->strip('tekst', [
                 'kop' => ['text' => 'Schrijf je in', 'tag' => 'h2', 'style' => 'h2'],
                 'tekst' => '<p>Het zomertoernooi is in juli, voor leden en hun vrienden.</p>',
             ]),
-        ])->create(['title' => 'Zomertoernooi', 'slug' => 'zomertoernooi']);
+        ])->create(['title' => 'Zomertoernooi', 'slug' => 'zomertoernooi', 'summary' => 'In juli spelen leden en hun vrienden het zomertoernooi.']);
 
         // The factories write the strips without the Actions, so the library learns from them where its photo is.
         RebuildMediaUsage::run();

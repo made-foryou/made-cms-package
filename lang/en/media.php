@@ -11,6 +11,7 @@ return [
 
     'places' => [
         'share_image' => 'Share image',
+        'photo' => 'Article photo',
     ],
 
     'errors' => [

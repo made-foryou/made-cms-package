@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Storage;
 use Made\CmsPackage\Content\Actions\DeleteMedia;
 use Made\CmsPackage\Content\Actions\RemoveMediaFiles;
 use Made\CmsPackage\Content\Actions\ReplaceMedia;
+use Made\CmsPackage\Content\Actions\SyncMediaUsage;
 use Made\CmsPackage\Content\Actions\UploadMedia;
 use Made\CmsPackage\Content\Data\DeletedMedia;
 use Made\CmsPackage\Content\Data\UploadedMedia;
@@ -71,6 +72,18 @@ it('keeps a file a page shares as its image, also a page in the bin', function (
         ->and(idsOf($result->kept))->toBe([$media->id])
         ->and(Media::query()->find($media->id))->not->toBeNull();
 })->with(['on the site' => false, 'in the bin' => true]);
+
+it('keeps a file an article shows as its photo', function (): void {
+    $media = Media::factory()->create();
+    $article = Page::factory()->article(Page::factory()->create())->withPhoto($media)->create();
+    SyncMediaUsage::run($article);
+
+    $result = DeleteMedia::run([$media->id]);
+
+    expect($result->deleted)->toBe([])
+        ->and(idsOf($result->kept))->toBe([$media->id])
+        ->and(Media::query()->find($media->id))->not->toBeNull();
+});
 
 it('deletes what can go and keeps the rest, and says which ids were gone', function (): void {
     [$free, $used, $alsoFree] = Media::factory()->count(3)->create()->all();

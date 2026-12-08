@@ -509,6 +509,49 @@ Read the catalogue through `Made\CmsPackage\Content\Collections\Collections`: `a
 
 Config keys: `collections.path` (default `app_path('Cms/Collections')`) and `collections.namespace` (default `App\Cms\Collections`).
 
+### The fields of an article
+
+Next to its title and address an article has a fixed set of fields that visitors see in the list of articles and above the article itself. They hold for the site at once, outside the draft, as the name and the address of a page do:
+
+- **The author**, an editor (`cms_pages.author_id`), and whether visitors see the name (`author_shown`, on by default). An author who leaves the CMS takes the name off the article (`nullOnDelete`); the editors choose another.
+- **The date**, the moment the article first appeared (`dated_at`). The first publication gives it, also a planned one, and a later one keeps it.
+- **The photo**, a file of the media library (`photo_id`). It counts as used in the library ("Open dag › Foto bij het bericht"), and it refuses what a shared link cannot show, as the share image does: a file that is gone, a document or an svg (`ArticlePhotoRefused`, its `reason` a `ShareImageRefusal`). Cropping and the alt text belong to the file.
+- **The summary**, one or two sentences for the list of articles, at most 155 characters, as many as Google shows of a description (`ArticleSummary`, `ArticleSummaryTooLong`). An article without one shows the opening of its text.
+
+Each card of the screen of an article stores its fields at once, all or nothing, and refuses a page of the tree (`NotAnArticle`):
+
+```php
+use Made\CmsPackage\Content\Actions\UpdateArticleBasics;
+use Made\CmsPackage\Content\Actions\UpdateArticleListing;
+use Made\CmsPackage\Content\Data\ArticleBasics;
+use Made\CmsPackage\Content\Data\ArticleListing;
+
+// The title, the address (null makes it from the title) and the author; a published article leaves a redirect at its old address.
+UpdateArticleBasics::run($article, new ArticleBasics(title: 'De *open* dag', slug: 'open-dag', authorId: $editor->id, authorShown: true, editorId: $editor->id));
+
+// The photo and the summary; null or nothing but spaces takes one away.
+UpdateArticleListing::run($article, new ArticleListing(photoId: $media->id, summary: 'Honderd bezoekers speelden mee.', editorId: $editor->id));
+```
+
+The site gets an article with `Made\CmsPackage\Http\Site\Article::of($page)`: its `title` (with the asterisks of its emphasis), its `date` (a `CarbonImmutable` in `app.timezone`, `null` while it never appeared), its `author` (the name, `null` for none or one visitors do not see), its `photo` (as an `Image` field renders it, with `srcset`), its `summary` (its own, else the opening of its text) and its `words`, the number of words of the running text a visitor sees. Work out the time it takes to read from `words` at the speed of your own site. In the edit mode the words and the opening follow the draft, as the strips do. `DescribeArticle::run($page)` gives the same with the id of the author instead of the name.
+
+```blade
+@php($article = \Made\CmsPackage\Http\Site\Article::of($page))
+
+<h1><x-made-cms::emphasis :text="$article->title" /></h1>
+<p>
+    @if ($article->date) <time datetime="{{ $article->date->toIso8601String() }}">{{ $article->date->isoFormat('D MMMM YYYY') }}</time> @endif
+    @if ($article->author) door {{ $article->author }} @endif
+    {{ max(1, (int) ceil($article->words / 200)) }} min lezen
+</p>
+@if ($article->photo)
+    <img src="{{ $article->photo['url'] }}" srcset="{{ $article->photo['srcset'] }}" sizes="100vw" alt="{{ $article->photo['alt'] }}" width="{{ $article->photo['width'] }}" height="{{ $article->photo['height'] }}">
+@endif
+<x-made-cms::strips :page="$page" />
+```
+
+For Inertia hand `Article::of($page)->toArray()` to the page as a prop: the same fields, the date as ISO 8601 in `app.timezone` (`'2026-12-08T10:30:00+01:00'`).
+
 ## Serving pages
 
 Every page lives at an address of the site (`/` for the home page, `/over-ons/team` for a nested one). Serve the pages with one line, as the **last** line of `routes/web.php`:
@@ -1530,7 +1573,7 @@ It reads each photo from the media disk, skips a photo that has its sizes, and n
 
 ### Where a file is used
 
-The table `cms_media_usages` holds a row for every place a file is used: a field of a strip in the published version of a page, and in its draft while there is one, and a place of the page itself, outside its strips and its draft: its share image (`UsageVersion::Page`, `PagePlace::ShareImage`, without a strip). A hidden strip counts, an image or a file in an item of a list counts by its own place, and a deleted page keeps its rows while it can be restored. Every change of the strips through the Content Actions (saving, adding, moving, hiding, removing and restoring a strip, publishing, discarding the draft) and of the share image (`SetPageShareImage`) brings the rows of the page up to date in the same transaction, so the host never writes them.
+The table `cms_media_usages` holds a row for every place a file is used: a field of a strip in the published version of a page, and in its draft while there is one, and a place of the page itself, outside its strips and its draft: its share image and the photo of an article (`UsageVersion::Page`, `PagePlace::ShareImage` and `PagePlace::Photo`, without a strip). A hidden strip counts, an image or a file in an item of a list counts by its own place, and a deleted page keeps its rows while it can be restored. Every change of the strips through the Content Actions (saving, adding, moving, hiding, removing and restoring a strip, publishing, discarding the draft) and of the share image (`SetPageShareImage`) and the photo of an article (`UpdateArticleListing`) brings the rows of the page up to date in the same transaction, so the host never writes them.
 
 ```php
 use Made\CmsPackage\Content\Actions\ListMediaPlaces;
@@ -1546,9 +1589,9 @@ $places->places[0]->pageTitle;                  // "Onze teams"
 $places->places[0]->where;                      // "Hero › Achtergrondfoto", "Fotorij › Foto 3 › Afbeelding" in a list, or "Deelafbeelding"
 ```
 
-`where` comes from the labels of the strip type and its fields (an item of a list by its `itemLabel()` and number); when the type left the catalogue or no longer has the field it is the keys, `hero › foto`. The share image of a page is named "Deelafbeelding" and comes before the places of its strips. A place has the page, the strip, the path of the field (`fotos.2.afbeelding`), the versions it is in (`$place->in(UsageVersion::Published)`, `$place->ofPage()` for the share image), whether its page is deleted and whether visitors get the file there now (`$place->shownOnSite()`). A file that is used cannot be deleted: the foreign key of the table refuses it.
+`where` comes from the labels of the strip type and its fields (an item of a list by its `itemLabel()` and number); when the type left the catalogue or no longer has the field it is the keys, `hero › foto`. The share image of a page is named "Deelafbeelding" and the photo of an article "Foto bij het bericht"; they come before the places of its strips. A place has the page, the strip, the path of the field (`fotos.2.afbeelding`), the versions it is in (`$place->in(UsageVersion::Published)`, `$place->ofPage()` for the share image and the photo), whether its page is deleted and whether visitors get the file there now (`$place->shownOnSite()`). A file that is used cannot be deleted: the foreign key of the table refuses it.
 
-Content written without the Actions (a seeder with the page factory, an import) has no rows yet. Build them from the strips and the share image of every page with:
+Content written without the Actions (a seeder with the page factory, an import) has no rows yet. Build them from the strips, the share image and the photo of every page with:
 
 ```bash
 php artisan made-cms:media-usage

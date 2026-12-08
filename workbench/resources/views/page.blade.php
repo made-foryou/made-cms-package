@@ -3,12 +3,15 @@
     page comes from a strip (the hero), as on most sites; the footer has a fixed heading of the site itself. The header
     holds the main menu and the footer the footer menu (MADE-259), as a site reads them. The browser tests serve this
     page without the menus of the workbench (WorkbenchServiceProvider), so it stays as they know it. An article of the
-    news (MADE-243) has its title as its main heading, with emphasis, under a link back to its overview page.
+    news (MADE-243) has its title as its main heading, with emphasis, under a link back to its overview page, and above
+    its strips its date, author, reading time, photo and summary (MADE-244, Http\Site\Article), the reading time from
+    the number of words at 200 a minute.
 --}}
 @php
     $showMenus = app(\Made\CmsPackage\Content\Menus\Menus::class)->has('footer');
     $mainMenu = $showMenus ? \Made\CmsPackage\Content\Actions\ListMenuPages::run()->roots : [];
     $footerMenu = $showMenus ? \Made\CmsPackage\Content\Actions\ListMenuPages::run('footer')->roots : [];
+    $article = $page->collection === null ? null : \Made\CmsPackage\Http\Site\Article::of($page);
 @endphp
 <!DOCTYPE html>
 <html lang="nl">
@@ -46,6 +49,9 @@
         .tekst th, .tekst td { padding: .4em .6em; border-bottom: 1px solid #dedbcd; text-align: left; vertical-align: top; }
         .menu { display: flex; flex-wrap: wrap; gap: .4em 1.2em; margin: 0; padding: 0; list-style: none; }
         .menu ul { margin: .2em 0 0; padding: 0 0 0 .8em; list-style: none; font-size: .9em; }
+        .bericht__gegevens { margin: 0 0 1em; color: #5e5b4f; font-size: .9em; }
+        .bericht__foto { display: block; width: 100%; max-width: 760px; height: auto; }
+        .bericht__samenvatting { max-width: 760px; font-size: 1.15em; }
     </style>
 </head>
 <body>
@@ -71,10 +77,25 @@
     @endif
 
     <main>
-        @if ($page->collection !== null)
+        @if ($article !== null)
             <article>
                 <p class="kruimelpad"><a href="{{ $page->parent?->route?->path }}">{{ $page->parent?->title }}</a></p>
-                <h1 class="bericht__titel"><x-made-cms::emphasis :text="$page->title" /></h1>
+                <h1 class="bericht__titel"><x-made-cms::emphasis :text="$article->title" /></h1>
+                <p class="bericht__gegevens">
+                    @if ($article->date !== null)
+                        <time datetime="{{ $article->date->toIso8601String() }}">{{ $article->date->locale('nl')->isoFormat('D MMMM YYYY') }}</time> ·
+                    @endif
+                    @if ($article->author !== null)
+                        door {{ $article->author }} ·
+                    @endif
+                    {{ max(1, (int) ceil($article->words / 200)) }} min lezen
+                </p>
+                @if ($article->photo !== null)
+                    <img class="bericht__foto" src="{{ $article->photo['url'] }}" @if ($article->photo['srcset'] !== null) srcset="{{ $article->photo['srcset'] }}" sizes="(min-width: 800px) 760px, 100vw" @endif alt="{{ $article->photo['alt'] }}" width="{{ $article->photo['width'] }}" height="{{ $article->photo['height'] }}">
+                @endif
+                @if ($article->summary !== null)
+                    <p class="bericht__samenvatting">{{ $article->summary }}</p>
+                @endif
                 <x-made-cms::strips :page="$page" />
             </article>
         @else

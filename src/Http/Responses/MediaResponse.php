@@ -21,6 +21,7 @@ use Made\CmsPackage\Content\Data\MediaList;
 use Made\CmsPackage\Content\Data\MediaPlace;
 use Made\CmsPackage\Content\Data\MediaPlaces;
 use Made\CmsPackage\Content\Data\ScaledImage;
+use Made\CmsPackage\Content\Enums\PagePlace;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Http\Cms\MediaDetails;
@@ -210,8 +211,9 @@ final class MediaResponse
                 'places' => [],
             ];
 
-            // The share image is on the screen of the page; any place in a strip is in its edit shell.
-            if (! $place->pageDeleted && ! $place->ofPage()) {
+            // The share image is on the screen of the page; any other place, in a strip or the photo of an article,
+            // is in its edit shell, since the pages screen does not know an article.
+            if (! $place->pageDeleted && ! ($place->ofPage() && $place->field === PagePlace::ShareImage->value)) {
                 $pages[$place->page]['url'] = PageLinks::edit($place->page);
             }
 

@@ -29,6 +29,11 @@ use Made\CmsPackage\Database\Factories\Content\PageFactory;
  * @property string $slug the last segment of the address
  * @property string|null $type the key of its page type (PageType); null for an ordinary page
  * @property string|null $collection the key of the collection of an article (Collection), which hangs under its overview page outside the tree; null for a page of the tree
+ * @property int|null $author_id the editor who wrote an article; null for a page of the tree, or when the editor is gone
+ * @property bool $author_shown whether visitors see the name of the author of an article
+ * @property CarbonImmutable|null $dated_at the moment an article appeared: its first publication (PutDraftLive); null until then and for a page of the tree
+ * @property string|null $summary one or two sentences of an article for the list of articles (ArticleSummary); null for none
+ * @property int|null $photo_id the file of the media library an article shows as its photo; null for none
  * @property int $position the place among the pages with the same parent, 0 for the first
  * @property bool $in_menu
  * @property bool $hidden whether visitors only reach the page through its address, outside the menu, the sitemap and Google
@@ -77,6 +82,10 @@ class Page extends Model
         'slug',
         'type',
         'collection',
+        'author_id',
+        'author_shown',
+        'summary',
+        'photo_id',
         'position',
         'in_menu',
         'hidden',
@@ -99,6 +108,7 @@ class Page extends Model
         'hidden' => false,
         'in_sitemap' => true,
         'indexable' => true,
+        'author_shown' => true,
     ];
 
     /**
@@ -114,6 +124,9 @@ class Page extends Model
             'in_sitemap' => 'boolean',
             'indexable' => 'boolean',
             'share_image_id' => 'integer',
+            'author_id' => 'integer',
+            'author_shown' => 'boolean',
+            'photo_id' => 'integer',
             'created_by' => 'integer',
             'updated_by' => 'integer',
             'scheduled_by' => 'integer',
@@ -121,6 +134,7 @@ class Page extends Model
             'strips' => 'array',
             'draft_strips' => 'array',
             'draft_started_at' => 'immutable_datetime',
+            'dated_at' => 'immutable_datetime',
             'published_at' => 'immutable_datetime',
             'publish_at' => 'immutable_datetime',
             'publish_failed_at' => 'immutable_datetime',

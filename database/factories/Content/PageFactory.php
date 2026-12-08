@@ -142,6 +142,33 @@ final class PageFactory extends Factory
         return $this->state(fn (): array => ['share_image_id' => $media instanceof Media ? $media->id : $media]);
     }
 
+    /**
+     * Gives an article its photo; run SyncMediaUsage for its place, as SetPageShareImage does for the share image.
+     */
+    public function withPhoto(Media|int $media): self
+    {
+        return $this->state(fn (): array => ['photo_id' => $media instanceof Media ? $media->id : $media]);
+    }
+
+    /**
+     * Gives an article its author, shown to visitors or not.
+     */
+    public function byAuthor(Editor|int $author, bool $shown = true): self
+    {
+        return $this->state(fn (): array => [
+            'author_id' => $author instanceof Editor ? $author->id : $author,
+            'author_shown' => $shown,
+        ]);
+    }
+
+    /**
+     * Gives an article the moment it appeared, as its first publication does (PutDraftLive).
+     */
+    public function datedAt(CarbonInterface $moment): self
+    {
+        return $this->state(fn (): array => ['dated_at' => $moment]);
+    }
+
     public function outOfSitemap(): self
     {
         return $this->state(fn (): array => ['in_sitemap' => false]);

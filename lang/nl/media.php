@@ -11,6 +11,7 @@ return [
 
     'places' => [
         'share_image' => 'Deelafbeelding',
+        'photo' => 'Foto bij het bericht',
     ],
 
     'errors' => [

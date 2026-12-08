@@ -30,14 +30,16 @@ final class SyncMediaUsage
     /**
      * Brings the rows of a page in cms_media_usages in step with its strips and itself: a row for every place a file
      * of the library is in the published strips, and in the draft while there is one, and for every place of the page
-     * itself (its share image, version Page, outside the draft). A hidden strip counts, a deleted page too. The fields say which values are files (StripType::places()); the id of a file that is not in the library
+     * itself (its share image and the photo of an article, version Page, outside the draft). A hidden strip counts, a
+     * deleted page too. The fields say which values are files (StripType::places()); the id of a file that is not in the library
      * gets no row. The catalogue no longer says which values of a strip whose type left it are files, so its rows in
      * either version say it: every such place holds the file its values in this version hold there, so publishing
      * the draft of such a strip moves the file of the draft to the published version. Only what changed is written.
      *
-     * The caller holds the row of the page locked (ChangeDraft, RebuildMediaUsage, SetPageShareImage), so two changes
+     * The caller holds the row of the page locked (ChangeDraft, RebuildMediaUsage, SetPageShareImage, UpdateArticleListing), so two changes
      * never write the rows of a page at the same time. The places of the page itself follow the attributes of the model
-     * it hands, saved or not, so SetPageShareImage gives a file its place before it stores the column.
+     * it hands, saved or not, so SetPageShareImage and UpdateArticleListing give a file its place before they store the
+     * column.
      */
     public function handle(Page $page): void
     {
@@ -105,26 +107,32 @@ final class SyncMediaUsage
     }
 
     /**
-     * The places of the page itself, outside its strips: one row each, without a strip.
+     * The places of the page itself, outside its strips: one row each, without a strip, for the share image and the
+     * photo of an article.
      *
      * @return array<string, Place>
      */
     private static function own(Page $page): array
     {
-        if ($page->share_image_id === null) {
-            return [];
+        $files = [PagePlace::ShareImage->value => $page->share_image_id, PagePlace::Photo->value => $page->photo_id];
+        $places = [];
+
+        foreach ($files as $field => $media) {
+            if ($media === null) {
+                continue;
+            }
+
+            $places[self::key(UsageVersion::Page->value, '', $field)] = [
+                'media_id' => $media,
+                'page_id' => $page->id,
+                'version' => UsageVersion::Page->value,
+                'strip_id' => '',
+                'strip_type' => '',
+                'field' => $field,
+            ];
         }
 
-        $field = PagePlace::ShareImage->value;
-
-        return [self::key(UsageVersion::Page->value, '', $field) => [
-            'media_id' => $page->share_image_id,
-            'page_id' => $page->id,
-            'version' => UsageVersion::Page->value,
-            'strip_id' => '',
-            'strip_type' => '',
-            'field' => $field,
-        ]];
+        return $places;
     }
 
     /**

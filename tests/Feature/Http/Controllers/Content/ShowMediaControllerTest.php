@@ -85,6 +85,22 @@ it('says it of a place when the places of a page differ', function (): void {
     ]);
 });
 
+it('leads from the photo of an article to its edit shell, since the pages screen does not know an article', function (): void {
+    $media = Media::factory()->create();
+    $article = Page::factory()->article(Page::factory()->create())->published()->withPhoto($media)->create(['title' => 'Open dag']);
+    SyncMediaUsage::run($article);
+
+    expect($this->getJson('made-cms/media/'.$media->id)->assertOk()->json('pages'))->toBe([
+        [
+            'title' => 'Open dag',
+            'url' => '/made-cms/pages/'.$article->id.'/edit',
+            'deleted' => false,
+            'note' => null,
+            'places' => [['where' => 'Foto bij het bericht', 'note' => null]],
+        ],
+    ]);
+});
+
 it('names the share image of a page without a note, and leads to its card when the page holds the file nowhere else', function (): void {
     $media = Media::factory()->create();
     $about = Page::factory()->published()->withShareImage($media)->withStrips([])

@@ -21,7 +21,7 @@ final class PageFilterBar
 {
     /**
      * @return array{
-     *     lists: list<array{key: string, label: string, title: string, options: list<array{id: string, value: string, name: string, count: int, pages: string, on: bool}>, note: string|null, manage: string|null}>,
+     *     lists: list<array{key: string, label: string, title: string, options: list<array{id: string, value: string, name: string, count: int, pages: string, on: bool}>, note: string|null, manage: array{url: string, label: string}|null}>,
      *     switches: list<array{key: string, label: string, count: int, on: bool, dot: bool}>,
      *     chips: list<array{name: string, label: string, url: string}>,
      *     filtered: bool,
@@ -82,22 +82,17 @@ final class PageFilterBar
      *
      * @param  list<PageSearchOption>  $options
      * @param  array<string, array{name: string, fixed: bool}>  $names
-     * @return array{key: string, label: string, title: string, options: list<array{id: string, value: string, name: string, count: int, pages: string, on: bool}>, note: string|null, manage: string|null}
+     * @return array{key: string, label: string, title: string, options: list<array{id: string, value: string, name: string, count: int, pages: string, on: bool}>, note: string|null, manage: array{url: string, label: string}|null}
      */
     private static function list(PageFacet $facet, array $options, PageSearch $search, array $names, string $locale): array
     {
         $list = self::text('lists.'.$facet->value, [], $locale);
         $chosen = $search->chosen($facet);
-        $one = count($chosen) === 1 ? ($names[$chosen[0]] ?? null) : null;
 
         return [
             'key' => $facet->value,
-            'label' => match (true) {
-                $chosen === [] => $list,
-                $one !== null => self::text('one', ['list' => $list, 'option' => $one['fixed'] ? mb_strtolower($one['name']) : $one['name']], $locale),
-                default => self::text('more', ['list' => $list, 'count' => count($chosen)], $locale),
-            },
-            'title' => self::text('window', ['list' => mb_strtolower($list)], $locale),
+            'label' => FilterWindow::label($list, array_map(static fn (string $value): array => $names[$value] ?? ['name' => $value, 'fixed' => false], $chosen), $locale),
+            'title' => FilterWindow::title($list, $locale),
             'options' => array_map(static fn (PageSearchOption $option): array => [
                 'id' => 'made-cms-filter-'.$facet->value.'-'.$option->value,
                 'value' => $option->value,
@@ -110,7 +105,7 @@ final class PageFilterBar
                 PageFacet::Status, PageFacet::Menu => self::text('notes.'.$facet->value, [], $locale),
                 default => null,
             },
-            'manage' => $facet === PageFacet::Tags ? PageLinks::tagsScreen() : null,
+            'manage' => $facet === PageFacet::Tags ? ['url' => PageLinks::tagsScreen(), 'label' => (string) __('made-cms-package::pages.tags.manage', [], $locale)] : null,
         ];
     }
 
@@ -124,30 +119,26 @@ final class PageFilterBar
     private static function chips(PageSearch $search, array $names, string $locale): array
     {
         $chips = [];
-        $chip = static fn (string $name, string $url): array => [
-            'name' => $name,
-            'label' => self::text('chip_remove', ['name' => $name], $locale),
-            'url' => $url,
-        ];
 
         foreach (PageFacet::cases() as $facet) {
             foreach ($search->chosen($facet) as $value) {
                 $name = $names[$facet->value][$value]['name'] ?? $value;
-                $chips[] = $chip(
+                $chips[] = FilterWindow::chip(
                     $facet === PageFacet::Tags ? self::text('chip_tag', ['name' => $name], $locale) : $name,
                     PagesAddress::without($search, $facet->value, $value),
+                    $locale,
                 );
             }
         }
 
         foreach (PagesAddress::SWITCHES as $key => $filter) {
             if (in_array($filter, $search->filters, true)) {
-                $chips[] = $chip(self::text('switches.'.$key, [], $locale), PagesAddress::without($search, $key));
+                $chips[] = FilterWindow::chip(self::text('switches.'.$key, [], $locale), PagesAddress::without($search, $key), $locale);
             }
         }
 
         if ($search->text !== '') {
-            $chips[] = $chip(self::text('chip_text', ['text' => $search->text], $locale), PagesAddress::without($search, 'q'));
+            $chips[] = FilterWindow::textChip($search->text, PagesAddress::without($search, 'q'), $locale);
         }
 
         return $chips;

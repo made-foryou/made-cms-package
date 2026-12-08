@@ -46,20 +46,19 @@ final class PagesAddress
     public static function read(array $query): PageSearch
     {
         $query = self::withFilterOfBefore($query);
-        $text = $query['q'] ?? null;
 
         return new PageSearch(
-            text: is_string($text) ? mb_substr(trim($text), 0, self::MAX_SEARCH) : '',
+            text: AddressQuery::text($query, 'q', self::MAX_SEARCH),
             filters: array_values(array_filter(
                 self::SWITCHES,
-                static fn (string $key): bool => filter_var($query[$key] ?? null, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) === true,
+                static fn (string $key): bool => AddressQuery::isOn($query, $key),
                 ARRAY_FILTER_USE_KEY,
             )),
-            states: array_values(array_filter(array_map(PageState::tryFrom(...), self::values($query, PageFacet::Status->value)))),
+            states: array_values(array_filter(array_map(PageState::tryFrom(...), AddressQuery::values($query, PageFacet::Status->value)))),
             menus: self::keys($query, PageFacet::Menu->value, PageSearch::NO_MENU),
             types: self::keys($query, PageFacet::Type->value, PageSearch::NO_TYPE),
             tags: array_map(intval(...), array_values(array_filter(
-                self::values($query, PageFacet::Tags->value),
+                AddressQuery::values($query, PageFacet::Tags->value),
                 static fn (string $id): bool => preg_match(self::ID, $id) === 1,
             ))),
         );
@@ -83,7 +82,7 @@ final class PagesAddress
             $query[$key] = in_array($filter, $search->filters, true) ? '1' : '';
         }
 
-        return self::filled($query);
+        return AddressQuery::filled($query);
     }
 
     public static function url(PageSearch $search): string
@@ -100,7 +99,7 @@ final class PagesAddress
         $current = $query[$key] ?? '';
         $query[$key] = is_array($current) && $value !== null ? array_values(array_diff($current, [$value])) : '';
 
-        return PageLinks::index(self::filled($query));
+        return PageLinks::index(AddressQuery::filled($query));
     }
 
     /**
@@ -114,7 +113,7 @@ final class PagesAddress
         $id = (string) $tagId;
         $query[PageFacet::Tags->value] = in_array($id, $tags, true) ? array_values(array_diff($tags, [$id])) : [...$tags, $id];
 
-        return PageLinks::index(self::filled(self::ordered($query)));
+        return PageLinks::index(AddressQuery::filled(self::ordered($query)));
     }
 
     /**
@@ -147,24 +146,11 @@ final class PagesAddress
         $filter = $query['filter'] ?? null;
 
         return match ($filter) {
-            PageFilter::Live->value, PageFilter::Hidden->value => [...$query, PageFacet::Status->value => [...self::values($query, PageFacet::Status->value), $filter]],
+            PageFilter::Live->value, PageFilter::Hidden->value => [...$query, PageFacet::Status->value => [...AddressQuery::values($query, PageFacet::Status->value), $filter]],
             PageFilter::Draft->value => [...$query, 'changes' => '1'],
             PageFilter::Attention->value => [...$query, 'attention' => '1'],
             default => $query,
         };
-    }
-
-    /**
-     * The values of a key that are strings, each once: a single value as a list of one, a nested list left out.
-     *
-     * @param  array<array-key, mixed>  $query
-     * @return list<string>
-     */
-    private static function values(array $query, string $key): array
-    {
-        $value = $query[$key] ?? [];
-
-        return array_values(array_unique(array_filter(is_array($value) ? $value : [$value], is_string(...))));
     }
 
     /**
@@ -176,7 +162,7 @@ final class PagesAddress
     private static function keys(array $query, string $list, string $none): array
     {
         return array_values(array_filter(
-            self::values($query, $list),
+            AddressQuery::values($query, $list),
             static fn (string $key): bool => $key === $none || preg_match(self::KEY, $key) === 1,
         ));
     }
@@ -190,14 +176,5 @@ final class PagesAddress
         $order = ['q', ...array_map(static fn (PageFacet $facet): string => $facet->value, PageFacet::cases()), ...array_keys(self::SWITCHES)];
 
         return array_replace(array_intersect_key(array_fill_keys($order, ''), $query), $query);
-    }
-
-    /**
-     * @param  array<string, string|list<string>>  $query
-     * @return array<string, string|list<string>>
-     */
-    private static function filled(array $query): array
-    {
-        return array_filter($query, static fn (string|array $value): bool => $value !== '' && $value !== []);
     }
 }

@@ -8,7 +8,6 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
-use Made\CmsPackage\Content\Data\AttentionItem;
 use Made\CmsPackage\Content\Data\DeletedPage;
 use Made\CmsPackage\Content\Data\DeletedPages;
 use Made\CmsPackage\Content\Data\Menu as SiteMenu;
@@ -22,10 +21,10 @@ use Made\CmsPackage\Content\Enums\PageState;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Menus\Menus;
 use Made\CmsPackage\Content\PageTypes\PageTypes;
-use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\Menu;
 use Made\CmsPackage\Http\Cms\PageFilterBar;
 use Made\CmsPackage\Http\Cms\PageLinks;
+use Made\CmsPackage\Http\Cms\PageNote;
 use Made\CmsPackage\Http\Cms\PagesAddress;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Cms\TagOptions;
@@ -523,28 +522,14 @@ final class PagesResponse
     private static function note(PageNode $node, PageAttention $attention, string $locale): string
     {
         $published = $node->status === PageStatus::Published;
-        $text = static fn (string $key, array $replace = []): string => (string) __('made-cms-package::pages.'.$key, $replace, $locale);
-        $notes = array_map(
-            static fn (AttentionItem $item): string => trans_choice(
-                'made-cms-package::pages.show.attention.reasons.'.$item->reason->value.'.short',
-                (int) ($item->details['count'] ?? 1),
-                $item->details,
-                $locale,
-            ),
-            $attention->items,
-        );
-        $stale = array_filter($attention->items, static fn (AttentionItem $item): bool => $item->reason === AttentionReason::StaleDraft) !== [];
+        $notes = PageNote::of($attention, $published, $node->hasDraft, $node->draftStartedAt, $locale);
 
         if (! $published) {
-            $notes[] = $text($node->isEmpty ? 'notes.empty' : 'notes.unpublished');
-        } elseif ($node->hasDraft && ! $stale) {
-            $notes[] = $node->draftStartedAt === null
-                ? $text('notes.draft_changes')
-                : $text('notes.draft_since', ['day' => Day::of($node->draftStartedAt, $locale)]);
+            $notes[] = PageNote::unpublished($node->isEmpty, $locale);
         }
 
         if ($node->hidden) {
-            $notes[] = $text($published ? 'notes.unlisted' : 'notes.hidden');
+            $notes[] = (string) __('made-cms-package::pages.'.($published ? 'notes.unlisted' : 'notes.hidden'), [], $locale);
         }
 
         return implode(', ', $notes);
@@ -557,9 +542,6 @@ final class PagesResponse
      */
     private static function modified(PageNode $node, array $names, string $locale): string
     {
-        $day = Day::of($node->updatedAt, $locale);
-        $name = $node->updatedBy === null ? null : ($names[$node->updatedBy] ?? null);
-
-        return $name === null ? $day : (string) __('made-cms-package::pages.index.modified_by', ['day' => $day, 'name' => $name], $locale);
+        return PageNote::changed($node->updatedAt, $node->updatedBy === null ? null : ($names[$node->updatedBy] ?? null), $locale);
     }
 }

@@ -25,7 +25,6 @@ use Made\CmsPackage\Content\Menus\Menus;
 use Made\CmsPackage\Content\Models\MenuItem;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\PageTag;
-use Made\CmsPackage\Content\Models\Route;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Support\Locale;
 
@@ -123,8 +122,7 @@ final class DuplicatePage
     }
 
     /**
-     * The first free address of a copy: "{slug}-kopie", then "{slug}-kopie-2" and so on. A slug that would not fit
-     * loses the end of its own part, so the copy always gets its word and its number.
+     * The first free address of a copy: "{slug}-kopie", then "{slug}-kopie-2" and so on (FindFreeSlug).
      *
      * @return array{PageSlug, PagePath}
      *
@@ -134,37 +132,9 @@ final class DuplicatePage
     private function freeAddress(PagePath $parent, string $slug): array
     {
         $word = Str::slug((string) __('made-cms-package::pages.copy.slug', [], Locale::launcher()));
-        $word = $word === '' ? 'copy' : $word;
-        $number = 1;
+        $copy = FindFreeSlug::run($parent, $slug, '-'.($word === '' ? 'copy' : $word));
 
-        do {
-            $copy = self::fitting($parent, $slug, '-'.$word.($number > 1 ? '-'.$number : ''));
-            $path = $parent->child($copy->value);
-            $number++;
-        } while (Route::query()->atPath($path)->exists());
-
-        return [$copy, $path];
-    }
-
-    /**
-     * The slug with its ending, its own part cut short as far as the length of a slug and of an address need.
-     *
-     * @throws PagePathTooLong when nothing of the slug is left
-     * @throws PageSlugTooLong
-     */
-    private static function fitting(PagePath $parent, string $slug, string $ending): PageSlug
-    {
-        $over = max(
-            mb_strlen($slug.$ending) - PageSlug::MAX_LENGTH,
-            mb_strlen($parent->child($slug.$ending)->value) - PagePath::MAX_LENGTH,
-        );
-        $kept = rtrim(mb_substr($slug, 0, max(0, mb_strlen($slug) - max(0, $over))), '-');
-
-        if ($kept === '') {
-            throw PagePathTooLong::at($parent->child($slug.$ending));
-        }
-
-        return PageSlug::fromString($kept.$ending);
+        return [$copy, $parent->child($copy->value)];
     }
 
     /**

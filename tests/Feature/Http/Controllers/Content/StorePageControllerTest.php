@@ -73,16 +73,31 @@ it('asks for a name', function (): void {
     expect(Page::query()->count())->toBe(0);
 });
 
-it('shows the error and what the editor typed on the form', function (): void {
+it('proposes the first free address when the address is taken, with what the editor typed', function (): void {
     Page::factory()->at('/jeugd')->create();
 
     $this->from('/made-cms/pages/new')->post('made-cms/pages', ['title' => 'Jeugd', 'slug' => '', 'in_menu' => '1'])
-        ->assertSessionHasErrors(['slug' => 'Dat adres heeft al een andere pagina.']);
+        ->assertSessionHasErrors(['slug' => 'Dat adres heeft al een andere pagina. We vulden een vrij adres in: maak de pagina zo aan, of pas het aan.'])
+        ->assertSessionHasInput(['title' => 'Jeugd', 'slug' => 'jeugd-2', 'in_menu' => '1']);
 
     $this->get('/made-cms/pages/new')
         ->assertSee('value="Jeugd"', false)
+        ->assertSee('value="jeugd-2"', false)
+        ->assertSee('data-slug-veld data-open', false)
         ->assertSee('class="veld fout"', false)
-        ->assertSee('Dat adres heeft al een andere pagina.');
+        ->assertSee('We vulden een vrij adres in');
+
+    expect(Page::query()->count())->toBe(1);
+});
+
+it('only says the address is taken when no free address fits under the parent', function (): void {
+    $parentPath = '/'.str_repeat('a', 120).'/'.str_repeat('b', 120).'/'.str_repeat('c', 10);
+    $parent = Page::factory()->at($parentPath)->create(['slug' => str_repeat('c', 10)]);
+    Page::factory()->under($parent)->at($parentPath.'/d')->create(['slug' => 'd']);
+
+    $this->from('/made-cms/pages/new')->post('made-cms/pages', ['title' => 'D', 'slug' => 'd', 'parent_id' => $parent->id, 'in_menu' => '1'])
+        ->assertSessionHasErrors(['slug' => 'Dat adres heeft al een andere pagina.'])
+        ->assertSessionHasInput(['slug' => 'd']);
 });
 
 it('refuses a slug that leaves nothing', function (): void {

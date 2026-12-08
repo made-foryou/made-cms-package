@@ -6,6 +6,10 @@ namespace Made\CmsPackage\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\ValidationException;
+use Made\CmsPackage\Content\Actions\FindFreeSlug;
+use Made\CmsPackage\Content\Exceptions\PagePathTaken;
+use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
+use Made\CmsPackage\Content\Exceptions\PageSlugTooLong;
 use Made\CmsPackage\Http\Launcher\Visitor;
 use Made\CmsPackage\Http\Session\LoginSession;
 
@@ -16,6 +20,11 @@ use Made\CmsPackage\Http\Session\LoginSession;
 abstract class LauncherRequest extends FormRequest
 {
     /**
+     * The fields the exception handler never flashes back to a form, as it leaves them out.
+     */
+    private const array NEVER_FLASHED = ['current_password', 'password', 'password_confirmation'];
+
+    /**
      * Who may do what is decided by the Access actions, never here.
      */
     public function authorize(): bool
@@ -25,15 +34,48 @@ abstract class LauncherRequest extends FormRequest
 
     /**
      * Refuses the request with a message under a field, back where a refusal of its validation goes and in the same
-     * error bag, so a form that goes back to its card (a fragment) does so for a refusal of the action too.
+     * error bag, so a form that goes back to its card (a fragment) does so for a refusal of the action too. Input
+     * given here replaces what the editor sent, in the form it goes back to.
+     *
+     * @param  array<string, string>  $input
      *
      * @throws ValidationException
      */
-    public function reject(string $field, string $error): never
+    public function reject(string $field, string $error, array $input = []): never
     {
-        throw ValidationException::withMessages([$field => $this->error($error)])
+        $exception = ValidationException::withMessages([$field => $this->error($error)])
             ->errorBag($this->errorBag)
             ->redirectTo($this->getRedirectUrl());
+
+        if ($input !== []) {
+            // The handler would flash the input as it was sent; this refusal goes back with what it proposes instead.
+            $exception->response = redirect()->to($this->getRedirectUrl())
+                ->withInput([...$this->except(self::NEVER_FLASHED), ...$input])
+                ->withErrors($exception->errors(), $this->errorBag);
+        }
+
+        throw $exception;
+    }
+
+    /**
+     * Refuses an address another page holds, with the first free address under the same parent in the field
+     * (FindFreeSlug), so the editor goes on with it or changes it. Without a free address that fits, it only says the
+     * address is taken.
+     *
+     * @param  string  $error  the message that tells a free address is filled in
+     * @param  string  $taken  the message without one
+     *
+     * @throws ValidationException
+     */
+    public function rejectTakenPath(string $field, PagePathTaken $exception, string $error, string $taken): never
+    {
+        try {
+            $free = FindFreeSlug::run($exception->path->parent(), $exception->path->last());
+        } catch (PagePathTooLong|PageSlugTooLong) {
+            $this->reject($field, $taken);
+        }
+
+        $this->reject($field, $error, [$field => $free->value]);
     }
 
     /**

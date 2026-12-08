@@ -60,4 +60,24 @@ final readonly class PagePath
     {
         return self::fromString($this->value.'/'.$slug);
     }
+
+    /**
+     * The address of the page above: "/nieuws/uitslagen" gives "/nieuws", "/team" gives "/". Home is its own parent.
+     */
+    public function parent(): self
+    {
+        $last = strrpos($this->value, '/');
+
+        return self::fromString(substr($this->value, 0, $last === false ? 0 : $last));
+    }
+
+    /**
+     * The last part of the address, the slug of its page: "/nieuws/uitslagen" gives "uitslagen", home gives "".
+     */
+    public function last(): string
+    {
+        $last = strrpos($this->value, '/');
+
+        return substr($this->value, $last === false ? 0 : $last + 1);
+    }
 }

@@ -9,7 +9,6 @@ use Illuminate\Http\Response;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\MeasureMeta;
-use Made\CmsPackage\Content\Actions\MeasureShareImage;
 use Made\CmsPackage\Content\Data\AttentionItem;
 use Made\CmsPackage\Content\Data\EditableStrip;
 use Made\CmsPackage\Content\Data\EditableStrips;
@@ -34,7 +33,6 @@ use Made\CmsPackage\Content\Data\PageTree;
 use Made\CmsPackage\Content\Data\ReferringPage;
 use Made\CmsPackage\Content\Data\RestoredVersion;
 use Made\CmsPackage\Content\Data\ShareImageDescription;
-use Made\CmsPackage\Content\Data\ShareImageFit;
 use Made\CmsPackage\Content\Data\TagSummary;
 use Made\CmsPackage\Content\Data\VersionSummary;
 use Made\CmsPackage\Content\Enums\AttentionReason;
@@ -42,7 +40,6 @@ use Made\CmsPackage\Content\Enums\MenuPlaceReason;
 use Made\CmsPackage\Content\Enums\MetaField;
 use Made\CmsPackage\Content\Enums\PageState;
 use Made\CmsPackage\Content\Enums\PageStatus;
-use Made\CmsPackage\Content\Enums\ShareImageRefusal;
 use Made\CmsPackage\Content\Menus\Menus;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
@@ -50,22 +47,18 @@ use Made\CmsPackage\Content\PageTypes\PageType;
 use Made\CmsPackage\Content\PageTypes\PageTypes;
 use Made\CmsPackage\Http\Cms\AttentionActions;
 use Made\CmsPackage\Http\Cms\BrokenLinkLinks;
-use Made\CmsPackage\Http\Cms\CropStep;
 use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\GoogleResult;
-use Made\CmsPackage\Http\Cms\MediaBrowser;
-use Made\CmsPackage\Http\Cms\MediaDetails;
 use Made\CmsPackage\Http\Cms\MediaLinks;
 use Made\CmsPackage\Http\Cms\Menu;
 use Made\CmsPackage\Http\Cms\MissingAltLinks;
 use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\PageTypeName;
+use Made\CmsPackage\Http\Cms\PhotoField;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Cms\SiteAddress;
 use Made\CmsPackage\Http\Cms\TagOptions;
-use Made\CmsPackage\Http\Cms\UploadField;
 use Made\CmsPackage\Http\Cms\Words;
-use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
 use Made\CmsPackage\Http\Requests\Content\ShowPageRequest;
 use Made\CmsPackage\Support\Locale;
 use Made\CmsPackage\Support\Site;
@@ -919,55 +912,38 @@ final class ShowPageResponse
 
     /**
      * The card "Hoe je link gedeeld wordt": the shared link as an app shows it (the image that is shared, the domain,
-     * the title and the description from Google), the share image of the page, what to warn about, and what share.js
-     * needs to follow a choice of the picker, an upload and a crop. The picker, the upload field and the crop step come
-     * along, because the card chooses with them; moving a file in the crop step is for whoever opens the media library.
+     * the title and the description from Google) and the share image of the page in the photo field, which measures as
+     * a link shows it and follows the card of Google (made-cms:meta). Saving sends only a changed choice.
      *
      * @param  list<Screen>  $screens
      * @return array<string, mixed>
      */
     private static function share(Page $page, array $screens, PageMeta $meta, ShareImageDescription $share, ?MediaFolder $folder, bool $saved): array
     {
-        $locale = Locale::launcher();
-        $media = in_array(Screen::Media, $screens, true);
-        $file = $share->file === null ? null : MediaDetails::of($share->file);
-        $fit = $share->own === null ? null : MeasureShareImage::run($share->own->width, $share->own->height);
-        $texts = self::shareTexts($locale);
-        $altWhere = MissingAltLinks::screen($screens);
-        $altUrl = MissingAltLinks::pattern($screens);
+        $photo = PhotoField::make(
+            name: 'share_image',
+            id: 'made-cms-share',
+            texts: 'pages.show.share',
+            place: (string) __('made-cms-package::pages.show.share.heading', [], Locale::launcher()),
+            value: $page->share_image_id,
+            file: $share->file,
+            refusal: $share->refusal,
+            folder: $folder,
+            screens: $screens,
+            measures: true,
+            fallback: $share->fallback?->url,
+        );
 
         return [
             'url' => PageLinks::shareImage($page),
-            'value' => $page->share_image_id,
-            'file' => $file,
-            'usable' => $share->own !== null,
-            'preview' => self::sharePreview($share, $file),
+            'preview' => self::sharePreview($share, $photo['file']),
             'domain' => GoogleResult::host($meta->canonical),
             'title' => $meta->title,
             'description' => $meta->description,
             'indexable' => $meta->indexable,
-            'notices' => self::shareNotices($share, $file, $fit, $altWhere, $altUrl, $texts),
             'saved' => $saved,
-            'upload' => UploadField::image($folder, crop: true),
-            'picker' => MediaBrowser::picker($folder),
-            'crop' => CropStep::make(moves: $media),
-            'script' => LauncherAssetController::url('share.js'),
-            'config' => [
-                'value' => $page->share_image_id,
-                'file' => $file,
-                'refusal' => $share->refusal?->value,
-                'fallback' => $share->fallback?->url,
-                'alt_where' => $altWhere?->value,
-                'alt_url' => $altUrl,
-                'fit' => [
-                    'width' => MeasureShareImage::WIDTH,
-                    'height' => MeasureShareImage::HEIGHT,
-                    'min_width' => MeasureShareImage::MIN_WIDTH,
-                    'min_height' => MeasureShareImage::MIN_HEIGHT,
-                    'tolerance' => MeasureShareImage::TOLERANCE,
-                ],
-                'texts' => $texts,
-            ],
+            'photo' => $photo,
+            'config' => [...$photo['config'], 'submit' => 'changed', 'follow' => null],
         ];
     }
 
@@ -986,92 +962,6 @@ final class ShowPageResponse
         }
 
         return $share->fallback?->url;
-    }
-
-    /**
-     * What the card warns about, in the order share.js gives it: a file the link cannot show; else a small image or how
-     * much of another shape is cut away, and a missing alt text; without an image of its own, the default of the site
-     * or that there is none.
-     *
-     * @param  array<string, mixed>|null  $file
-     * @param  Screen|null  $altWhere  where the editor fills in an alt text (MissingAltLinks)
-     * @param  string|null  $altUrl  its address, with ":media" for the file
-     * @param  array<string, string>  $texts
-     * @return list<array{tone: string, title: string, text: string, link: array{text: string, href: string}|null}>
-     */
-    private static function shareNotices(ShareImageDescription $share, ?array $file, ?ShareImageFit $fit, ?Screen $altWhere, ?string $altUrl, array $texts): array
-    {
-        if ($share->refusal !== null) {
-            return [self::shareNotice('let', $texts['unusable_title'], $texts['refusal_'.$share->refusal->value])];
-        }
-
-        if ($share->own === null || $file === null || $fit === null) {
-            return [$share->fallback === null ? self::shareNotice('let', '', $texts['none']) : self::shareNotice('', '', $texts['default'])];
-        }
-
-        $croppable = ($file['croppable'] ?? false) === true;
-        $notices = [];
-
-        if ($fit->tooSmall) {
-            $notices[] = self::shareNotice('let', $texts['small_title'], strtr($texts['small'], [':width' => (string) $share->own->width, ':height' => (string) $share->own->height]));
-        } elseif ($fit->cut > 0) {
-            $cut = strtr($texts['cut_'.($fit->axis ?? 'y')], [':cut' => (string) $fit->cut]);
-            $notices[] = self::shareNotice('let', $texts['cut_title'], implode(' ', array_filter([$cut, $croppable ? $texts['cut_crop'] : null, $texts['go_on']])));
-        }
-
-        // A photo left without an alt text on purpose (decorative) is no task.
-        if ($share->own->alt === null && $share->file?->decorative !== true) {
-            $notices[] = self::shareNotice(
-                'let',
-                $texts['alt_title'],
-                match (true) {
-                    $altWhere === Screen::AltTexts => $texts['alt_alt_texts'],
-                    $altWhere === null && $croppable => $texts['alt_crop'],
-                    default => $texts['alt'],
-                },
-                $altUrl === null ? null : ['text' => $texts['alt_link'], 'href' => str_replace(':media', (string) $share->file?->id, $altUrl)],
-            );
-        }
-
-        return $notices;
-    }
-
-    /**
-     * @param  ''|'let'  $tone  the colour of its dot: the accent, or amber for something to look at
-     * @param  array{text: string, href: string}|null  $link
-     * @return array{tone: string, title: string, text: string, link: array{text: string, href: string}|null}
-     */
-    private static function shareNotice(string $tone, string $title, string $text, ?array $link = null): array
-    {
-        return ['tone' => $tone, 'title' => $title, 'text' => $text, 'link' => $link];
-    }
-
-    /**
-     * The texts of the card that share.js fills in too, the reasons a file is not shared among them.
-     *
-     * @return array<string, string>
-     */
-    private static function shareTexts(string $locale): array
-    {
-        $notices = __('made-cms-package::pages.show.share.notices', [], $locale);
-        $text = static fn (string $key): string => (string) __('made-cms-package::pages.show.share.'.$key, [], $locale);
-        $refusals = [];
-
-        foreach (ShareImageRefusal::cases() as $refusal) {
-            $refusals['refusal_'.$refusal->value] = (string) __('made-cms-package::pages.errors.share_image_'.$refusal->value, [], $locale);
-        }
-
-        return [
-            ...(is_array($notices) ? array_map(strval(...), $notices) : []),
-            ...$refusals,
-            'meta' => $text('meta'),
-            'alt_line' => $text('alt'),
-            'no_alt_line' => $text('no_alt'),
-            'decorative_line' => $text('decorative'),
-            'field' => $text('label'),
-            'place' => $text('heading'),
-            'hint' => $text('hint'),
-        ];
     }
 
     /**

@@ -201,13 +201,13 @@
     </div>
 
     {{-- The picker and the crop step of the card "Hoe je link gedeeld wordt": dialogs, after the cards. --}}
-    @include('made-cms-package-launcher::cms.partials.media-picker', ['picker' => $share['picker']])
-    @include('made-cms-package-launcher::cms.partials.crop', ['crop' => $share['crop']])
+    @include('made-cms-package-launcher::cms.partials.media-picker', ['picker' => $share['photo']['picker']])
+    @include('made-cms-package-launcher::cms.partials.crop', ['crop' => $share['photo']['crop']])
 @endsection
 
 @push('scripts')
-    <script type="module" src="{{ $share['upload']['script'] }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
-    <script type="module" src="{{ $share['crop']['script'] }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
-    <script type="module" src="{{ $share['picker']['browser']['script'] }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
-    <script type="module" src="{{ $share['script'] }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
+    <script type="module" src="{{ $share['photo']['upload']['script'] }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
+    <script type="module" src="{{ $share['photo']['crop']['script'] }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
+    <script type="module" src="{{ $share['photo']['picker']['browser']['script'] }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
+    <script type="module" src="{{ $share['photo']['script'] }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
 @endpush

@@ -884,6 +884,19 @@ describe('an article of a collection', function (): void {
             ->and($config['texts']['bar']['pages_waiting'])->toBe('Terug naar Nieuws, even wachten');
     });
 
+    it('names an article without the asterisks of its emphasis, in the tab, the bar, the frame and the opbouw', function (): void {
+        $article = Page::factory()->article(newsOverview())->at('/nieuws/open-dag')->create(['title' => 'De *open* dag']);
+
+        $response = $this->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages/'.$article->id.'/edit')->assertOk();
+
+        $response->assertSee('<title>De open dag bewerken', false)
+            ->assertSee('<span class="bewerkbalk-pagina">De open dag</span>', false)
+            ->assertSee('<h2 data-slot="head-name">De open dag</h2>', false)
+            ->assertDontSee('*open*', false);
+
+        expect(editShellConfig((string) $response->getContent())['page']['title'])->toBe('De open dag');
+    });
+
     it('offers the strip types of the collection', function (): void {
         $article = Page::factory()->article(newsOverview())->at('/nieuws/open-dag')->create();
 

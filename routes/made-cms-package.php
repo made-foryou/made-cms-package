@@ -56,6 +56,7 @@ use Made\CmsPackage\Http\Controllers\Content\MoveMediaController;
 use Made\CmsPackage\Http\Controllers\Content\MovePageController;
 use Made\CmsPackage\Http\Controllers\Content\MovePageInMenuController;
 use Made\CmsPackage\Http\Controllers\Content\MoveStripController;
+use Made\CmsPackage\Http\Controllers\Content\NewArticleController;
 use Made\CmsPackage\Http\Controllers\Content\NewPageController;
 use Made\CmsPackage\Http\Controllers\Content\NewsController;
 use Made\CmsPackage\Http\Controllers\Content\PagesController;
@@ -85,6 +86,7 @@ use Made\CmsPackage\Http\Controllers\Content\ShowPageController;
 use Made\CmsPackage\Http\Controllers\Content\ShowStripController;
 use Made\CmsPackage\Http\Controllers\Content\ShowStripsController;
 use Made\CmsPackage\Http\Controllers\Content\SitemapScreenController;
+use Made\CmsPackage\Http\Controllers\Content\StoreArticleController;
 use Made\CmsPackage\Http\Controllers\Content\StorePageController;
 use Made\CmsPackage\Http\Controllers\Content\StoreRedirectController;
 use Made\CmsPackage\Http\Controllers\Content\StoreRobotsRuleController;
@@ -167,8 +169,13 @@ Route::prefix($prefix)
             }
 
             // Nieuws: every article of the collection of the site, in two groups that fold, with a search and filters that
-            // live in the address. An article itself opens in the edit shell (EnsurePageScreenAccess).
-            Route::get('news', NewsController::class)->middleware(EnsureScreenAccess::using(Screen::News))->name('screens.news');
+            // live in the address, and Nieuw bericht: one form in steps that creates a draft. An article itself opens in
+            // the edit shell (EnsurePageScreenAccess).
+            Route::middleware(EnsureScreenAccess::using(Screen::News))->group(function (): void {
+                Route::get('news', NewsController::class)->name('screens.news');
+                Route::get('news/new', NewArticleController::class)->name('news.create');
+                Route::post('news', StoreArticleController::class)->name('news.store');
+            });
 
             // The Meta-overzicht: every page with its title and description in Google, worked through one by one with a
             // plain form that goes on to the next page.

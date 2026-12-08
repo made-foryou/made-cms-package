@@ -67,6 +67,13 @@ it('takes the rules of a page type for the strips of its articles', function ():
         ->and((new InlineCollection('nieuws'))->allows('cards'))->toBeTrue();
 });
 
+it('gives the collection of the site, or none', function (): void {
+    $news = new News;
+
+    expect(collectionCatalogue([$news])->first())->toBe($news)
+        ->and(collectionCatalogue([])->first())->toBeNull();
+});
+
 it('refuses an unknown key', function (): void {
     expect(fn () => collectionCatalogue([new News])->find('blog'))
         ->toThrow(UnknownCollection::class, 'Collection [blog] is not in the catalogue.');

@@ -65,6 +65,14 @@ final class Collections
         return array_values($this->collections);
     }
 
+    /**
+     * The collection of the site: a site defines at most one.
+     */
+    public function first(): ?Collection
+    {
+        return $this->all()[0] ?? null;
+    }
+
     public function has(string $key): bool
     {
         return isset($this->collections[$key]);

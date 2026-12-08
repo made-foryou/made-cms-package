@@ -72,6 +72,10 @@
     background: rgb(217 166 58 / .14);
 }
 
+.deelveld-vak[data-drop] {
+    background: rgb(217 166 58 / .14);
+}
+
 /* A row is as dark as the border token here, so the track takes the page behind it. */
 .upload-balk {
     background: var(--made-oppervlak);

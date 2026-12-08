@@ -11,8 +11,15 @@
             <h1 id="made-cms-titel">{{ $screen->label() }}</h1>
             <p class="intro">{{ $intro }}</p>
         </div>
-        @if ($siteUrl !== null)
-            <a class="tekstlink met-icoon" href="{{ $siteUrl }}" target="_blank" rel="noopener" aria-label="{{ $t('news.index.on_site_label', ['path' => $sitePath]) }}">{{ $t('news.index.on_site') }}{!! $external !!}</a>
+        @if ($siteUrl !== null || $createUrl !== null)
+            <div class="kop-regel">
+                @if ($siteUrl !== null)
+                    <a class="tekstlink met-icoon" href="{{ $siteUrl }}" target="_blank" rel="noopener" aria-label="{{ $t('news.index.on_site_label', ['path' => $sitePath]) }}">{{ $t('news.index.on_site') }}{!! $external !!}</a>
+                @endif
+                @if ($createUrl !== null)
+                    <a class="knop" href="{{ $createUrl }}">{{ $t('news.index.new') }}</a>
+                @endif
+            </div>
         @endif
     </section>
 

@@ -72,3 +72,9 @@ it('says how long ago a day was, in whole days of the calendar', function (strin
     'two days' => ['2026-11-21', '2 dagen geleden', '2 days ago'],
     'months' => ['2026-08-25', '90 dagen geleden', '90 days ago'],
 ]);
+
+it('gives a moment in the timezone of the app, for a view that says it in a form of its own', function (): void {
+    config(['app.timezone' => 'Europe/Amsterdam']);
+
+    expect(Day::local(CarbonImmutable::parse('2026-12-08 09:30:00', 'UTC'))->toIso8601String())->toBe('2026-12-08T10:30:00+01:00');
+});

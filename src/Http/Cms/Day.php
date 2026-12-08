@@ -74,7 +74,10 @@ final class Day
         return self::local($moment)->format('Y-m-d\\TH:i');
     }
 
-    private static function local(CarbonImmutable $moment): CarbonImmutable
+    /**
+     * The moment in the timezone of the app, for a view that says it in a form of its own.
+     */
+    public static function local(CarbonImmutable $moment): CarbonImmutable
     {
         return $moment->setTimezone(config()->string('app.timezone'));
     }

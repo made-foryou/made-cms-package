@@ -195,7 +195,8 @@ class DatabaseSeeder extends Seeder
         // its address under it. "De *open* dag" has emphasis in its title; "/nieuws/zomertoernooi" is a draft. There is
         // no screen to write one yet, so the factory writes them. Their fields (MADE-244): "De *open* dag" shows its
         // author, date, photo and summary; "Merwestad 1 kampioen" hides its author and has no summary or photo, so the
-        // site shows the opening of its text; the draft has no date until it is published.
+        // site shows the opening of its text; the draft has no date until it is published. The news screen (MADE-245)
+        // shows every state: "Merwestad 1 kampioen" is live with changes in its draft, "Najaarscompetitie" is planned.
         $news = Page::factory()->published()->atPosition(8)->at('/nieuws')->withStrips([
             $this->strip('hero', ['kop' => 'Nieuws', 'intro' => '<p>Wat er speelt bij de club.</p>']),
         ])->create(['title' => 'Nieuws', 'slug' => 'nieuws', 'type' => 'nieuwsoverzicht']);
@@ -214,7 +215,19 @@ class DatabaseSeeder extends Seeder
                     'kop' => ['text' => 'Na een spannende laatste avond', 'tag' => 'h2', 'style' => 'h2'],
                     'tekst' => '<p>Merwestad 1 werd kampioen in de derde divisie en speelt volgend seizoen een klasse hoger.</p>',
                 ]),
+            ])->withDraft([
+                $this->strip('tekst', [
+                    'kop' => ['text' => 'Na een spannende laatste avond', 'tag' => 'h2', 'style' => 'h2'],
+                    'tekst' => '<p>Merwestad 1 werd kampioen in de derde divisie en speelt volgend seizoen een klasse hoger. Het feest is op vrijdag.</p>',
+                ]),
             ])->create(['title' => 'Merwestad 1 kampioen', 'slug' => 'kampioen']);
+        Page::factory()->article($news)->at('/nieuws/najaarscompetitie')->byAuthor($this->editor)
+            ->scheduledAt(now()->addDays(4)->setTime(9, 0), $this->editor)->withDraft([
+                $this->strip('tekst', [
+                    'kop' => ['text' => 'Zes teams doen mee', 'tag' => 'h2', 'style' => 'h2'],
+                    'tekst' => '<p>In september begint de najaarscompetitie. Merwestad speelt met zes teams.</p>',
+                ]),
+            ])->create(['title' => 'Najaarscompetitie', 'slug' => 'najaarscompetitie', 'updated_by' => $this->editor]);
         Page::factory()->article($news)->at('/nieuws/zomertoernooi')->byAuthor($this->editor)->withPhoto($tournament)->withDraft([
             $this->strip('tekst', [
                 'kop' => ['text' => 'Schrijf je in', 'tag' => 'h2', 'style' => 'h2'],

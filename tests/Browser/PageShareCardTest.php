@@ -120,6 +120,38 @@ it('uploads a photo, hands it to the crop step for its alt text, and waits for i
         ->and($uploaded->alt)->toBe('Bezoekers op de open dag');
 });
 
+it('takes a photo dragged onto the field, through the upload field and the crop step', function (): void {
+    $card = visit('/made-cms/pages/'.$this->page->id)->resize(1280, 900);
+    $bytes = base64_encode((string) file_get_contents(photo(1200, 630, 'jpg', 'Open dag.jpg')));
+
+    $card->script(<<<JS
+        () => {
+            const transfer = new DataTransfer();
+            const zone = document.querySelector('[data-slot="share-drop"]');
+
+            transfer.items.add(new File([Uint8Array.from(atob('{$bytes}'), (c) => c.charCodeAt(0))], 'Open dag.jpg', { type: 'image/jpeg' }));
+            zone.dispatchEvent(new DragEvent('dragenter', { bubbles: true, cancelable: true, dataTransfer: transfer }));
+            window.lit = zone.hasAttribute('data-drop');
+            zone.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer }));
+            window.unlit = ! zone.hasAttribute('data-drop');
+        }
+        JS);
+
+    expect($card->script('() => [window.lit, window.unlit]'))->toBe([true, true])
+        ->and($card->script(waitUntil("document.querySelector('[data-media-crop]').open")))->toBeTrue();
+
+    $card->type('[data-slot="crop-alt"]', 'Bezoekers op de open dag')
+        ->click('[data-slot="crop-keep"]');
+
+    expect($card->script(waitUntil(shareSlot('name').".textContent === 'open-dag.webp' && ".shareSlot('upload').'.hidden')))->toBeTrue();
+
+    $card->click('[data-slot="share-save"]')
+        ->assertSee('Een link die je nu deelt, toont deze afbeelding.')
+        ->assertNoJavaScriptErrors();
+
+    expect($this->page->refresh()->share_image_id)->toBe(Media::query()->where('name', 'open-dag')->sole()->id);
+});
+
 it('takes the image away, so a shared link shows the default of the site', function (): void {
     config(['made-cms-package.meta.share_image' => '/storage/'.$this->clubavond->path]);
     SetPageShareImage::run($this->page, $this->training->id);

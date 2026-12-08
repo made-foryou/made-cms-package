@@ -1,19 +1,23 @@
 /*
- * Made CMS: the card "Hoe je link gedeeld wordt" on the screen of a page (design 23, dark 24).
+ * Made CMS: the field of one photo (the partial photo-field, Http\Cms\PhotoField) and the preview beside it: the card
+ * "Hoe je link gedeeld wordt" on the screen of a page (design 23, dark 24) and the step of the photo of a new article
+ * (design 5.3, 5.4).
  *
- * The card shows a shared link as an app shows it (the image that is shared, the domain, and the title and the
- * description from the card "Hoe Google hem ziet", which it follows while the editor types: made-cms:meta), and the
- * share image of the page. "Kiezen uit media" opens the picker (made-cms:pick), "Uploaden" the file chooser of the
- * upload field of one photo (made-cms:upload-choose), whose photo goes to the crop step before it is the choice,
- * "Bijsnijden" the crop step for the chosen photo (made-cms:crop) and the cross takes the image away. A choice is not
- * stored until "Opslaan", a plain form (PUT made-cms/pages/{page}/share-image) that comes back at the card; it waits
- * for an upload on its way and finishes the field first (made-cms:upload-finish).
+ * The preview shows the chosen photo small with a title and a description, which it follows while the editor types:
+ * the card of Google (made-cms:meta) or, with config.follow, two fields of the form. "Kiezen uit media" opens the
+ * picker (made-cms:pick), "Uploaden" the file chooser of the upload field of one photo (made-cms:upload-choose), a
+ * photo dragged onto the field goes to that upload field too (made-cms:upload-take), and its photo goes to the crop
+ * step before it is the choice; "Bijsnijden" opens the crop step for the chosen photo (made-cms:crop) and the cross
+ * takes the photo away. The choice goes with the form around it, a plain form: config.submit 'changed' sends only a
+ * changed choice (the card), 'always' sends whatever is chosen (the steps). Sending waits for an upload on its way and
+ * finishes the field first (made-cms:upload-finish).
  *
- * It measures a photo the way MeasureShareImage does (too small, how much of another shape a link cuts away) and warns
- * with the texts of the server; an svg, a document or a video is never the choice: apps show a photo with a link.
+ * With config.fit it measures a photo the way MeasureShareImage does (too small, how much of another shape a link cuts
+ * away) and warns with the texts of the server; an svg, a document or a video is never the choice: apps show a photo
+ * with a link.
  *
- * Its config is JSON on the form ([data-share]): the stored id and file, why that file is not shared, the default image
- * of the site, the address of the media library (for whoever opens it), the measures and the texts.
+ * Its config is JSON on the element with data-share: the stored id and file, why that file cannot be the photo, the
+ * default image of the site, where a missing alt text is filled in, the measures, what to follow and the texts.
  */
 
 function format(text, values = {}) {
@@ -48,15 +52,41 @@ function measure(width, height, fit) {
     return { tooSmall: width < fit.min_width || height < fit.min_height, cut: fits ? 0 : cut, axis: fits ? null : axis };
 }
 
-function share(form) {
-    const config = configOf(form);
+/** A text with its words between asterisks as <em>, by the pattern of the server (Content\Strips\Emphasis). */
+function emphasised(element, text, pattern) {
+    if (! pattern) {
+        element.textContent = text;
 
-    if (! config) {
+        return;
+    }
+
+    // Splitting on the pattern gives the words with emphasis at the odd places.
+    const parts = text.split(new RegExp(pattern, 'u')).map((part, index) => {
+        if (index % 2 === 0) {
+            return part;
+        }
+
+        const em = document.createElement('em');
+
+        em.textContent = part;
+
+        return em;
+    });
+
+    element.replaceChildren(...parts.filter((part) => part !== ''));
+}
+
+function share(root) {
+    const config = configOf(root);
+    const form = root.closest('form');
+
+    if (! config || ! form) {
         return;
     }
 
     const texts = config.texts ?? {};
-    const slot = (name) => form.querySelector('[data-slot="share-' + name + '"]');
+    const always = config.submit === 'always';
+    const slot = (name) => root.querySelector('[data-slot="share-' + name + '"]');
     const ui = {
         value: slot('value'),
         preview: slot('preview'),
@@ -64,6 +94,7 @@ function share(form) {
         title: slot('title'),
         description: slot('description'),
         noDescription: slot('no-description'),
+        drop: slot('drop'),
         file: slot('file'),
         mini: slot('mini'),
         thumb: slot('thumb'),
@@ -140,7 +171,7 @@ function share(form) {
         return element;
     }
 
-    /** What the card warns about, in the order and the words of ShowPageResponse::shareNotices(). */
+    /** What the field warns about, in the order and the words of PhotoField::notices(). */
     function notices() {
         if (state.tried !== null) {
             return [notice('alarm', texts.unusable_title, state.tried)];
@@ -150,14 +181,19 @@ function share(form) {
             return [notice('let', texts.unusable_title, texts['refusal_' + state.refusal] ?? '')];
         }
 
+        // Without a photo only a field that measures says what a link shows instead.
         if (! shareable()) {
+            if (! config.fit) {
+                return [];
+            }
+
             return [config.fallback ? notice('', '', texts.default) : notice('let', '', texts.none)];
         }
 
         const file = state.file;
         const width = file.image?.width ?? null;
         const height = file.image?.height ?? null;
-        const fit = measure(width, height, config.fit);
+        const fit = config.fit ? measure(width, height, config.fit) : { tooSmall: false, cut: 0, axis: null };
         const list = [];
 
         if (fit.tooSmall) {
@@ -201,6 +237,13 @@ function share(form) {
             ui.previewImage.src = image;
         }
 
+        // A preview that cuts the photo to its own shape keeps its focal point in view, as the site does.
+        if (config.focal) {
+            const focal = shown ? (file.image?.focal ?? null) : null;
+
+            ui.previewImage.style.objectPosition = focal ? (focal.x * 100) + '% ' + (focal.y * 100) + '%' : '';
+        }
+
         ui.file.hidden = file === null;
         ui.empty.hidden = file !== null;
         ui.remove.hidden = state.value === null;
@@ -223,7 +266,7 @@ function share(form) {
             // The small image has the shape of the photo, and what a link cuts away dims at its edges.
             const width = file.image?.width ?? null;
             const height = file.image?.height ?? null;
-            const fit = shown ? measure(width, height, config.fit) : { cut: 0, axis: null };
+            const fit = shown && config.fit ? measure(width, height, config.fit) : { cut: 0, axis: null };
 
             ui.mini.dataset.axis = fit.axis ?? '';
             ui.mini.style.setProperty('--cut', (fit.cut / 2) + '%');
@@ -242,9 +285,17 @@ function share(form) {
         ui.cancel.hidden = ! state.sending;
         ui.upload.hidden = ! state.listed;
 
-        ui.save.disabled = ! changed || state.uploading;
-        ui.unsaved.hidden = ! changed || state.uploading;
-        ui.waiting.hidden = ! state.uploading;
+        if (ui.save) {
+            ui.save.disabled = (! always && ! changed) || state.uploading;
+        }
+
+        if (ui.unsaved) {
+            ui.unsaved.hidden = ! changed || state.uploading;
+        }
+
+        if (ui.waiting) {
+            ui.waiting.hidden = ! state.uploading;
+        }
 
         if (changed) {
             ui.saved?.remove();
@@ -359,34 +410,82 @@ function share(form) {
             draw();
         });
 
-        // The picker remembers the folder the editor opened; an upload of the card goes there too.
+        // The picker remembers the folder the editor opened; an upload of the field goes there too.
         document.addEventListener('made-cms:media-folder', (event) => {
             field.dispatchEvent(new CustomEvent('made-cms:upload-folder', { detail: { folder: event.detail?.folder ?? null } }));
         });
+
+        // A photo dragged onto the field goes the way of an upload; the upload field takes a drop on itself already.
+        const carriesFiles = (event) => [...(event.dataTransfer?.types ?? [])].includes('Files');
+        const hover = (over) => ui.drop?.toggleAttribute('data-drop', over && ! state.uploading);
+
+        ui.drop?.addEventListener('dragenter', (event) => {
+            if (carriesFiles(event) && ! state.uploading) {
+                event.preventDefault();
+                hover(true);
+            }
+        });
+        ui.drop?.addEventListener('dragover', (event) => {
+            if (carriesFiles(event) && ! state.uploading) {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'copy';
+                hover(true);
+            }
+        });
+        ui.drop?.addEventListener('dragleave', (event) => {
+            if (! ui.drop.contains(event.relatedTarget)) {
+                hover(false);
+            }
+        });
+        ui.drop?.addEventListener('drop', (event) => {
+            hover(false);
+
+            if (! carriesFiles(event) || event.defaultPrevented || state.uploading) {
+                return;
+            }
+
+            event.preventDefault();
+            state.superseded = false;
+            field.dispatchEvent(new CustomEvent('made-cms:upload-take', { detail: { transfer: event.dataTransfer } }));
+        });
     }
 
-    // The title and the description come from the card of Google, also while the editor types there.
-    document.addEventListener('made-cms:meta', (event) => {
-        const title = event.detail?.title ?? '';
-        const description = event.detail?.description ?? '';
-
-        ui.title.textContent = title;
+    function describe(title, description) {
+        emphasised(ui.title, title, config.follow?.emphasis ?? null);
         ui.description.textContent = description;
         ui.description.hidden = description === '';
         ui.noDescription.hidden = description !== '';
-    });
+    }
 
-    // Saving waits for an upload on its way and stores a typed alt text of the field first.
+    // The title and the description come from two fields of the form, or from the card of Google, while the editor
+    // types there.
+    const follow = config.follow ?? null;
+
+    if (follow) {
+        const title = form.elements.namedItem(follow.title);
+        const description = form.elements.namedItem(follow.description);
+        const oneLine = (text) => String(text ?? '').replace(/\s+/g, ' ').trim();
+        const read = () => describe(oneLine(title?.value) || (texts.untitled ?? ''), oneLine(description?.value));
+
+        title?.addEventListener('input', read);
+        description?.addEventListener('input', read);
+        read();
+    } else {
+        document.addEventListener('made-cms:meta', (event) => describe(event.detail?.title ?? '', event.detail?.description ?? ''));
+    }
+
+    // Sending waits for an upload on its way and stores a typed alt text of the field first; the card sends only a
+    // changed choice.
     let finishing = false;
 
     form.addEventListener('submit', async (event) => {
-        if (finishing) {
+        if (finishing || event.defaultPrevented) {
             return;
         }
 
         event.preventDefault();
 
-        if (state.uploading || state.value === state.stored) {
+        if (state.uploading || (! always && state.value === state.stored)) {
             return;
         }
 
@@ -403,4 +502,4 @@ function share(form) {
     draw();
 }
 
-document.querySelectorAll('form[data-share]').forEach(share);
+document.querySelectorAll('[data-share]').forEach(share);

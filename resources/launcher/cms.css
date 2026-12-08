@@ -3191,6 +3191,12 @@ a.paginabestand:hover .paginabestand-naam {
     background: var(--made-oppervlak);
 }
 
+/* A photo hangs above the field (share.js): it lands here, as above the upload field. */
+.deelveld-vak[data-drop] {
+    border-color: var(--made-accent);
+    background: rgb(190 138 28 / .1);
+}
+
 .deelveld-bestand {
     display: flex;
     align-items: center;

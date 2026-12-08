@@ -16,6 +16,7 @@
 - `OpenNewsOverview::run($collection, new NewsSearch(...))` gives the overview of the news screen (`NewsOverview`, with `ListedArticle`s), and `ArticleState::of($status, $publishAt)` the word of an article: live, planned or draft (MADE-245).
 - The wizard for a new page takes `?type=` to choose a page type beforehand, when it offers that type (MADE-245).
 - `CreateArticle::run(new NewArticle($collection, $title, $slug, $photoId, $summary, $editorId))` creates an article as a draft under the overview page of its collection, written by that editor, with the strips its collection starts with (MADE-246); `StartDraft::run($page, $type, $editorId)` puts the strips a page of a type starts with in its draft. All or nothing: it refuses an address (`PagePathTaken`, `PageSlugTooLong`, …), a photo or a summary as `CreatePage` and `UpdateArticleListing` do, and throws `OverviewPageMissing` while no page lists the articles. `Collections::first()` gives the collection of the site, or none.
+- The card "Hoe je link gedeeld wordt" takes a photo dragged onto its field (MADE-246): it goes through the upload field and the crop step, as an upload does.
 
 ### Changed
 

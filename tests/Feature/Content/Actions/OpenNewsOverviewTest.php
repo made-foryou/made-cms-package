@@ -1,0 +1,201 @@
+<?php
+
+declare(strict_types=1);
+
+use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Actions\DeletePage;
+use Made\CmsPackage\Content\Actions\OpenNewsOverview;
+use Made\CmsPackage\Content\Data\ListedArticle;
+use Made\CmsPackage\Content\Data\NewsSearch;
+use Made\CmsPackage\Content\Data\PageSearchOption;
+use Made\CmsPackage\Content\Enums\ArticleState;
+use Made\CmsPackage\Content\Models\Media;
+use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Tests\Fixtures\Collections\Valid\News;
+
+beforeEach(function (): void {
+    config(['app.url' => 'https://example.test', 'app.name' => 'TTV Merwestad']);
+    useCollections();
+});
+
+/**
+ * @param  list<ListedArticle>  $articles
+ * @return list<string>
+ */
+function articleTitles(array $articles): array
+{
+    return array_map(static fn (ListedArticle $article): string => $article->title, $articles);
+}
+
+it('has neither an overview page nor articles before a page gets the overview type', function (): void {
+    Page::factory()->published()->at('/over-ons')->create();
+
+    $overview = OpenNewsOverview::run(new News, new NewsSearch);
+
+    expect($overview->overviewPage)->toBeNull()
+        ->and($overview->upcoming)->toBe([])
+        ->and($overview->live)->toBe([])
+        ->and($overview->total())->toBe(0);
+});
+
+it('names the overview page of the collection', function (): void {
+    $page = newsOverview();
+
+    expect(OpenNewsOverview::run(new News, new NewsSearch)->overviewPage?->id)->toBe($page->id);
+});
+
+it('lists what is not on the site yet: the planned articles by their moment, then the drafts last changed first', function (): void {
+    $page = newsOverview();
+    Page::factory()->article($page)->at('/nieuws/later')->scheduledAt(now()->addWeek())->create(['title' => 'Later']);
+    Page::factory()->article($page)->at('/nieuws/oud')->create(['title' => 'Oud concept', 'updated_at' => now()->subWeek()]);
+    Page::factory()->article($page)->at('/nieuws/eerst')->scheduledAt(now()->addDay())->create(['title' => 'Eerst']);
+    Page::factory()->article($page)->at('/nieuws/nieuw')->create(['title' => 'Nieuw concept', 'updated_at' => now()->subHour()]);
+    Page::factory()->article($page)->published()->at('/nieuws/live')->datedAt(now()->subDay())->create(['title' => 'Live']);
+
+    expect(articleTitles(OpenNewsOverview::run(new News, new NewsSearch)->upcoming))
+        ->toBe(['Eerst', 'Later', 'Nieuw concept', 'Oud concept']);
+});
+
+it('lists what is on the site newest first by the date of the article, then by id', function (): void {
+    $page = newsOverview();
+    $day = now()->subWeek()->startOfDay();
+    Page::factory()->article($page)->published()->at('/nieuws/a')->datedAt($day)->create(['title' => 'A']);
+    Page::factory()->article($page)->published()->at('/nieuws/b')->datedAt(now()->subDay())->create(['title' => 'B']);
+    Page::factory()->article($page)->published()->at('/nieuws/c')->datedAt($day)->create(['title' => 'C']);
+    Page::factory()->article($page)->published()->at('/nieuws/d')->datedAt(now()->subMonth())->create(['title' => 'D']);
+
+    expect(articleTitles(OpenNewsOverview::run(new News, new NewsSearch)->live))->toBe(['B', 'C', 'A', 'D']);
+});
+
+it('keeps an article live while the publication of its draft is planned', function (): void {
+    $page = newsOverview();
+    Page::factory()->article($page)->published()->at('/nieuws/open-dag')->datedAt(now()->subDay())
+        ->withDraft([storedStrip('hero', ['title' => 'Nieuw'])])->scheduledAt(now()->addDay())->create(['title' => 'Open dag']);
+
+    $overview = OpenNewsOverview::run(new News, new NewsSearch);
+
+    expect(articleTitles($overview->live))->toBe(['Open dag'])
+        ->and($overview->upcoming)->toBe([])
+        ->and($overview->live[0]->state)->toBe(ArticleState::Live)
+        ->and($overview->live[0]->publishAt)->not->toBeNull();
+});
+
+it('leaves out the pages of the tree and the deleted articles', function (): void {
+    $page = newsOverview();
+    Page::factory()->published()->at('/over-ons')->create(['title' => 'Over ons']);
+    DeletePage::run(Page::factory()->article($page)->at('/nieuws/weg')->create(['title' => 'Weg']));
+    Page::factory()->article($page)->at('/nieuws/blijft')->create(['title' => 'Blijft']);
+
+    $overview = OpenNewsOverview::run(new News, new NewsSearch);
+
+    expect(articleTitles([...$overview->upcoming, ...$overview->live]))->toBe(['Blijft']);
+});
+
+it('gives the facts of an article that a row shows', function (): void {
+    $page = newsOverview();
+    $editor = Editor::factory()->create();
+    $author = Editor::factory()->create();
+    $photo = Media::factory()->create();
+    $article = Page::factory()->article($page)->published()->at('/nieuws/open-dag')->datedAt(now()->subDay()->startOfSecond())
+        ->byAuthor($author)->withPhoto($photo)->withDraft([storedStrip('hero', ['title' => 'Nieuw'])])
+        ->create(['title' => 'Open *dag*', 'updated_by' => $editor->id]);
+
+    $listed = OpenNewsOverview::run(new News, new NewsSearch)->live[0];
+
+    expect($listed->id)->toBe($article->id)
+        ->and($listed->title)->toBe('Open *dag*')
+        ->and($listed->path?->value)->toBe('/nieuws/open-dag')
+        ->and($listed->state)->toBe(ArticleState::Live)
+        ->and($listed->hasDraft)->toBeTrue()
+        ->and($listed->isEmpty)->toBeFalse()
+        ->and($listed->datedAt?->equalTo(now()->subDay()->startOfSecond()))->toBeTrue()
+        ->and($listed->authorId)->toBe($author->id)
+        ->and($listed->updatedBy)->toBe($editor->id)
+        ->and($listed->photoId)->toBe($photo->id);
+});
+
+it('counts the articles of every status over the whole collection, even a status without articles', function (): void {
+    $page = newsOverview();
+    Page::factory()->article($page)->published()->at('/nieuws/a')->datedAt(now()->subDay())->create();
+    Page::factory()->article($page)->published()->at('/nieuws/b')->datedAt(now()->subDays(2))->create();
+    Page::factory()->article($page)->at('/nieuws/c')->create();
+
+    $overview = OpenNewsOverview::run(new News, new NewsSearch(states: [ArticleState::Draft]));
+
+    expect(array_map(static fn (PageSearchOption $option): array => [$option->value, $option->pages], $overview->options))
+        ->toBe([['live', 2], ['planned', 0], ['draft', 1]])
+        ->and($overview->total())->toBe(3)
+        ->and(count($overview->inState(ArticleState::Live)))->toBe(2);
+});
+
+it('counts the articles with changes in a draft and those that ask attention', function (): void {
+    $page = newsOverview();
+    Page::factory()->article($page)->published()->at('/nieuws/a')->datedAt(now()->subDay())->withMeta(null, 'Een omschrijving.')
+        ->withDraft([storedStrip('hero', ['title' => 'Nieuw'])])->create(['title' => 'A']);
+    Page::factory()->article($page)->published()->at('/nieuws/b')->datedAt(now()->subDays(2))->create(['title' => 'B']);
+    Page::factory()->article($page)->at('/nieuws/c')->withDraft([storedStrip('hero', ['title' => 'Concept'])])->create(['title' => 'C']);
+
+    $overview = OpenNewsOverview::run(new News, new NewsSearch);
+
+    expect(articleTitles($overview->withChanges()))->toBe(['C', 'A'])
+        ->and(articleTitles($overview->withAttention()))->toBe(['B']);
+});
+
+it('finds nothing while the search is empty', function (): void {
+    $page = newsOverview();
+    Page::factory()->article($page)->at('/nieuws/a')->create();
+
+    expect(OpenNewsOverview::run(new News, new NewsSearch)->found)->toBe([]);
+});
+
+it('finds the articles of the ticked statuses, what is not on the site first', function (): void {
+    $page = newsOverview();
+    Page::factory()->article($page)->published()->at('/nieuws/live')->datedAt(now()->subDay())->create(['title' => 'Live']);
+    Page::factory()->article($page)->at('/nieuws/concept')->create(['title' => 'Concept']);
+    Page::factory()->article($page)->at('/nieuws/gepland')->scheduledAt(now()->addDay())->create(['title' => 'Gepland']);
+
+    $overview = OpenNewsOverview::run(new News, new NewsSearch(states: [ArticleState::Live, ArticleState::Draft]));
+
+    expect(articleTitles($overview->found))->toBe(['Concept', 'Live']);
+});
+
+it('finds the articles that hold a text in their title or their address, whatever the capitals', function (): void {
+    $page = newsOverview();
+    Page::factory()->article($page)->published()->at('/nieuws/open-dag')->datedAt(now()->subDay())->create(['title' => 'Veertig bezoekers']);
+    Page::factory()->article($page)->published()->at('/nieuws/kamp')->datedAt(now()->subDays(2))->create(['title' => 'Jeugdkamp: de OPEN avond']);
+    Page::factory()->article($page)->published()->at('/nieuws/zomer')->datedAt(now()->subDays(3))->create(['title' => 'Zomer']);
+
+    expect(articleTitles(OpenNewsOverview::run(new News, new NewsSearch(text: 'open'))->found))
+        ->toBe(['Veertig bezoekers', 'Jeugdkamp: de OPEN avond']);
+});
+
+it('finds the articles that ask attention or have changes in a draft, every switch at once', function (): void {
+    $page = newsOverview();
+    Page::factory()->article($page)->published()->at('/nieuws/a')->datedAt(now()->subDay())
+        ->withDraft([storedStrip('hero', ['title' => 'Nieuw'])])->create(['title' => 'Aandacht en concept']);
+    Page::factory()->article($page)->published()->at('/nieuws/b')->datedAt(now()->subDays(2))->create(['title' => 'Alleen aandacht']);
+    Page::factory()->article($page)->published()->at('/nieuws/c')->datedAt(now()->subDays(3))->withMeta(null, 'Een omschrijving.')
+        ->withDraft([storedStrip('hero', ['title' => 'Nieuw'])])->create(['title' => 'Alleen concept']);
+
+    expect(articleTitles(OpenNewsOverview::run(new News, new NewsSearch(attention: true))->found))->toBe(['Aandacht en concept', 'Alleen aandacht'])
+        ->and(articleTitles(OpenNewsOverview::run(new News, new NewsSearch(changes: true))->found))->toBe(['Aandacht en concept', 'Alleen concept'])
+        ->and(articleTitles(OpenNewsOverview::run(new News, new NewsSearch(attention: true, changes: true))->found))->toBe(['Aandacht en concept']);
+});
+
+it('applies the statuses of the search each once, in the order of the options', function (): void {
+    newsOverview();
+
+    $search = OpenNewsOverview::run(new News, new NewsSearch(states: [ArticleState::Draft, ArticleState::Live, ArticleState::Draft]))->search;
+
+    expect($search->states)->toBe([ArticleState::Live, ArticleState::Draft]);
+});
+
+it('names every editor a row of the screen may name: the authors and who changed an article last', function (): void {
+    $page = newsOverview();
+    $author = Editor::factory()->create();
+    $editor = Editor::factory()->create();
+    Page::factory()->article($page)->published()->at('/nieuws/a')->datedAt(now()->subDay())->byAuthor($author)->create(['updated_by' => $editor->id]);
+    Page::factory()->article($page)->at('/nieuws/b')->byAuthor($author)->create(['updated_by' => null]);
+
+    expect(OpenNewsOverview::run(new News, new NewsSearch)->editors())->toEqualCanonicalizing([$author->id, $editor->id]);
+});

@@ -26,7 +26,7 @@ final class NewsController
     {
         $editor = Visitor::requireEditor($request);
         $screens = ListScreens::run($editor);
-        $collection = $collections->all()[0] ?? null;
+        $collection = $collections->first();
 
         if ($collection === null) {
             return UpcomingScreenResponse::make($editor, $screens, Screen::News);

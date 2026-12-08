@@ -192,11 +192,12 @@ class DatabaseSeeder extends Seeder
         ])->create(['title' => 'Lid worden', 'slug' => 'lid-worden']);
 
         // News (MADE-243): Nieuws lists the articles of the collection "nieuws" (app/Cms/Collections/News.php), each at
-        // its address under it. "De *open* dag" has emphasis in its title; "/nieuws/zomertoernooi" is a draft. There is
-        // no screen to write one yet, so the factory writes them. Their fields (MADE-244): "De *open* dag" shows its
-        // author, date, photo and summary; "Merwestad 1 kampioen" hides its author and has no summary or photo, so the
-        // site shows the opening of its text; the draft has no date until it is published. The news screen (MADE-245)
-        // shows every state: "Merwestad 1 kampioen" is live with changes in its draft, "Najaarscompetitie" is planned.
+        // its address under it. "De *open* dag" has emphasis in its title; "/nieuws/zomertoernooi" is a draft. Nieuw
+        // bericht (MADE-246) makes one in the CMS; the factory writes these. Their fields (MADE-244): "De *open* dag"
+        // shows its author, date, photo and summary; "Merwestad 1 kampioen" hides its author and has no summary or
+        // photo, so the site shows the opening of its text; the draft has no date until it is published. The news
+        // screen (MADE-245) shows every state: "Merwestad 1 kampioen" is live with changes in its draft,
+        // "Najaarscompetitie" is planned.
         $news = Page::factory()->published()->atPosition(8)->at('/nieuws')->withStrips([
             $this->strip('hero', ['kop' => 'Nieuws', 'intro' => '<p>Wat er speelt bij de club.</p>']),
         ])->create(['title' => 'Nieuws', 'slug' => 'nieuws', 'type' => 'nieuwsoverzicht']);

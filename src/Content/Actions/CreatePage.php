@@ -10,7 +10,6 @@ use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Content\Data\NewPage;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\PageSlug;
-use Made\CmsPackage\Content\Data\PageStrips;
 use Made\CmsPackage\Content\Events\PageCreated;
 use Made\CmsPackage\Content\Exceptions\InvalidPageSlug;
 use Made\CmsPackage\Content\Exceptions\OverviewPageTaken;
@@ -23,16 +22,12 @@ use Made\CmsPackage\Content\Exceptions\UnknownPageType;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Route;
 use Made\CmsPackage\Content\PageTypes\PageTypes;
-use Made\CmsPackage\Content\Strips\StripTypes;
 
 final class CreatePage
 {
     use AsAction;
 
-    public function __construct(
-        private readonly PageTypes $pageTypes,
-        private readonly StripTypes $stripTypes,
-    ) {}
+    public function __construct(private readonly PageTypes $pageTypes) {}
 
     /**
      * Creates a draft with its address, last among the pages with the same parent and last in every menu it goes in.
@@ -49,7 +44,7 @@ final class CreatePage
      */
     public function handle(NewPage $new): Page
     {
-        $strips = $new->type === null ? [] : array_map($this->stripTypes->find(...), $this->pageTypes->find($new->type)->defaults());
+        $type = $new->type === null ? null : $this->pageTypes->find($new->type);
         CheckOverviewType::run($new->type);
         $parent = FindParentPage::run($new->parentId);
         $slug = PageSlug::fromString(trim((string) $new->slug) !== '' ? (string) $new->slug : $new->title);
@@ -60,7 +55,7 @@ final class CreatePage
         }
 
         try {
-            $page = DB::transaction(function () use ($new, $parent, $slug, $path, $strips): Page {
+            $page = DB::transaction(function () use ($new, $parent, $slug, $path, $type): Page {
                 if (Route::query()->ofPages()->atPath($path)->exists()) {
                     throw PagePathTaken::at($path);
                 }
@@ -83,10 +78,8 @@ final class CreatePage
                 $page->route()->create(['path' => $path->value]);
                 SyncPageMenus::run($page, $new->menus);
 
-                if ($strips !== []) {
-                    ChangeDraft::run($page, static function (PageStrips $draft, Page $page) use ($strips): void {
-                        $page->draft_strips = (new PageStrips(array_map(MakeStrip::run(...), $strips)))->toArray();
-                    }, $new->editorId);
+                if ($type !== null) {
+                    StartDraft::run($page, $type, $new->editorId);
                 }
 
                 return $page->load('route');

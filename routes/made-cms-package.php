@@ -57,6 +57,7 @@ use Made\CmsPackage\Http\Controllers\Content\MovePageController;
 use Made\CmsPackage\Http\Controllers\Content\MovePageInMenuController;
 use Made\CmsPackage\Http\Controllers\Content\MoveStripController;
 use Made\CmsPackage\Http\Controllers\Content\NewPageController;
+use Made\CmsPackage\Http\Controllers\Content\NewsController;
 use Made\CmsPackage\Http\Controllers\Content\PagesController;
 use Made\CmsPackage\Http\Controllers\Content\PageTagsController;
 use Made\CmsPackage\Http\Controllers\Content\PublishPageController;
@@ -155,7 +156,7 @@ Route::prefix($prefix)
             // Every screen opens at its own address; until a screen is built, it shows that it is coming. A built screen
             // leaves the loop and keeps the name screens.<screen>, which the menu links to.
             foreach (Screen::cases() as $screen) {
-                if (in_array($screen, [Screen::Pages, Screen::Media, Screen::MetaTags, Screen::AltTexts, Screen::Redirects, Screen::Sitemap], true)) {
+                if (in_array($screen, [Screen::Pages, Screen::News, Screen::Media, Screen::MetaTags, Screen::AltTexts, Screen::Redirects, Screen::Sitemap], true)) {
                     continue;
                 }
 
@@ -164,6 +165,10 @@ Route::prefix($prefix)
                     ->defaults('screen', $screen->value)
                     ->name('screens.'.$screen->value);
             }
+
+            // Nieuws: every article of the collection of the site, in two groups that fold, with a search and filters that
+            // live in the address. An article itself opens in the edit shell (EnsurePageScreenAccess).
+            Route::get('news', NewsController::class)->middleware(EnsureScreenAccess::using(Screen::News))->name('screens.news');
 
             // The Meta-overzicht: every page with its title and description in Google, worked through one by one with a
             // plain form that goes on to the next page.

@@ -90,7 +90,7 @@ it('scrolls a menu longer than the window on its own, up to its last item', func
         'position' => $sequence->index + 1,
     ])->create();
 
-    $shell = shellWithOpenMenu('/made-cms/news', height: 600);
+    $shell = shellWithOpenMenu('/made-cms/messages', height: 600);
 
     $shell->script("() => { window.scrollTo(0, document.documentElement.scrollHeight); const menu = document.getElementById('made-cms-menu'); menu.scrollTop = menu.scrollHeight; }");
 
@@ -106,7 +106,7 @@ it('scrolls a menu longer than the window on its own, up to its last item', func
 it('gives a short page with a short menu no scroll of its own', function (): void {
     menuEditor(Role::ContentManager);
 
-    $shell = shellWithOpenMenu('/made-cms/news');
+    $shell = shellWithOpenMenu('/made-cms/messages');
 
     $place = $shell->script(menuPlace());
 

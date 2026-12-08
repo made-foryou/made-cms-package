@@ -28,17 +28,20 @@ final class NewPageResponse
      * @param  int|null  $parentId  the parent chosen beforehand, from "Page below"
      * @param  list<PageType>  $types  the page types a new page can get (ListOfferedPageTypes); without them the wizard does not ask the type
      * @param  Menus  $menus  the menus the site names next to the main menu, a switch each
+     * @param  string  $type  the page type chosen beforehand, from the news screen; only one of $types counts
      */
-    public static function make(Editor $editor, array $screens, PageTree $parents, ?int $parentId, array $types, Menus $menus): Response
+    public static function make(Editor $editor, array $screens, PageTree $parents, ?int $parentId, array $types, Menus $menus, string $type = ''): Response
     {
         $options = $parents->flatten();
         $chosen = $parentId !== null && $parents->find($parentId) !== null ? $parentId : null;
+        $offered = array_map(static fn (PageType $offer): string => $offer->key(), $types);
 
         return Shell::respond('made-cms-package-launcher::cms.pages.create', $editor, $screens, Screen::Pages, [
             'storeUrl' => PageLinks::store(),
             'indexUrl' => PageLinks::index(),
             'host' => Site::host(),
             'chosen' => $chosen,
+            'chosenType' => in_array($type, $offered, true) ? $type : '',
             'types' => array_map(static fn (PageType $type): array => [
                 'key' => $type->key(),
                 'label' => $type->label(),

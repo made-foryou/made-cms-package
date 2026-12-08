@@ -107,3 +107,16 @@ it('leaves the articles of a collection out of the list of pages', function (): 
 
     expect(ListAttentionByPage::run()->flagged())->toBe(1);
 });
+
+it('gives what the articles of a collection ask for attention, without the pages of the tree', function (): void {
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->published()->at('/nieuws/open-dag')->create(['title' => 'Open dag']);
+    Page::factory()->article($overview, 'blog')->published()->at('/nieuws/blog')->create(['title' => 'Blog']);
+
+    $attention = ListAttentionByPage::run('nieuws');
+
+    expect(array_map(static fn (AttentionItem $item): AttentionReason => $item->reason, $attention->of($article->id)->items))
+        ->toBe([AttentionReason::MetaDescriptionMissing])
+        ->and($attention->of($overview->id)->isEmpty())->toBeTrue()
+        ->and($attention->flagged())->toBe(1);
+});

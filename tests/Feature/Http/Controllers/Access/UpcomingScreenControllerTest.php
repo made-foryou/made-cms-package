@@ -26,7 +26,7 @@ it('opens a screen exactly for the roles that grant it', function (Role $role, S
 })->with(Role::cases())->with(Screen::cases());
 
 it('sends a guest to the login page', function (): void {
-    $this->get('made-cms/news')
+    $this->get('made-cms/messages')
         ->assertRedirect(route('made-cms-package.login'));
 });
 

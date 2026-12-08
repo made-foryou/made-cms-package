@@ -11,15 +11,7 @@
     </section>
 
     @if ($cards !== [])
-        <section class="stand" aria-label="{{ $t('pages.index.state.label') }}" data-swap="cards">
-            @foreach ($cards as $card)
-                <div @class(['standkaart', $card['tone'] => $card['tone'] !== null])>
-                    <span class="standkaart-getal">{{ $card['count'] }}</span>
-                    <span class="standkaart-tekst">{{ $card['text'] }}</span>
-                    <span class="standkaart-sub">{{ $card['sub'] }}</span>
-                </div>
-            @endforeach
-        </section>
+        @include('made-cms-package-launcher::cms.partials.state-cards', ['label' => $t('pages.index.state.label')])
     @endif
 
     <section class="blok" aria-labelledby="made-cms-alle" data-pages data-config="{{ json_encode($tree, JSON_THROW_ON_ERROR) }}">
@@ -47,7 +39,7 @@
                 <noscript><button type="submit" class="knop klein">{{ $t('pages.filters.show') }}</button></noscript>
                 <div class="paginafilters" role="group" aria-label="{{ $t('pages.filters.label') }}" data-swap="filters">
                     @foreach ($filterBar['lists'] as $list)
-                        @include('made-cms-package-launcher::cms.pages.partials.filter-popover')
+                        @include('made-cms-package-launcher::cms.partials.filter-popover')
                     @endforeach
                     @foreach ($filterBar['switches'] as $switch)
                         <label class="filter filterschakel"><input type="checkbox" name="{{ $switch['key'] }}" value="1"{!! $switch['on'] ? ' checked' : '' !!}>@if ($switch['dot'])<span class="filter-bol" aria-hidden="true"></span>@endif{{ $switch['label'] }} <span class="filter-aantal">{{ $switch['count'] }}</span></label>

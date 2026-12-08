@@ -114,3 +114,23 @@ it('no longer offers the overview type of a collection once a page lists its art
     expect(newPageScreen())->not->toContain('value="nieuwsoverzicht"')
         ->toContain('<input type="radio" name="type" value="team">');
 });
+
+it('chooses the type of the address beforehand, when the site offers it', function (): void {
+    useCollections();
+
+    expect(newPageScreen('?type=nieuwsoverzicht'))
+        ->toContain('<input type="radio" name="type" value="nieuwsoverzicht" checked>')
+        ->toContain('<input type="radio" name="type" value="">');
+});
+
+it('passes over a type of the address the site does not offer, and never refuses the address', function (string $query): void {
+    useCollections();
+    newsOverview();
+
+    expect(newPageScreen($query))->toContain('<input type="radio" name="type" value="" checked>')
+        ->not->toContain('value="nieuwsoverzicht"');
+})->with([
+    'offered no more' => ['?type=nieuwsoverzicht'],
+    'unknown' => ['?type=bestaat-niet'],
+    'a list' => ['?type[]=team'],
+]);

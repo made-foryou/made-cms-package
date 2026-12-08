@@ -11609,3 +11609,78 @@ a.sitemaprij-elders {
         font-size: 21px;
     }
 }
+
+/* The news screen (design Nieuws 1.1): an article is a row of the pages screen with its photo small in front. A
+   planned article stands out from a draft in its pill. */
+.boomrij.berichtrij {
+    gap: 14px;
+    padding: 10px 16px;
+}
+
+.berichtrij-beeld {
+    display: flex;
+    flex: 0 0 72px;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--made-oppervlak);
+    color: var(--made-inhoud-subtiel);
+}
+
+.berichtrij-beeld img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.berichtrij-beeld.leeg {
+    border: 1.5px dashed var(--made-rand-sterk);
+    background: transparent;
+}
+
+.status.gepland {
+    color: var(--made-inhoud);
+}
+
+/* The way to the next round, under the list, with how many of how many it shows. */
+.berichtlijst-meer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin: 0;
+    padding: 0 16px;
+}
+
+/* On a phone the title takes the line beside the photo; the pill and Bewerken go below it, and when and by whom
+   below those, in line with the title past the photo (72px) and the gap (12px). */
+@media (max-width: 720px) {
+    .boomrij.berichtrij {
+        gap: 8px 12px;
+        padding: 12px 14px;
+    }
+
+    .boomrij.berichtrij .boomrij-tekst {
+        flex-basis: calc(100% - 84px);
+    }
+
+    .boomrij.berichtrij .status {
+        order: 1;
+        margin-left: 84px;
+    }
+
+    .boomrij.berichtrij .boomrij-acties {
+        order: 1;
+        flex: 0 0 auto;
+        margin-left: auto;
+        padding-left: 0;
+    }
+
+    .boomrij.berichtrij .boomrij-meta {
+        order: 2;
+        flex: 1 1 100%;
+        padding-left: 84px;
+    }
+}

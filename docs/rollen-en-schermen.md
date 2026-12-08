@@ -28,7 +28,7 @@ De namen en omschrijvingen komen uit `lang/nl/roles.php`. Een redacteur kan meer
 | Scherm | Admin | Beheerder | Contentbeheerder | SEO-specialist | Eigenaar | Groep | Stand |
 |---|:-:|:-:|:-:|:-:|:-:|---|---|
 | Pagina's (`pages`) | ✓ | ✓ | ✓ | ✓ | ✓ | Je site | gebouwd (#19); verder in #60 |
-| Nieuws (`news`) | ✓ | ✓ | ✓ |  | ✓ | Verzamelingen | de basis gebouwd (MADE-243): een bericht bewerk je in de bewerkschil; het scherm volgt (epic MADE-177) |
+| Nieuws (`news`) | ✓ | ✓ | ✓ |  | ✓ | Verzamelingen | gebouwd (MADE-243, het scherm MADE-245): een bericht bewerk je in de bewerkschil; Nieuw bericht en het scherm van één bericht volgen (epic MADE-177) |
 | Media (`media`) | ✓ | ✓ | ✓ |  |  | Verzamelingen | gebouwd (#55, mappen #56, bestandsacties #57) |
 | Berichten (`messages`) | ✓ | ✓ | ✓ |  | ✓ | Verzamelingen | nog geen epic |
 | Meta-overzicht (`meta-tags`) | ✓ |  |  | ✓ |  | Vindbaarheid | gebouwd (#88); het kopniveau in de bewerkschil: gebouwd (#126) |
@@ -44,7 +44,7 @@ De namen en omschrijvingen komen uit `lang/nl/roles.php`. Een redacteur kan meer
 | Domein en certificaat (`domain`) | ✓ | ✓ |  |  |  | Beheer | nog geen epic |
 <!-- matrix:end -->
 
-Pagina's, Media, het Meta-overzicht, Alt-teksten, Redirects en Sitemap zijn gebouwd. Elk ander scherm heeft al een route (`made-cms/<scherm>`) met de juiste toegang, maar toont nog "komt eraan" (`UpcomingScreenController`).
+Pagina's, Nieuws, Media, het Meta-overzicht, Alt-teksten, Redirects en Sitemap zijn gebouwd. Elk ander scherm heeft al een route (`made-cms/<scherm>`) met de juiste toegang, maar toont nog "komt eraan" (`UpcomingScreenController`); Nieuws doet dat ook zolang de site geen verzameling heeft.
 
 ## Altijd open
 

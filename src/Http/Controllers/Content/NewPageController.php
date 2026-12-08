@@ -14,8 +14,8 @@ use Made\CmsPackage\Http\Launcher\Visitor;
 use Made\CmsPackage\Http\Responses\NewPageResponse;
 
 /**
- * The wizard for a new page, with the parent of "Page below" chosen, the page types it can get to choose from and a
- * switch per menu of the site.
+ * The wizard for a new page, with the parent of "Page below" chosen, the page types it can get to choose from (one of
+ * them chosen from the news screen) and a switch per menu of the site.
  */
 final class NewPageController
 {
@@ -23,7 +23,8 @@ final class NewPageController
     {
         $editor = Visitor::requireEditor($request);
         $parent = $request->integer('parent');
+        $type = $request->query('type');
 
-        return NewPageResponse::make($editor, ListScreens::run($editor), ListParentOptions::run(), $parent > 0 ? $parent : null, ListOfferedPageTypes::run(), $menus);
+        return NewPageResponse::make($editor, ListScreens::run($editor), ListParentOptions::run(), $parent > 0 ? $parent : null, ListOfferedPageTypes::run(), $menus, is_string($type) ? $type : '');
     }
 }

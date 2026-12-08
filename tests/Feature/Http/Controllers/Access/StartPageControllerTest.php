@@ -299,3 +299,9 @@ it('announces news in English when the launcher speaks it', function (): void {
         ->toContain('aria-label="Close this notice"')
         ->toContain('You work with Made CMS 0.2.0, updated on');
 });
+
+it('opens Nieuw bericht from the chip Nieuwsbericht, for an editor who opens the news', function (Role $role): void {
+    expect(startPageFor($role))
+        ->toContain('<a class="chip maak" href="/made-cms/news/new"><span aria-hidden="true">+</span> Nieuwsbericht</a>')
+        ->not->toContain('<a class="chip maak" href="/made-cms/news"><span aria-hidden="true">+</span> Nieuwsbericht</a>');
+})->with([Role::ContentManager, Role::Owner]);

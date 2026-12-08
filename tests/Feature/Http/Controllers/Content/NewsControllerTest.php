@@ -114,6 +114,7 @@ describe('before a page lists the articles', function (): void {
             ->toContain('<a class="tekstlink" href="/made-cms/pages">Naar Pagina’s</a>')
             ->toContain('Alle berichten van je site, het nieuwste bovenaan. De tekst schrijf je op de site zelf')
             ->not->toContain('Nieuws op de site')
+            ->not->toContain('Nieuw bericht')
             ->not->toContain('Alle berichten</h2>')
             ->not->toContain('pages.js');
     });
@@ -141,6 +142,14 @@ it('links to the news on the site once its page is published, and says there are
         ->not->toContain('Eerst een pagina voor je nieuws')
         ->not->toContain('data-pages-filters')
         ->not->toContain('pages.js');
+});
+
+it('offers a new article once a page lists the articles, also while that page is a draft', function (): void {
+    useCollections();
+    Page::factory()->at('/nieuws')->create(['title' => 'Nieuws', 'slug' => 'nieuws', 'type' => 'nieuwsoverzicht']);
+
+    expect(newsScreen())->toContain('<a class="knop" href="/made-cms/news/new">Nieuw bericht</a>')
+        ->toContain('hier maak je berichten aan en zie je hoe ze ervoor staan.');
 });
 
 it('leaves out the link to the site while the page of the news is a draft', function (): void {

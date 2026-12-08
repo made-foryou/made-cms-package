@@ -11,9 +11,10 @@ use Made\CmsPackage\Access\Enums\Screen;
  * What the blocks of the start page show. Static for now, as in the design (7.1–7.5); each block later comes
  * from its context. An editor with one role gets the example of that role, an admin or an editor with several
  * roles the combined one. Every item points at a screen (null is the help of MADE) and is left out when the
- * editor does not open that screen, so the page never links to a 403.
+ * editor does not open that screen, so the page never links to a 403; a chip that makes something leads to where it is
+ * made on that screen (Nieuwsbericht to Nieuw bericht).
  *
- * @phpstan-type Chip array{label: string, create: bool, target: Screen|null}
+ * @phpstan-type Chip array{label: string, create: bool, target: Screen|null, address: string|null}
  * @phpstan-type Recent array{title: string, meta: string, status: 'draft'|'live', target: Screen|null}
  * @phpstan-type Attention array{severity: 'high'|'medium'|'low', title: string, meta: string, action: string, domain: string|null, target: Screen|null}
  * @phpstan-type Figure array{figure: string, text: string, sub: string}
@@ -64,7 +65,7 @@ final class StartPageSample
         $chips = [];
         foreach ($sample['chips'] as $chip) {
             if (($to = $url($chip['target'])) !== null) {
-                $chips[] = ['label' => $chip['label'], 'create' => $chip['create'], 'url' => $to];
+                $chips[] = ['label' => $chip['label'], 'create' => $chip['create'], 'url' => $chip['address'] ?? $to];
             }
         }
 
@@ -127,7 +128,7 @@ final class StartPageSample
                 'summary' => 'Sinds maandag is één pagina als concept blijven staan en vragen drie onderdelen om inhoud. Verder staat alles live.',
                 'chips' => [
                     self::chip('Nieuwe pagina', Screen::Pages, create: true),
-                    self::chip('Nieuwsbericht', Screen::News, create: true),
+                    self::chip('Nieuwsbericht', Screen::News, create: true, address: NewsLinks::create()),
                     self::chip('Foto’s uploaden', Screen::Media),
                     self::chip('Menu aanpassen', Screen::Pages),
                 ],
@@ -228,7 +229,7 @@ final class StartPageSample
             Role::Owner->value => [
                 'summary' => 'Je site draait goed. Deze week kwamen 1.240 mensen langs en stuurden 9 mensen een bericht. Twee daarvan wachten nog op antwoord.',
                 'chips' => [
-                    self::chip('Nieuwsbericht', Screen::News, create: true),
+                    self::chip('Nieuwsbericht', Screen::News, create: true, address: NewsLinks::create()),
                     self::chip('Openingstijden aanpassen', Screen::Pages),
                     self::chip('Vraag MADE om hulp', null),
                 ],
@@ -261,7 +262,7 @@ final class StartPageSample
                 'summary' => 'Sinds maandag: drie gebroken links, zeven pagina’s zonder meta-omschrijving en Over ons dat al zes dagen als concept staat. Verkeer uit Google groeit.',
                 'chips' => [
                     self::chip('Nieuwe pagina', Screen::Pages, create: true),
-                    self::chip('Nieuwsbericht', Screen::News, create: true),
+                    self::chip('Nieuwsbericht', Screen::News, create: true, address: NewsLinks::create()),
                     self::chip('Redirect', Screen::Redirects, create: true),
                     self::chip('Meta’s bewerken', Screen::MetaTags),
                     self::chip('Logboek', Screen::Log),
@@ -298,11 +299,12 @@ final class StartPageSample
     }
 
     /**
+     * @param  string|null  $address  where the chip leads when the editor opens its screen; null for the screen itself
      * @return Chip
      */
-    private static function chip(string $label, ?Screen $target, bool $create = false): array
+    private static function chip(string $label, ?Screen $target, bool $create = false, ?string $address = null): array
     {
-        return ['label' => $label, 'create' => $create, 'target' => $target];
+        return ['label' => $label, 'create' => $create, 'target' => $target, 'address' => $address];
     }
 
     /**

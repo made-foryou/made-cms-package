@@ -22,6 +22,7 @@ use Made\CmsPackage\Content\Strips\Emphasis;
 use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\NewsAddress;
 use Made\CmsPackage\Http\Cms\NewsFilterBar;
+use Made\CmsPackage\Http\Cms\NewsLinks;
 use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\PageNote;
 use Made\CmsPackage\Http\Cms\PageTypeName;
@@ -70,6 +71,8 @@ final class NewsResponse
                 : self::text('index.intro', ['path' => $path], $locale),
             'siteUrl' => $overview->overviewPage?->status === PageStatus::Published ? $path : null,
             'sitePath' => $path,
+            // An article lives under the page that lists the articles: without it there is nothing to create one under.
+            'createUrl' => $overview->overviewPage === null ? null : NewsLinks::create(),
             'setup' => $overview->overviewPage === null ? [
                 'text' => self::text('setup.text', ['type' => PageTypeName::of($types, $collection->overviewType(), $locale)], $locale),
                 'createUrl' => PageLinks::create(type: $collection->overviewType()),

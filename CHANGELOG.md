@@ -24,6 +24,7 @@
 - `PageRemoval` has `articles` next to `children` (MADE-243), and `PageNode` has `collection`.
 - `PagePlace` has a second case, `Photo`, the photo of an article (MADE-244): code of the site that matches every case of it also handles `Photo`.
 - `ListAttentionByPage::run()` takes the key of a collection, for what its articles ask for attention; without it, it gives the pages of the tree as before (MADE-245).
+- The wizard for a new page proposes a free address when the address is taken (MADE-246): it goes back to the address with the first free one filled in (`jeugd-2`, then `jeugd-3`) and says so, and the editor creates the page with it or changes it. `FindFreeSlug::run($parent, $slug)` gives that address, the rule copies use too; `PagePathTaken` carries the address it refuses as `$path`, and `PagePath` has `parent()` and `last()`. Hosts that published `lang/vendor/made-cms-package` add `pages.errors.path_taken_free`.
 
 ## [v0.5.0](https://github.com/made-foryou/made-cms-package/releases/tag/v0.5.0) - 2026-12-06
 

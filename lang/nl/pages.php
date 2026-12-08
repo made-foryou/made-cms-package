@@ -697,6 +697,7 @@ return [
         'slug_invalid' => 'Een adres bestaat uit kleine letters, cijfers en streepjes, zoals over-ons.',
         'slug_long' => 'Houd het adres op hooguit 120 tekens. Een letter als ß of щ telt daarin als meer tekens.',
         'path_taken' => 'Dat adres heeft al een andere pagina.',
+        'path_taken_free' => 'Dat adres heeft al een andere pagina. We vulden een vrij adres in: maak de pagina zo aan, of pas het aan.',
         'path_long' => 'Het hele adres wordt dan langer dan 255 tekens, bij deze pagina of een pagina eronder. Kies een korter adres.',
         'parent_invalid' => 'Onder die pagina kan hij niet liggen: kies een pagina die niet onder deze pagina ligt.',
         'type_invalid' => 'Die soort pagina kent de site niet (meer). Kies een andere soort.',

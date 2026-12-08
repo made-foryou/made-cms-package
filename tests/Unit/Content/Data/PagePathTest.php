@@ -51,3 +51,16 @@ it('fits an address of at most 255 characters', function (int $length, bool $fit
     'the longest' => [255, true],
     'one more' => [256, false],
 ]);
+
+it('gives the address of its parent and its own last part', function (string $path, string $parent, string $last): void {
+    $address = PagePath::fromString($path);
+
+    expect($address->parent()->value)->toBe($parent)
+        ->and($address->last())->toBe($last)
+        ->and($address->parent()->child($address->last())->value)->toBe($address->value);
+})->with([
+    'under home' => ['/team', '/', 'team'],
+    'nested' => ['/nieuws/uitslagen', '/nieuws', 'uitslagen'],
+    'deeper' => ['/over-ons/teams/jeugd', '/over-ons/teams', 'jeugd'],
+    'home' => ['/', '/', ''],
+]);

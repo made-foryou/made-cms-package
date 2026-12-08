@@ -697,6 +697,7 @@ return [
         'slug_invalid' => 'An address consists of lowercase letters, digits and dashes, like about-us.',
         'slug_long' => 'Keep the address to 120 characters at most. A letter like ß or щ counts as more characters in it.',
         'path_taken' => 'Another page already has that address.',
+        'path_taken_free' => 'Another page already has that address. We filled in a free one: create the page with it, or change it.',
         'path_long' => 'The whole address would get longer than 255 characters, for this page or a page under it. Choose a shorter address.',
         'parent_invalid' => 'It cannot live under that page: choose a page that does not lie under this page.',
         'type_invalid' => 'The site does not know that type of page (any more). Choose another type.',

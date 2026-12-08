@@ -30,8 +30,8 @@ final class StorePageController
             $request->reject('slug', 'slug_invalid');
         } catch (PageSlugTooLong) {
             $request->reject('slug', 'slug_long');
-        } catch (PagePathTaken) {
-            $request->reject('slug', 'path_taken');
+        } catch (PagePathTaken $taken) {
+            $request->rejectTakenPath('slug', $taken, 'path_taken_free', 'path_taken');
         } catch (PagePathTooLong) {
             $request->reject('slug', 'path_long');
         } catch (ParentPageNotFound|ParentPageDeleted) {

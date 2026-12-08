@@ -163,3 +163,13 @@ describe('sharing a link', function (): void {
         expect(metaHtml($page))->toEndWith('<meta name="made-cms:page" content="Onze teams">');
     });
 });
+
+it('writes a name with emphasis without its asterisks, for Google, a shared link and the edit bar', function (): void {
+    $page = Page::factory()->published()->at('/nieuws/open-dag')->create(['title' => 'De *open* dag']);
+
+    expect(metaHtml($page))
+        ->toContain('<title>De open dag · TTV Merwestad Dordrecht</title>')
+        ->toContain('<meta property="og:title" content="De open dag · TTV Merwestad Dordrecht">')
+        ->toContain('<meta name="made-cms:page" content="De open dag">')
+        ->not->toContain('*');
+});

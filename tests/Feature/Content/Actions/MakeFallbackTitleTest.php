@@ -27,3 +27,9 @@ it('takes the host as the name of a site that kept the name of laravel', functio
 
     expect(MakeFallbackTitle::run($page))->toBe('Onze teams · ttvmerwestad.nl');
 });
+
+it('leaves the asterisks of emphasis out of the name of a page', function (): void {
+    $page = Page::factory()->at('/nieuws/open-dag')->create(['title' => 'De *open* dag']);
+
+    expect(MakeFallbackTitle::run($page))->toBe('De open dag · TTV Merwestad Dordrecht');
+});

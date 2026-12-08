@@ -438,3 +438,19 @@ it('leaves the token of the theme to the launcher for a visitor, and checks the 
     expect($form?->querySelector('input[name="_token"]'))->toBeNull()
         ->and($form?->querySelector('[aria-checked="true"]')?->getAttribute('value'))->toBe('dark');
 });
+
+it('links from the edit bar to the edit shell of an article only for an editor who opens the news', function (): void {
+    Route::middleware('web')->prefix('site')->group(function (): void {
+        Route::madeCms(fn (Page $page): string => launcherTestPage());
+    });
+    $article = Page::factory()->article(newsOverview())->published()->at('/nieuws/open-dag')->create();
+
+    $this->actingAs(Editor::factory()->withRoles(Role::ContentManager)->create(), 'made-cms')
+        ->get('site/nieuws/open-dag')
+        ->assertSee('<a class="balk-link" href="/made-cms/pages/'.$article->id.'/edit" data-edit>Bewerken</a>', false);
+
+    $this->actingAs(Editor::factory()->withRoles(Role::SeoSpecialist)->create(), 'made-cms')
+        ->get('site/nieuws/open-dag')
+        ->assertSee('data-view="edit_bar"', false)
+        ->assertDontSee('data-edit', false);
+});

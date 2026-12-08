@@ -19,6 +19,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\Compilers\BladeCompiler;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\CmsPackageServiceProvider;
+use Made\CmsPackage\Content\Collections\Collections;
 use Made\CmsPackage\Content\Data\EditMode;
 use Made\CmsPackage\Content\Events\PageDeleted;
 use Made\CmsPackage\Content\Events\PageMetaUpdated;
@@ -35,6 +36,7 @@ use Made\CmsPackage\Content\PageTypes\PageTypes;
 use Made\CmsPackage\Content\Strips\StripType;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Http\Middleware\InjectLauncher;
+use Made\CmsPackage\Tests\Fixtures\PageTypes\NewsOverviewPage;
 
 it('merges the package config', function (): void {
     expect(config('made-cms-package.routes.prefix'))->toBe('made-cms')
@@ -57,6 +59,8 @@ it('merges the package config', function (): void {
         ->and(config('made-cms-package.strips.categories'))->toBe([])
         ->and(config('made-cms-package.page_types.path'))->toBe(app_path('Cms/PageTypes'))
         ->and(config('made-cms-package.page_types.namespace'))->toBe('App\\Cms\\PageTypes')
+        ->and(config('made-cms-package.collections.path'))->toBe(app_path('Cms/Collections'))
+        ->and(config('made-cms-package.collections.namespace'))->toBe('App\\Cms\\Collections')
         ->and(config('made-cms-package.media.disk'))->toBe('public')
         ->and(config('made-cms-package.media.max_upload_kb'))->toBe(25600)
         ->and(config('made-cms-package.media.allowed_mimes'))->toBe([
@@ -116,6 +120,24 @@ it('builds the page type catalogue once from the configured folder, against the 
 
 it('has no page types while the site defines none', function (): void {
     expect(app(PageTypes::class)->all())->toBe([]);
+});
+
+it('builds the collection catalogue once from the configured folder, against the page types', function (): void {
+    useStripTypes();
+    usePageTypesWith(new NewsOverviewPage);
+    config([
+        'made-cms-package.collections.path' => __DIR__.'/../Fixtures/Collections/Valid',
+        'made-cms-package.collections.namespace' => 'Made\\CmsPackage\\Tests\\Fixtures\\Collections\\Valid',
+    ]);
+
+    $catalogue = app(Collections::class);
+
+    expect($catalogue->has('nieuws'))->toBeTrue()
+        ->and(app(Collections::class))->toBe($catalogue);
+});
+
+it('has no collections while the site defines none', function (): void {
+    expect(app(Collections::class)->all())->toBe([]);
 });
 
 it('builds the menus of the site once from the config', function (): void {

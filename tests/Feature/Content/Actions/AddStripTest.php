@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event;
 use Made\CmsPackage\Content\Actions\AddStrip;
+use Made\CmsPackage\Content\Collections\Collections;
 use Made\CmsPackage\Content\Events\StripAdded;
 use Made\CmsPackage\Content\Exceptions\InvalidStripPosition;
 use Made\CmsPackage\Content\Exceptions\StripTypeNotAllowed;
@@ -12,6 +13,7 @@ use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\Fields\Items;
 use Made\CmsPackage\Content\Strips\Fields\Text;
 use Made\CmsPackage\Content\Strips\StripTypes;
+use Made\CmsPackage\Tests\Fixtures\Collections\InlineCollection;
 use Made\CmsPackage\Tests\Fixtures\PageTypes\InlinePageType;
 use Made\CmsPackage\Tests\Fixtures\Strips\InlineStripType;
 use Made\CmsPackage\Tests\Fixtures\Strips\Valid\Hero;
@@ -154,4 +156,14 @@ it('decides by the type the page has when the strip is added, not by the page it
     Page::query()->whereKey($page->id)->update(['type' => 'team']);
 
     expect(fn (): mixed => AddStrip::run($page, 'quote', 0))->toThrow(StripTypeNotAllowed::class);
+});
+
+it('decides by the collection of an article which strip types it takes', function (): void {
+    Event::fake([StripAdded::class]);
+    $pages = usePageTypesWith(new InlinePageType('nieuwsoverzicht', ['hero']));
+    app()->instance(Collections::class, new Collections([new InlineCollection('nieuws', strips: ['cards'])], $pages, app(StripTypes::class)));
+    $article = Page::factory()->article(Page::factory()->create(['type' => 'nieuwsoverzicht']))->create();
+
+    expect(fn (): mixed => AddStrip::run($article, 'hero', 0))->toThrow(StripTypeNotAllowed::class)
+        ->and(AddStrip::run($article, 'cards', 0)->type)->toBe('cards');
 });

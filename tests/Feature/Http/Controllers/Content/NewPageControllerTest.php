@@ -103,3 +103,14 @@ it('offers a switch per other menu of the site, off', function (): void {
 it('sends a guest to the login page', function (): void {
     $this->get('made-cms/pages/new')->assertRedirect(route('made-cms-package.login'));
 });
+
+it('no longer offers the overview type of a collection once a page lists its articles', function (): void {
+    useCollections();
+
+    expect(newPageScreen())->toContain('<input type="radio" name="type" value="nieuwsoverzicht">');
+
+    newsOverview();
+
+    expect(newPageScreen())->not->toContain('value="nieuwsoverzicht"')
+        ->toContain('<input type="radio" name="type" value="team">');
+});

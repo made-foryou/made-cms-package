@@ -24,6 +24,7 @@ final readonly class PageNode
      * @param  CarbonImmutable|null  $draftStartedAt  when the draft that is there began; null without one
      * @param  list<PageNode>  $children  in menu order
      * @param  string|null  $type  the key of its page type; null for an ordinary page
+     * @param  string|null  $collection  the key of the collection of an article; null for a page of the tree
      */
     public function __construct(
         public int $id,
@@ -43,6 +44,7 @@ final readonly class PageNode
         public ?CarbonImmutable $draftStartedAt = null,
         public array $children = [],
         public ?string $type = null,
+        public ?string $collection = null,
     ) {}
 
     /**
@@ -127,6 +129,7 @@ final readonly class PageNode
             draftStartedAt: $this->draftStartedAt,
             children: $children,
             type: $this->type,
+            collection: $this->collection,
         );
     }
 }

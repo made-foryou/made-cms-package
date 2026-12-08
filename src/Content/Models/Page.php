@@ -28,6 +28,7 @@ use Made\CmsPackage\Database\Factories\Content\PageFactory;
  * @property string $title
  * @property string $slug the last segment of the address
  * @property string|null $type the key of its page type (PageType); null for an ordinary page
+ * @property string|null $collection the key of the collection of an article (Collection), which hangs under its overview page outside the tree; null for a page of the tree
  * @property int $position the place among the pages with the same parent, 0 for the first
  * @property bool $in_menu
  * @property bool $hidden whether visitors only reach the page through its address, outside the menu, the sitemap and Google
@@ -75,6 +76,7 @@ class Page extends Model
         'title',
         'slug',
         'type',
+        'collection',
         'position',
         'in_menu',
         'hidden',

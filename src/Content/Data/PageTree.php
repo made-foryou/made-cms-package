@@ -62,6 +62,15 @@ final readonly class PageTree
     }
 
     /**
+     * Only the pages of the tree, without the articles of a collection that ListPages hangs under their overview page
+     * when it is asked to.
+     */
+    public function withoutArticles(): self
+    {
+        return new self(self::filter($this->roots, static fn (PageNode $node): bool => $node->collection === null));
+    }
+
+    /**
      * Only the pages with the menu switch on, drafts included: the tree of the CMS. A page outside the menu
      * takes the pages under it along. The menu of the site is ListMenuPages.
      */

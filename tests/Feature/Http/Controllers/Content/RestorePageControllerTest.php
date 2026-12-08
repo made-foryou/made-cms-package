@@ -76,3 +76,15 @@ it('notes the editor who restores the page', function (): void {
 
     expect(Page::query()->findOrFail($page->id)->updated_by)->toBe($editor->id);
 });
+
+it('refuses the overview page of a collection once another page lists its articles, and says why', function (): void {
+    useCollections();
+    $overview = newsOverview();
+    DeletePage::run($overview);
+    newsOverview('/blog');
+
+    $this->from('/made-cms/pages')
+        ->post('made-cms/pages/'.$overview->id.'/restore')
+        ->assertRedirect('/made-cms/pages')
+        ->assertSessionHasErrors(['restore' => 'Een andere pagina heeft de soort van deze pagina inmiddels. Geef die eerst een andere soort.']);
+});

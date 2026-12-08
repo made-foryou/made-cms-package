@@ -12,6 +12,7 @@ final readonly class PageRemoval
     /**
      * @param  bool  $published  whether the page was ever published: visitors and search engines may know its address
      * @param  int  $children  the pages under it, which keep it from going
+     * @param  int  $articles  the articles of a collection under it, its overview page, which keep it from going too
      * @param  PageNode|null  $suggestion  the published page proposed as the destination; null when there is none
      * @param  bool  $suggestionAbove  whether the proposed page lies above it; false for the home page it falls back to
      * @param  list<PageNode>  $choices  every published page with an address but this one, in the order of the tree
@@ -19,6 +20,7 @@ final readonly class PageRemoval
     public function __construct(
         public bool $published,
         public int $children,
+        public int $articles,
         public PageReferences $references,
         public ?PageNode $suggestion,
         public bool $suggestionAbove,
@@ -27,7 +29,7 @@ final readonly class PageRemoval
 
     public function blocked(): bool
     {
-        return $this->children > 0;
+        return $this->children > 0 || $this->articles > 0;
     }
 
     /**

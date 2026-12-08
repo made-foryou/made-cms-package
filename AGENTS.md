@@ -18,6 +18,7 @@ The rules of each topic live in a file of their own in `.claude/rules/`. Claude 
 - `.claude/rules/media.md`: the media library, files on the disk, versions, cropping, where a file is used, the upload field, the picker and the library screen.
 - `.claude/rules/edit-shell.md`: the edit shell, its side panel, opbouw, Koppen and bar.
 - `.claude/rules/scan.md`: the scan of a site and generating strip types.
+- `.claude/rules/news.md`: collections, their articles, the overview page, the screen of a page.
 
 A new rule goes into the file of its topic; only a rule that holds for the whole package belongs here.
 
@@ -25,7 +26,7 @@ A new rule goes into the file of its topic; only a rule that holds for the whole
 
 - Use Laravel-native package APIs and the existing service provider shape before adding abstractions; add only the files and dependencies the behaviour needs.
 - Keep package names, namespaces, Composer metadata, publish tags, documentation, and examples aligned with `made-foryou/made-cms-package`.
-- The agreed extension points are Actions, custom Eloquent Builders, Data objects, the site's strip types (`Content\Strips\StripType`) and its page types (`Content\PageTypes\PageType`); no other helper abstractions unless the extension point is real.
+- The agreed extension points are Actions, custom Eloquent Builders, Data objects, the site's strip types (`Content\Strips\StripType`), its page types (`Content\PageTypes\PageType`) and its collection (`Content\Collections\Collection`); no other helper abstractions unless the extension point is real.
 - Tests prove observable package behaviour through public APIs, service provider wiring, commands, routes, published resources, and documentation promises.
 - Every change a host or editor notices (public API, routes, config, migrations, commands, translations, screens) gets a line under `## [Unreleased]` in `CHANGELOG.md` in the same change: one heading per type in the order Added, Changed, Deprecated, Removed, Fixed, Security; a breaking change says what the host has to do. Internal refactors and tests stay out.
 

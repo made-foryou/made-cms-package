@@ -11,6 +11,7 @@ use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\RestoredPage;
 use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Events\PageRestored;
+use Made\CmsPackage\Content\Exceptions\OverviewPageTaken;
 use Made\CmsPackage\Content\Exceptions\PageNotDeleted;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
@@ -29,9 +30,11 @@ final class RestorePage
      * menu next to the main menu it was in. The pages under it stay deleted until they are restored themselves. A
      * redirect at that address goes: a page wins an address. When that is the redirect its removal left, the result
      * names the page it sent visitors to: the links and redirects that went there when it was removed stay there.
+     * The overview page of a collection comes back only while no other page lists its articles.
      *
      * @throws PageNotDeleted
      * @throws ParentPageDeleted
+     * @throws OverviewPageTaken
      * @throws PagePathTooLong
      * @throws PagePathTaken
      */
@@ -46,6 +49,8 @@ final class RestorePage
         if ($parent?->trashed() === true) {
             throw ParentPageDeleted::for($parent);
         }
+
+        CheckOverviewType::run($page->type, $page);
 
         $path = PagePath::fromString((string) $parent?->route?->path)->child($page->slug);
 
@@ -68,7 +73,7 @@ final class RestorePage
 
                 RemoveRedirectsAt::run([$path]);
 
-                $last = Page::query()->childrenOf($parent)->max('position');
+                $last = Page::query()->inTree()->childrenOf($parent)->max('position');
 
                 $page->position = is_numeric($last) ? (int) $last + 1 : 0;
                 // Restoring always writes (deleted_at), also when the place stays the same.

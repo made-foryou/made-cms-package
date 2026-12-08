@@ -12,7 +12,6 @@ use Made\CmsPackage\Content\Data\PageNode;
 use Made\CmsPackage\Content\Data\PageTree;
 use Made\CmsPackage\Content\Menus\Menus;
 use Made\CmsPackage\Content\PageTypes\PageType;
-use Made\CmsPackage\Content\PageTypes\PageTypes;
 use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Support\Site;
@@ -27,10 +26,10 @@ final class NewPageResponse
      * @param  list<Screen>  $screens  the screens of the editor, in menu order (ListScreens)
      * @param  PageTree  $parents  the pages the new page may lie under
      * @param  int|null  $parentId  the parent chosen beforehand, from "Page below"
-     * @param  PageTypes  $types  the page types of the site; without them the wizard does not ask the type
+     * @param  list<PageType>  $types  the page types a new page can get (ListOfferedPageTypes); without them the wizard does not ask the type
      * @param  Menus  $menus  the menus the site names next to the main menu, a switch each
      */
-    public static function make(Editor $editor, array $screens, PageTree $parents, ?int $parentId, PageTypes $types, Menus $menus): Response
+    public static function make(Editor $editor, array $screens, PageTree $parents, ?int $parentId, array $types, Menus $menus): Response
     {
         $options = $parents->flatten();
         $chosen = $parentId !== null && $parents->find($parentId) !== null ? $parentId : null;
@@ -44,7 +43,7 @@ final class NewPageResponse
                 'key' => $type->key(),
                 'label' => $type->label(),
                 'description' => $type->description(),
-            ], $types->all()),
+            ], $types),
             'parents' => array_map(static fn (PageNode $node): array => [
                 'id' => $node->id,
                 'title' => $node->title,

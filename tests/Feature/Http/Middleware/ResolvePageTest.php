@@ -8,6 +8,7 @@ use Illuminate\Http\Middleware\ValidatePathEncoding;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\RenderStrips;
 use Made\CmsPackage\Content\Models\Page;
@@ -381,4 +382,42 @@ it('sends an editor on in the edit mode, with the parameter only to an address o
 
     $this->get('over?made-cms=edit')->assertStatus(301)->assertRedirect('/over-ons?made-cms=edit')->assertHeader('Cache-Control', 'no-store, private');
     $this->get('nttb?made-cms=preview&x=1')->assertRedirect('https://www.nttb.nl?x=1');
+});
+
+describe('an article of a collection', function (): void {
+    it('opens at its address under its overview page once published, and a draft stays 404', function (): void {
+        $overview = newsOverview();
+        Page::factory()->article($overview)->published()->at('/nieuws/open-dag')->create(['title' => 'Open dag']);
+        Page::factory()->article($overview)->at('/nieuws/concept')->create(['title' => 'Concept']);
+
+        $this->get('nieuws/open-dag')->assertOk()->assertSeeText('Pagina: Open dag');
+        $this->get('nieuws/concept')->assertNotFound();
+    });
+
+    it('opens in the edit mode for an editor who opens the news screen', function (): void {
+        Page::factory()->article(newsOverview())->at('/nieuws/concept')->create(['title' => 'Concept']);
+
+        $this->actingAs(Editor::factory()->withRoles(Role::ContentManager)->create(), 'made-cms')
+            ->get('nieuws/concept?made-cms=edit')
+            ->assertOk()
+            ->assertSeeText('Pagina: Concept')
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    });
+
+    it('answers an editor who opens the pages but not the news as a visitor', function (): void {
+        $overview = newsOverview();
+        Page::factory()->article($overview)->at('/nieuws/concept')->create();
+        Page::factory()->article($overview)->published()->at('/nieuws/open-dag')
+            ->withStrips([storedStrip('hero', ['kop' => 'Live'], id: 'a')])
+            ->withDraft([storedStrip('hero', ['kop' => 'Concept'], id: 'a')])
+            ->create();
+        $this->actingAs(Editor::factory()->withRoles(Role::SeoSpecialist)->create(), 'made-cms');
+
+        $this->get('nieuws/concept?made-cms=edit')->assertNotFound();
+        $this->get('kop/nieuws/open-dag?made-cms=edit')
+            ->assertOk()
+            ->assertSeeText('Kop: Live')
+            ->assertHeaderMissing('X-Robots-Tag');
+        $this->get('nieuws?made-cms=edit')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    });
 });

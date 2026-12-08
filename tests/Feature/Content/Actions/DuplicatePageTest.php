@@ -13,6 +13,7 @@ use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Enums\UsageVersion;
 use Made\CmsPackage\Content\Events\PageCreated;
 use Made\CmsPackage\Content\Events\PageDuplicated;
+use Made\CmsPackage\Content\Exceptions\ArticleNotInTree;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Models\Media;
@@ -330,4 +331,24 @@ it('gives the copy the tags of the page', function (): void {
     expect(PageTag::query()->ofPage($copy)->orderBy('tag_id')->pluck('tag_id')->all())
         ->toBe(PageTag::query()->ofPage($page)->orderBy('tag_id')->pluck('tag_id')->all())
         ->and(PageTag::query()->ofPage($copy)->count())->toBe(2);
+});
+
+it('gives the copy of the overview page of a collection no type and leaves the articles under the original', function (): void {
+    useCollections();
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->at('/nieuws/open-dag')->create();
+
+    $copy = Page::query()->findOrFail(DuplicatePage::run($overview)->id);
+
+    expect($copy->type)->toBeNull()
+        ->and($copy->collection)->toBeNull()
+        ->and(Page::query()->findOrFail($article->id)->parent_id)->toBe($overview->id)
+        ->and(Page::query()->where('parent_id', $copy->id)->count())->toBe(0);
+});
+
+it('never copies an article of a collection into the tree', function (): void {
+    $article = Page::factory()->article(newsOverview())->at('/nieuws/open-dag')->create();
+
+    expect(fn () => DuplicatePage::run($article))->toThrow(ArticleNotInTree::class)
+        ->and(Page::query()->count())->toBe(2);
 });

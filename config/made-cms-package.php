@@ -284,6 +284,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Collections
+    |--------------------------------------------------------------------------
+    |
+    | Articles, such as news or a blog, work as pages under one overview page,
+    | outside the tree and the menus. One class that extends Collection says
+    | its label, the page type of the overview page, the strip types an
+    | article takes and the strips a new one starts with. Without a class
+    | the site has no news. The catalogue finds the class in path and its
+    | sub-folders; namespace is the namespace that path maps to (PSR-4).
+    |
+    */
+
+    'collections' => [
+        'path' => app_path('Cms/Collections'),
+        'namespace' => 'App\\Cms\\Collections',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Media
     |--------------------------------------------------------------------------
     |

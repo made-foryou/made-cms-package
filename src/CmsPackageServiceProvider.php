@@ -46,6 +46,7 @@ use Made\CmsPackage\Content\Attention\MetaTitleSource;
 use Made\CmsPackage\Content\Attention\PublicationFailedSource;
 use Made\CmsPackage\Content\Attention\PublicationOverdueSource;
 use Made\CmsPackage\Content\Attention\StaleDraftSource;
+use Made\CmsPackage\Content\Collections\Collections;
 use Made\CmsPackage\Content\Data\AltTextSources;
 use Made\CmsPackage\Content\Data\AttentionSources;
 use Made\CmsPackage\Content\Data\DescriptionSources;
@@ -98,6 +99,7 @@ class CmsPackageServiceProvider extends ServiceProvider
 
         $this->registerStripTypes();
         $this->registerPageTypes();
+        $this->registerCollections();
         $this->registerMenus();
         $this->registerReleases();
 
@@ -338,6 +340,24 @@ class CmsPackageServiceProvider extends ServiceProvider
             return PageTypes::discover(
                 $config->string('made-cms-package.page_types.path'),
                 $config->string('made-cms-package.page_types.namespace'),
+                $this->app->make(StripTypes::class),
+            );
+        });
+    }
+
+    /**
+     * The catalogue of the site's collections, checked against its page types and strip types. It scans the folder
+     * only once, the first time it is needed.
+     */
+    private function registerCollections(): void
+    {
+        $this->app->singleton(Collections::class, function (): Collections {
+            $config = $this->app->make('config');
+
+            return Collections::discover(
+                $config->string('made-cms-package.collections.path'),
+                $config->string('made-cms-package.collections.namespace'),
+                $this->app->make(PageTypes::class),
                 $this->app->make(StripTypes::class),
             );
         });

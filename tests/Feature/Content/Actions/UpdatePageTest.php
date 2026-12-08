@@ -19,9 +19,12 @@ use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Events\PageUpdated;
 use Made\CmsPackage\Content\Events\PageVisibilityChanged;
 use Made\CmsPackage\Content\Events\PublicationScheduled;
+use Made\CmsPackage\Content\Exceptions\ArticleNotInTree;
 use Made\CmsPackage\Content\Exceptions\CircularPageMove;
 use Made\CmsPackage\Content\Exceptions\HomePageProtected;
 use Made\CmsPackage\Content\Exceptions\InvalidPageSlug;
+use Made\CmsPackage\Content\Exceptions\OverviewPageTaken;
+use Made\CmsPackage\Content\Exceptions\PageHasArticles;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\PublicationMomentPassed;
@@ -549,5 +552,106 @@ describe('the tags', function (): void {
             ->toThrow(TagNameTooLong::class)
             ->and($page->refresh()->title)->toBe('Contact')
             ->and(PageTag::query()->ofPage($page)->count())->toBe(1);
+    });
+});
+
+it('keeps an article of a collection under its overview page, without a type, menus or tags', function (string $change): void {
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->at('/nieuws/open-dag')->create(['title' => 'Open dag', 'slug' => 'open-dag']);
+    $changes = match ($change) {
+        'parent' => new PageChanges(title: 'Open dag', slug: 'open-dag', parentId: null, inMenu: false),
+        'type' => new PageChanges(title: 'Open dag', slug: 'open-dag', parentId: $overview->id, inMenu: false, type: new PageTypeChoice('team')),
+        'menus' => new PageChanges(title: 'Open dag', slug: 'open-dag', parentId: $overview->id, inMenu: false, menus: []),
+        default => new PageChanges(title: 'Open dag', slug: 'open-dag', parentId: $overview->id, inMenu: false, tags: new PageTagChoice([])),
+    };
+
+    expect(fn () => UpdatePage::run($article, $changes))->toThrow(ArticleNotInTree::class)
+        ->and(Page::query()->findOrFail($article->id))
+        ->parent_id->toBe($overview->id)
+        ->type->toBeNull();
+})->with(['parent', 'type', 'menus', 'tags']);
+
+it('changes the name and the address of an article under its overview page, and keeps it out of the menu', function (): void {
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->published()->at('/nieuws/open-dag')->create(['title' => 'Open dag', 'slug' => 'open-dag']);
+
+    UpdatePage::run($article, new PageChanges(title: 'Open *dag* 2027', slug: null, parentId: $overview->id, inMenu: true));
+
+    expect($article->refresh()->load('route'))
+        ->title->toBe('Open *dag* 2027')
+        ->in_menu->toBeFalse()
+        ->parent_id->toBe($overview->id)
+        ->and($article->route?->path)->toBe('/nieuws/open-dag-2027');
+});
+
+describe('the overview page of a collection', function (): void {
+    beforeEach(function (): void {
+        useCollections();
+    });
+
+    it('gives a page the overview type while no other page has it', function (): void {
+        $page = Page::factory()->at('/nieuws')->create(['title' => 'Nieuws', 'slug' => 'nieuws']);
+
+        UpdatePage::run($page, new PageChanges('Nieuws', 'nieuws', null, inMenu: true, type: new PageTypeChoice('nieuwsoverzicht')));
+
+        expect($page->refresh()->type)->toBe('nieuwsoverzicht');
+    });
+
+    it('refuses the overview type when another page lists the articles, and changes nothing', function (): void {
+        newsOverview();
+        $blog = Page::factory()->at('/blog')->create(['title' => 'Blog', 'slug' => 'blog', 'type' => 'landing']);
+
+        expect(fn () => UpdatePage::run($blog, new PageChanges('Weblog', 'blog', null, inMenu: true, type: new PageTypeChoice('nieuwsoverzicht'))))
+            ->toThrow(OverviewPageTaken::class)
+            ->and($blog->refresh())
+            ->type->toBe('landing')
+            ->title->toBe('Blog');
+    });
+
+    it('keeps the type of the overview page while articles hang under it', function (?string $type): void {
+        $overview = newsOverview();
+        Page::factory()->article($overview)->at('/nieuws/open-dag')->create();
+
+        expect(fn () => UpdatePage::run($overview, new PageChanges('Nieuws', 'nieuws', null, inMenu: true, type: new PageTypeChoice($type))))
+            ->toThrow(PageHasArticles::class)
+            ->and($overview->refresh()->type)->toBe('nieuwsoverzicht');
+    })->with(['another type' => ['landing'], 'no type' => [null]]);
+
+    it('lets the overview page change its name without its type while articles hang under it', function (): void {
+        $overview = newsOverview();
+        Page::factory()->article($overview)->at('/nieuws/open-dag')->create();
+
+        UpdatePage::run($overview, new PageChanges('Actueel', 'nieuws', null, inMenu: true));
+
+        expect($overview->refresh())->title->toBe('Actueel')->type->toBe('nieuwsoverzicht');
+    });
+
+    it('gives the overview page another type once no article hangs under it', function (): void {
+        $overview = newsOverview();
+
+        UpdatePage::run($overview, new PageChanges('Nieuws', 'nieuws', null, inMenu: true, type: new PageTypeChoice('landing')));
+
+        expect($overview->refresh()->type)->toBe('landing');
+    });
+
+    it('moves every article and every page under it along to its new address, forwarding what was published', function (): void {
+        $editor = Editor::factory()->create();
+        $about = Page::factory()->published()->at('/over-ons')->create(['title' => 'Over ons', 'slug' => 'over-ons']);
+        $overview = newsOverview();
+        $open = Page::factory()->article($overview)->published()->at('/nieuws/open-dag')->create(['slug' => 'open-dag']);
+        $draft = Page::factory()->article($overview)->at('/nieuws/concept')->create(['slug' => 'concept']);
+        $archive = Page::factory()->under($overview)->published()->at('/nieuws/archief')->create(['slug' => 'archief']);
+
+        UpdatePage::run($overview, new PageChanges('Nieuws', 'actueel', $about->id, inMenu: true, editorId: $editor->id));
+
+        $paths = fn (Page $page): ?string => Page::query()->with('route')->findOrFail($page->id)->route?->path;
+
+        expect($paths($open))->toBe('/over-ons/actueel/open-dag')
+            ->and($paths($draft))->toBe('/over-ons/actueel/concept')
+            ->and($paths($archive))->toBe('/over-ons/actueel/archief')
+            ->and(Redirect::query()->atPath(PagePath::fromString('/nieuws/open-dag'))->first()?->origin)->toBe(RedirectOrigin::Moved)
+            ->and(Redirect::query()->atPath(PagePath::fromString('/nieuws/archief'))->exists())->toBeTrue()
+            ->and(Redirect::query()->atPath(PagePath::fromString('/nieuws/concept'))->exists())->toBeFalse()
+            ->and(Page::query()->findOrFail($open->id))->collection->toBe('nieuws')->parent_id->toBe($overview->id);
     });
 });

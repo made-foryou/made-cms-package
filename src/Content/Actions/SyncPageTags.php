@@ -26,7 +26,7 @@ final class SyncPageTags
      *
      * @param  Page|int  $page  the page, or its id as an editor chose it
      *
-     * @throws PageNotFound for a page that is deleted or not there
+     * @throws PageNotFound for a page that is deleted or not there, and for an article of a collection
      * @throws InvalidTagName
      * @throws TagNameTooLong
      */
@@ -38,7 +38,8 @@ final class SyncPageTags
         return DB::transaction(function () use ($id, $choice, $name): TaggedPage {
             $page = Page::query()->lockedForChange([$id])->first();
 
-            if ($page === null || $page->trashed()) {
+            // An article of a collection takes no tags: for the tags of the pages it is not there.
+            if ($page === null || $page->trashed() || $page->collection !== null) {
                 throw PageNotFound::id($id);
             }
 

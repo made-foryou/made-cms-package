@@ -26,7 +26,7 @@ final class PutPageInMenu
      * @param  int|null  $after  the page it comes right after instead; last when that page is not in the menu
      *
      * @throws UnknownMenu
-     * @throws PageNotFound for a page that is deleted or not there
+     * @throws PageNotFound for a page that is deleted or not there, and for an article of a collection
      */
     public function handle(Page|int $page, string $menu, ?int $after = null): Page
     {
@@ -36,7 +36,8 @@ final class PutPageInMenu
         return DB::transaction(function () use ($id, $menu, $after): Page {
             $page = Page::query()->lockedForChange([$id])->first();
 
-            if ($page === null || $page->trashed()) {
+            // An article of a collection is never in a menu: for the menus it is not there.
+            if ($page === null || $page->trashed() || $page->collection !== null) {
                 throw PageNotFound::id($id);
             }
 

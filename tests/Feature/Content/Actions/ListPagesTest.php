@@ -94,3 +94,23 @@ it('carries the type of every page, none for an ordinary page', function (): voi
 
     expect(array_map(fn (PageNode $node): ?string => $node->type, ListPages::run()->flatten()))->toBe(['team', null]);
 });
+
+it('leaves the articles of a collection out of the tree, and keeps their overview page', function (): void {
+    $overview = newsOverview();
+    $archive = Page::factory()->under($overview)->at('/nieuws/archief')->create();
+    Page::factory()->article($overview)->published()->at('/nieuws/open-dag')->create();
+
+    expect(array_map(fn (PageNode $node): int => $node->id, ListPages::run()->flatten()))->toBe([$overview->id, $archive->id]);
+});
+
+it('hangs the articles under their overview page when asked to, and gives the tree again without them', function (): void {
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->at('/nieuws/open-dag')->create();
+
+    $tree = ListPages::run(articles: true);
+
+    expect($tree->find($article->id)?->collection)->toBe('nieuws')
+        ->and($tree->find($article->id)?->parentId)->toBe($overview->id)
+        ->and($tree->withoutArticles()->find($article->id))->toBeNull()
+        ->and($tree->withoutArticles()->find($overview->id)?->collection)->toBeNull();
+});

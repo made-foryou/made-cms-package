@@ -16,6 +16,7 @@ use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Events\PageDeleted;
 use Made\CmsPackage\Content\Exceptions\HomePageProtected;
+use Made\CmsPackage\Content\Exceptions\PageHasArticles;
 use Made\CmsPackage\Content\Exceptions\PageHasChildren;
 use Made\CmsPackage\Content\Exceptions\RemovalDestinationRefused;
 use Made\CmsPackage\Content\Models\Link;
@@ -44,6 +45,7 @@ final class DeletePage
      * @param  int|null  $editorId  the editor who removes it, who made the redirect; null when that is not known
      *
      * @throws HomePageProtected
+     * @throws PageHasArticles
      * @throws PageHasChildren
      * @throws RemovalDestinationRefused
      */
@@ -56,9 +58,7 @@ final class DeletePage
             throw HomePageProtected::delete($page);
         }
 
-        if (Page::query()->childrenOf($page)->exists()) {
-            throw PageHasChildren::for($page);
-        }
+        self::checkNothingUnder($page);
 
         $removed = DB::transaction(function () use ($page, $address, $destinationId, $editorId): RemovedPage {
             $from = Link::query()->withKey(LinkTarget::page($page->id)->key())->first();
@@ -76,9 +76,7 @@ final class DeletePage
                 throw (new ModelNotFoundException)->setModel(Page::class, [$page->id]);
             }
 
-            if (Page::query()->childrenOf($page)->exists()) {
-                throw PageHasChildren::for($page);
-            }
+            self::checkNothingUnder($page);
 
             $destination = $destinationId === null ? null : $locked->get($destinationId);
 
@@ -96,7 +94,7 @@ final class DeletePage
             $page->unsetRelation('route');
             $page->delete();
 
-            RenumberPages::run(array_values(Page::query()->childrenOf($page->parent)->inMenuOrder()->get()
+            RenumberPages::run(array_values(Page::query()->inTree()->childrenOf($page->parent)->inMenuOrder()->get()
                 ->map(static fn (Page $sibling): int => $sibling->id)->all()));
 
             if ($destination === null) {
@@ -119,5 +117,22 @@ final class DeletePage
         PageDeleted::dispatch($page, $address ?? PagePath::fromString(''));
 
         return $removed;
+    }
+
+    /**
+     * The articles of a collection under its overview page keep it, and so do the pages under any page.
+     *
+     * @throws PageHasArticles
+     * @throws PageHasChildren
+     */
+    private static function checkNothingUnder(Page $page): void
+    {
+        if (Page::query()->articles()->childrenOf($page)->exists()) {
+            throw PageHasArticles::for($page);
+        }
+
+        if (Page::query()->childrenOf($page)->exists()) {
+            throw PageHasChildren::for($page);
+        }
     }
 }

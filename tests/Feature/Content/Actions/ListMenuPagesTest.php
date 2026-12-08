@@ -111,3 +111,10 @@ describe('another menu', function (): void {
         expect(fn () => ListMenuPages::run('sidebar'))->toThrow(UnknownMenu::class);
     });
 });
+
+it('never puts an article of a collection in the menu of the site', function (): void {
+    $overview = newsOverview();
+    Page::factory()->article($overview)->published()->inMenu()->at('/nieuws/open-dag')->create();
+
+    expect(array_map(fn (PageNode $node): int => $node->id, ListMenuPages::run()->flatten()))->toBe([$overview->id]);
+});

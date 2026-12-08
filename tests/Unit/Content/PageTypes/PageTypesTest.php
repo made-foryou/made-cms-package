@@ -28,6 +28,12 @@ it('finds the page types in the folder and its sub-folders', function (): void {
         ->toBe([LandingPage::class, TeamPage::class]);
 });
 
+it('passes over a collection in the folder, because it is no kind of page', function (): void {
+    $catalogue = PageTypes::discover(PAGE_TYPE_FIXTURES.'/Valid', 'Made\CmsPackage\Tests\Fixtures\PageTypes\Valid', pageTypeStrips());
+
+    expect($catalogue->has('blog'))->toBeFalse();
+});
+
 it('is empty when the folder does not exist', function (): void {
     expect(PageTypes::discover(PAGE_TYPE_FIXTURES.'/Missing', 'App\Cms\PageTypes', pageTypeStrips())->all())->toBe([]);
 });

@@ -13,6 +13,7 @@ use Made\CmsPackage\Content\Data\PageSlug;
 use Made\CmsPackage\Content\Data\PageStrips;
 use Made\CmsPackage\Content\Events\PageCreated;
 use Made\CmsPackage\Content\Exceptions\InvalidPageSlug;
+use Made\CmsPackage\Content\Exceptions\OverviewPageTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\PageSlugTooLong;
@@ -38,6 +39,7 @@ final class CreatePage
      * A page of a type starts with the strips of its type in its draft; an ordinary page starts empty.
      *
      * @throws UnknownPageType
+     * @throws OverviewPageTaken when another page lists the articles of the collection of the type
      * @throws ParentPageNotFound
      * @throws ParentPageDeleted
      * @throws InvalidPageSlug
@@ -48,6 +50,7 @@ final class CreatePage
     public function handle(NewPage $new): Page
     {
         $strips = $new->type === null ? [] : array_map($this->stripTypes->find(...), $this->pageTypes->find($new->type)->defaults());
+        CheckOverviewType::run($new->type);
         $parent = FindParentPage::run($new->parentId);
         $slug = PageSlug::fromString(trim((string) $new->slug) !== '' ? (string) $new->slug : $new->title);
         $path = PagePath::fromString((string) $parent?->route?->path)->child($slug->value);
@@ -64,7 +67,7 @@ final class CreatePage
 
                 RemoveRedirectsAt::run([$path]);
 
-                $last = Page::query()->childrenOf($parent)->max('position');
+                $last = Page::query()->inTree()->childrenOf($parent)->max('position');
 
                 $page = Page::query()->make([
                     'parent_id' => $parent?->id,

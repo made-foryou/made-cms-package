@@ -30,6 +30,8 @@ use Made\CmsPackage\Content\Actions\CombinePageScans;
 use Made\CmsPackage\Content\Actions\RecognisePage;
 use Made\CmsPackage\Content\Actions\ResolveLink;
 use Made\CmsPackage\Content\Actions\ResolveLinks;
+use Made\CmsPackage\Content\Collections\Collection;
+use Made\CmsPackage\Content\Collections\Collections;
 use Made\CmsPackage\Content\Data\GeneratedStripTypes;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Data\PageNode;
@@ -54,8 +56,10 @@ use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Http\Cookies\EditorDevice;
 use Made\CmsPackage\Support\InstalledPackage;
 use Made\CmsPackage\Support\ReleaseNotes;
+use Made\CmsPackage\Tests\Fixtures\Collections\Valid\News;
 use Made\CmsPackage\Tests\Fixtures\Filesystem\RecordingAdapter;
 use Made\CmsPackage\Tests\Fixtures\Hashing\CountingHasher;
+use Made\CmsPackage\Tests\Fixtures\PageTypes\NewsOverviewPage;
 use Made\CmsPackage\Tests\Fixtures\PageTypes\Valid\Nested\LandingPage;
 use Made\CmsPackage\Tests\Fixtures\PageTypes\Valid\TeamPage;
 use Made\CmsPackage\Tests\Fixtures\Strips\Valid\Hero;
@@ -361,15 +365,17 @@ function deviceCookieOf(Editor $editor): string
 */
 
 /**
- * Serves the workbench site: its strip types, its page types, its views and its routes with Route::madeCms().
+ * Serves the workbench site: its strip types, its page types, its news, its views and its routes with Route::madeCms().
  */
 function useWorkbenchSite(): void
 {
     $workbench = __DIR__.'/../workbench';
 
     $strips = StripTypes::discover($workbench.'/app/Cms/Strips', 'Workbench\\App\\Cms\\Strips');
+    $pages = PageTypes::discover($workbench.'/app/Cms/PageTypes', 'Workbench\\App\\Cms\\PageTypes', $strips);
     app()->instance(StripTypes::class, $strips);
-    app()->instance(PageTypes::class, PageTypes::discover($workbench.'/app/Cms/PageTypes', 'Workbench\\App\\Cms\\PageTypes', $strips));
+    app()->instance(PageTypes::class, $pages);
+    app()->instance(Collections::class, Collections::discover($workbench.'/app/Cms/Collections', 'Workbench\\App\\Cms\\Collections', $pages, $strips));
     app('view')->addLocation($workbench.'/resources/views');
 
     Route::middleware('web')->group($workbench.'/routes/web.php');
@@ -724,6 +730,37 @@ function usePageTypesWith(PageType ...$types): PageTypes
     app()->instance(PageTypes::class, $catalogue);
 
     return $catalogue;
+}
+
+/**
+ * Binds the fixture page types with "nieuwsoverzicht", the type of the overview page, and a catalogue with the fixture
+ * collection "nieuws" (its articles take the hero and start with one), next to the fixture strip types.
+ */
+function useCollections(): Collections
+{
+    return useCollectionsWith(new News);
+}
+
+/**
+ * Binds a catalogue of the given collections, next to the fixture strip types and page types with "nieuwsoverzicht".
+ */
+function useCollectionsWith(Collection ...$collections): Collections
+{
+    $strips = useStripTypes();
+    $pages = usePageTypesWith(new TeamPage, new LandingPage, new NewsOverviewPage);
+    $catalogue = new Collections(array_values($collections), $pages, $strips);
+
+    app()->instance(Collections::class, $catalogue);
+
+    return $catalogue;
+}
+
+/**
+ * The page of the type "nieuwsoverzicht" at an address, published, for the articles of the fixture collection.
+ */
+function newsOverview(string $path = '/nieuws'): Page
+{
+    return Page::factory()->published()->at($path)->create(['title' => 'Nieuws', 'slug' => basename($path), 'type' => 'nieuwsoverzicht']);
 }
 
 /**

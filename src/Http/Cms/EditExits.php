@@ -11,7 +11,8 @@ use Made\CmsPackage\Content\Models\Page;
 
 /**
  * Where an editor lands when they stop editing a page, as the page stands now: DecideEditExit decides, this gives the
- * addresses. The bar asks again after every change of the draft, so publishing moves the way out to the site.
+ * addresses, the screen of the page in the CMS (PageScreen) or the site. The bar asks again after every change of the
+ * draft, so publishing moves the way out to the site.
  */
 final readonly class EditExits
 {
@@ -23,7 +24,7 @@ final readonly class EditExits
 
     public static function of(Page $page): self
     {
-        $pages = PageLinks::show($page);
+        $pages = PageScreen::url($page);
         $site = SiteAddress::of($page);
         $hasAddress = $site !== null;
         $situation = static fn (bool $publishing): EditExitSituation => new EditExitSituation($page->status, $hasAddress, $publishing);

@@ -8,8 +8,10 @@ use Illuminate\Support\Facades\DB;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\DeletePage;
 use Made\CmsPackage\Content\Actions\OpenRedirectsOverview;
+use Made\CmsPackage\Content\Actions\UpdatePage;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Data\NotFoundDoor;
+use Made\CmsPackage\Content\Data\PageChanges;
 use Made\CmsPackage\Content\Data\PageNode;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\RedirectRow;
@@ -241,4 +243,16 @@ it('reads the screen with the same number of queries, however many doors and red
     openRedirects();
 
     expect($count)->toBe($few);
+});
+
+it('knows a redirect to an article of a collection as one that works', function (): void {
+    $overview = newsOverview('/blog');
+    Page::factory()->article($overview)->published()->at('/blog/open-dag')->create(['slug' => 'open-dag']);
+
+    UpdatePage::run($overview, new PageChanges(title: 'Nieuws', slug: 'nieuws-en-blog', parentId: null, inMenu: true));
+
+    $row = redirectRowAt('/blog/open-dag');
+
+    expect($row->standing)->toBe(RedirectStanding::Works)
+        ->and($row->destination->page?->path?->value)->toBe('/nieuws-en-blog/open-dag');
 });

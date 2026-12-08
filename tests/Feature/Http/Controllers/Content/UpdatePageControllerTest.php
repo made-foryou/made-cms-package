@@ -398,3 +398,43 @@ describe('the tags of the page', function (): void {
         expect(tagsOfPage($this->page))->toBe(['Archief']);
     });
 });
+
+describe('the overview page of a collection', function (): void {
+    beforeEach(function (): void {
+        useCollections();
+    });
+
+    it('takes its articles along to its new address and sends visitors of a published article on', function (): void {
+        servePages();
+        $overview = newsOverview();
+        Page::factory()->article($overview)->published()->at('/nieuws/open-dag')->create(['title' => 'Open dag', 'slug' => 'open-dag']);
+
+        $this->put('made-cms/pages/'.$overview->id, ['title' => 'Nieuws', 'slug' => 'actueel', 'parent_id' => '', 'in_menu' => '1', 'type' => 'nieuwsoverzicht'])
+            ->assertRedirect('/made-cms/pages/'.$overview->id.'#made-cms-basis');
+
+        $this->get('/nieuws/open-dag')->assertStatus(301)->assertRedirect('/actueel/open-dag');
+        $this->get('/actueel/open-dag')->assertOk()->assertSeeText('Pagina: Open dag');
+    });
+
+    it('refuses the overview type for a second page', function (): void {
+        newsOverview();
+        $blog = Page::factory()->at('/blog')->create(['title' => 'Blog', 'slug' => 'blog']);
+
+        $this->from('/made-cms/pages/'.$blog->id)
+            ->put('made-cms/pages/'.$blog->id, ['title' => 'Blog', 'slug' => 'blog', 'parent_id' => '', 'in_menu' => '1', 'type' => 'nieuwsoverzicht'])
+            ->assertSessionHasErrors(['type' => 'Een andere pagina heeft die soort al. De berichten staan onder één pagina.']);
+
+        expect($blog->refresh()->type)->toBeNull();
+    });
+
+    it('keeps the type of the overview page while articles hang under it', function (): void {
+        $overview = newsOverview();
+        Page::factory()->article($overview)->at('/nieuws/open-dag')->create();
+
+        $this->from('/made-cms/pages/'.$overview->id)
+            ->put('made-cms/pages/'.$overview->id, ['title' => 'Nieuws', 'slug' => 'nieuws', 'parent_id' => '', 'in_menu' => '1', 'type' => 'landing'])
+            ->assertSessionHasErrors(['type' => 'Onder deze pagina staan berichten. Zolang die er staan, houdt hij deze soort.']);
+
+        expect($overview->refresh()->type)->toBe('nieuwsoverzicht');
+    });
+});

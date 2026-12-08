@@ -17,7 +17,8 @@ final class DescribePageRemoval
     use AsAction;
 
     /**
-     * What removing a page asks, from the tree a screen has already (ListPages): the pages under it keep it from going;
+     * What removing a page asks, from the tree a screen has already (ListPages): the articles of a collection under its
+     * overview page and the pages under it keep it from going;
      * a page that was published or that something points at (ListPageReferences) asks where its visitors go. The
      * proposal is the nearest published page above it, else the home page, else none; every other published page
      * with an address can be chosen.
@@ -36,6 +37,7 @@ final class DescribePageRemoval
         return new PageRemoval(
             published: $page->status === PageStatus::Published,
             children: $node === null ? 0 : count($node->children),
+            articles: Page::query()->articles()->childrenOf($page)->count(),
             references: ListPageReferences::run($page),
             suggestion: $above ?? $home,
             suggestionAbove: $above !== null,

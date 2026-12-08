@@ -8,7 +8,7 @@ use Made\CmsPackage\Content\Data\SitemapCandidate;
 use Made\CmsPackage\Content\Models\Page;
 
 /**
- * The pages of the sitemap: published, seen by visitors, shown by Google and kept in the sitemap by their switch, each
+ * The pages of the tree in the sitemap: published, seen by visitors, shown by Google and kept in the sitemap by their switch, each
  * by itself (a page under a hidden page is still for Google, as its meta says), in the order of their addresses.
  */
 final readonly class PageSitemapSource implements SitemapSource
@@ -16,6 +16,7 @@ final readonly class PageSitemapSource implements SitemapSource
     public function candidates(): iterable
     {
         $pages = Page::query()
+            ->inTree()
             ->published()
             ->visible()
             ->indexable()

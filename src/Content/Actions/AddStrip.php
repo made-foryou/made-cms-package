@@ -24,7 +24,8 @@ final class AddStrip
 
     /**
      * Places a new strip of a type in the draft, filled with the defaults of the type in their stored form. The type
-     * of the page decides which strip types it takes, as it is when the strip is added.
+     * of the page, or the collection of an article, decides which strip types it takes, as it is when the strip is
+     * added (ListAllowedStripTypes).
      *
      * @param  int  $position  0 places it first, the number of strips places it last
      *
@@ -37,7 +38,7 @@ final class AddStrip
         $definition = $this->types->find($type);
 
         return ChangeDraft::run($page, static function (PageStrips $strips, Page $page) use ($definition, $position): Strip {
-            if (! in_array($definition, ListAllowedStripTypes::run($page->type), true)) {
+            if (! in_array($definition, ListAllowedStripTypes::run($page), true)) {
                 throw StripTypeNotAllowed::on($page, $definition->key());
             }
 

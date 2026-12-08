@@ -6,6 +6,7 @@ namespace Made\CmsPackage\Http\Controllers\Content;
 
 use Illuminate\Http\RedirectResponse;
 use Made\CmsPackage\Content\Actions\RestorePage;
+use Made\CmsPackage\Content\Exceptions\OverviewPageTaken;
 use Made\CmsPackage\Content\Exceptions\PageNotDeleted;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
@@ -31,6 +32,8 @@ final class RestorePageController
             $request->reject('restore', 'restore_path_long');
         } catch (PageNotDeleted) {
             $request->reject('restore', 'not_deleted');
+        } catch (OverviewPageTaken) {
+            $request->reject('restore', 'restore_type_taken');
         }
 
         return PageRedirect::restored($restored);

@@ -141,3 +141,14 @@ it('puts the new page last in each other menu the editor switched on', function 
         ->and(MenuItem::query()->inMenu('top-bar')->count())->toBe(0)
         ->and($page->in_menu)->toBeFalse();
 });
+
+it('refuses the overview type of a collection when another page lists its articles', function (): void {
+    useCollections();
+    newsOverview();
+
+    $this->from('/made-cms/pages/new')->post('made-cms/pages', ['title' => 'Blog', 'type' => 'nieuwsoverzicht'])
+        ->assertRedirect('/made-cms/pages/new')
+        ->assertSessionHasErrors(['type' => 'Een andere pagina heeft die soort al. De berichten staan onder één pagina.']);
+
+    expect(Page::query()->count())->toBe(1);
+});

@@ -37,3 +37,12 @@ it('keeps the home page for a page that lies under it already', function (): voi
 
     expect(array_map(fn (PageNode $node): int => $node->id, ListParentOptions::run($news)->flatten()))->toBe([$home->id]);
 });
+
+it('never offers an article of a collection as a parent, but offers its overview page', function (): void {
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->at('/nieuws/open-dag')->create();
+
+    expect(array_map(fn (PageNode $node): int => $node->id, ListParentOptions::run()->flatten()))
+        ->toContain($overview->id)
+        ->not->toContain($article->id);
+});

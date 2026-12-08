@@ -2,6 +2,20 @@
 
 ## [Unreleased](https://github.com/made-foryou/made-cms-package/compare/v0.5.0...main)
 
+### Added
+
+- Collections (MADE-243): a site with news or a blog defines one class in `app/Cms/Collections` that extends `Made\CmsPackage\Content\Collections\Collection`, the page type of its articles plus `overviewType()`, the key of the page type whose page lists them. The catalogue `Collections` checks it like a page type and throws `InvalidCollection` for a second collection or an overview type the site does not define; see "News" in the README. Config `collections.path` (default `app_path('Cms/Collections')`) and `collections.namespace` (default `App\Cms\Collections`); a host that published the config adds them to keep other values.
+- An article of a collection is a page under its overview page (MADE-243): `cms_pages.collection` holds the key of its collection, and it lives at the address of the overview page plus its slug, with a draft, publishing, versions and the edit shell like any page. It stays out of the tree, the menus, the pages screen, the parent options and the sitemap, never gets a page type, a menu or tags (`ArticleNotInTree`) and is never copied. The page builder has `inTree()`, `articles()` and `ofType()`. Publish the migrations again and run `migrate` (`add_collection_to_cms_pages_table`).
+- One page lists the articles of a collection (MADE-243): once a page has the overview type, the wizard and the basics no longer offer it to another page (`ListOfferedPageTypes`), and creating, changing or restoring a page with it is refused (`OverviewPageTaken`, "Een andere pagina heeft die soort al."). `FindOverviewPage::run($collection)` gives that page. While articles hang under it, it keeps its type and cannot be deleted (`PageHasArticles`; its card Weghalen says "Verwijderen kan nog niet: onder deze pagina staan 2 berichten."). Moving it or changing its address takes every article along, with a permanent redirect for each published one. Hosts that published `lang/vendor/made-cms-package` add `pages.show.delete.blocked_articles`, `pages.errors.type_taken`, `pages.errors.type_has_articles`, `pages.errors.has_articles` and `pages.errors.restore_type_taken`.
+- An article is edited from the news screen (MADE-243): its edit shell, its edit mode on the site and "Bewerken" in the edit bar open for an editor who opens the screen Nieuws, so the SEO specialist sees it as a visitor does; the shell goes back to Nieuws. The routes of the pages screen answer 404 for an article. Hosts that published `lang/vendor/made-cms-package` add `cms.edit.news`, `cms.edit.news_label`, `cms.edit.stop_to_news` and `cms.edit.bar_texts.news_waiting`.
+
+### Changed
+
+- `ListAllowedStripTypes::run()` takes the page itself as well as the key of its page type (MADE-243): for an article its collection decides which strip types the editor adds.
+- The title in Google and of a shared link of a page without a title of its own, and the name of the page in the edit bar, leave the asterisks of emphasis out (MADE-243): "De \*open\* dag" becomes "De open dag".
+- The routes of the edit shell (`pages/{page}/edit`, the strips, the draft and publishing) are guarded by `EnsurePageScreenAccess`, the screen of the page, instead of the pages screen alone; the upload field, the picker and the crop step open for an editor who opens the pages, the news or the media (MADE-243). The route names stay.
+- `PageRemoval` has `articles` next to `children` (MADE-243), and `PageNode` has `collection`.
+
 ## [v0.5.0](https://github.com/made-foryou/made-cms-package/releases/tag/v0.5.0) - 2026-12-06
 
 ### Added

@@ -20,6 +20,7 @@ use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\ServedAddress;
 use Made\CmsPackage\Content\Enums\HitOutcome;
 use Made\CmsPackage\Content\Exceptions\InvalidPagePath;
+use Made\CmsPackage\Http\Cms\PageScreen;
 use Made\CmsPackage\Http\Launcher\Visitor;
 use Made\CmsPackage\Http\Routing\AddressHits;
 use Made\CmsPackage\Http\Routing\RedirectLocation;
@@ -35,10 +36,11 @@ use Symfony\Component\HttpFoundation\Response;
  * a page sends a GET or HEAD on when a redirect works there (FindRedirect, RedirectLocation), else it is a 404, and so
  * is an address with a control character or that is no UTF-8, without a lookup.
  *
- * With `?made-cms=edit` an editor who opens the pages screen gets the edit mode, for the frame of the CMS: the page
- * whatever its status, its working copy through RenderStrips, and a response that is never stored, may be framed by
- * the same origin and is not indexed. `?made-cms=preview` gives the same outside the frame, for "Voorvertoning" in a
- * tab of its own. For anyone else the parameter changes nothing: a draft stays a 404.
+ * With `?made-cms=edit` an editor who opens the screen of the page (PageScreen: the pages for a page of the tree, the
+ * news for an article) gets the edit mode, for the frame of the CMS: the page whatever its status, its working copy
+ * through RenderStrips, and a response that is never stored, may be framed by the same origin and is not indexed.
+ * `?made-cms=preview` gives the same outside the frame, for "Voorvertoning" in a tab of its own. For anyone else the
+ * parameter changes nothing: a draft stays a 404.
  *
  * It counts the address (AddressHits): a 404 as a dead door, a redirect as used, a page for a crawler; never the
  * redirect to the canonical address, an address that can be none, or an editor in the edit mode or the preview.
@@ -77,13 +79,18 @@ final class ResolvePage
             abort(404);
         }
 
-        $editing = $this->editing($request);
+        $editing = $this->asksEditMode($request);
+        $page = $editing ? FindPage::run($path) : FindPublishedPage::run($path);
+
+        // Whether the editor edits this page is decided by its screen: else the answer is that of a visitor.
+        if ($editing && $page !== null && ! $this->opens($request, PageScreen::of($page))) {
+            $editing = false;
+            $page = FindPublishedPage::run($path);
+        }
 
         if ($editing) {
             app()->instance(EditMode::class, EditMode::on());
         }
-
-        $page = $editing ? FindPage::run($path) : FindPublishedPage::run($path);
 
         if ($page === null) {
             $redirect = $this->redirect($request, $route, $path, $editing);
@@ -169,9 +176,26 @@ final class ResolvePage
         return redirect()->to($location, $answer->status)->header('Cache-Control', $editing ? 'no-store, private' : 'no-cache, private');
     }
 
-    private function editing(Request $request): bool
+    /**
+     * Whether an editor asks for the edit mode and may edit some page: one who opens a screen of the pages.
+     */
+    private function asksEditMode(Request $request): bool
     {
-        return in_array($request->query(self::QUERY), [self::EDIT, self::PREVIEW], true)
-            && CheckScreenAccess::run(new ScreenVisit(editor: Visitor::editor($request), screen: Screen::Pages));
+        if (! in_array($request->query(self::QUERY), [self::EDIT, self::PREVIEW], true)) {
+            return false;
+        }
+
+        foreach (PageScreen::SCREENS as $screen) {
+            if ($this->opens($request, $screen)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function opens(Request $request, Screen $screen): bool
+    {
+        return CheckScreenAccess::run(new ScreenVisit(editor: Visitor::editor($request), screen: $screen));
     }
 }

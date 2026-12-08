@@ -68,6 +68,15 @@ final class PageFactory extends Factory
         return $this->state(fn (): array => ['parent_id' => $parent->id]);
     }
 
+    /**
+     * Makes the page an article of a collection under its overview page, outside the menu; give it its address with
+     * at() as well, under the address of the overview page.
+     */
+    public function article(Page $overview, string $collection = 'nieuws'): self
+    {
+        return $this->state(fn (): array => ['parent_id' => $overview->id, 'collection' => $collection, 'in_menu' => false]);
+    }
+
     public function atPosition(int $position): self
     {
         return $this->state(fn (): array => ['position' => $position]);

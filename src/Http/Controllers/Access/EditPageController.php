@@ -34,7 +34,7 @@ final class EditPageController
             $page,
             ListEditableStrips::run($page),
             CompareDraft::run($page),
-            ListAllowedStripTypes::run($page->type),
+            ListAllowedStripTypes::run($page),
             Visitor::choosesHeadingLevels($request),
             FindMediaFolder::run(MediaFolderMemory::of($request)->id()),
             $request->chosenStrip(),

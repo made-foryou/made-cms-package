@@ -98,7 +98,8 @@ final class ShowPageResponse
      * @param  MediaFolder|null  $folder  the folder the picker and the upload field start in (MediaFolderMemory)
      * @param  bool  $shareSaved  the card "Hoe je link gedeeld wordt" was saved right before
      * @param  PageAttention  $attention  what the page asks for attention (ListPageAttention)
-     * @param  PageTypes  $types  the page types of the site, to choose from in the basics
+     * @param  PageTypes  $types  the page types of the site, to name the type of the page
+     * @param  list<PageType>  $offeredTypes  the page types the page can get (ListOfferedPageTypes), to choose from in the basics
      * @param  PageSummary  $summary  the page in short (SummarizePage), for "Wat erop staat" and "In het kort"
      * @param  PageHistory  $history  the versions of the page (ListPageVersions), for "Wat er eerder gebeurde"
      * @param  RestoredVersion|null  $restored  what putting a version back did right before
@@ -128,6 +129,7 @@ final class ShowPageResponse
         bool $shareSaved,
         PageAttention $attention,
         PageTypes $types,
+        array $offeredTypes,
         PageSummary $summary,
         PageHistory $history,
         ?RestoredVersion $restored,
@@ -159,7 +161,7 @@ final class ShowPageResponse
                 'type' => $page->type,
                 'typeKnown' => $page->type === null || $types->has($page->type),
             ],
-            'types' => array_map(static fn (PageType $type): array => ['key' => $type->key(), 'label' => $type->label()], $types->all()),
+            'types' => array_map(static fn (PageType $type): array => ['key' => $type->key(), 'label' => $type->label()], $offeredTypes),
             'address' => $path === null ? null : Site::host().($path === PagePath::HOME ? '' : $path),
             'viewUrl' => SiteAddress::of($page),
             'indexUrl' => PageLinks::index(),
@@ -264,6 +266,7 @@ final class ShowPageResponse
         ])), $text('list.and'));
 
         $cardText = match (true) {
+            $removal->articles > 0 => $choose('delete.blocked_articles', $removal->articles),
             $removal->blocked() => $choose('delete.blocked', $removal->children),
             ! $removal->asksDestination() => $text('delete.text', ['days' => $days]),
             $references->isEmpty() => $text('delete.text_published', ['path' => $path, 'days' => $days]),

@@ -271,6 +271,13 @@ it('removes a page that was never published and that nothing points at with one 
         ->not->toContain('>Terug<');
 });
 
+it('says the plan of a planned page that was never published lapses when it goes', function (): void {
+    $page = Page::factory()->scheduledAt(now()->addDay()->toImmutable())->withDraft([storedStrip()])->at('/jeugd')->create(['title' => 'Jeugd']);
+
+    expect(pageScreen($page))
+        ->toContain('Deze pagina is nooit gepubliceerd en niets wijst ernaar. Verwijderen kan direct, en de planning vervalt; hij blijft 30 dagen terug te halen.');
+});
+
 /**
  * Locatie under Home, linked to from Contact and sent to by one redirect.
  *

@@ -163,6 +163,7 @@ return [
         'deleted' => 'In de prullenbak, telt niet mee',
         'draft_only' => 'Alleen in het concept',
         'removed_in_draft' => 'Nog op de site, niet meer in het concept',
+        'removed_from_draft' => 'Niet meer in het concept',
         'search_filter' => 'Zoeken, filteren en mappen',
         'all' => 'Alle :count',
         'without_alt' => ':count zonder alt-tekst',

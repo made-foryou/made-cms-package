@@ -85,6 +85,15 @@ it('leaves no redirect for a page that was never published, also when a page und
         ->and(array_map(static fn (ForwardedAddress $address): int => $address->pageId, $forwarded))->toBe([$team->id]);
 });
 
+it('leaves a redirect for an article taken off the site, which works again once it is back', function (): void {
+    $overview = Page::factory()->published()->at('/nieuws')->create(['slug' => 'nieuws']);
+    $article = Page::factory()->article($overview)->datedAt(now()->subWeek())->at('/nieuws/open-dag')->create(['slug' => 'open-dag']);
+
+    RewritePagePaths::run($article, PagePath::fromString('/nieuws/open-dag-2026'));
+
+    expect(redirectLeftAt('/nieuws/open-dag')?->link?->page_id)->toBe($article->id);
+});
+
 it('leaves a redirect for a hidden page, which opens at its address', function (): void {
     $page = Page::factory()->published()->hidden()->at('/geheim')->create(['slug' => 'geheim']);
 

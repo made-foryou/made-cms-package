@@ -68,6 +68,15 @@ it('says of a page that its places are only in the draft, or that the draft took
         ->and($response->json('pages.*.places.0.note'))->toBe([null, null]);
 });
 
+it('says of an article taken off the site that its draft took a place away, without saying it is on the site', function (): void {
+    $media = Media::factory()->create();
+    $article = Page::factory()->article(Page::factory()->published()->create())->datedAt(now()->subWeek())
+        ->withStrips([storedStrip('hero', ['foto' => $media->id], id: 'h')])->withDraft([])->create(['title' => 'Open dag']);
+    SyncMediaUsage::run($article);
+
+    expect($this->getJson('made-cms/media/'.$media->id)->json('pages.*.note'))->toBe(['Niet meer in het concept']);
+});
+
 it('says it of a place when the places of a page differ', function (): void {
     $media = Media::factory()->create();
     $hero = storedStrip('hero', ['foto' => $media->id], id: 'h');

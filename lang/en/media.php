@@ -163,6 +163,7 @@ return [
         'deleted' => 'In the bin, does not count',
         'draft_only' => 'Only in the draft',
         'removed_in_draft' => 'Still on the site, no longer in the draft',
+        'removed_from_draft' => 'No longer in the draft',
         'search_filter' => 'Search, filter and folders',
         'all' => 'All :count',
         'without_alt' => ':count without an alt text',

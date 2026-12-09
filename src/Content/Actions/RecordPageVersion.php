@@ -9,6 +9,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Content\Data\PageStrips;
 use Made\CmsPackage\Content\Data\Strip;
 use Made\CmsPackage\Content\Data\VersionChanges;
+use Made\CmsPackage\Content\Enums\ArticleState;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\PageVersion;
 
@@ -18,8 +19,10 @@ final class RecordPageVersion
 
     /**
      * Keeps the strips that go live as the next version of the page, with what they change compared to the strips that
-     * are live now. Only PutDraftLive runs it, inside the transaction of ChangeDraft with the row of the page locked and
-     * before it writes the strips, so the numbers of a page follow each other and the page still holds what was live.
+     * are live now; for an article taken off the site (ArticleState::takenOff()) those are the strips that were live
+     * last, so its return is no first publication. Only PutDraftLive runs it, inside the transaction of ChangeDraft
+     * with the row of the page locked and before it writes the strips, so the numbers of a page follow each other and
+     * the page still holds what was live.
      */
     public function handle(Page $page, PageStrips $strips, CarbonImmutable $at, ?int $editorId): PageVersion
     {
@@ -37,7 +40,7 @@ final class RecordPageVersion
     {
         $draft = CompareDraft::run($page);
 
-        if (! $draft->live) {
+        if (! $draft->live && ! ArticleState::takenOff($page->status, $page->dated_at)) {
             return new VersionChanges(first: true);
         }
 

@@ -83,3 +83,27 @@ it('does not know who published without an editor', function (): void {
 
     expect(recordVersion($page)->published_by)->toBeNull();
 });
+
+it('records what an article taken off the site changes when it comes back, compared to what was live', function (): void {
+    $overview = Page::factory()->published()->at('/nieuws')->create();
+    $article = Page::factory()->article($overview)->at('/nieuws/open-dag')->datedAt(CarbonImmutable::parse('2026-10-15 09:00'))
+        ->withStrips([storedStrip('hero', ['kop' => 'Welkom'], id: 'a')])
+        ->withDraft([storedStrip('hero', ['kop' => 'Welkom terug'], id: 'a'), storedStrip('cards', id: 'b')])
+        ->create();
+
+    expect(recordVersion($article)->changes)->toBeStoredAs([
+        'first' => false,
+        'added' => ['b'],
+        'changed' => ['a'],
+        'moved' => [],
+        'removed' => [],
+    ]);
+});
+
+it('records an article taken off the site without a draft as published again, not as its first publication', function (): void {
+    $overview = Page::factory()->published()->at('/nieuws')->create();
+    $article = Page::factory()->article($overview)->at('/nieuws/open-dag')->datedAt(CarbonImmutable::parse('2026-10-15 09:00'))
+        ->withStrips([storedStrip('cards', id: 'a')])->create();
+
+    expect(recordVersion($article)->changes)->toBeStoredAs(['first' => false, 'added' => [], 'changed' => [], 'moved' => [], 'removed' => []]);
+});

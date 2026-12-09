@@ -44,7 +44,12 @@ it('tells that the site shows the new version when a published page holds the fi
     useStripTypes();
     $media = UploadMedia::run(new UploadedMedia(photo(800, 600), 'teamfoto.jpg'));
     $strips = [storedStrip('hero', ['foto' => $media->id], id: 'h')];
-    $page = ($version === 'draft' ? Page::factory()->withStrips([])->withDraft($strips) : Page::factory()->withStrips($strips))->create();
+    $page = match ($version) {
+        'draft' => Page::factory()->withStrips([])->withDraft($strips),
+        'never published' => Page::factory()->withStrips($strips),
+        default => Page::factory()->published()->withStrips($strips),
+    };
+    $page = $page->create();
     SyncMediaUsage::run($page);
 
     $this->post("made-cms/media/{$media->id}/replace", ['file' => uploadedReplacement(photo(640, 480), 'Teamfoto 2026.jpg')], ['Accept' => 'application/json'])
@@ -53,6 +58,7 @@ it('tells that the site shows the new version when a published page holds the fi
 })->with([
     'on the site' => ['published', 'Vervangen door teamfoto-2026.webp. Op de site staat nu de nieuwe versie.'],
     'only in a draft' => ['draft', 'Vervangen door teamfoto-2026.webp.'],
+    'in the strips of a page that is not on the site' => ['never published', 'Vervangen door teamfoto-2026.webp.'],
 ]);
 
 it('tells that the site shows the new version when a published page shares the file', function (string $state, string $notice): void {

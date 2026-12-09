@@ -15,7 +15,7 @@ use Made\CmsPackage\Content\Data\PageStrips;
 use Made\CmsPackage\Content\Data\PageTagChoice;
 use Made\CmsPackage\Content\Data\Strip;
 use Made\CmsPackage\Content\Events\PageDuplicated;
-use Made\CmsPackage\Content\Exceptions\ArticleNotInTree;
+use Made\CmsPackage\Content\Exceptions\OverviewPageMissing;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\PageSlugTooLong;
@@ -46,14 +46,19 @@ final class DuplicatePage
      * strip under an id of its own. A strip whose type left the catalogue stays behind: nothing renders it, and the
      * catalogue no longer says which of its values are files. The pages under the page stay where they are, and the
      * copy was never published. Duplicating the home page gives an ordinary page at the top; duplicating the overview
-     * page of a collection gives a page without a type, because one page lists the articles. An article is never copied.
+     * page of a collection gives a page without a type, because one page lists the articles.
+     *
+     * An article is copied into an article of the same collection under the overview page there is now
+     * (FindOverviewPage, as CreateArticle), outside the tree, the menus and the tags: the copy takes the photo, the
+     * summary and whether the writer is shown, the editor who copies it is its writer, and it has no date until it is
+     * published.
      *
      * It reads the page again with its row locked, so the copy holds what is stored now, and the share image cannot
      * leave the page before the copy holds it too.
      *
      * @param  int|null  $editorId  the editor who copies it; null when that is not known
      *
-     * @throws ArticleNotInTree
+     * @throws OverviewPageMissing when an article has no overview page, or its collection is no longer on the site
      * @throws ParentPageNotFound
      * @throws ParentPageDeleted
      * @throws PageSlugTooLong
@@ -62,16 +67,13 @@ final class DuplicatePage
      */
     public function handle(Page $page, ?int $editorId = null): Page
     {
-        if ($page->collection !== null) {
-            throw ArticleNotInTree::copy($page);
-        }
-
+        $overview = $page->collection === null ? null : $this->overviewOf($page->collection);
         $path = null;
 
         try {
-            [$copy, $original] = DB::transaction(function () use ($page, $editorId, &$path): array {
+            [$copy, $original] = DB::transaction(function () use ($page, $overview, $editorId, &$path): array {
                 $original = Page::query()->whereKey($page->getKey())->lockForUpdate()->firstOrFail();
-                $parent = FindParentPage::run($original->parent_id);
+                $parent = FindParentPage::run($overview === null ? $original->parent_id : $overview->id);
                 [$slug, $path] = $this->freeAddress(PagePath::fromString((string) $parent?->route?->path), $original->slug);
                 $siblings = self::siblingIds($parent);
                 $place = self::placeAfter($original, $siblings);
@@ -89,24 +91,23 @@ final class DuplicatePage
                     'in_sitemap' => $original->in_sitemap,
                     'indexable' => $original->indexable,
                     'share_image_id' => $original->share_image_id,
+                    ...self::articleFields($original, $editorId),
                 ]);
                 $copy->created_by = $editorId;
                 NotePageEditor::run($copy, $editorId);
                 $copy->save();
                 $copy->route()->create(['path' => $path->value]);
 
-                array_splice($siblings, $place, 0, [$copy->id]);
-                RenumberPages::run($siblings);
+                if ($original->collection === null) {
+                    array_splice($siblings, $place, 0, [$copy->id]);
+                    RenumberPages::run($siblings);
+                }
 
                 $this->copyStrips($copy, $original, $editorId);
 
-                foreach (MenuItem::query()->ofPage($original)->orderBy('menu')->pluck('menu') as $menu) {
-                    if ($this->menus->has($menu)) {
-                        PutPageInMenu::run($copy, $menu, after: $original->id);
-                    }
+                if ($original->collection === null) {
+                    $this->copyMenusAndTags($copy, $original);
                 }
-
-                SyncPageTags::run($copy, new PageTagChoice(PageTag::query()->ofPage($original)->tagIds()));
 
                 return [$copy->load('route'), $original];
             });
@@ -114,11 +115,60 @@ final class DuplicatePage
             // Another request stored a page at the address after the check: the unique index of cms_routes is the
             // last guard, and the only one this transaction writes. Caught outside it, so it has been rolled back.
             throw $path === null ? $exception : PagePathTaken::at($path);
+        } catch (ParentPageNotFound|ParentPageDeleted $exception) {
+            throw $page->collection === null ? $exception : OverviewPageMissing::for($page->collection);
         }
 
         PageDuplicated::dispatch($copy, $original);
 
         return $copy;
+    }
+
+    /**
+     * The page that lists the articles of a collection now.
+     *
+     * @throws OverviewPageMissing
+     */
+    private function overviewOf(string $collection): Page
+    {
+        $overview = $this->collections->has($collection) ? FindOverviewPage::run($this->collections->find($collection)) : null;
+
+        return $overview ?? throw OverviewPageMissing::for($collection);
+    }
+
+    /**
+     * What the copy of an article holds besides a page: its collection, its writer, the photo and the summary; no date
+     * until it is published. Nothing for a page of the tree.
+     *
+     * @return array<string, mixed>
+     */
+    private static function articleFields(Page $original, ?int $editorId): array
+    {
+        if ($original->collection === null) {
+            return [];
+        }
+
+        return [
+            'collection' => $original->collection,
+            'author_id' => $editorId,
+            'author_shown' => $original->author_shown,
+            'summary' => $original->summary,
+            'photo_id' => $original->photo_id,
+        ];
+    }
+
+    /**
+     * Puts the copy in the other menus of the original, right after it, and gives it the tags of the original.
+     */
+    private function copyMenusAndTags(Page $copy, Page $original): void
+    {
+        foreach (MenuItem::query()->ofPage($original)->orderBy('menu')->pluck('menu') as $menu) {
+            if ($this->menus->has($menu)) {
+                PutPageInMenu::run($copy, $menu, after: $original->id);
+            }
+        }
+
+        SyncPageTags::run($copy, new PageTagChoice(PageTag::query()->ofPage($original)->tagIds()));
     }
 
     /**
@@ -148,7 +198,8 @@ final class DuplicatePage
     }
 
     /**
-     * The place right after the original among its siblings; the siblings after it move one place further.
+     * The place right after the original among its siblings; the siblings after it move one place further. An article
+     * is none of them, so its copy gets the place after the last, as a new page does.
      *
      * @param  list<int>  $siblings
      */

@@ -45,7 +45,12 @@ final class AttentionCard
                 'meta' => $point($item, 'meta'),
                 'action' => $point($item, match (true) {
                     $item->reason === AttentionReason::ImageWithoutAlt && MissingAltLinks::screen($screens) === Screen::AltTexts => 'action_alt_texts',
-                    $item->reason === AttentionReason::BrokenLink && BrokenLinkLinks::screen($screens) === Screen::Pages => 'action_edit',
+                    $item->reason === AttentionReason::ArticlePhotoWithoutAlt => match (MissingAltLinks::screen($screens)) {
+                        Screen::AltTexts => 'action_alt_texts',
+                        null => 'action_list',
+                        default => 'action',
+                    },
+                    $item->reason === AttentionReason::BrokenLink && BrokenLinkLinks::screen($screens, $page) === PageScreen::of($page) => 'action_edit',
                     default => 'action',
                 }),
                 'url' => AttentionActions::url($item, $page, $screens),

@@ -33,6 +33,11 @@ return [
             'changes_none' => 'alles is gepubliceerd',
             'attention' => '{1} vraagt aandacht|[0,*] vragen aandacht',
             'attention_none' => 'niets vraagt aandacht',
+            // The reasons that differ from those of the pages screen (pages.index.state.reasons).
+            'reasons' => [
+                'image_without_alt' => 'foto’s in de tekst zonder alt-tekst',
+                'article_photo_without_alt' => 'foto zonder alt-tekst',
+            ],
         ],
     ],
     // The word of the pill of an article (ArticleState), also the options of the list Status.
@@ -158,6 +163,56 @@ return [
         'and' => ' en ',
         'write' => 'Nu schrijven op de site',
         'later' => 'Later',
+    ],
+    // The screen of one article: only the words that differ from the screen of a page (pages.show), through CardWords.
+    'show' => [
+        'attention' => [
+            'reasons' => [
+                'publication_failed' => [
+                    'meta' => 'Een strook hield het tegen; het concept staat nog klaar.',
+                ],
+                'publication_overdue' => [
+                    'action' => 'Bekijk het bij Nieuws',
+                ],
+                'image_without_alt' => [
+                    'title' => '{1} Foto in de tekst zonder alt-tekst|[2,*] :count foto’s in de tekst zonder alt-tekst',
+                    'short' => '{1} foto in de tekst zonder alt-tekst|[2,*] :count foto’s in de tekst zonder alt-tekst',
+                    'unnamed' => 'Een foto in dit bericht',
+                ],
+                'many_h1' => [
+                    'meta' => 'In :names. Eén per bericht is genoeg; maak de andere een H2.',
+                ],
+                'empty' => [
+                    'action' => 'Vul het op de site',
+                ],
+                'article_photo_missing' => [
+                    'title' => 'Nog geen foto',
+                    'meta' => 'De lijst met berichten en het bericht zelf tonen er een.',
+                    'action' => 'Kies er een hieronder',
+                    'short' => 'nog geen foto',
+                ],
+                'article_photo_without_alt' => [
+                    'title' => 'Foto zonder alt-tekst',
+                    'meta' => 'De foto van het bericht. Google en een schermlezer weten niet wat erop staat.',
+                    'action' => 'Vul in bij Media',
+                    'action_alt_texts' => 'Vul in bij Alt-teksten',
+                    'action_list' => 'Bekijk de foto hieronder',
+                    'short' => 'foto zonder alt-tekst',
+                ],
+                'article_summary_missing' => [
+                    'title' => 'Nog geen samenvatting',
+                    'meta' => 'De lijst op de site toont dan het begin van de tekst.',
+                    'action' => 'Schrijf er een hieronder',
+                    'short' => 'samenvatting leeg',
+                ],
+                'unpublished_changes' => [
+                    'title' => 'Wijzigingen in concept',
+                    'meta' => 'Bezoekers zien nog de vorige versie, tot je publiceert.',
+                    'action' => 'Bekijk en publiceer op de site',
+                    'short' => 'wijzigingen in concept',
+                ],
+            ],
+        ],
     ],
     'errors' => [
         'title_required' => 'Geef het bericht eerst een titel. Aanpassen kan later altijd nog.',

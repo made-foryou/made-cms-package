@@ -16,19 +16,19 @@ use Made\CmsPackage\Content\Enums\AttentionReason;
 final class PageNote
 {
     /**
-     * What a page asks for attention, each in a few words, then the draft of a published page since when it began. A
-     * draft that has waited too long is already one of the points, so it is not said twice.
+     * What a page asks for attention, each in a few words of its screen ($words: a page, an article), then the draft of
+     * a published page since when it began. A draft that has waited too long is already one of the points, so it is not
+     * said twice.
      *
      * @return list<string>
      */
-    public static function of(PageAttention $attention, bool $published, bool $hasDraft, ?CarbonImmutable $draftSince, string $locale): array
+    public static function of(PageAttention $attention, bool $published, bool $hasDraft, ?CarbonImmutable $draftSince, CardWords $words, string $locale): array
     {
         $notes = array_map(
-            static fn (AttentionItem $item): string => trans_choice(
-                'made-cms-package::pages.show.attention.reasons.'.$item->reason->value.'.short',
+            static fn (AttentionItem $item): string => $words->choice(
+                'attention.reasons.'.$item->reason->value.'.short',
                 (int) ($item->details['count'] ?? 1),
                 $item->details,
-                $locale,
             ),
             $attention->items,
         );

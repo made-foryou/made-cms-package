@@ -33,6 +33,11 @@ return [
             'changes_none' => 'everything is published',
             'attention' => '{1} needs attention|[0,*] need attention',
             'attention_none' => 'nothing needs attention',
+            // The reasons that differ from those of the pages screen (pages.index.state.reasons).
+            'reasons' => [
+                'image_without_alt' => 'photos in the text without an alt text',
+                'article_photo_without_alt' => 'photo without an alt text',
+            ],
         ],
     ],
     // The word of the pill of an article (ArticleState), also the options of the list Status.
@@ -158,6 +163,56 @@ return [
         'and' => ' and ',
         'write' => 'Write it on the site now',
         'later' => 'Later',
+    ],
+    // The screen of one article: only the words that differ from the screen of a page (pages.show), through CardWords.
+    'show' => [
+        'attention' => [
+            'reasons' => [
+                'publication_failed' => [
+                    'meta' => 'A strip stopped it; the draft is still there.',
+                ],
+                'publication_overdue' => [
+                    'action' => 'See it at News',
+                ],
+                'image_without_alt' => [
+                    'title' => '{1} Photo in the text without an alt text|[2,*] :count photos in the text without an alt text',
+                    'short' => '{1} photo in the text without an alt text|[2,*] :count photos in the text without an alt text',
+                    'unnamed' => 'A photo in this article',
+                ],
+                'many_h1' => [
+                    'meta' => 'In :names. One per article is enough; make the others an H2.',
+                ],
+                'empty' => [
+                    'action' => 'Fill it on the site',
+                ],
+                'article_photo_missing' => [
+                    'title' => 'No photo yet',
+                    'meta' => 'The list of articles and the article itself show one.',
+                    'action' => 'Choose one below',
+                    'short' => 'no photo yet',
+                ],
+                'article_photo_without_alt' => [
+                    'title' => 'Photo without an alt text',
+                    'meta' => 'The photo of the article. Google and screen readers cannot tell what is on it.',
+                    'action' => 'Fill it in at Media',
+                    'action_alt_texts' => 'Fill in at Alt texts',
+                    'action_list' => 'See the photo below',
+                    'short' => 'photo without an alt text',
+                ],
+                'article_summary_missing' => [
+                    'title' => 'No summary yet',
+                    'meta' => 'The list on the site shows the start of the text instead.',
+                    'action' => 'Write one below',
+                    'short' => 'summary empty',
+                ],
+                'unpublished_changes' => [
+                    'title' => 'Changes in draft',
+                    'meta' => 'Visitors still see the version before, until you publish.',
+                    'action' => 'Review and publish on the site',
+                    'short' => 'changes in draft',
+                ],
+            ],
+        ],
     ],
     'errors' => [
         'title_required' => 'Give the article a title first. You can always change it later.',

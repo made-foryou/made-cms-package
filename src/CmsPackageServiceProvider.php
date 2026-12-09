@@ -35,6 +35,8 @@ use Made\CmsPackage\Console\Commands\PrunePagesCommand;
 use Made\CmsPackage\Console\Commands\PublishScheduledPagesCommand;
 use Made\CmsPackage\Console\Commands\SitemapCommand;
 use Made\CmsPackage\Content\Actions\CheckLinks;
+use Made\CmsPackage\Content\Attention\ArticlePhotoSource;
+use Made\CmsPackage\Content\Attention\ArticleSummarySource;
 use Made\CmsPackage\Content\Attention\BrokenLinkSource;
 use Made\CmsPackage\Content\Attention\EmptyPageSource;
 use Made\CmsPackage\Content\Attention\ImageWithoutAltSource;
@@ -286,6 +288,8 @@ class CmsPackageServiceProvider extends ServiceProvider
             new ManyH1Source,
             new BrokenLinkSource,
             new EmptyPageSource,
+            new ArticlePhotoSource,
+            new ArticleSummarySource,
         ]));
     }
 

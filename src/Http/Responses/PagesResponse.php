@@ -21,6 +21,7 @@ use Made\CmsPackage\Content\Enums\PageState;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Menus\Menus;
 use Made\CmsPackage\Content\PageTypes\PageTypes;
+use Made\CmsPackage\Http\Cms\CardWords;
 use Made\CmsPackage\Http\Cms\Menu;
 use Made\CmsPackage\Http\Cms\PageFilterBar;
 use Made\CmsPackage\Http\Cms\PageLinks;
@@ -522,7 +523,7 @@ final class PagesResponse
     private static function note(PageNode $node, PageAttention $attention, string $locale): string
     {
         $published = $node->status === PageStatus::Published;
-        $notes = PageNote::of($attention, $published, $node->hasDraft, $node->draftStartedAt, $locale);
+        $notes = PageNote::of($attention, $published, $node->hasDraft, $node->draftStartedAt, CardWords::page(), $locale);
 
         if (! $published) {
             $notes[] = PageNote::unpublished($node->isEmpty, $locale);

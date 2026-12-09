@@ -17,30 +17,43 @@ use Made\CmsPackage\Content\Models\Page;
 final class AttentionActions
 {
     /**
-     * A photo without an alt text leads where its alt text holds everywhere (MissingAltLinks): Alt-teksten with the
-     * first photo open, else Media with the one photo chosen or the photos without one. More than one h1 leads to the overview Koppen of the
-     * edit shell, only for an editor who chooses the level of a heading (Meta-overzicht). A broken link leads where it
-     * is mended (BrokenLinkLinks): Links, else the strip that holds the first.
+     * The content of a page leads to its edit shell, for whoever opens the screen of the page (PageScreen::of()). A
+     * photo without an alt text leads where its alt text holds everywhere (MissingAltLinks): Alt-teksten with the first
+     * photo open, else Media with the one photo chosen or the photos without one; the photo of an article else to its
+     * card In de lijst, where the crop step asks for it. More than one h1 leads to the overview Koppen of the edit shell,
+     * only for an editor who chooses the level of a heading (Meta-overzicht). A broken link leads where it is mended
+     * (BrokenLinkLinks): Links, else the strip that holds the first. A late planned publication leads to where it is
+     * planned (PageScreen::schedule()), on the screen of a page its card De basis.
      *
      * @param  list<Screen>  $screens  the screens of the editor (ListScreens)
      */
     public static function url(AttentionItem $item, Page $page, array $screens): ?string
     {
-        [$url, $screen] = match ($item->reason) {
-            AttentionReason::MetaDescriptionMissing, AttentionReason::MetaTitleTooLong, AttentionReason::MetaDescriptionTooLong, AttentionReason::MetaTitleShared => ['#made-cms-google', null],
-            AttentionReason::PublicationOverdue => ['#made-cms-basis', null],
-            AttentionReason::StaleDraft, AttentionReason::Empty, AttentionReason::PublicationFailed => [PageLinks::edit($page), Screen::Pages],
+        $own = PageScreen::of($page);
+
+        [$url, $needs] = match ($item->reason) {
+            AttentionReason::MetaDescriptionMissing, AttentionReason::MetaTitleTooLong, AttentionReason::MetaDescriptionTooLong, AttentionReason::MetaTitleShared => ['#made-cms-google', []],
+            AttentionReason::PublicationOverdue => [$own === Screen::Pages ? '#made-cms-basis' : PageScreen::schedule($page), []],
+            AttentionReason::StaleDraft, AttentionReason::UnpublishedChanges, AttentionReason::Empty, AttentionReason::PublicationFailed => [PageLinks::edit($page), [$own]],
             AttentionReason::ImageWithoutAlt => [
                 MissingAltLinks::url($screens, (int) ($item->details['count'] ?? 0), (int) ($item->details['media'] ?? 0)),
-                null,
+                [],
             ],
-            AttentionReason::ManyH1 => [PageLinks::headings($page), Screen::MetaTags],
+            AttentionReason::ArticlePhotoWithoutAlt => [MissingAltLinks::url($screens, 1, (int) ($item->details['media'] ?? 0)) ?? '#made-cms-lijst', []],
+            AttentionReason::ArticlePhotoMissing, AttentionReason::ArticleSummaryMissing => ['#made-cms-lijst', []],
+            AttentionReason::ManyH1 => [PageLinks::headings($page), [Screen::MetaTags, $own]],
             AttentionReason::BrokenLink => [
                 BrokenLinkLinks::url($screens, $page, isset($item->details['strip']) ? (string) $item->details['strip'] : null),
-                null,
+                [],
             ],
         };
 
-        return $screen === null || in_array($screen, $screens, true) ? $url : null;
+        foreach ($needs as $screen) {
+            if (! in_array($screen, $screens, true)) {
+                return null;
+            }
+        }
+
+        return $url;
     }
 }

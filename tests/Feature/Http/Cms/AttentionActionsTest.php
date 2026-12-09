@@ -81,3 +81,48 @@ it('gives no way to a screen the editor does not open', function (AttentionReaso
     [AttentionReason::ManyH1, [Screen::Pages, Screen::Media]],
     [AttentionReason::BrokenLink, [Screen::MetaTags, Screen::Media]],
 ]);
+
+it('points the content of an article at the edit shell for an editor who opens the news, not the pages', function (AttentionReason $reason): void {
+    $article = Page::factory()->article(newsOverview())->create();
+
+    expect(AttentionActions::url(attentionItem($reason), $article, [Screen::News]))->toBe('/made-cms/pages/'.$article->id.'/edit')
+        ->and(AttentionActions::url(attentionItem($reason), $article, [Screen::Pages]))->toBeNull();
+})->with([AttentionReason::StaleDraft, AttentionReason::UnpublishedChanges, AttentionReason::Empty, AttentionReason::PublicationFailed]);
+
+it('points a planned publication of an article that is late at the news, where it is planned', function (): void {
+    $article = Page::factory()->article(newsOverview())->create();
+
+    expect(AttentionActions::url(attentionItem(AttentionReason::PublicationOverdue), $article, [Screen::News]))->toBe('/made-cms/news');
+});
+
+it('points the photo and the summary of an article at its card In de lijst', function (AttentionReason $reason): void {
+    $article = Page::factory()->article(newsOverview())->create();
+
+    expect(AttentionActions::url(attentionItem($reason), $article, [Screen::News]))->toBe('#made-cms-lijst');
+})->with([AttentionReason::ArticlePhotoMissing, AttentionReason::ArticleSummaryMissing]);
+
+it('points the photo of an article without an alt text where its alt text holds everywhere, else at In de lijst', function (): void {
+    $article = Page::factory()->article(newsOverview())->create();
+    $item = attentionItem(AttentionReason::ArticlePhotoWithoutAlt, ['media' => 7]);
+
+    expect(AttentionActions::url($item, $article, [Screen::News, Screen::AltTexts]))->toBe('/made-cms/alt-texts?file=7#made-cms-afwerken')
+        ->and(AttentionActions::url($item, $article, [Screen::News, Screen::Media]))->toBe('/made-cms/media?file=7')
+        ->and(AttentionActions::url($item, $article, [Screen::News]))->toBe('#made-cms-lijst');
+});
+
+it('points more than one h1 of an article at the edit shell only for an editor who also opens the news', function (): void {
+    $article = Page::factory()->article(newsOverview())->create();
+    $item = attentionItem(AttentionReason::ManyH1, ['count' => 2]);
+
+    expect(AttentionActions::url($item, $article, [Screen::News, Screen::MetaTags]))->toBe('/made-cms/pages/'.$article->id.'/edit?view=headings')
+        ->and(AttentionActions::url($item, $article, [Screen::Pages, Screen::MetaTags]))->toBeNull();
+});
+
+it('points a broken link of an article at Links, else at its strip for an editor who opens the news', function (): void {
+    $article = Page::factory()->article(newsOverview())->create();
+    $item = attentionItem(AttentionReason::BrokenLink, ['count' => 1, 'target' => '/competitie-2024', 'problem' => 'not_found', 'strip' => 'c']);
+
+    expect(AttentionActions::url($item, $article, [Screen::Pages, Screen::Links]))->toBe('/made-cms/links')
+        ->and(AttentionActions::url($item, $article, [Screen::News]))->toBe('/made-cms/pages/'.$article->id.'/edit?strip=c')
+        ->and(AttentionActions::url($item, $article, [Screen::Pages]))->toBeNull();
+});

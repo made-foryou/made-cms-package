@@ -52,6 +52,15 @@ it('finds the editors with a role', function (): void {
         ->and(Editor::query()->withRole(Role::Owner)->exists())->toBeFalse();
 });
 
+it('finds the editors with any of these roles', function (): void {
+    $admin = Editor::factory()->withRoles(Role::Admin)->create();
+    $manager = Editor::factory()->withRoles(Role::Owner, Role::ContentManager)->create();
+    Editor::factory()->withRoles(Role::SeoSpecialist)->create();
+
+    expect(Editor::query()->withAnyRole([Role::Admin, Role::ContentManager])->orderBy('id')->pluck('id')->all())->toBe([$admin->id, $manager->id])
+        ->and(Editor::query()->withAnyRole([])->exists())->toBeFalse();
+});
+
 it('leaves one editor out', function (): void {
     $editor = Editor::factory()->create();
     $other = Editor::factory()->create();

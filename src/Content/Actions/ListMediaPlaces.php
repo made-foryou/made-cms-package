@@ -102,6 +102,7 @@ final class ListMediaPlaces
             pageDeleted: $place['page']->trashed(),
             pageHasDraft: $place['page']->draft_strips !== null,
             pagePublished: $place['page']->status === PageStatus::Published,
+            pageIsArticle: $place['page']->collection !== null,
         ), $places));
     }
 

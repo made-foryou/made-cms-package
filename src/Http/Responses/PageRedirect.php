@@ -17,6 +17,7 @@ use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\PageLinks;
+use Made\CmsPackage\Http\Cms\PageScreen;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Support\Locale;
 
@@ -76,21 +77,31 @@ final class PageRedirect
     public static function saved(UpdatedPage $updated): RedirectResponse
     {
         $page = $updated->page;
+        $redirect = redirect()->route('made-cms-package.pages.show', ['page' => $page->id]);
+
+        return self::withMove($redirect, $updated)?->withFragment(self::BASICS)
+            ?? $redirect->with(Shell::NOTICE, ['text' => 'saved', 'title' => $page->title]);
+    }
+
+    /**
+     * The redirect with the note that makes the card "De basis" of a page or an article say once where the address it
+     * left sends its visitors now (justMoved()); null when the basics kept its address or it was not published.
+     */
+    public static function withMove(RedirectResponse $redirect, UpdatedPage $updated): ?RedirectResponse
+    {
+        $page = $updated->page;
         $own = array_values(array_filter($updated->forwarded, static fn (ForwardedAddress $address): bool => $address->pageId === $page->id));
 
         if ($own === []) {
-            return redirect()->route('made-cms-package.pages.show', ['page' => $page->id])
-                ->with(Shell::NOTICE, ['text' => 'saved', 'title' => $page->title]);
+            return null;
         }
 
-        return redirect()->route('made-cms-package.pages.show', ['page' => $page->id])
-            ->withFragment(self::BASICS)
-            ->with(self::MOVED, [
-                'page' => $page->id,
-                'from' => $own[0]->from->value,
-                'to' => $own[0]->to->value,
-                'under' => count($updated->forwarded) - 1,
-            ]);
+        return $redirect->with(self::MOVED, [
+            'page' => $page->id,
+            'from' => $own[0]->from->value,
+            'to' => $own[0]->to->value,
+            'under' => count($updated->forwarded) - 1,
+        ]);
     }
 
     /**
@@ -111,11 +122,12 @@ final class PageRedirect
     }
 
     /**
-     * Back to the card, which says it is saved: the notice of the screen stands at the top, out of sight.
+     * Back to the card on the screen of the page or the article, which says it is saved: the notice of the screen
+     * stands at the top, out of sight.
      */
     public static function metaSaved(Page $page): RedirectResponse
     {
-        return redirect()->route('made-cms-package.pages.show', ['page' => $page->id])
+        return redirect()->route(PageScreen::route($page), ['page' => $page->id])
             ->withFragment(self::GOOGLE)
             ->with(self::META_SAVED, $page->id);
     }
@@ -126,11 +138,11 @@ final class PageRedirect
     }
 
     /**
-     * Back to the card of the share image, which says it is saved.
+     * Back to the card of the share image on the screen of the page or the article, which says it is saved.
      */
     public static function shareSaved(Page $page): RedirectResponse
     {
-        return redirect()->route('made-cms-package.pages.show', ['page' => $page->id])
+        return redirect()->route(PageScreen::route($page), ['page' => $page->id])
             ->withFragment(self::SHARE)
             ->with(self::SHARE_SAVED, $page->id);
     }
@@ -141,11 +153,12 @@ final class PageRedirect
     }
 
     /**
-     * Back to the card, which says what putting the version back did and leads to the edit shell to look at it.
+     * Back to the card on the screen of the page or the article, which says what putting the version back did and leads
+     * to the edit shell to look at it.
      */
     public static function versionRestored(Page $page, RestoredVersion $restored): RedirectResponse
     {
-        return redirect()->route('made-cms-package.pages.show', ['page' => $page->id])
+        return redirect()->route(PageScreen::route($page), ['page' => $page->id])
             ->withFragment(self::VERSIONS)
             ->with(self::VERSION_RESTORED, [
                 'page' => $page->id,

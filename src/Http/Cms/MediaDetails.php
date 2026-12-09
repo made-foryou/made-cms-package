@@ -48,6 +48,14 @@ final class MediaDetails
     }
 
     /**
+     * A file by the name an editor knows it by: its name with the extension of the file a visitor gets.
+     */
+    public static function fileName(MediaFile $file): string
+    {
+        return $file->name.'.'.$file->extension();
+    }
+
+    /**
      * The size of a file in kB (1000 bytes, at least 1), from 1 MB on in MB with one decimal.
      */
     public static function size(int $bytes): string

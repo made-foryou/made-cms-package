@@ -1,10 +1,14 @@
-{{-- The column "In het kort" beside the cards (design 15.2): the page in one sentence, the facts about it, what it asks for in one line, and how saving works here. --}}
+{{--
+    The column "In het kort" beside the cards (design 15.2) on the screen of a page or an article, in the words of its
+    screen ($words, CardWords): the page in one sentence, the facts about it, what it asks for in one line, and how
+    saving works here.
+--}}
 <aside class="paginakort" aria-labelledby="made-cms-kort">
     <div class="paginakort-begin">
-        <h2 id="made-cms-kort" class="paginakort-label">{{ $t('pages.show.summary.label') }}</h2>
+        <h2 id="made-cms-kort" class="paginakort-label">{{ $words->text('summary.label') }}</h2>
         <p class="paginakort-regel">{{ $summary['line'] }}</p>
     </div>
-    <dl class="paginakort-feiten" aria-label="{{ $t('pages.show.summary.facts') }}">
+    <dl class="paginakort-feiten" aria-label="{{ $words->text('summary.facts') }}">
         @foreach ($summary['facts'] as $fact)
             <dt>{{ $fact['label'] }}</dt><dd>{{ $fact['value'] }}</dd>
         @endforeach

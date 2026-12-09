@@ -21,14 +21,23 @@ enum AttentionReason: string
     case ManyH1 = 'many_h1';
     case BrokenLink = 'broken_link';
     case Empty = 'empty';
+    case ArticlePhotoMissing = 'article_photo_missing';
+    case ArticlePhotoWithoutAlt = 'article_photo_without_alt';
+    case ArticleSummaryMissing = 'article_summary_missing';
+    case UnpublishedChanges = 'unpublished_changes';
 
     /**
-     * Whether the reason lets a page stand out in a list of pages (the dot, the filter, the count). An empty page that
-     * was never published is not: it was just made, and the list says it in its own words; its own screen points
-     * it out.
+     * Whether the reason lets a page stand out in a list of pages (the dot, the filter, the count). Some only its own
+     * screen points out: an empty page that was never published (it was just made, and the list says it in its own
+     * words), an article without a photo or a summary (the list of the news shows the photo, and Google its own
+     * description), and the changes of an article that wait in its draft (the list says so in its own words, and after
+     * a few days that is StaleDraft).
      */
     public function showsInLists(): bool
     {
-        return $this !== self::Empty;
+        return match ($this) {
+            self::Empty, self::ArticlePhotoMissing, self::ArticleSummaryMissing, self::UnpublishedChanges => false,
+            default => true,
+        };
     }
 }

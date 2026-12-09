@@ -26,11 +26,20 @@ final class PageScreen
     }
 
     /**
-     * Where the edit shell goes back to: the screen of a page of the tree, the news screen for an article.
+     * The name of the route of the screen of one page: the screen of a page of the tree, or of an article. The cards
+     * both share (Google, a shared link, the versions) go back to it after saving.
+     */
+    public static function route(Page $page): string
+    {
+        return self::of($page) === Screen::Pages ? 'made-cms-package.pages.show' : 'made-cms-package.news.show';
+    }
+
+    /**
+     * Where the edit shell goes back to: the screen of the page of the tree or of the article.
      */
     public static function url(Page $page): string
     {
-        return $page->collection === null ? PageLinks::show($page) : self::news();
+        return $page->collection === null ? PageLinks::show($page) : NewsLinks::show($page);
     }
 
     /**

@@ -120,3 +120,37 @@ it('gives what the articles of a collection ask for attention, without the pages
         ->and($attention->of($overview->id)->isEmpty())->toBeTrue()
         ->and($attention->flagged())->toBe(1);
 });
+
+it('gives of an article the photo without an alt text, but not what only its own screen points out', function (): void {
+    $overview = newsOverview();
+    $withoutPhoto = Page::factory()->article($overview)->published()->withMeta(null, 'Kom kijken.')->withDraft([storedStrip()])
+        ->at('/nieuws/open-dag')->create(['title' => 'Open dag', 'summary' => null]);
+    $photo = Media::factory()->create(['alt' => null]);
+    $withPhoto = Page::factory()->article($overview)->published()->withMeta(null, 'Kom spelen.')->withPhoto($photo)
+        ->at('/nieuws/toernooi')->create(['title' => 'Toernooi', 'summary' => 'Kom spelen.']);
+    SyncMediaUsage::run($withPhoto);
+
+    $attention = ListAttentionByPage::run('nieuws');
+
+    expect($attention->of($withoutPhoto->id)->isEmpty())->toBeTrue()
+        ->and(array_map(static fn (AttentionItem $item): AttentionReason => $item->reason, $attention->of($withPhoto->id)->items))
+        ->toBe([AttentionReason::ArticlePhotoWithoutAlt]);
+});
+
+it('reads the articles and the places of their photos without an alt text once, however many there are', function (int $count): void {
+    $overview = newsOverview();
+
+    for ($i = 0; $i < $count; $i++) {
+        $article = Page::factory()->article($overview)->published()->withPhoto(Media::factory()->create(['alt' => null]))
+            ->at('/nieuws/bericht-'.$i)->create();
+        SyncMediaUsage::run($article);
+    }
+
+    DB::enableQueryLog();
+    $attention = ListAttentionByPage::run('nieuws');
+
+    // The articles, their addresses, the places of their files without an alt text and the places of their links.
+    expect(DB::getQueryLog())->toHaveCount(4)
+        ->and($attention->flagged())->toBe($count)
+        ->and($attention->reasons())->toContain(AttentionReason::ArticlePhotoWithoutAlt);
+})->with([3, 30]);

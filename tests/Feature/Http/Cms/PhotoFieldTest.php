@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Content\Actions\FindMedia;
 use Made\CmsPackage\Content\Data\MediaFile;
 use Made\CmsPackage\Content\Enums\ShareImageRefusal;
+use Made\CmsPackage\Content\Exceptions\MediaDiskNotUsable;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Http\Cms\PhotoField;
 use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
@@ -91,4 +93,43 @@ it('hands share.js the value, the file and the measures only of a field that mea
         ->and($field['config']['texts'])->each->toBeString()
         ->and($field['script'])->toBe(LauncherAssetController::url('share.js'))
         ->and(photoField($file, measures: true)['config']['fit'])->toMatchArray(['width' => 1200, 'height' => 630]);
+});
+
+it('takes each text from the first of its groups that has it', function (): void {
+    app('translator')->addLines(['news.show.share.notices.default' => 'Dit bericht gebruikt de standaardafbeelding.'], 'nl', 'made-cms-package');
+
+    $field = PhotoField::make(
+        name: 'share_image',
+        id: 'made-cms-share',
+        texts: ['news.show.share', 'pages.show.share'],
+        place: 'Delen',
+        value: null,
+        file: null,
+        refusal: null,
+        folder: null,
+        screens: [Screen::News],
+        measures: true,
+        fallback: 'http://localhost/standaard.jpg',
+    );
+
+    expect(photoNotices($field))->toBe(['Dit bericht gebruikt de standaardafbeelding.'])
+        ->and($field['texts']['none'])->toBe(__('made-cms-package::pages.show.share.notices.none'))
+        ->and($field['texts']['pick'])->toBe(__('made-cms-package::pages.show.share.pick'));
+});
+
+it('finds the file of a field, and none for no id, a file that is gone or a disk without addresses', function (): void {
+    $media = Media::factory()->create();
+
+    expect(PhotoField::file($media->id)?->id)->toBe($media->id)
+        ->and(PhotoField::file(null))->toBeNull()
+        ->and(PhotoField::file(missingId()))->toBeNull();
+
+    $reported = [];
+    app(ExceptionHandler::class)->reportable(function (MediaDiskNotUsable $exception) use (&$reported): void {
+        $reported[] = $exception;
+    });
+    config(['made-cms-package.media.disk' => 'nope']);
+
+    expect(PhotoField::file($media->id))->toBeNull()
+        ->and($reported)->toHaveCount(1);
 });

@@ -1,0 +1,305 @@
+<?php
+
+declare(strict_types=1);
+
+use Carbon\CarbonImmutable;
+use Made\CmsPackage\Access\Enums\Role;
+use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Actions\SyncMediaUsage;
+use Made\CmsPackage\Content\Models\Media;
+use Made\CmsPackage\Content\Models\Page;
+
+beforeEach(function (): void {
+    config(['app.url' => 'http://localhost', 'app.name' => 'TTV Merwestad']);
+    $this->travelTo(CarbonImmutable::parse('2026-10-22 12:00:00'));
+    useCollections();
+    $this->overview = newsOverview();
+    $this->writer = Editor::factory()->withRoles(Role::ContentManager)->create(['name' => 'Muriël de Graaf']);
+    $this->actingAs($this->writer, 'made-cms');
+});
+
+function articleScreen(Page $article): string
+{
+    return (string) test()->get('made-cms/news/'.$article->id)->assertOk()->getContent();
+}
+
+/**
+ * A published article with a photo with an alt text and a summary, so it asks for nothing of its own.
+ */
+function settledArticle(Page $overview, array $attributes = []): Page
+{
+    $article = Page::factory()->article($overview)->published()->datedAt(CarbonImmutable::parse('2026-10-15 10:12'))
+        ->withMeta(null, 'Schrijf je in voor de clubkampioenschappen.')
+        ->withPhoto(Media::factory()->create(['alt' => 'Spelers aan de tafels']))
+        ->withStrips([storedStrip()])
+        ->at('/nieuws/clubkampioenschappen')
+        ->create(['title' => 'De *clubkampioenschappen* 2026', 'slug' => 'clubkampioenschappen', 'summary' => 'Schrijf je in.', ...$attributes]);
+    SyncMediaUsage::run($article);
+
+    return $article;
+}
+
+it('opens an article at its own address', function (): void {
+    $article = settledArticle($this->overview);
+
+    expect(route('made-cms-package.news.show', ['page' => $article], false))->toBe('/made-cms/news/'.$article->id);
+});
+
+it('sends a guest to the login, and refuses an editor who does not open the news', function (): void {
+    $article = settledArticle($this->overview);
+
+    $this->actingAs(Editor::factory()->withRoles(Role::SeoSpecialist)->create(), 'made-cms')
+        ->get('made-cms/news/'.$article->id)
+        ->assertForbidden();
+
+    auth('made-cms')->logout();
+
+    $this->get('made-cms/news/'.$article->id)->assertRedirect(route('made-cms-package.login'));
+});
+
+it('answers 404 for a page of the tree, a deleted article and one that is not there', function (): void {
+    $deleted = Page::factory()->article($this->overview)->trashed()->at('/nieuws/weg')->create();
+
+    $this->get('made-cms/news/'.$this->overview->id)->assertNotFound();
+    $this->get('made-cms/news/'.$deleted->id)->assertNotFound();
+    $this->get('made-cms/news/'.missingId())->assertNotFound();
+});
+
+it('answers 404 for an article while the site has no collection', function (): void {
+    $article = settledArticle($this->overview);
+    useCollectionsWith();
+
+    $this->get('made-cms/news/'.$article->id)->assertNotFound();
+});
+
+it('names a live article without its asterisks, with its pill, its address and the way to the site', function (): void {
+    $article = settledArticle($this->overview);
+
+    expect(articleScreen($article))
+        ->toContain('<title>De clubkampioenschappen 2026 · TTV Merwestad</title>')
+        ->toContain('<h1 id="made-cms-titel">De clubkampioenschappen 2026</h1>')
+        ->toContain('<a href="/made-cms/news">Nieuws</a>')
+        ->toContain('<span class="status live">Live</span>')
+        ->toContain('<a class="adres" href="/nieuws/clubkampioenschappen" target="_blank" rel="noopener">localhost/nieuws/clubkampioenschappen</a>')
+        ->toContain('Bekijk op de site')
+        ->toContain('<a class="knop" href="/made-cms/pages/'.$article->id.'/edit">Bewerken op de site</a>');
+});
+
+it('names a draft and a planned article without a way to the site', function (): void {
+    $draft = Page::factory()->article($this->overview)->at('/nieuws/concept')->create(['title' => 'Concept']);
+    $planned = Page::factory()->article($this->overview)->scheduledAt(CarbonImmutable::parse('2026-11-01 09:00'))
+        ->withDraft([storedStrip()])->at('/nieuws/gepland')->create(['title' => 'Gepland']);
+
+    expect(articleScreen($draft))
+        ->toContain('<span class="status">Concept</span>')
+        ->toContain('<span class="adres">localhost/nieuws/concept</span>')
+        ->not->toContain('Bekijk op de site')
+        ->and(articleScreen($planned))
+        ->toContain('<span class="status gepland">Ingepland</span>')
+        ->not->toContain('Bekijk op de site');
+});
+
+it('marks the news as current in the menu', function (): void {
+    expect(articleScreen(settledArticle($this->overview)))->toContain('aria-current="page"');
+});
+
+describe('the card "Hoe het ervoor staat"', function (): void {
+    it('says a live article that asks for nothing stands well', function (): void {
+        expect(articleScreen(settledArticle($this->overview)))
+            ->toContain('<h2 id="made-cms-stand">Hoe het ervoor staat</h2>')
+            ->toContain('Niets vraagt aandacht. Het staat er goed voor.');
+    });
+
+    it('asks a draft for a photo and a summary, with the way to In de lijst', function (): void {
+        $draft = Page::factory()->article($this->overview)->withMeta(null, 'Kom kijken.')->at('/nieuws/concept')
+            ->create(['title' => 'Concept', 'summary' => null]);
+
+        expect(articleScreen($draft))
+            ->toContain('Nog geen foto')
+            ->toContain('Nog geen samenvatting')
+            ->toContain('<a class="tekstlink klein" href="#made-cms-lijst">Kies er een hieronder</a>')
+            ->toContain('<a class="tekstlink klein" href="#made-cms-lijst">Schrijf er een hieronder</a>');
+    });
+
+    it('says at once that the changes of a live article wait in its draft, with the way into the edit shell', function (): void {
+        $article = settledArticle($this->overview);
+        $article->forceFill(['draft_strips' => [storedStrip(id: 'b')], 'draft_started_at' => now()])->save();
+
+        expect(articleScreen($article))
+            ->toContain('Wijzigingen in concept')
+            ->toContain('Bezoekers zien nog de vorige versie, tot je publiceert.')
+            ->toContain('<a class="tekstlink klein" href="/made-cms/pages/'.$article->id.'/edit">Bekijk en publiceer op de site</a>');
+    });
+
+    it('asks for the alt text of the photo, leading to Media for an editor who opens it', function (): void {
+        $photo = Media::factory()->create(['alt' => null]);
+        $article = settledArticle($this->overview, ['photo_id' => $photo->id]);
+        SyncMediaUsage::run($article);
+
+        expect(articleScreen($article))
+            ->toContain('Foto zonder alt-tekst')
+            ->toContain('<a class="tekstlink klein" href="/made-cms/media?file='.$photo->id.'">Vul in bij Media</a>');
+    });
+});
+
+describe('the card "De basis"', function (): void {
+    it('holds the title with its asterisks, the address and the writers who open the news, the writer chosen', function (): void {
+        Editor::factory()->withRoles(Role::Owner)->create(['name' => 'Ayla Bakker']);
+        Editor::factory()->withRoles(Role::SeoSpecialist)->create(['name' => 'Sem de Vries']);
+        $article = settledArticle($this->overview, ['author_id' => $this->writer->id, 'author_shown' => true]);
+        $html = articleScreen($article);
+
+        expect($html)
+            ->toContain('<h2 id="made-cms-basis">De basis</h2>')
+            ->toContain('wat het bericht is en waar het staat')
+            ->toContain('<form class="formulier" method="post" action="/made-cms/news/'.$article->id.'" data-unsaved>')
+            ->toContain('value="De *clubkampioenschappen* 2026"')
+            ->toContain('value="clubkampioenschappen"')
+            ->toContain('Het laatste stuk van het adres. Verander je dit, dan stuurt het oude adres vanzelf door.')
+            ->toContain('<option value="'.$this->writer->id.'" selected>Muriël de Graaf</option>')
+            ->toContain('>Ayla Bakker</option>')
+            ->not->toContain('Sem de Vries')
+            ->not->toContain('Kies een schrijver')
+            ->toContain('id="made-cms-author_shown" name="author_shown" value="1" checked');
+    });
+
+    it('asks to choose a writer while the article has none', function (): void {
+        $draft = Page::factory()->article($this->overview)->at('/nieuws/concept')->create(['title' => 'Concept', 'author_id' => null]);
+
+        expect(articleScreen($draft))
+            ->toContain('<option value="" selected>Kies een schrijver</option>')
+            ->toContain('Het laatste stuk van het adres. Leeg laten maakt het van de titel.');
+    });
+
+    it('keeps a writer who no longer opens the news, and says so', function (): void {
+        $former = Editor::factory()->withRoles(Role::SeoSpecialist)->create(['name' => 'Sem de Vries']);
+        $article = settledArticle($this->overview, ['author_id' => $former->id]);
+
+        expect(articleScreen($article))
+            ->toContain('<option value="'.$former->id.'" selected>Sem de Vries (opent Nieuws niet meer)</option>');
+    });
+});
+
+describe('the card "In de lijst"', function (): void {
+    it('sketches the article in the list with its photo and its summary, saving on its own', function (): void {
+        $article = settledArticle($this->overview);
+        $html = articleScreen($article);
+        $card = str($html)->after('<section class="kaart" aria-labelledby="made-cms-lijst">')->before('<section class="kaart"')->value();
+
+        expect($card)
+            ->toContain('<h2 id="made-cms-lijst">In de lijst</h2>')
+            ->toContain('zo staat het op /nieuws')
+            ->toContain('action="/made-cms/news/'.$article->id.'/listing" data-share data-unsaved')
+            ->toContain('<span class="deellink-domein">15 oktober</span>')
+            ->toContain('<span class="deellink-titel" data-slot="share-title">De <em>clubkampioenschappen</em> 2026</span>')
+            ->toContain('<input type="hidden" name="photo" value="'.$article->photo_id.'" data-slot="share-value">')
+            ->toContain('>Schrijf je in.</textarea>')
+            ->toContain('&quot;title&quot;:null')
+            ->and(strpos($html, 'aria-labelledby="made-cms-basis"'))->toBeLessThan(strpos($html, 'aria-labelledby="made-cms-lijst"'))
+            ->and(strpos($html, 'aria-labelledby="made-cms-lijst"'))->toBeLessThan(strpos($html, '<h2 id="made-cms-inhoud">'));
+    });
+
+    it('says when a draft and a planned article appear', function (): void {
+        $draft = Page::factory()->article($this->overview)->at('/nieuws/concept')->create(['title' => 'Concept']);
+        $planned = Page::factory()->article($this->overview)->scheduledAt(CarbonImmutable::parse('2026-11-01 09:00'))
+            ->withDraft([storedStrip()])->at('/nieuws/gepland')->create(['title' => 'Gepland']);
+
+        expect(articleScreen($draft))->toContain('<span class="deellink-domein">Verschijnt bij publicatie</span>')
+            ->and(articleScreen($planned))->toContain('<span class="deellink-domein">Verschijnt op 1 november</span>');
+    });
+
+    it('has the picker and the crop step once for both photo fields', function (): void {
+        $html = articleScreen(settledArticle($this->overview));
+
+        expect(substr_count($html, '<dialog class="kiezer"'))->toBe(1)
+            ->and(substr_count($html, '<dialog class="bijsnijden"'))->toBe(1)
+            ->and(substr_count($html, ' data-share '))->toBe(2);
+    });
+});
+
+describe('the card "Wat erin staat"', function (): void {
+    it('says first what is changed here and not on the site, then lists the strips with the way into the edit shell', function (): void {
+        $html = articleScreen(settledArticle($this->overview));
+
+        expect($html)
+            ->toContain('<h2 id="made-cms-inhoud">Wat erin staat</h2>')
+            ->toContain('De titel, de schrijver en de foto pas je hier aan, niet op de site.')
+            ->toContain('href="/made-cms/pages/')
+            ->and(strpos($html, 'pas je hier aan, niet op de site.'))->toBeLessThan(strpos($html, '<ul class="stroken">'));
+    });
+});
+
+describe('the cards of Google and of a shared link', function (): void {
+    it('shows how google sees the article, saving it as the card of a page does', function (): void {
+        $article = settledArticle($this->overview);
+
+        expect(articleScreen($article))
+            ->toContain('<h2 id="made-cms-google-kop">Hoe Google het ziet</h2>')
+            ->toContain('action="/made-cms/pages/'.$article->id.'/meta"')
+            ->toContain('Mag Google het tonen');
+    });
+
+    it('leaves the switch of the sitemap out but sends its value along, so saving keeps it', function (bool $inSitemap): void {
+        $article = settledArticle($this->overview, ['in_sitemap' => $inSitemap]);
+
+        expect(articleScreen($article))
+            ->not->toContain('id="made-cms-in_sitemap"')
+            ->toContain('<input type="hidden" name="in_sitemap" value="'.($inSitemap ? 1 : 0).'">');
+    })->with([true, false]);
+
+    it('shows how a shared link shows the article, with its share image in the photo field', function (): void {
+        $article = settledArticle($this->overview);
+
+        expect(articleScreen($article))
+            ->toContain('id="made-cms-share"')
+            ->toContain('action="/made-cms/pages/'.$article->id.'/share-image"')
+            ->toContain('Dit bericht gebruikt de standaardafbeelding van de site.');
+    });
+});
+
+describe('the column "In het kort"', function (): void {
+    it('says when a live article appeared, who wrote it, its photo and its strips', function (): void {
+        $html = articleScreen(settledArticle($this->overview, ['author_id' => $this->writer->id, 'author_shown' => false]));
+
+        expect($html)
+            ->toContain('<p class="paginakort-regel">Live sinds 15 oktober.</p>')
+            ->toContain('<dt>Status</dt><dd>Live</dd>')
+            ->toContain('<dt>Verschenen</dt><dd>15 oktober</dd>')
+            ->toContain('<dt>Schrijver</dt><dd>Muriël de Graaf (niet getoond)</dd>')
+            ->toContain('<dt>Foto</dt><dd>ja, met alt-tekst</dd>')
+            ->toContain('<dt>Stroken</dt><dd>1, met 1 veld</dd>');
+    });
+
+    it('says when a planned article appears', function (): void {
+        $planned = Page::factory()->article($this->overview)->scheduledAt(CarbonImmutable::parse('2026-11-01 09:00'))
+            ->withDraft([storedStrip()])->at('/nieuws/gepland')->create(['title' => 'Gepland']);
+
+        expect(articleScreen($planned))
+            ->toContain('<p class="paginakort-regel">Verschijnt op 1 november om 09:00.</p>')
+            ->toContain('<dt>Verschijnt</dt><dd>1 november, 09:00</dd>');
+    });
+
+    it('says a draft is not on the site yet, without a writer or a photo', function (): void {
+        $draft = Page::factory()->article($this->overview)->at('/nieuws/concept')->create(['title' => 'Concept', 'author_id' => null]);
+
+        expect(articleScreen($draft))
+            ->toContain('<p class="paginakort-regel">Concept: nog niet op de site.</p>')
+            ->toContain('<dt>Verschijnt</dt><dd>nog niet gekozen</dd>')
+            ->toContain('<dt>Schrijver</dt><dd>niemand</dd>')
+            ->toContain('<dt>Foto</dt><dd>nog geen</dd>');
+    });
+});
+
+it('lists the versions with the way back, as the screen of a page does', function (): void {
+    $article = settledArticle($this->overview);
+
+    expect(articleScreen($article))->toContain('id="made-cms-versies"');
+});
+
+it('speaks english to an editor who reads english', function (): void {
+    config(['made-cms-package.launcher.locale' => 'en']);
+
+    expect(articleScreen(settledArticle($this->overview)))
+        ->toContain('<h2 id="made-cms-inhoud">What is in it</h2>')
+        ->toContain('<h2 id="made-cms-kort" class="paginakort-label">In short</h2>');
+});

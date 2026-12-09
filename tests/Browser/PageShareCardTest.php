@@ -57,7 +57,7 @@ it('chooses an image from media, shows the shared link with it and saves it', fu
     $card->click(pickerTile($this->training))
         ->click('[data-slot="media-picker-use"]');
 
-    expect($card->script(waitUntil('! '.shareSlot('unsaved').'.hidden')))->toBeTrue()
+    expect($card->script(waitUntil("! document.querySelector('[data-unsaved-stand]').hidden")))->toBeTrue()
         ->and($card->script(shareNoticeTexts()))->toBe([
             'Hij wordt bijgesneden. In een gedeelde link krijgt de afbeelding de verhouding 1,91 : 1, dus boven en onder valt samen ± 21% weg (gedimd in het kleine beeld). Met Bijsnijden kies je zelf wat blijft. Opslaan kan gewoon.',
             'Alt-tekst ontbreekt. Vul die in Media in, dan geldt hij overal. Alt-tekst invullen →',
@@ -150,6 +150,44 @@ it('takes a photo dragged onto the field, through the upload field and the crop 
         ->assertNoJavaScriptErrors();
 
     expect($this->page->refresh()->share_image_id)->toBe(Media::query()->where('name', 'open-dag')->sole()->id);
+});
+
+it('says it is not saved while the choice differs from the saved one, and drops Opgeslagen at the first change', function (): void {
+    SetPageShareImage::run($this->page, $this->training->id);
+    $card = visit('/made-cms/pages/'.$this->page->id)->resize(1280, 900);
+    $unsaved = "document.querySelector('[data-unsaved-stand]').hidden";
+
+    expect($card->script("() => {$unsaved}"))->toBeTrue();
+
+    $card->click('[data-slot="share-remove"]');
+
+    expect($card->script(waitUntil("! {$unsaved}")))->toBeTrue();
+
+    $card->click('[data-slot="share-pick"]');
+
+    expect($card->script(waitUntil(pickerShows(['training-dinsdag', 'clubavond']))))->toBeTrue();
+
+    $card->click(pickerTile($this->training))
+        ->click('[data-slot="media-picker-use"]');
+
+    expect($card->script(waitUntil($unsaved)))->toBeTrue();
+
+    $card->click('[data-slot="share-remove"]')
+        ->click('[data-slot="share-save"]')
+        ->assertSee('Een link die je nu deelt, toont deze afbeelding.');
+
+    expect($card->script("() => document.querySelectorAll('[data-saved-stand]').length"))->toBe(2);
+
+    $card->click('[data-slot="share-pick"]');
+
+    expect($card->script(waitUntil(pickerShows(['training-dinsdag', 'clubavond']))))->toBeTrue();
+
+    $card->click(pickerTile($this->clubavond))
+        ->click('[data-slot="media-picker-use"]');
+
+    expect($card->script(waitUntil("! {$unsaved} && document.querySelectorAll('[data-saved-stand]').length === 0")))->toBeTrue();
+
+    $card->assertNoJavaScriptErrors();
 });
 
 it('takes the image away, so a shared link shows the default of the site', function (): void {

@@ -33,6 +33,11 @@ return [
             'changes_none' => 'alles is gepubliceerd',
             'attention' => '{1} vraagt aandacht|[0,*] vragen aandacht',
             'attention_none' => 'niets vraagt aandacht',
+            // The reasons that differ from those of the pages screen (pages.index.state.reasons).
+            'reasons' => [
+                'image_without_alt' => 'foto’s in de tekst zonder alt-tekst',
+                'article_photo_without_alt' => 'foto zonder alt-tekst',
+            ],
         ],
     ],
     // The word of the pill of an article (ArticleState), also the options of the list Status.
@@ -146,9 +151,9 @@ return [
             'photo' => 'Nog geen foto.',
             'summary' => 'Nog geen samenvatting.',
             'both' => 'Nog geen foto en geen samenvatting.',
-            'photo_text' => 'In de lijst staat straks een leeg vlak waar de foto hoort.',
-            'summary_text' => 'De lijst toont straks het begin van je tekst.',
-            'both_text' => 'In de lijst staat straks een leeg vlak waar de foto hoort, met het begin van je tekst eronder.',
+            'photo_text' => 'In de lijst staat straks een leeg vlak waar de foto hoort. Je kiest een foto bij het bericht, onder In de lijst.',
+            'summary_text' => 'De lijst toont straks het begin van je tekst. Schrijven kan bij het bericht, onder In de lijst.',
+            'both_text' => 'In de lijst staat straks een leeg vlak waar de foto hoort, met het begin van je tekst eronder. Je vult ze aan bij het bericht, onder In de lijst.',
         ],
         'tip' => [
             'heading' => 'Wat nu het handigst is',
@@ -157,7 +162,146 @@ return [
         ],
         'and' => ' en ',
         'write' => 'Nu schrijven op de site',
+        'open' => 'Naar het bericht',
         'later' => 'Later',
+    ],
+    // The screen of one article: only the words that differ from the screen of a page (pages.show), through CardWords.
+    'show' => [
+        'basics' => [
+            'caption' => 'wat het bericht is en waar het staat',
+            'unsaved' => 'Niet opgeslagen',
+            'saved' => 'Opgeslagen',
+        ],
+        'title' => [
+            'label' => 'Titel',
+            'hint' => 'Staat boven het bericht, in de lijst en in Google.',
+        ],
+        'slug' => [
+            'hint' => 'Het laatste stuk van het adres. Leeg laten maakt het van de titel.',
+            'hint_published' => 'Het laatste stuk van het adres. Verander je dit, dan stuurt het oude adres vanzelf door.',
+        ],
+        'author' => [
+            'label' => 'Schrijver',
+            'hint' => 'Wie het bericht schreef. Standaard degene die het aanmaakte.',
+            'choose' => 'Kies een schrijver',
+            'no_access' => ':name (opent Nieuws niet meer)',
+        ],
+        'listing' => [
+            'heading' => 'In de lijst',
+            'caption' => 'zo staat het op :path',
+            'planned' => 'Verschijnt op :date',
+            'unsaved' => 'Niet opgeslagen',
+            'saved' => 'Opgeslagen',
+            'waiting' => 'Je kunt opslaan zodra de upload klaar is.',
+        ],
+        'author_shown' => [
+            'label' => 'Schrijver tonen bij het bericht',
+            'hint' => 'Staat dit aan, dan zien bezoekers de naam bij het bericht.',
+        ],
+        'attention' => [
+            'heading' => 'Hoe het ervoor staat',
+            'empty' => 'Niets vraagt aandacht. Het staat er goed voor.',
+            'reasons' => [
+                'publication_failed' => [
+                    'meta' => 'Een strook hield het tegen; het concept staat nog klaar.',
+                ],
+                'publication_overdue' => [
+                    'action' => 'Bekijk het bij Nieuws',
+                ],
+                'image_without_alt' => [
+                    'title' => '{1} Foto in de tekst zonder alt-tekst|[2,*] :count foto’s in de tekst zonder alt-tekst',
+                    'short' => '{1} foto in de tekst zonder alt-tekst|[2,*] :count foto’s in de tekst zonder alt-tekst',
+                    'unnamed' => 'Een foto in dit bericht',
+                ],
+                'many_h1' => [
+                    'meta' => 'In :names. Eén per bericht is genoeg; maak de andere een H2.',
+                ],
+                'empty' => [
+                    'action' => 'Vul het op de site',
+                ],
+                'article_photo_missing' => [
+                    'title' => 'Nog geen foto',
+                    'meta' => 'De lijst met berichten en het bericht zelf tonen er een.',
+                    'action' => 'Kies er een hieronder',
+                    'short' => 'nog geen foto',
+                ],
+                'article_photo_without_alt' => [
+                    'title' => 'Foto zonder alt-tekst',
+                    'meta' => 'De foto van het bericht. Google en een schermlezer weten niet wat erop staat.',
+                    'action' => 'Vul in bij Media',
+                    'action_alt_texts' => 'Vul in bij Alt-teksten',
+                    'action_list' => 'Bekijk de foto hieronder',
+                    'short' => 'foto zonder alt-tekst',
+                ],
+                'article_summary_missing' => [
+                    'title' => 'Nog geen samenvatting',
+                    'meta' => 'De lijst op de site toont dan het begin van de tekst.',
+                    'action' => 'Schrijf er een hieronder',
+                    'short' => 'samenvatting leeg',
+                ],
+                'unpublished_changes' => [
+                    'title' => 'Wijzigingen in concept',
+                    'meta' => 'Bezoekers zien nog de vorige versie, tot je publiceert.',
+                    'action' => 'Bekijk en publiceer op de site',
+                    'short' => 'wijzigingen in concept',
+                ],
+            ],
+        ],
+        'strips' => [
+            'heading' => 'Wat erin staat',
+            'intro' => 'De titel, de schrijver en de foto pas je hier aan, niet op de site.',
+            'empty' => 'Er staan nog geen stroken in. Die voeg je toe op de site zelf.',
+            'hint' => 'Teksten, foto’s en knoppen in het bericht pas je aan op de site zelf; daar zie je direct wat het doet. Stroken toevoegen of verwijderen kan ook daar.',
+        ],
+        'meta' => [
+            'heading' => 'Hoe Google het ziet',
+            'preview' => 'Zo toont Google het bericht, ongeveer',
+            'preview_empty' => 'Google kiest nu zelf een stukje tekst van het bericht, omdat de omschrijving leeg is.',
+            'description' => [
+                'placeholder' => 'Twee zinnen over dit bericht, met de woorden waarop mensen zoeken.',
+            ],
+            'indexable' => [
+                'label' => 'Mag Google het tonen',
+                'hint' => 'Uit betekent noindex: het bericht blijft bereikbaar, maar verdwijnt uit de zoekresultaten.',
+            ],
+        ],
+        'share' => [
+            'source_link' => 'Hoe Google het ziet',
+            'noindex' => 'Delen werkt ook als Google dit bericht niet toont. De schakelaar bij Hoe Google het ziet gaat alleen over zoekresultaten.',
+            'notices' => [
+                'default' => 'Dit bericht gebruikt de standaardafbeelding van de site. Kies een eigen afbeelding om dat te veranderen.',
+                'none' => 'Dit bericht heeft geen afbeelding en de site heeft geen standaardafbeelding. In een gedeelde link staan dan alleen de titel en de omschrijving, zonder plaatje. Kies een afbeelding om dat te veranderen.',
+                'failed' => 'De afbeelding van dit bericht is niet veranderd.',
+            ],
+        ],
+        'summary' => [
+            'attention_hint' => 'Staan bovenaan onder “Hoe het ervoor staat”.',
+            'empty_hint' => 'Vul het op de site en publiceer het.',
+            'facts' => 'Over het bericht',
+            'line' => [
+                'live' => 'Live sinds :date.',
+                'live_unknown' => 'Live.',
+                'planned' => 'Verschijnt :moment.',
+                'draft' => 'Concept: nog niet op de site.',
+            ],
+            'state' => 'Status',
+            'dated' => 'Verschenen',
+            'appears' => 'Verschijnt',
+            'not_chosen' => 'nog niet gekozen',
+            'unknown' => 'onbekend',
+            'author' => [
+                'label' => 'Schrijver',
+                'hidden' => ':name (niet getoond)',
+                'none' => 'niemand',
+            ],
+            'photo' => [
+                'label' => 'Foto',
+                'with_alt' => 'ja, met alt-tekst',
+                'without_alt' => 'ja, zonder alt-tekst',
+                'none' => 'nog geen',
+            ],
+            'note' => 'Velden sla je per kaart op en gelden meteen. De tekst van het bericht bewerk je op de site; die gaat pas live met “Publiceren”.',
+        ],
     ],
     'errors' => [
         'title_required' => 'Geef het bericht eerst een titel. Aanpassen kan later altijd nog.',
@@ -172,5 +316,8 @@ return [
         'photo_kind' => 'Dit bestand is geen afbeelding. Kies een foto.',
         'photo_svg' => 'Een svg kan niet bij een bericht: apps tonen hem niet bij een gedeelde link. Kies een foto, bijvoorbeeld jpg, png of webp.',
         'summary_long' => 'Houd de samenvatting op hooguit :limit tekens, zoveel als Google van een omschrijving toont.',
+        'title_empty' => 'Geef het bericht een titel.',
+        'path_taken_proposed' => 'Dat adres heeft al een andere pagina of een ander bericht. We vulden een vrij adres in: sla het zo op, of pas het aan.',
+        'author_invalid' => 'Kies een schrijver uit de lijst.',
     ],
 ];

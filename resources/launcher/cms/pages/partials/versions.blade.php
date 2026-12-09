@@ -1,13 +1,16 @@
-{{-- The card "Wat er eerder gebeurde" (design 15.2): every publication is a version, the newest is live, an older one goes back as the draft. --}}
+{{--
+    The card "Wat er eerder gebeurde" (design 15.2) on the screen of a page or an article, in the words of its screen
+    ($words, CardWords): every publication is a version, the newest is live, an older one goes back as the draft.
+--}}
 <section class="kaart" id="made-cms-versies" aria-labelledby="made-cms-versies-kop">
     <div class="sectiekop">
-        <h2 id="made-cms-versies-kop">{{ $t('pages.show.versions.heading') }}</h2>
-        <span class="sectienoot">{{ $t('pages.show.versions.note') }}</span>
+        <h2 id="made-cms-versies-kop">{{ $words->text('versions.heading') }}</h2>
+        <span class="sectienoot">{{ $words->text('versions.note') }}</span>
     </div>
     @if ($versions['restored'] !== null)
         <div class="melding" role="status">
             <span class="bol goed" aria-hidden="true"></span>
-            <span class="melding-tekst">{{ $versions['restored'] }} <a class="tekstlink klein" href="{{ $versions['editUrl'] }}">{{ $t('pages.show.versions.edit') }}</a></span>
+            <span class="melding-tekst">{{ $versions['restored'] }} <a class="tekstlink klein" href="{{ $versions['editUrl'] }}">{{ $words->text('versions.edit') }}</a></span>
         </div>
     @endif
     @if ($versions['empty'] !== null)
@@ -24,8 +27,8 @@
                     @if ($version['restoreUrl'] !== null)
                         @if ($versions['draft'])
                             <details class="bevestig versie-terug">
-                                <summary class="knop stil" aria-label="{{ $version['label'] }}">{{ $t('pages.show.versions.restore') }}</summary>
-                                <p class="kaart-tekst">{{ $t('pages.show.versions.confirm') }}</p>
+                                <summary class="knop stil" aria-label="{{ $version['label'] }}">{{ $words->text('versions.restore') }}</summary>
+                                <p class="kaart-tekst">{{ $words->text('versions.confirm') }}</p>
                                 <form method="post" action="{{ $version['restoreUrl'] }}">
                                     @csrf
                                     <button type="submit" class="knop">{{ $version['confirm'] }}</button>
@@ -34,7 +37,7 @@
                         @else
                             <form class="versie-terug" method="post" action="{{ $version['restoreUrl'] }}">
                                 @csrf
-                                <button type="submit" class="knop stil" aria-label="{{ $version['label'] }}">{{ $t('pages.show.versions.restore') }}</button>
+                                <button type="submit" class="knop stil" aria-label="{{ $version['label'] }}">{{ $words->text('versions.restore') }}</button>
                             </form>
                         @endif
                     @endif

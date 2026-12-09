@@ -24,6 +24,7 @@ final readonly class MediaPlace
      * @param  bool  $pageDeleted  the page is deleted and can still be restored
      * @param  bool  $pageHasDraft  the page has a draft, so a place only in its published version is one the draft took away
      * @param  bool  $pagePublished  the page is published, so a place of the page itself is on the site
+     * @param  bool  $pageIsArticle  the page is an article of a collection, not a page of the tree
      */
     public function __construct(
         public int $page,
@@ -35,6 +36,7 @@ final readonly class MediaPlace
         public bool $pageDeleted,
         public bool $pageHasDraft = false,
         public bool $pagePublished = false,
+        public bool $pageIsArticle = false,
     ) {}
 
     public function in(UsageVersion $version): bool

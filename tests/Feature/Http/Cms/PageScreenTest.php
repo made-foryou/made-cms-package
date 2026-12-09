@@ -14,11 +14,11 @@ it('edits a page of the tree from the pages screen and goes back to its own scre
         ->and(PageScreen::schedule($page))->toBe('/made-cms/pages/'.$page->id.'#made-cms-basis');
 });
 
-it('edits an article of a collection from the news screen and goes back to it', function (): void {
+it('edits an article of a collection from the news screen and goes back to the screen of the article', function (): void {
     $article = Page::factory()->article(newsOverview())->at('/nieuws/open-dag')->create();
 
     expect(PageScreen::of($article))->toBe(Screen::News)
-        ->and(PageScreen::url($article))->toBe('/made-cms/news')
+        ->and(PageScreen::url($article))->toBe('/made-cms/news/'.$article->id)
         ->and(PageScreen::schedule($article))->toBe('/made-cms/news');
 });
 

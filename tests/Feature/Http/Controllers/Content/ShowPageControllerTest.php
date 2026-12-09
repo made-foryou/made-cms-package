@@ -813,9 +813,9 @@ describe('the card "Hoe je link gedeeld wordt"', function (): void {
 
         $this->put('made-cms/pages/'.$page->id.'/share-image', ['share_image' => (string) $media->id]);
 
-        expect(pageScreen($page))->toContain('data-slot="share-saved"')
+        expect(pageScreen($page))->toContain('data-saved-stand')
             ->toContain('Een link die je nu deelt, toont deze afbeelding. Apps onthouden de oude soms nog even.')
-            ->and(pageScreen($page))->not->toContain('data-slot="share-saved"');
+            ->and(pageScreen($page))->not->toContain('data-saved-stand');
     });
 
     it('shows a refusal at the card, with the image the page still has', function (): void {

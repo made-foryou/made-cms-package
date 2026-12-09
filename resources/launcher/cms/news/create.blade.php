@@ -8,12 +8,6 @@
 @php
     $slug = (string) old('slug', '');
     $showSlug = $slug !== '' || $errors->has('slug');
-    $summary = (string) old('summary', '');
-    $summaryLength = mb_strlen(trim((string) preg_replace('/\s+/u', ' ', $summary)));
-    $count = static fn (string $key): string => $t('news.new.listing.'.$key, ['count' => ':count', 'limit' => ':limit']);
-    $counted = static fn (string $key): string => $t('news.new.listing.'.$key, ['count' => $summaryLength, 'limit' => $summaryLimit]);
-    // The title with its words between asterisks as <em>, as share.js draws it while the editor types.
-    $sketchTitle = implode('', array_map(static fn (array $part): string => $part['emphasis'] ? '<em>'.e($part['text']).'</em>' : e($part['text']), $sketch['title']));
 @endphp
 
 @section('content')
@@ -50,36 +44,12 @@
                 <p class="intro">{{ $t('news.new.listing.intro', ['path' => $listPath]) }}</p>
 
                 <div class="berichtstap">
-                    <div class="schets">
-                        <figure class="deellink schetskaart">
-                            <figcaption class="sr-only">{{ $t('news.new.listing.sketch', ['path' => $listPath]) }}</figcaption>
-                            <span class="schetskaart-beeld">
-                                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>
-                                <span class="schetskaart-foto" data-slot="share-preview"@if ($sketch['preview'] === null) hidden @endif>
-                                    <img src="{{ $sketch['preview'] ?? '' }}" alt="" data-slot="share-preview-image">
-                                </span>
-                            </span>
-                            <span class="deellink-tekst">
-                                <span class="deellink-domein">{{ $t('news.new.listing.sketch_date') }}</span>
-                                <span class="deellink-titel" data-slot="share-title">{!! $sketchTitle !!}</span>
-                                <span class="deellink-omschrijving" data-slot="share-description"@if ($summary === '') hidden @endif>{{ $summary }}</span>
-                                <span class="schetskaart-noot" data-slot="share-no-description"@if ($summary !== '') hidden @endif>{{ $t('news.new.listing.sketch_no_summary') }}</span>
-                            </span>
-                        </figure>
-                        <p class="deellink-noot">{{ $t('news.new.listing.sketch', ['path' => $listPath]) }}</p>
-                    </div>
+                    @include('made-cms-package-launcher::cms.news.partials.sketch')
 
                     <div class="berichtstap-velden">
                         @include('made-cms-package-launcher::cms.partials.photo-field', ['photo' => $photo])
 
-                        <div @class(['veld', 'fout' => $errors->has('summary')])>
-                            <label for="made-cms-summary">{{ $t('news.new.listing.summary') }}</label>
-                            <textarea id="made-cms-summary" name="summary" rows="5" placeholder="{{ $t('news.new.listing.summary_placeholder') }}" aria-describedby="made-cms-summary-teller{{ $errors->has('summary') ? ' made-cms-summary-fout' : '' }}"@error('summary') aria-invalid="true"@enderror>{{ $summary }}</textarea>
-                            <p @class(['veld-hint', 'veld-teller', 'te-lang' => $summaryLength > $summaryLimit]) id="made-cms-summary-teller" data-teller="summary" data-limit="{{ $summaryLimit }}" data-tekst="{{ $count('count') }}" data-tekst-leeg="{{ $count('count_empty') }}" data-tekst-lang="{{ $count('count_long') }}">{{ $summaryLength === 0 ? $counted('count_empty') : ($summaryLength > $summaryLimit ? $counted('count_long') : $counted('count')) }}</p>
-                            @error('summary')
-                                <p class="veld-fout" id="made-cms-summary-fout">{{ $message }}</p>
-                            @enderror
-                        </div>
+                        @include('made-cms-package-launcher::cms.news.partials.summary-field', ['summary' => $sketch['summary']])
                     </div>
                 </div>
 

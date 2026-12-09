@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Http\Responses;
 
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Lang;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\FindMedia;
@@ -19,6 +20,7 @@ use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Exceptions\MediaDiskNotUsable;
 use Made\CmsPackage\Content\PageTypes\PageTypes;
 use Made\CmsPackage\Content\Strips\Emphasis;
+use Made\CmsPackage\Http\Cms\CardWords;
 use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\NewsAddress;
 use Made\CmsPackage\Http\Cms\NewsFilterBar;
@@ -110,7 +112,13 @@ final class NewsResponse
             count($changes) > $never ? trans_choice('made-cms-package::news.index.state.changes_live', count($changes) - $never, ['count' => count($changes) - $never], $locale) : null,
         ]));
         $reasons = array_map(
-            static fn (AttentionReason $reason): string => (string) __('made-cms-package::pages.index.state.reasons.'.$reason->value, [], $locale),
+            static fn (AttentionReason $reason): string => (string) __(
+                Lang::has('made-cms-package::news.index.state.reasons.'.$reason->value, $locale)
+                    ? 'made-cms-package::news.index.state.reasons.'.$reason->value
+                    : 'made-cms-package::pages.index.state.reasons.'.$reason->value,
+                [],
+                $locale,
+            ),
             $overview->attention->reasons(),
         );
 
@@ -203,13 +211,12 @@ final class NewsResponse
         $path = $article->path?->value;
         $slug = $path === null ? null : basename($path);
 
-        // Until MADE-247 gives an article a screen of its own, its title opens it in the edit shell, as Bewerken does.
         return [
             'id' => $article->id,
             'rowId' => 'made-cms-bericht-'.$article->id,
             'titleId' => self::titleId($article),
             'title' => $title,
-            'titleUrl' => PageLinks::edit($article->id),
+            'titleUrl' => NewsLinks::show($article->id),
             'path' => $path,
             'shortPath' => $slug === null || $slug === '' ? null : '…/'.$slug,
             'thumb' => $article->photoId === null ? null : ($thumbs[$article->photoId] ?? null),
@@ -232,7 +239,7 @@ final class NewsResponse
      */
     private static function note(ListedArticle $article, NewsOverview $overview, string $locale): string
     {
-        $notes = PageNote::of($overview->attention->of($article->id), $article->state->isOnSite(), $article->hasDraft, $article->draftStartedAt, $locale);
+        $notes = PageNote::of($overview->attention->of($article->id), $article->state->isOnSite(), $article->hasDraft, $article->draftStartedAt, CardWords::article(), $locale);
 
         $notes[] = match (true) {
             $article->state === ArticleState::Draft => PageNote::unpublished($article->isEmpty, $locale),

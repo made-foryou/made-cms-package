@@ -46,6 +46,7 @@ final class ArticleCreatedResponse
             'tip' => $labels === [] ? $t('tip.text') : $t('tip.with_strips', ['strips' => Arr::join($labels, ', ', $t('and'))]),
             'indexUrl' => NewsLinks::index(),
             'editUrl' => PageLinks::edit($article),
+            'showUrl' => NewsLinks::show($article),
             'laterUrl' => NewsLinks::row($article->id),
         ]);
     }

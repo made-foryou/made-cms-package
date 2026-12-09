@@ -8,15 +8,10 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Response;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
-use Made\CmsPackage\Content\Actions\MeasureMeta;
-use Made\CmsPackage\Content\Data\AttentionItem;
-use Made\CmsPackage\Content\Data\EditableStrip;
-use Made\CmsPackage\Content\Data\EditableStrips;
 use Made\CmsPackage\Content\Data\IncomingRedirect;
 use Made\CmsPackage\Content\Data\MediaFile;
 use Made\CmsPackage\Content\Data\Menu as SiteMenu;
 use Made\CmsPackage\Content\Data\MenuPlace;
-use Made\CmsPackage\Content\Data\MetaLength;
 use Made\CmsPackage\Content\Data\OtherMenus;
 use Made\CmsPackage\Content\Data\PageAttention;
 use Made\CmsPackage\Content\Data\PageHistory;
@@ -34,10 +29,7 @@ use Made\CmsPackage\Content\Data\ReferringPage;
 use Made\CmsPackage\Content\Data\RestoredVersion;
 use Made\CmsPackage\Content\Data\ShareImageDescription;
 use Made\CmsPackage\Content\Data\TagSummary;
-use Made\CmsPackage\Content\Data\VersionSummary;
-use Made\CmsPackage\Content\Enums\AttentionReason;
 use Made\CmsPackage\Content\Enums\MenuPlaceReason;
-use Made\CmsPackage\Content\Enums\MetaField;
 use Made\CmsPackage\Content\Enums\PageState;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Menus\Menus;
@@ -45,19 +37,23 @@ use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\PageTypes\PageType;
 use Made\CmsPackage\Content\PageTypes\PageTypes;
-use Made\CmsPackage\Http\Cms\AttentionActions;
-use Made\CmsPackage\Http\Cms\BrokenLinkLinks;
+use Made\CmsPackage\Http\Cms\AddressHint;
+use Made\CmsPackage\Http\Cms\AttentionCard;
+use Made\CmsPackage\Http\Cms\CardWords;
 use Made\CmsPackage\Http\Cms\Day;
-use Made\CmsPackage\Http\Cms\GoogleResult;
+use Made\CmsPackage\Http\Cms\GoogleCard;
+use Made\CmsPackage\Http\Cms\MediaDetails;
 use Made\CmsPackage\Http\Cms\MediaLinks;
 use Made\CmsPackage\Http\Cms\Menu;
 use Made\CmsPackage\Http\Cms\MissingAltLinks;
 use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\PageTypeName;
-use Made\CmsPackage\Http\Cms\PhotoField;
+use Made\CmsPackage\Http\Cms\ShareCard;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Cms\SiteAddress;
+use Made\CmsPackage\Http\Cms\StripsCard;
 use Made\CmsPackage\Http\Cms\TagOptions;
+use Made\CmsPackage\Http\Cms\VersionsCard;
 use Made\CmsPackage\Http\Cms\Words;
 use Made\CmsPackage\Http\Requests\Content\ShowPageRequest;
 use Made\CmsPackage\Support\Locale;
@@ -139,6 +135,7 @@ final class ShowPageResponse
     ): Response {
         $node = $pages->find($page->id);
         $path = $page->route?->path;
+        $words = CardWords::page();
 
         return Shell::respond('made-cms-package-launcher::cms.pages.show', $editor, $screens, Screen::Pages, [
             'page' => [
@@ -180,60 +177,18 @@ final class ShowPageResponse
             'tags' => self::tags($page, $tags),
             'schedule' => self::schedule($page),
             'keepDays' => (int) config('made-cms-package.pages.keep_deleted_days', 30),
-            'basics' => self::basics($page, $screens, $removal, $formerAddress, $moved),
+            'basics' => AddressHint::make($page, $screens, $removal->references, $formerAddress, $moved, $words),
             'removal' => self::removal($page, $removal, $removalStep, $removalChoice),
-            'meta' => self::meta($page, $screens, $meta, $fallbackTitle, $metaSaved, $googleSeen),
-            'share' => self::share($page, $screens, $meta, $share, $folder, $shareSaved),
-            'attention' => self::attention($page, $screens, $attention, $summary->media),
-            'strips' => self::strips($page, $summary->strips),
+            'words' => $words,
+            'meta' => GoogleCard::make($page, $screens, $meta, $fallbackTitle, $metaSaved, $googleSeen, $words),
+            'share' => ShareCard::make($page, $screens, $meta, $share, $folder, $shareSaved, $words),
+            'attention' => AttentionCard::make($page, $screens, $attention, $summary->media, $words),
+            'strips' => StripsCard::make($page, $summary->strips),
             'summary' => self::summary($pages, $types, $summary, $names, self::otherMenuPlaces($page, $pages, $menus, $otherMenus)),
             'files' => self::files($page, $screens, $summary->media),
             'links' => self::links($page, $screens, $links, $removal->references),
-            'versions' => self::versions($page, $history, $restored, $names),
+            'versions' => VersionsCard::make($page, $history, $restored, $names, $words),
         ], $pages, $page);
-    }
-
-    /**
-     * The hint under the address in "De basis" and, right after the basics moved a published page, the notice of where
-     * the address it left sends its visitors now: the address the page left that still does so, or that changing it
-     * leaves a redirect for a page that was published. Redirects is named and linked only for an editor who opens it.
-     *
-     * @param  list<Screen>  $screens
-     * @param  array{from: string, to: string, under: int}|null  $moved
-     * @return array{slugHint: string, moved: array{saved: string, text: string, redirectsUrl: string|null, redirects: string}|null}
-     */
-    private static function basics(Page $page, array $screens, PageRemoval $removal, ?PagePath $formerAddress, ?array $moved): array
-    {
-        $locale = Locale::launcher();
-        $text = static fn (string $key, array $replace = []): string => (string) __('made-cms-package::pages.show.'.$key, $replace, $locale);
-        $redirectsUrl = in_array(Screen::Redirects, $screens, true) ? Menu::url(Screen::Redirects) : null;
-
-        $slugHint = match (true) {
-            $formerAddress !== null => $text($redirectsUrl === null ? 'slug.former' : 'slug.former_redirects', ['path' => $formerAddress->value]),
-            $page->status === PageStatus::Published => $text('slug.hint_published'),
-            default => $text('slug.hint'),
-        };
-
-        if ($moved === null) {
-            return ['slugHint' => $slugHint, 'moved' => null];
-        }
-
-        $links = $removal->references->links;
-        $sentences = [
-            $text('moved.forwarded', ['from' => $moved['from'], 'to' => $moved['to']]),
-            ...($moved['under'] > 0 ? [trans_choice('made-cms-package::pages.show.moved.under', $moved['under'], [], $locale)] : []),
-            $links > 0 ? trans_choice('made-cms-package::pages.show.moved.links', $links, [], $locale) : $text('moved.outside'),
-        ];
-
-        return [
-            'slugHint' => $slugHint,
-            'moved' => [
-                'saved' => $text('moved.saved'),
-                'text' => implode(' ', $sentences),
-                'redirectsUrl' => $redirectsUrl,
-                'redirects' => $text('moved.redirects'),
-            ],
-        ];
     }
 
     /**
@@ -402,7 +357,7 @@ final class ShowPageResponse
         }
 
         if ($references->links > 0) {
-            $pages = self::listing(array_map(static fn (ReferringPage $page): string => $page->title, $references->pages), $locale);
+            $pages = Words::few(array_map(static fn (ReferringPage $page): string => $page->title, $references->pages), $locale);
             $consequences[] = [
                 'text' => $destination === null
                     ? $choose('links_dead', $references->links, ['pages' => $pages])
@@ -444,92 +399,6 @@ final class ShowPageResponse
             'hint' => $hint,
             'zone' => $zone === 'Europe/Amsterdam' ? null : $text('zone', ['zone' => $zone]),
             'publishNowUrl' => PageLinks::publishNow($page),
-        ];
-    }
-
-    /**
-     * The card "Hoe hij ervoor staat" and its line in "In het kort": every point in words, with the way to what solves
-     * it only where the editor may go. A page whose one point is that it is empty says so in the line.
-     *
-     * @param  list<Screen>  $screens
-     * @return array{
-     *     items: list<array{severity: string, title: string, meta: string, action: string, url: string|null}>,
-     *     summary: array{text: string, hint: string|null, flagged: bool},
-     * }
-     */
-    private static function attention(Page $page, array $screens, PageAttention $attention, PageMedia $media): array
-    {
-        $locale = Locale::launcher();
-        $text = static fn (string $key, array $replace = []): string => (string) __('made-cms-package::pages.show.'.$key, $replace, $locale);
-        $point = static fn (AttentionItem $item, string $key): string => trans_choice(
-            'made-cms-package::pages.show.attention.reasons.'.$item->reason->value.'.'.$key,
-            (int) ($item->details['count'] ?? 1),
-            self::attentionFacts($item, $media, $locale),
-            $locale,
-        );
-        $empty = $attention->count() === 1 && $attention->items[0]->reason === AttentionReason::Empty;
-
-        return [
-            'items' => array_map(static fn (AttentionItem $item): array => [
-                'severity' => $item->severity->value,
-                'title' => $point($item, 'title'),
-                'meta' => $point($item, 'meta'),
-                'action' => $point($item, match (true) {
-                    $item->reason === AttentionReason::ImageWithoutAlt && MissingAltLinks::screen($screens) === Screen::AltTexts => 'action_alt_texts',
-                    $item->reason === AttentionReason::BrokenLink && BrokenLinkLinks::screen($screens) === Screen::Pages => 'action_edit',
-                    default => 'action',
-                }),
-                'url' => AttentionActions::url($item, $page, $screens),
-            ], $attention->items),
-            'summary' => [
-                'text' => $empty
-                    ? $text('summary.empty')
-                    : trans_choice('made-cms-package::pages.show.summary.attention', $attention->count(), [], $locale),
-                'hint' => match (true) {
-                    $empty => $text('summary.empty_hint'),
-                    $attention->isEmpty() => null,
-                    default => $text('summary.attention_hint'),
-                },
-                'flagged' => ! $attention->isEmpty(),
-            ],
-        ];
-    }
-
-    /**
-     * The facts the words of an attention point need: its details, the names it is about in a sentence (the strips of
-     * more than one h1), for photos without an alt text the name of the one the page shows first and how many others
-     * there are, and for broken links why the first is broken and in which strips they are.
-     *
-     * @return array<string, int|string>
-     */
-    private static function attentionFacts(AttentionItem $item, PageMedia $media, string $locale): array
-    {
-        $facts = $item->names === [] ? $item->details : [...$item->details, 'names' => self::listing($item->names, $locale)];
-
-        if ($item->reason === AttentionReason::BrokenLink) {
-            return [
-                ...$facts,
-                'problem' => (string) __('made-cms-package::links.problems.'.($item->details['problem'] ?? 'broken'), ['target' => $item->details['target'] ?? ''], $locale),
-                'place' => trans_choice('made-cms-package::pages.show.attention.reasons.broken_link.place', count($item->names), ['names' => self::listing($item->names, $locale)], $locale),
-                'others' => (int) ($item->details['count'] ?? 1) - 1,
-            ];
-        }
-
-        if ($item->reason !== AttentionReason::ImageWithoutAlt) {
-            return $facts;
-        }
-
-        $first = array_values(array_filter(
-            $media->files,
-            static fn (MediaFile $file): bool => $file->id === ($item->details['media'] ?? null),
-        ))[0] ?? null;
-
-        return [
-            ...$facts,
-            'name' => $first === null
-                ? (string) __('made-cms-package::pages.show.attention.reasons.image_without_alt.unnamed', [], $locale)
-                : self::fileName($first),
-            'others' => (int) ($item->details['count'] ?? 1) - 1,
         ];
     }
 
@@ -586,7 +455,7 @@ final class ShowPageResponse
 
         if ($references->pages !== []) {
             $incoming[] = $choice('pages', count($references->pages), [
-                'names' => self::listing(array_map(static fn (ReferringPage $referring): string => $referring->title, $references->pages), $locale),
+                'names' => Words::few(array_map(static fn (ReferringPage $referring): string => $referring->title, $references->pages), $locale),
             ]);
         }
 
@@ -598,7 +467,7 @@ final class ShowPageResponse
             ]);
         } elseif ($links->redirects !== []) {
             $incoming[] = $choice('redirects', count($links->redirects), [
-                'paths' => self::listing(array_map(static fn (IncomingRedirect $redirect): string => $redirect->from->value, $links->redirects), $locale),
+                'paths' => Words::few(array_map(static fn (IncomingRedirect $redirect): string => $redirect->from->value, $links->redirects), $locale),
                 'uses' => $choice('uses_together', $links->uses()),
             ]);
         }
@@ -637,7 +506,7 @@ final class ShowPageResponse
         return [
             'available' => $media->available,
             'items' => array_map(static fn (MediaFile $file): array => [
-                'name' => self::fileName($file),
+                'name' => MediaDetails::fileName($file),
                 'kind' => $file->kind->value,
                 'thumb' => $file->thumb,
                 'noAlt' => in_array($file->id, $media->withoutAlt, true),
@@ -654,35 +523,6 @@ final class ShowPageResponse
                 'url' => MissingAltLinks::url($screens, $missing, $media->withoutAlt[0]),
             ],
         ];
-    }
-
-    /**
-     * A file by the name an editor knows it by: its name with the extension of the file a visitor gets.
-     */
-    private static function fileName(MediaFile $file): string
-    {
-        return $file->name.'.'.$file->extension();
-    }
-
-    /**
-     * The card "Wat erop staat": the strips of the working copy as the structure of the edit shell sums them up, each
-     * with the way into the shell with it chosen; a strip whose type left the catalogue has none, as the shell cannot
-     * open it.
-     *
-     * @return list<array{label: string, summary: string, fields: string|null, hidden: bool, editUrl: string|null}>
-     */
-    private static function strips(Page $page, EditableStrips $strips): array
-    {
-        $locale = Locale::launcher();
-        $text = static fn (string $key): string => (string) __('made-cms-package::cms.edit.structure_texts.'.$key, [], $locale);
-
-        return array_map(static fn (EditableStrip $strip): array => [
-            'label' => $strip->label,
-            'summary' => $strip->known ? ($strip->summary ?? $text('empty_strip')) : $text('unknown_summary'),
-            'fields' => $strip->known ? trans_choice('made-cms-package::cms.edit.fields', $strip->fields, [], $locale) : null,
-            'hidden' => ! $strip->visible,
-            'editUrl' => $strip->known ? PageLinks::edit($page, $strip->id) : null,
-        ], $strips->strips);
     }
 
     /**
@@ -756,108 +596,6 @@ final class ShowPageResponse
     }
 
     /**
-     * The card "Wat er eerder gebeurde": every version with what it changed, its number, when and by whom it went live
-     * and "nu live" at the one visitors see, the way back for the others (asking first when a draft would go), and what
-     * putting one back did right before, with the way into the edit shell to look at it.
-     *
-     * @param  array<int, string>  $names
-     * @return array{
-     *     items: list<array{title: string, meta: string, live: bool, restoreUrl: string|null, label: string, confirm: string}>,
-     *     empty: string|null,
-     *     draft: bool,
-     *     restored: string|null,
-     *     editUrl: string,
-     * }
-     */
-    private static function versions(Page $page, PageHistory $history, ?RestoredVersion $restored, array $names): array
-    {
-        $locale = Locale::launcher();
-        $text = static fn (string $key, array $replace = []): string => (string) __('made-cms-package::pages.show.versions.'.$key, $replace, $locale);
-
-        $items = array_map(static function (VersionSummary $version) use ($page, $names, $text, $locale): array {
-            $name = $version->publishedBy === null ? null : ($names[$version->publishedBy] ?? null);
-            $meta = array_filter([
-                $text('number', ['number' => (string) $version->number]),
-                Day::moment($version->publishedAt, $locale),
-                $name,
-                $version->live ? $text('live') : null,
-            ], static fn (?string $part): bool => $part !== null);
-
-            return [
-                'title' => self::versionTitle($version, $text, $locale),
-                'meta' => implode(' · ', $meta),
-                'live' => $version->live,
-                'restoreUrl' => $version->live ? null : PageLinks::restoreVersion($page, $version->number),
-                'label' => $text('restore_label', ['number' => (string) $version->number]),
-                'confirm' => $text('confirm_button', ['number' => (string) $version->number]),
-            ];
-        }, $history->versions);
-
-        return [
-            'items' => $items,
-            'empty' => match (true) {
-                $items !== [] => null,
-                $page->status === PageStatus::Published => $text('none'),
-                default => $text('never'),
-            },
-            'draft' => $history->draft,
-            'restored' => $restored === null ? null : $text(
-                'restored'.($restored->draft ? '' : '_same').($restored->replacedDraft ? '_replaced' : ''),
-                ['number' => (string) $restored->number],
-            ),
-            'editUrl' => PageLinks::edit($page),
-        ];
-    }
-
-    /**
-     * What a version changed in one line: the first publication, else every kind of change with up to three strips by
-     * name ("2 stroken gewijzigd: ‘Teams’ en ‘Competitie’").
-     *
-     * @param  callable(string, array<string, string>): string  $text
-     */
-    private static function versionTitle(VersionSummary $version, callable $text, string $locale): string
-    {
-        if ($version->first) {
-            return $text('first', []);
-        }
-
-        $parts = [];
-
-        foreach (['added' => $version->added, 'changed' => $version->changed, 'moved' => $version->moved, 'removed' => $version->removed] as $kind => $names) {
-            if ($names === []) {
-                continue;
-            }
-
-            $parts[] = $text('part', [
-                'change' => trans_choice('made-cms-package::pages.show.versions.'.$kind, count($names), [], $locale),
-                'names' => self::listing(array_map(static fn (string $name): string => $text('name', ['name' => $name]), $names), $locale),
-            ]);
-        }
-
-        return $parts === [] ? $text('published', []) : implode('; ', $parts);
-    }
-
-    /**
-     * The names in a sentence, up to three and the number of the rest: "Hero, Kaarten en Tekst met foto",
-     * "Hero, Kaarten, Tekst en 2 andere".
-     *
-     * @param  list<string>  $names
-     */
-    private static function listing(array $names, string $locale): string
-    {
-        $shown = array_slice($names, 0, 3);
-        $rest = count($names) - count($shown);
-
-        if ($rest > 0) {
-            return implode(', ', $shown).' '.trans_choice('made-cms-package::pages.show.list.more', $rest, [], $locale);
-        }
-
-        $last = (string) array_pop($shown);
-
-        return $shown === [] ? $last : implode(', ', $shown).' '.__('made-cms-package::pages.show.list.and', [], $locale).' '.$last;
-    }
-
-    /**
      * @param  callable(string, array<string, int|string>): string  $text
      */
     private static function menuName(PageTree $pages, ?MenuPlace $place, callable $text): string
@@ -865,120 +603,6 @@ final class ShowPageResponse
         $hint = self::menuPlace($pages, $place);
 
         return $hint === null ? $text('menu.off', []) : $text('menu.'.$hint['hint'], $hint['replace']);
-    }
-
-    /**
-     * The card "Hoe Google hem ziet": what the page holds, the result in Google, the counters as they start, and what
-     * cms.js needs to keep the counters and the result up to date while the editor types.
-     *
-     * @param  list<Screen>  $screens
-     * @return array<string, mixed>
-     */
-    private static function meta(Page $page, array $screens, PageMeta $meta, string $fallbackTitle, bool $saved, ?CarbonImmutable $googleSeen): array
-    {
-        $locale = Locale::launcher();
-        $text = static fn (string $key, array $replace = []): string => (string) __('made-cms-package::pages.show.meta.'.$key, $replace, $locale);
-
-        return [
-            'title' => $page->meta_title,
-            'description' => $page->meta_description,
-            'fallback' => $fallbackTitle,
-            'shownTitle' => $meta->title,
-            'inSitemap' => $page->in_sitemap,
-            'indexable' => $page->indexable,
-            'hidden' => $page->hidden,
-            'googleSeen' => $googleSeen === null ? null : $text('in_sitemap.seen', ['when' => Day::ago($googleSeen, $locale)]),
-            'address' => GoogleResult::address($meta->canonical),
-            'titleCount' => self::counter(MeasureMeta::run(MetaField::Title, $meta->title), fallback: $page->meta_title === null),
-            'descriptionCount' => self::counter(MeasureMeta::run(MetaField::Description, $meta->description), fallback: false),
-            'url' => PageLinks::meta($page),
-            'overviewUrl' => in_array(Screen::MetaTags, $screens, true) ? Menu::url(Screen::MetaTags) : null,
-            'saved' => $saved,
-            'config' => [
-                'fallback' => $fallbackTitle,
-                'limits' => ['title' => MetaField::Title->limit(), 'description' => MetaField::Description->limit()],
-                'texts' => [
-                    'count' => $text('count'),
-                    'fallback' => $text('count_fallback'),
-                    'missing' => $text('count_missing'),
-                    'long' => $text('count_long'),
-                    'empty' => $text('preview_empty'),
-                    'sitemap' => $text('in_sitemap.hint'),
-                    'sitemap_noindex' => $text('in_sitemap.noindex'),
-                ],
-            ],
-        ];
-    }
-
-    /**
-     * The card "Hoe je link gedeeld wordt": the shared link as an app shows it (the image that is shared, the domain,
-     * the title and the description from Google) and the share image of the page in the photo field, which measures as
-     * a link shows it and follows the card of Google (made-cms:meta). Saving sends only a changed choice.
-     *
-     * @param  list<Screen>  $screens
-     * @return array<string, mixed>
-     */
-    private static function share(Page $page, array $screens, PageMeta $meta, ShareImageDescription $share, ?MediaFolder $folder, bool $saved): array
-    {
-        $photo = PhotoField::make(
-            name: 'share_image',
-            id: 'made-cms-share',
-            texts: 'pages.show.share',
-            place: (string) __('made-cms-package::pages.show.share.heading', [], Locale::launcher()),
-            value: $page->share_image_id,
-            file: $share->file,
-            refusal: $share->refusal,
-            folder: $folder,
-            screens: $screens,
-            measures: true,
-            fallback: $share->fallback?->url,
-        );
-
-        return [
-            'url' => PageLinks::shareImage($page),
-            'preview' => self::sharePreview($share, $photo['file']),
-            'domain' => GoogleResult::host($meta->canonical),
-            'title' => $meta->title,
-            'description' => $meta->description,
-            'indexable' => $meta->indexable,
-            'saved' => $saved,
-            'photo' => $photo,
-            'config' => [...$photo['config'], 'submit' => 'changed', 'follow' => null],
-        ];
-    }
-
-    /**
-     * The image the preview shows: what a shared link shows now, small (the thumbnail of the share image, else the
-     * default of the site); null for none.
-     *
-     * @param  array<string, mixed>|null  $file
-     */
-    private static function sharePreview(ShareImageDescription $share, ?array $file): ?string
-    {
-        if ($share->own !== null) {
-            $thumb = $file['thumb'] ?? null;
-
-            return is_string($thumb) ? $thumb : $share->own->url;
-        }
-
-        return $share->fallback?->url;
-    }
-
-    /**
-     * The text under a field and its state, in the order cms.js follows: missing, too long, the default title.
-     *
-     * @return array{key: string, replace: array{count: int, limit: int}, state: 'ontbreekt'|'te-lang'|null}
-     */
-    private static function counter(MetaLength $length, bool $fallback): array
-    {
-        [$key, $state] = match (true) {
-            $length->missing => ['count_missing', 'ontbreekt'],
-            $length->tooLong => ['count_long', 'te-lang'],
-            $fallback => ['count_fallback', null],
-            default => ['count', null],
-        };
-
-        return ['key' => $key, 'replace' => ['count' => $length->length, 'limit' => $length->limit], 'state' => $state];
     }
 
     /**

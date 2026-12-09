@@ -155,40 +155,7 @@
             @include('made-cms-package-launcher::cms.pages.partials.versions')
 
             @unless ($page['home'])
-                <section class="kaart" aria-labelledby="made-cms-weghalen">
-                    <div class="sectiekop">
-                        <h2 id="made-cms-weghalen">{{ $t('pages.show.delete.heading') }}</h2>
-                    </div>
-                    @error('delete')
-                        <p class="veld-fout" role="alert">{{ $message }}</p>
-                    @enderror
-                    @error('visible')
-                        <p class="veld-fout" role="alert">{{ $message }}</p>
-                    @enderror
-                    @if ($page['hidden'])
-                        <p class="kaart-tekst">{{ $t('pages.show.delete.hidden_text', ['title' => $page['title']]) }}</p>
-                    @endif
-                    <p class="kaart-tekst">{{ $removal['text'] }}</p>
-                    @unless ($page['hidden'])
-                        <p class="kaart-tekst">{{ $t('pages.show.delete.hide_text', ['title' => $page['title']]) }}</p>
-                    @endunless
-                    <div class="knoppen weghalen">
-                        <form method="post" action="{{ $visibilityUrl }}">
-                            @csrf
-                            @method('PUT')
-                            <input type="hidden" name="visible" value="{{ $page['hidden'] ? 1 : 0 }}">
-                            <button type="submit" class="knop stil">{{ $t($page['hidden'] ? 'pages.show.delete.show' : 'pages.show.delete.hide') }}</button>
-                        </form>
-                        @if ($removal['blocked'])
-                            <button type="button" class="knop stil" disabled>{{ $t('pages.show.delete.button') }}</button>
-                        @else
-                            <a class="knop stil" href="{{ $removal['openUrl'] }}">{{ $t('pages.show.delete.button') }}</a>
-                        @endif
-                    </div>
-                    @if ($removal['dialog'] !== null)
-                        @include('made-cms-package-launcher::cms.pages.partials.delete', ['dialog' => $removal['dialog']])
-                    @endif
-                </section>
+                @include('made-cms-package-launcher::cms.pages.partials.remove', ['hideable' => true])
             @endunless
         </div>
 

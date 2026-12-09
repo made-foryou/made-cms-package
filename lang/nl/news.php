@@ -166,6 +166,29 @@ return [
     ],
     // The screen of one article: only the words that differ from the screen of a page (pages.show), through CardWords.
     'show' => [
+        'basics' => [
+            'caption' => 'wat het bericht is en waar het staat',
+            'unsaved' => 'Niet opgeslagen',
+            'saved' => 'Opgeslagen',
+        ],
+        'title' => [
+            'label' => 'Titel',
+            'hint' => 'Staat boven het bericht, in de lijst en in Google.',
+        ],
+        'slug' => [
+            'hint' => 'Het laatste stuk van het adres. Leeg laten maakt het van de titel.',
+            'hint_published' => 'Het laatste stuk van het adres. Verander je dit, dan stuurt het oude adres vanzelf door.',
+        ],
+        'author' => [
+            'label' => 'Schrijver',
+            'hint' => 'Wie het bericht schreef. Standaard degene die het aanmaakte.',
+            'choose' => 'Kies een schrijver',
+            'no_access' => ':name (opent Nieuws niet meer)',
+        ],
+        'author_shown' => [
+            'label' => 'Schrijver tonen bij het bericht',
+            'hint' => 'Staat dit aan, dan zien bezoekers de naam bij het bericht.',
+        ],
         'attention' => [
             'heading' => 'Hoe het ervoor staat',
             'empty' => 'Niets vraagt aandacht. Het staat er goed voor.',
@@ -284,5 +307,8 @@ return [
         'photo_kind' => 'Dit bestand is geen afbeelding. Kies een foto.',
         'photo_svg' => 'Een svg kan niet bij een bericht: apps tonen hem niet bij een gedeelde link. Kies een foto, bijvoorbeeld jpg, png of webp.',
         'summary_long' => 'Houd de samenvatting op hooguit :limit tekens, zoveel als Google van een omschrijving toont.',
+        'title_empty' => 'Geef het bericht een titel.',
+        'path_taken_proposed' => 'Dat adres heeft al een andere pagina of een ander bericht. We vulden een vrij adres in: sla het zo op, of pas het aan.',
+        'author_invalid' => 'Kies een schrijver uit de lijst.',
     ],
 ];

@@ -142,6 +142,44 @@ describe('the card "Hoe het ervoor staat"', function (): void {
     });
 });
 
+describe('the card "De basis"', function (): void {
+    it('holds the title with its asterisks, the address and the writers who open the news, the writer chosen', function (): void {
+        Editor::factory()->withRoles(Role::Owner)->create(['name' => 'Ayla Bakker']);
+        Editor::factory()->withRoles(Role::SeoSpecialist)->create(['name' => 'Sem de Vries']);
+        $article = settledArticle($this->overview, ['author_id' => $this->writer->id, 'author_shown' => true]);
+        $html = articleScreen($article);
+
+        expect($html)
+            ->toContain('<h2 id="made-cms-basis">De basis</h2>')
+            ->toContain('wat het bericht is en waar het staat')
+            ->toContain('<form class="formulier" method="post" action="/made-cms/news/'.$article->id.'" data-unsaved>')
+            ->toContain('value="De *clubkampioenschappen* 2026"')
+            ->toContain('value="clubkampioenschappen"')
+            ->toContain('Het laatste stuk van het adres. Verander je dit, dan stuurt het oude adres vanzelf door.')
+            ->toContain('<option value="'.$this->writer->id.'" selected>Muriël de Graaf</option>')
+            ->toContain('>Ayla Bakker</option>')
+            ->not->toContain('Sem de Vries')
+            ->not->toContain('Kies een schrijver')
+            ->toContain('id="made-cms-author_shown" name="author_shown" value="1" checked');
+    });
+
+    it('asks to choose a writer while the article has none', function (): void {
+        $draft = Page::factory()->article($this->overview)->at('/nieuws/concept')->create(['title' => 'Concept', 'author_id' => null]);
+
+        expect(articleScreen($draft))
+            ->toContain('<option value="" selected>Kies een schrijver</option>')
+            ->toContain('Het laatste stuk van het adres. Leeg laten maakt het van de titel.');
+    });
+
+    it('keeps a writer who no longer opens the news, and says so', function (): void {
+        $former = Editor::factory()->withRoles(Role::SeoSpecialist)->create(['name' => 'Sem de Vries']);
+        $article = settledArticle($this->overview, ['author_id' => $former->id]);
+
+        expect(articleScreen($article))
+            ->toContain('<option value="'.$former->id.'" selected>Sem de Vries (opent Nieuws niet meer)</option>');
+    });
+});
+
 describe('the card "Wat erin staat"', function (): void {
     it('says first what is changed here and not on the site, then lists the strips with the way into the edit shell', function (): void {
         $html = articleScreen(settledArticle($this->overview));

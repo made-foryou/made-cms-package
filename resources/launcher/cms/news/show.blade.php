@@ -36,6 +36,8 @@
         <div class="kaarten">
             @include('made-cms-package-launcher::cms.pages.partials.attention')
 
+            @include('made-cms-package-launcher::cms.news.partials.basics')
+
             @include('made-cms-package-launcher::cms.pages.partials.strips')
 
             @include('made-cms-package-launcher::cms.pages.partials.google')

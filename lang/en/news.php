@@ -166,6 +166,29 @@ return [
     ],
     // The screen of one article: only the words that differ from the screen of a page (pages.show), through CardWords.
     'show' => [
+        'basics' => [
+            'caption' => 'what the article is and where it is',
+            'unsaved' => 'Not saved',
+            'saved' => 'Saved',
+        ],
+        'title' => [
+            'label' => 'Title',
+            'hint' => 'Shown above the article, in the list and in Google.',
+        ],
+        'slug' => [
+            'hint' => 'The last part of the address. Left empty, it is made from the title.',
+            'hint_published' => 'The last part of the address. Change it and the old address sends visitors on by itself.',
+        ],
+        'author' => [
+            'label' => 'Writer',
+            'hint' => 'Who wrote the article. By default whoever created it.',
+            'choose' => 'Choose a writer',
+            'no_access' => ':name (no longer opens News)',
+        ],
+        'author_shown' => [
+            'label' => 'Show the writer with the article',
+            'hint' => 'When this is on, visitors see the name with the article.',
+        ],
         'attention' => [
             'heading' => 'How it is doing',
             'empty' => 'Nothing needs attention. It is in good shape.',
@@ -284,5 +307,8 @@ return [
         'photo_kind' => 'This file is no image. Choose a photo.',
         'photo_svg' => 'An svg cannot go with an article: apps do not show it with a shared link. Choose a photo, such as jpg, png or webp.',
         'summary_long' => 'Keep the summary to :limit characters at most, as much as Google shows of a description.',
+        'title_empty' => 'Give the article a title.',
+        'path_taken_proposed' => 'That address already belongs to another page or article. We filled in a free address: save it like this, or change it.',
+        'author_invalid' => 'Choose a writer from the list.',
     ],
 ];

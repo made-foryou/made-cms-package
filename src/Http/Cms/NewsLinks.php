@@ -33,6 +33,14 @@ final class NewsLinks
         return request()->getBaseUrl().route('made-cms-package.news.show', ['page' => $article instanceof Page ? $article->id : $article], false);
     }
 
+    /**
+     * Where the card "De basis" of an article saves.
+     */
+    public static function update(Page $article): string
+    {
+        return request()->getBaseUrl().route('made-cms-package.news.update', ['page' => $article->id], false);
+    }
+
     public static function create(): string
     {
         return self::url('made-cms-package.news.create');

@@ -77,21 +77,31 @@ final class PageRedirect
     public static function saved(UpdatedPage $updated): RedirectResponse
     {
         $page = $updated->page;
+        $redirect = redirect()->route('made-cms-package.pages.show', ['page' => $page->id]);
+
+        return self::withMove($redirect, $updated)?->withFragment(self::BASICS)
+            ?? $redirect->with(Shell::NOTICE, ['text' => 'saved', 'title' => $page->title]);
+    }
+
+    /**
+     * The redirect with the note that makes the card "De basis" of a page or an article say once where the address it
+     * left sends its visitors now (justMoved()); null when the basics kept its address or it was not published.
+     */
+    public static function withMove(RedirectResponse $redirect, UpdatedPage $updated): ?RedirectResponse
+    {
+        $page = $updated->page;
         $own = array_values(array_filter($updated->forwarded, static fn (ForwardedAddress $address): bool => $address->pageId === $page->id));
 
         if ($own === []) {
-            return redirect()->route('made-cms-package.pages.show', ['page' => $page->id])
-                ->with(Shell::NOTICE, ['text' => 'saved', 'title' => $page->title]);
+            return null;
         }
 
-        return redirect()->route('made-cms-package.pages.show', ['page' => $page->id])
-            ->withFragment(self::BASICS)
-            ->with(self::MOVED, [
-                'page' => $page->id,
-                'from' => $own[0]->from->value,
-                'to' => $own[0]->to->value,
-                'under' => count($updated->forwarded) - 1,
-            ]);
+        return $redirect->with(self::MOVED, [
+            'page' => $page->id,
+            'from' => $own[0]->from->value,
+            'to' => $own[0]->to->value,
+            'under' => count($updated->forwarded) - 1,
+        ]);
     }
 
     /**

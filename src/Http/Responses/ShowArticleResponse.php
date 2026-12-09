@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Http\Responses;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
+use Made\CmsPackage\Access\Data\ScreenEditor;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Data\EditableStrip;
@@ -16,12 +17,15 @@ use Made\CmsPackage\Content\Data\PageAttention;
 use Made\CmsPackage\Content\Data\PageHistory;
 use Made\CmsPackage\Content\Data\PageMedia;
 use Made\CmsPackage\Content\Data\PageMeta;
+use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Data\PageReferences;
 use Made\CmsPackage\Content\Data\RestoredVersion;
 use Made\CmsPackage\Content\Data\ShareImageDescription;
 use Made\CmsPackage\Content\Enums\ArticleState;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\Emphasis;
+use Made\CmsPackage\Http\Cms\AddressHint;
 use Made\CmsPackage\Http\Cms\AttentionCard;
 use Made\CmsPackage\Http\Cms\CardWords;
 use Made\CmsPackage\Http\Cms\Day;
@@ -49,6 +53,11 @@ final class ShowArticleResponse
      * @param  Page  $article  the article, with its address (FindArticle)
      * @param  Page|null  $overview  the page that lists the articles (FindOverviewPage); null while there is none
      * @param  PageAttention  $attention  what the article asks for attention (ListPageAttention)
+     * @param  list<ScreenEditor>  $writers  the editors to choose as its writer (ListScreenEditors), its writer among them
+     * @param  PageReferences  $references  what points at the article (ListPageReferences), to count the links on the site
+     * @param  PagePath|null  $formerAddress  the newest address it left that sends its visitors to it (FindFormerAddress)
+     * @param  array{from: string, to: string, under: int}|null  $moved  where its basics moved it right before
+     * @param  bool  $basicsSaved  the card "De basis" was saved right before
      * @param  EditableStrips  $strips  the strips of its working copy (ListEditableStrips)
      * @param  PageMedia  $media  the files on its working copy (ListPageMedia), to name a photo without an alt text
      * @param  PageMeta  $meta  what the head of the article tells Google now (DescribePageMeta)
@@ -68,6 +77,11 @@ final class ShowArticleResponse
         Page $article,
         ?Page $overview,
         PageAttention $attention,
+        array $writers,
+        PageReferences $references,
+        ?PagePath $formerAddress,
+        ?array $moved,
+        bool $basicsSaved,
         EditableStrips $strips,
         PageMedia $media,
         PageMeta $meta,
@@ -99,6 +113,15 @@ final class ShowArticleResponse
             'listPath' => $overview?->route->path ?? '/',
             'words' => $words,
             'attention' => AttentionCard::make($article, $screens, $attention, $media, $words),
+            'basics' => [
+                ...AddressHint::make($article, $screens, $references, $formerAddress, $moved, $words),
+                'url' => NewsLinks::update($article),
+                'title' => $article->title,
+                'slug' => $article->slug,
+                'writers' => self::writers($article, $writers, $words),
+                'authorShown' => $article->author_shown,
+                'saved' => $basicsSaved,
+            ],
             'strips' => StripsCard::make($article, $strips),
             'stripsIntro' => $words->text('strips.intro'),
             'meta' => GoogleCard::make($article, $screens, $meta, $fallbackTitle, $metaSaved, $googleSeen, $words, sitemap: false),
@@ -153,6 +176,28 @@ final class ShowArticleResponse
             ],
             'note' => $words->text('summary.note'),
         ];
+    }
+
+    /**
+     * The choice of a writer in "De basis": "Kies een schrijver" first while the article has none, then the editors who
+     * open the news, the writer of the article chosen and named as one who no longer does when that is so.
+     *
+     * @param  list<ScreenEditor>  $writers
+     * @return list<array{value: string, label: string, chosen: bool}>
+     */
+    private static function writers(Page $article, array $writers, CardWords $words): array
+    {
+        $options = array_map(static fn (ScreenEditor $writer): array => [
+            'value' => (string) $writer->id,
+            'label' => $writer->opensScreen ? $writer->name : $words->text('author.no_access', ['name' => $writer->name]),
+            'chosen' => $writer->id === $article->author_id,
+        ], $writers);
+
+        if (in_array(true, array_column($options, 'chosen'), true)) {
+            return $options;
+        }
+
+        return [['value' => '', 'label' => $words->text('author.choose'), 'chosen' => true], ...$options];
     }
 
     /**

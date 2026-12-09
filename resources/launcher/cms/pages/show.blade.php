@@ -46,12 +46,7 @@
                     <h2 id="made-cms-basis">{{ $t('pages.show.basics.heading') }}</h2>
                     <span class="sectienoot">{{ $t('pages.show.basics.caption') }}</span>
                 </div>
-                @if ($basics['moved'] !== null)
-                    <div class="melding" role="status">
-                        <span class="bol goed" aria-hidden="true"></span>
-                        <span class="melding-tekst"><strong>{{ $basics['moved']['saved'] }}</strong> {{ $basics['moved']['text'] }}@if ($basics['moved']['redirectsUrl'] !== null) <a class="tekstlink" href="{{ $basics['moved']['redirectsUrl'] }}">{{ $basics['moved']['redirects'] }}</a>@endif</span>
-                    </div>
-                @endif
+                @include('made-cms-package-launcher::cms.pages.partials.moved', ['moved' => $basics['moved']])
                 <form class="formulier" method="post" action="{{ $updateUrl }}">
                     @csrf
                     @method('PUT')

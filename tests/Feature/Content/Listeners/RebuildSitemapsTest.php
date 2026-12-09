@@ -13,6 +13,7 @@ use Made\CmsPackage\Content\Events\PageMetaUpdated;
 use Made\CmsPackage\Content\Events\PageMoved;
 use Made\CmsPackage\Content\Events\PagePublished;
 use Made\CmsPackage\Content\Events\PageRestored;
+use Made\CmsPackage\Content\Events\PageTakenOffline;
 use Made\CmsPackage\Content\Events\PageUpdated;
 use Made\CmsPackage\Content\Events\PageVisibilityChanged;
 use Made\CmsPackage\Content\Models\Page;
@@ -42,6 +43,7 @@ it('builds the sitemap again after every change of a page that can change it, na
     'restored' => [fn (Page $page): object => new PageRestored($page, PagePath::fromString('/teams')), SitemapCause::Restored],
     'hidden or shown' => [fn (Page $page): object => new PageVisibilityChanged($page), SitemapCause::Visibility],
     'how Google sees it' => [fn (Page $page): object => new PageMetaUpdated($page), SitemapCause::Meta],
+    'taken off the site' => [fn (Page $page): object => new PageTakenOffline($page), SitemapCause::TakenOffline],
 ]);
 
 it('waits until the answer is sent, and builds once however many pages changed', function (): void {

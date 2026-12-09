@@ -30,6 +30,16 @@ enum ArticleState: string
     }
 
     /**
+     * Whether the article was taken off the site: it is not published, yet a publication gave it its date (only
+     * PutDraftLive gives one before ChangeArticleDate can change it). A fact next to the one word, which stays draft or
+     * planned, so the pill and the list Status keep three options.
+     */
+    public static function takenOff(PageStatus $status, ?CarbonImmutable $datedAt): bool
+    {
+        return $status !== PageStatus::Published && $datedAt !== null;
+    }
+
+    /**
      * Whether visitors see the article: only a live one.
      */
     public function isOnSite(): bool

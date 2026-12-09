@@ -62,6 +62,7 @@ use Made\CmsPackage\Content\Events\PageMetaUpdated;
 use Made\CmsPackage\Content\Events\PageMoved;
 use Made\CmsPackage\Content\Events\PagePublished;
 use Made\CmsPackage\Content\Events\PageRestored;
+use Made\CmsPackage\Content\Events\PageTakenOffline;
 use Made\CmsPackage\Content\Events\PageUpdated;
 use Made\CmsPackage\Content\Events\PageVisibilityChanged;
 use Made\CmsPackage\Content\Listeners\RebuildSitemaps;
@@ -150,6 +151,7 @@ class CmsPackageServiceProvider extends ServiceProvider
             PageRestored::class,
             PageVisibilityChanged::class,
             PageMetaUpdated::class,
+            PageTakenOffline::class,
         ], RebuildSitemaps::class);
 
         $this->registerRateLimiters();

@@ -92,6 +92,7 @@ it('leaves out the pages of the tree and the deleted articles', function (): voi
 });
 
 it('gives the facts of an article that a row shows', function (): void {
+    $this->freezeSecond();
     $page = newsOverview();
     $editor = Editor::factory()->create();
     $author = Editor::factory()->create();

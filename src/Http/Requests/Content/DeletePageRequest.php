@@ -39,6 +39,6 @@ final class DeletePageRequest extends LauncherRequest
 
     protected function error(string $key): string
     {
-        return (string) __('made-cms-package::pages.errors.'.$key);
+        return $this->pageError($key);
     }
 }

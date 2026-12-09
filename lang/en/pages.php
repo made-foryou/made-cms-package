@@ -489,6 +489,7 @@ return [
         'delete' => [
             'heading' => 'Remove',
             'text' => 'This page was never published and nothing points at it. It can go at once; you can restore it for :days days.',
+            'text_planned' => 'This page was never published and nothing points at it. It can go at once, and its plan lapses; you can restore it for :days days.',
             'text_published' => 'It can go. We then ask where visitors of :path should go and make that redirect for you. You can restore the page for :days days.',
             'text_references' => 'It can go, but :references points here. We then ask where visitors should go and make that redirect for you. You can restore the page for :days days.|It can go, but :references point here. We then ask where visitors should go and make that redirect for you. You can restore the page for :days days.',
             'text_references_draft' => 'It can go, but :references points here. We then ask where it should go. You can restore the page for :days days.|It can go, but :references point here. We then ask where they should go. You can restore the page for :days days.',

@@ -489,6 +489,7 @@ return [
         'delete' => [
             'heading' => 'Weghalen',
             'text' => 'Deze pagina is nooit gepubliceerd en niets wijst ernaar. Verwijderen kan direct; hij blijft :days dagen terug te halen.',
+            'text_planned' => 'Deze pagina is nooit gepubliceerd en niets wijst ernaar. Verwijderen kan direct, en de planning vervalt; hij blijft :days dagen terug te halen.',
             'text_published' => 'Verwijderen kan. We vragen dan waar bezoekers van :path heen moeten en maken die redirect voor je aan. De pagina blijft :days dagen terug te halen.',
             'text_references' => 'Verwijderen kan, maar :references wijst hierheen. We vragen dan waar bezoekers heen moeten en maken die redirect voor je aan. De pagina blijft :days dagen terug te halen.|Verwijderen kan, maar :references wijzen hierheen. We vragen dan waar bezoekers heen moeten en maken die redirect voor je aan. De pagina blijft :days dagen terug te halen.',
             'text_references_draft' => 'Verwijderen kan, maar :references wijst hierheen. We vragen dan waar die heen moet. De pagina blijft :days dagen terug te halen.|Verwijderen kan, maar :references wijzen hierheen. We vragen dan waar die heen moeten. De pagina blijft :days dagen terug te halen.',

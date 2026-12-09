@@ -26,8 +26,6 @@ it('opens no screen of the pages for an article of a collection', function (stri
     'its visibility' => ['PUT', '/visibility'],
     'its place' => ['PUT', '/position'],
     'its tags' => ['PUT', '/tags'],
-    'deleting' => ['DELETE', ''],
-    'duplicating' => ['POST', '/duplicate'],
     'publishing now' => ['POST', '/publish-now'],
 ]);
 

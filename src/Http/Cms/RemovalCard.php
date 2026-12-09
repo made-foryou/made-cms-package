@@ -7,6 +7,8 @@ namespace Made\CmsPackage\Http\Cms;
 use Made\CmsPackage\Content\Data\PageNode;
 use Made\CmsPackage\Content\Data\PageRemoval;
 use Made\CmsPackage\Content\Data\ReferringPage;
+use Made\CmsPackage\Content\Enums\ArticleState;
+use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\Emphasis;
 use Made\CmsPackage\Support\Locale;
@@ -40,15 +42,17 @@ final class RemovalCard
         $text = match (true) {
             $removal->articles > 0 => $words->choice('delete.blocked_articles', $removal->articles),
             $removal->blocked() => $words->choice('delete.blocked', $removal->children),
-            ! $removal->asksDestination() => $words->text('delete.text', ['days' => $days]),
-            $references->isEmpty() => $words->text('delete.text_published', ['path' => $path, 'days' => $days]),
+            ! $removal->asksDestination() => $words->text($page->publish_at === null ? 'delete.text' : 'delete.text_planned', ['days' => $days]),
+            $references->isEmpty() => $words->text(ArticleState::takenOff($page->status, $page->dated_at) ? 'delete.text_taken_off' : 'delete.text_published', ['path' => $path, 'days' => $days]),
             $removal->published => $words->choice('delete.text_references', $count, ['references' => $named, 'days' => $days]),
             default => $words->choice('delete.text_references_draft', $count, ['references' => $named, 'days' => $days]),
         };
+        // A live article can leave the site for a while instead (the card Publiceren); a page of the tree never does.
+        $offline = $page->collection !== null && $page->status === PageStatus::Published;
 
         return [
             'heading' => $words->text('delete.heading'),
-            'text' => $text,
+            'text' => $offline ? $text.' '.$words->text('delete.offline_hint') : $text,
             'button' => $words->text('delete.button'),
             'blocked' => $removal->blocked(),
             'openUrl' => RemovalAddress::url(PageScreen::url($page), $removal->asksDestination() ? RemovalAddress::ASK : RemovalAddress::CONFIRM),
@@ -93,6 +97,12 @@ final class RemovalCard
         $chosen = $choice ?? ($suggestion->id ?? ($removal->choices === [] ? RemovalAddress::NONE : RemovalAddress::OTHER));
         $others = array_values(array_filter($removal->choices, static fn (PageNode $node): bool => $node->id !== $suggestion?->id));
         $links = $removal->references->links;
+        // The overview page of an article is named as the list it stood in; a page above it as the page above the news.
+        $proposal = match (true) {
+            ! $removal->suggestionAbove => 'home',
+            $page->collection !== null && $suggestion?->id === $page->parent_id => 'overview',
+            default => 'above',
+        };
 
         return [
             'step' => RemovalAddress::ASK,
@@ -111,8 +121,8 @@ final class RemovalCard
             'choices' => [
                 ...($suggestion === null ? [] : [[
                     'value' => (string) $suggestion->id,
-                    'name' => $text($removal->suggestionAbove ? 'above' : 'home', ['title' => Emphasis::plain($suggestion->title)]),
-                    'explanation' => $text($removal->suggestionAbove ? 'above_text' : 'home_text'),
+                    'name' => $text($proposal, ['title' => Emphasis::plain($suggestion->title)]),
+                    'explanation' => $text($proposal.'_text'),
                     'checked' => $chosen === $suggestion->id,
                     'options' => null,
                 ]]),
@@ -121,11 +131,7 @@ final class RemovalCard
                     'name' => $text('other'),
                     'explanation' => $text('other_text'),
                     'checked' => $chosen === RemovalAddress::OTHER || (is_int($chosen) && $chosen !== $suggestion?->id),
-                    'options' => array_map(static fn (PageNode $node): array => [
-                        'id' => $node->id,
-                        'label' => Emphasis::plain($node->title).' · '.$node->path?->value,
-                        'selected' => $node->id === $chosen,
-                    ], $others),
+                    'options' => self::options($page, $others, $chosen, $words),
                 ]]),
                 [
                     'value' => RemovalAddress::NONE,
@@ -141,6 +147,38 @@ final class RemovalCard
             'next' => $text('next'),
             'cancel' => $text('cancel'),
         ];
+    }
+
+    /**
+     * The pages to choose from under "Een andere pagina": one list for a page of the tree, the pages and the articles
+     * apart for an article, a group without pages left out.
+     *
+     * @param  list<PageNode>  $nodes
+     * @return list<array{label: string|null, options: list<array{id: int, label: string, selected: bool}>}>
+     */
+    private static function options(Page $page, array $nodes, int|string $chosen, CardWords $words): array
+    {
+        $option = static fn (PageNode $node): array => [
+            'id' => $node->id,
+            'label' => Emphasis::plain($node->title).' · '.$node->path?->value,
+            'selected' => $node->id === $chosen,
+        ];
+
+        if ($page->collection === null) {
+            return [['label' => null, 'options' => array_map($option, $nodes)]];
+        }
+
+        $groups = [];
+
+        foreach (['group_pages' => false, 'group_articles' => true] as $key => $articles) {
+            $members = array_values(array_filter($nodes, static fn (PageNode $node): bool => ($node->collection !== null) === $articles));
+
+            if ($members !== []) {
+                $groups[] = ['label' => $words->text('removal.'.$key), 'options' => array_map($option, $members)];
+            }
+        }
+
+        return $groups;
     }
 
     /**

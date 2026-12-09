@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
 use Made\CmsPackage\Access\Enums\Role;
@@ -502,4 +504,154 @@ it('says an article taken off the site without versions gets one at its next pub
 
     expect(articleScreen($article))->toContain('Nog geen versies. De volgende publicatie wordt versie 1.')
         ->not->toContain('Nog niet gepubliceerd. Elke publicatie');
+});
+
+it('offers to duplicate an article before the way into the edit shell', function (): void {
+    $article = settledArticle($this->overview);
+
+    $screen = articleScreen($article);
+    $duplicate = '<form method="post" action="/made-cms/pages/'.$article->id.'/duplicate">';
+
+    expect($screen)->toContain($duplicate)
+        ->toContain('<button type="submit" class="knop stil">Dupliceren</button>')
+        ->and(strpos($screen, $duplicate))->toBeLessThan(strpos($screen, 'Bewerken op de site</a>'));
+});
+
+it('says why a copy was not made in the head of the screen', function (): void {
+    $article = settledArticle($this->overview);
+
+    $this->withSession(['errors' => (new ViewErrorBag)->put('default', new MessageBag(['duplicate' => 'Er is geen kopie gemaakt.']))]);
+
+    expect(articleScreen($article))->toContain('<p class="veld-fout" role="alert">Er is geen kopie gemaakt.</p>');
+});
+
+it('says in its last card what deleting an article does, in each state', function (Closure $article, string $text): void {
+    $article = $article($this->overview);
+    $screen = articleScreen($article);
+
+    expect($screen)
+        ->toContain('<h2 id="made-cms-weghalen">Verwijderen</h2>')
+        ->toContain('<p class="kaart-tekst">'.$text.'</p>')
+        ->toContain('<a class="knop stil" href="/made-cms/news/'.$article->id.'?delete=')
+        ->not->toContain('Verbergen')
+        ->and(strrpos($screen, 'class="kaart'))->toBeGreaterThan(strpos($screen, 'Wat er eerder gebeurde'));
+})->with([
+    'live' => [
+        fn (Page $overview): Page => settledArticle($overview),
+        'Verwijderen haalt het bericht helemaal weg. Het staat in Google en kan gedeeld zijn, dus we vragen eerst waar bezoekers van /nieuws/clubkampioenschappen heen moeten. Het blijft 30 dagen terug te zetten. Tijdelijk weg? Gebruik dan Van de site halen bij Publiceren.',
+    ],
+    'taken off the site' => [
+        fn (Page $overview): Page => TakeArticleOffline::run(settledArticle($overview)),
+        'Verwijderen haalt het bericht helemaal weg. Het stond op de site en kan gedeeld zijn, dus we vragen eerst waar bezoekers van /nieuws/clubkampioenschappen heen moeten. Het blijft 30 dagen terug te zetten.',
+    ],
+    'a draft' => [
+        fn (Page $overview): Page => Page::factory()->article($overview)->at('/nieuws/concept')->create(),
+        'Verwijderen haalt het bericht helemaal weg. Bezoekers hebben het nog niet gezien, dus er is geen adres dat moet doorsturen. Het blijft 30 dagen terug te zetten.',
+    ],
+    'planned' => [
+        fn (Page $overview): Page => Page::factory()->article($overview)->scheduledAt(CarbonImmutable::parse('2026-11-01 09:00'))
+            ->withDraft([storedStrip()])->at('/nieuws/gepland')->create(),
+        'Verwijderen haalt het bericht helemaal weg en de planning vervalt. Bezoekers hebben het nog niet gezien, dus er is geen adres dat moet doorsturen. Het blijft 30 dagen terug te zetten.',
+    ],
+]);
+
+it('counts what points at an article in the card that deletes it', function (): void {
+    $article = settledArticle($this->overview);
+    useStripTypes();
+    $link = Link::factory()->toPage($article)->create();
+    $teams = Page::factory()->published()->at('/teams')
+        ->withStrips([storedStrip('hero', ['actie' => ['text' => 'Lees meer', 'link' => ['link' => $link->id]]], id: 'a')])->create();
+    SyncLinkUsage::run($teams);
+
+    expect(articleScreen($article))->toContain('Verwijderen haalt het bericht helemaal weg, maar 1 pagina wijst hierheen. We vragen eerst waar bezoekers heen moeten en maken die redirect voor je aan. Het blijft 30 dagen terug te zetten. Tijdelijk weg? Gebruik dan Van de site halen bij Publiceren.');
+});
+
+it('asks where the visitors of a live article go, proposing the overview page, with the pages and the articles apart', function (): void {
+    $article = settledArticle($this->overview);
+    $teams = Page::factory()->published()->at('/teams')->create(['title' => 'Teams']);
+    $other = Page::factory()->article($this->overview)->published()->at('/nieuws/open-dag')->create(['title' => 'Open *dag*']);
+    Page::factory()->article($this->overview)->at('/nieuws/concept')->create(['title' => 'Concept']);
+
+    $screen = (string) $this->get('made-cms/news/'.$article->id.'?delete=ask')->assertOk()->getContent();
+
+    expect($screen)
+        ->toContain('<dialog class="weghaaldialoog" id="made-cms-weghalen-dialoog"')
+        ->toContain('data-close="/made-cms/news/'.$article->id.'#made-cms-weghalen"')
+        ->toContain('De clubkampioenschappen 2026 verwijderen · stap 1 van 2')
+        ->toContain('<form method="get" action="/made-cms/news/'.$article->id.'#made-cms-weghalen-dialoog" data-weghalen-keuze>')
+        ->toContain('<input type="radio" name="to" value="'.$this->overview->id.'" checked autofocus>')
+        ->toContain('Nieuws, het overzicht van de berichten')
+        ->toContain('Ons voorstel. Bezoekers landen op de lijst waarin dit bericht stond.')
+        ->toContain('Een andere pagina of een ander bericht')
+        ->toContain('aria-label="Andere pagina of ander bericht"')
+        ->toContain('<optgroup label="Pagina’s">')
+        ->toContain('<option value="'.$teams->id.'">Teams · /teams</option>')
+        ->toContain('<optgroup label="Berichten">')
+        ->toContain('<option value="'.$other->id.'">Open dag · /nieuws/open-dag</option>')
+        ->not->toContain('Concept · /nieuws/concept');
+});
+
+it('proposes the page above the overview page while that one is a draft', function (): void {
+    Page::query()->whereKey($this->overview->id)->toBase()->update(['status' => 'draft']);
+    $home = Page::factory()->published()->at('/')->create(['title' => 'Home']);
+    $article = settledArticle($this->overview);
+
+    expect((string) $this->get('made-cms/news/'.$article->id.'?delete=ask')->getContent())
+        ->toContain('<input type="radio" name="to" value="'.$home->id.'" checked autofocus>')
+        ->toContain('Home, de startpagina')
+        ->toContain('Ons voorstel. Boven dit bericht ligt geen gepubliceerde pagina.')
+        ->not->toContain('het overzicht van de berichten');
+});
+
+it('says what deleting a live article does, with and without a destination', function (): void {
+    $article = settledArticle($this->overview);
+
+    expect((string) $this->get('made-cms/news/'.$article->id.'?delete=confirm&to='.$this->overview->id)->getContent())
+        ->toContain('De clubkampioenschappen 2026 verwijderen · stap 2 van 2')
+        ->toContain('De clubkampioenschappen 2026 verwijderen?')
+        ->toContain('Het oude adres blijft werken: wie er straks nog komt, gaat naar Nieuws.')
+        ->toContain('/nieuws/clubkampioenschappen stuurt permanent door naar /nieuws (301).')
+        ->toContain('Het bericht verdwijnt uit Nieuws. 30 dagen terug te zetten, daarna is het echt weg.')
+        ->toContain('<form method="post" action="/made-cms/pages/'.$article->id.'">')
+        ->toContain('<input type="hidden" name="destination" value="'.$this->overview->id.'">')
+        ->toContain('>Ja, verwijderen</button>')
+        ->toContain('href="/made-cms/news/'.$article->id.'?delete=ask&amp;to='.$this->overview->id.'#made-cms-weghalen-dialoog"')
+        ->and((string) $this->get('made-cms/news/'.$article->id.'?delete=confirm&to=none')->getContent())
+        ->toContain('Je stuurt niet door: wie het oude adres gebruikt, krijgt een dichte deur.')
+        ->toContain('/nieuws/clubkampioenschappen wordt een dichte deur.')
+        ->toContain('<input type="hidden" name="destination" value="">');
+});
+
+it('deletes a draft article with one confirmation', function (): void {
+    $article = Page::factory()->article($this->overview)->at('/nieuws/concept')->create(['title' => 'Concept']);
+
+    expect(articleScreen($article))->toContain('href="/made-cms/news/'.$article->id.'?delete=confirm#made-cms-weghalen-dialoog"')
+        ->and((string) $this->get('made-cms/news/'.$article->id.'?delete=confirm')->getContent())
+        ->toContain('Concept verwijderen</span>')
+        ->toContain('Dit bericht stond nog niet op de site en niets wijst ernaar. Er hoeft dus niets doorgestuurd te worden.')
+        ->toContain('Concept verdwijnt uit Nieuws. Het stond nog niet op de site.')
+        ->toContain('30 dagen terug te zetten, daarna is het echt weg.')
+        ->not->toContain('stap 1 van 2');
+});
+
+it('reads as many queries for the screen of an article with more articles beside it', function (): void {
+    $article = settledArticle($this->overview);
+    // The first screen notes the version the site runs once (Wat is er nieuw), so the counting starts at the second.
+    articleScreen($article);
+    $queries = 0;
+    DB::listen(function (QueryExecuted $query) use (&$queries): void {
+        $queries++;
+    });
+    $count = function () use (&$queries, $article): int {
+        $queries = 0;
+        articleScreen($article);
+
+        return $queries;
+    };
+
+    $few = $count();
+    Page::factory()->article($this->overview)->published()->withStrips([storedStrip()])->count(20)->create()
+        ->each(fn (Page $page) => $page->route()->create(['path' => '/nieuws/bericht-'.$page->id]));
+
+    expect($count())->toBe($few);
 });

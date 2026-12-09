@@ -6,6 +6,7 @@ namespace Made\CmsPackage\Http\Controllers\Content;
 
 use Illuminate\Http\RedirectResponse;
 use Made\CmsPackage\Content\Actions\RestorePage;
+use Made\CmsPackage\Content\Exceptions\OverviewPageMissing;
 use Made\CmsPackage\Content\Exceptions\OverviewPageTaken;
 use Made\CmsPackage\Content\Exceptions\PageNotDeleted;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
@@ -34,6 +35,8 @@ final class RestorePageController
             $request->reject('restore', 'not_deleted');
         } catch (OverviewPageTaken) {
             $request->reject('restore', 'restore_type_taken');
+        } catch (OverviewPageMissing) {
+            $request->reject('restore', 'restore_overview');
         }
 
         return PageRedirect::restored($restored);

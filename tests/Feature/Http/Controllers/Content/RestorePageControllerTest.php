@@ -88,3 +88,30 @@ it('refuses the overview page of a collection once another page lists its articl
         ->assertRedirect('/made-cms/pages')
         ->assertSessionHasErrors(['restore' => 'Een andere pagina heeft de soort van deze pagina inmiddels. Geef die eerst een andere soort.']);
 });
+
+it('restores an article under the overview page and goes to the news screen', function (): void {
+    useCollections();
+    $article = Page::factory()->article(newsOverview())->published()->at('/nieuws/open-dag')->create(['title' => 'Open *dag*', 'slug' => 'open-dag']);
+    DeletePage::run($article);
+
+    $this->post('made-cms/pages/'.$article->id.'/restore')->assertRedirect('/made-cms/news');
+
+    expect(Page::query()->with('route')->find($article->id)?->route?->path)->toBe('/nieuws/open-dag');
+
+    $this->get('made-cms/news')->assertSee('Open dag is teruggezet.');
+});
+
+it('refuses an article once there is no overview page, in the words of an article', function (): void {
+    useCollections();
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->at('/nieuws/open-dag')->create(['slug' => 'open-dag']);
+    DeletePage::run($article);
+    Page::query()->whereKey($overview->id)->toBase()->update(['type' => null]);
+
+    $this->from('/made-cms/news')
+        ->post('made-cms/pages/'.$article->id.'/restore')
+        ->assertRedirect('/made-cms/news')
+        ->assertSessionHasErrors(['restore' => 'Er is geen pagina voor je nieuws meer om het bericht onder terug te zetten. Maak die pagina eerst.']);
+
+    expect(Page::query()->find($article->id))->toBeNull();
+});

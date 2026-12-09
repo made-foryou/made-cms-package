@@ -27,8 +27,15 @@
         </div>
         <div class="kop-acties">
             <div class="knoppen">
+                <form method="post" action="{{ $duplicateUrl }}">
+                    @csrf
+                    <button type="submit" class="knop stil">{{ $words->text('duplicate') }}</button>
+                </form>
                 <a class="knop" href="{{ $editUrl }}">{{ $words->text('edit') }}</a>
             </div>
+            @error('duplicate')
+                <p class="veld-fout" role="alert">{{ $message }}</p>
+            @enderror
         </div>
     </section>
 
@@ -49,6 +56,8 @@
             @include('made-cms-package-launcher::cms.pages.partials.share')
 
             @include('made-cms-package-launcher::cms.pages.partials.versions')
+
+            @include('made-cms-package-launcher::cms.pages.partials.remove', ['hideable' => false])
         </div>
 
         @include('made-cms-package-launcher::cms.pages.partials.summary')

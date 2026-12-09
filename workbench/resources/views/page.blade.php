@@ -5,13 +5,21 @@
     page without the menus of the workbench (WorkbenchServiceProvider), so it stays as they know it. An article of the
     news (MADE-243) has its title as its main heading, with emphasis, under a link back to its overview page, and above
     its strips its date, author, reading time, photo and summary (MADE-244, Http\Site\Article), the reading time from
-    the number of words at 200 a minute.
+    the number of words at 200 a minute. Its breadcrumb is the page it hangs under, a link while that page is published,
+    and the main menu marks that page as the current one.
+
+    The overview page of the news (MADE-249) shows its own strips and below them the articles the route hands it
+    ($news, a paginator of Http\Site\Article): on its first page the planned ones as "Binnenkort" (title, moment and
+    photo, never a link), then a card per article and the way to the newer and the older articles.
 --}}
 @php
     $showMenus = app(\Made\CmsPackage\Content\Menus\Menus::class)->has('footer');
     $mainMenu = $showMenus ? \Made\CmsPackage\Content\Actions\ListMenuPages::run()->roots : [];
     $footerMenu = $showMenus ? \Made\CmsPackage\Content\Actions\ListMenuPages::run('footer')->roots : [];
     $article = $page->collection === null ? null : \Made\CmsPackage\Http\Site\Article::of($page);
+    $current = $article?->overview['id'] ?? $page->id;
+    $news ??= null;
+    $planned ??= [];
 @endphp
 <!DOCTYPE html>
 <html lang="nl">
@@ -52,6 +60,13 @@
         .bericht__gegevens { margin: 0 0 1em; color: #5e5b4f; font-size: .9em; }
         .bericht__foto { display: block; width: 100%; max-width: 760px; height: auto; }
         .bericht__samenvatting { max-width: 760px; font-size: 1.15em; }
+        .nieuws { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 24px; margin: 0; padding: 0; list-style: none; }
+        .nieuws__foto { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+        .nieuws__titel { margin: .3em 0; font-size: 1.15em; }
+        .nieuws__titel em { font-style: normal; color: #b4532a; }
+        .nieuws__datum, .nieuws__binnenkort { color: #5e5b4f; font-size: .9em; }
+        .nieuws__paginas { display: flex; gap: 1.2em; margin: 2em 0; }
+        .menu [aria-current="page"] { font-weight: 700; }
     </style>
 </head>
 <body>
@@ -61,11 +76,11 @@
                 <ul class="menu">
                     @foreach ($mainMenu as $item)
                         <li>
-                            <a href="{{ $item->path?->value }}">{{ $item->title }}</a>
+                            <a href="{{ $item->path?->value }}" @if ($item->id === $current) aria-current="page" @endif>{{ $item->title }}</a>
                             @if ($item->children !== [])
                                 <ul>
                                     @foreach ($item->children as $child)
-                                        <li><a href="{{ $child->path?->value }}">{{ $child->title }}</a></li>
+                                        <li><a href="{{ $child->path?->value }}" @if ($child->id === $current) aria-current="page" @endif>{{ $child->title }}</a></li>
                                     @endforeach
                                 </ul>
                             @endif
@@ -79,7 +94,15 @@
     <main>
         @if ($article !== null)
             <article>
-                <p class="kruimelpad"><a href="{{ $page->parent?->route?->path }}">{{ $page->parent?->title }}</a></p>
+                @if ($article->overview !== null)
+                    <p class="kruimelpad">
+                        @if ($article->overview['href'] !== null)
+                            <a href="{{ $article->overview['href'] }}">{{ $article->overview['title'] }}</a>
+                        @else
+                            {{ $article->overview['title'] }}
+                        @endif
+                    </p>
+                @endif
                 <h1 class="bericht__titel"><x-made-cms::emphasis :text="$article->title" /></h1>
                 <p class="bericht__gegevens">
                     @if ($article->date !== null)
@@ -100,6 +123,61 @@
             </article>
         @else
             <x-made-cms::strips :page="$page" />
+        @endif
+
+        @if ($news !== null)
+            @if ($planned !== [])
+                <section aria-labelledby="binnenkort">
+                    <h2 id="binnenkort">Binnenkort</h2>
+                    <ul class="nieuws">
+                        @foreach ($planned as $soon)
+                            <li class="nieuws__bericht" data-binnenkort="{{ $soon->id }}">
+                                @if ($soon->photo !== null)
+                                    <img class="nieuws__foto" src="{{ $soon->photo['url'] }}" @if ($soon->photo['srcset'] !== null) srcset="{{ $soon->photo['srcset'] }}" sizes="(min-width: 800px) 240px, 100vw" @endif alt="{{ $soon->photo['alt'] }}" width="{{ $soon->photo['width'] }}" height="{{ $soon->photo['height'] }}" loading="lazy">
+                                @endif
+                                <h3 class="nieuws__titel"><x-made-cms::emphasis :text="$soon->title" /></h3>
+                                <p class="nieuws__binnenkort">Verschijnt op <time datetime="{{ $soon->date->toIso8601String() }}">{{ $soon->date->locale('nl')->isoFormat('D MMMM [om] HH:mm') }}</time></p>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
+            <section aria-labelledby="berichten">
+                <h2 id="berichten">Berichten</h2>
+                @if ($news->isEmpty())
+                    <p>Nog geen berichten.</p>
+                @else
+                    <ul class="nieuws">
+                        @foreach ($news as $item)
+                            <li class="nieuws__bericht" data-bericht="{{ $item->id }}">
+                                @if ($item->photo !== null)
+                                    <img class="nieuws__foto" src="{{ $item->photo['url'] }}" @if ($item->photo['srcset'] !== null) srcset="{{ $item->photo['srcset'] }}" sizes="(min-width: 800px) 240px, 100vw" @endif alt="{{ $item->photo['alt'] }}" width="{{ $item->photo['width'] }}" height="{{ $item->photo['height'] }}" loading="lazy">
+                                @endif
+                                @if ($item->date !== null)
+                                    <time class="nieuws__datum" datetime="{{ $item->date->toIso8601String() }}">{{ $item->date->locale('nl')->isoFormat('D MMMM YYYY') }}</time>
+                                @endif
+                                <h3 class="nieuws__titel"><a href="{{ $item->href }}"><x-made-cms::emphasis :text="$item->title" /></a></h3>
+                                @if ($item->summary !== null)
+                                    <p>{{ $item->summary }}</p>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+
+                @if ($news->hasPages())
+                    <nav class="nieuws__paginas" aria-label="Meer berichten">
+                        @if ($news->previousPageUrl() !== null)
+                            <a href="{{ $news->previousPageUrl() }}" rel="prev">Nieuwere berichten</a>
+                        @endif
+                        <span>Pagina {{ $news->currentPage() }} van {{ $news->lastPage() }}</span>
+                        @if ($news->nextPageUrl() !== null)
+                            <a href="{{ $news->nextPageUrl() }}" rel="next">Oudere berichten</a>
+                        @endif
+                    </nav>
+                @endif
+            </section>
         @endif
     </main>
 

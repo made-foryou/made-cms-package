@@ -8,8 +8,11 @@ use Illuminate\Support\Facades\Route;
 use Made\CmsPackage\Access\Data\UpdateMail;
 use Made\CmsPackage\Access\Notifications\LoginCodeNotification;
 use Made\CmsPackage\Access\Notifications\SiteUpdatedNotification;
+use Made\CmsPackage\Content\Collections\Collections;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Http\Site\Article;
+use Made\CmsPackage\Http\Site\PlannedArticle;
 use Made\CmsPackage\Support\Locale;
 use Made\CmsPackage\Support\ReleaseNote;
 use Made\CmsPackage\Support\ReleaseNoteItem;
@@ -66,5 +69,16 @@ Route::get('werkbank/mail/update', fn (Request $request) => $mail((new SiteUpdat
     url: Site::url(route('made-cms-package.whats-new', [], false)),
 ))->toMail(new AnonymousNotifiable), $request));
 
-// Routes of the site go above this line: the CMS pages take every address that is left.
-Route::madeCms(fn (Page $page) => view('page', ['page' => $page]));
+// Routes of the site go above this line: the CMS pages take every address that is left. The overview page of the news
+// (MADE-249) gets a page of the articles, three to a page to show the pages, and on its first page the articles that
+// are planned; a page past the last answers 404, as the site decides.
+Route::madeCms(function (Page $page) {
+    $news = app(Collections::class)->ofOverviewType($page->type ?? '') === null ? null : Article::paginate(3);
+    abort_if($news !== null && $news->currentPage() > $news->lastPage(), 404);
+
+    return view('page', [
+        'page' => $page,
+        'news' => $news,
+        'planned' => $news !== null && $news->onFirstPage() ? PlannedArticle::all() : [],
+    ]);
+});

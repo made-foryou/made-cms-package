@@ -79,6 +79,7 @@ final class OpenNewsOverview
             title: $page->title,
             path: $page->route === null ? null : PagePath::fromString($page->route->path),
             state: ArticleState::of($page->status, $page->publish_at),
+            takenOff: ArticleState::takenOff($page->status, $page->dated_at),
             hasDraft: $page->draft_strips !== null,
             isEmpty: CheckPageEmpty::run($page),
             datedAt: $page->dated_at,

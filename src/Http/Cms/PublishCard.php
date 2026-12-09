@@ -19,7 +19,7 @@ use Made\CmsPackage\Support\Locale;
  * and redirects to it. A live article offers no planning of its changes: those are published in the edit shell, a plan
  * made elsewhere is shown with the way to change or take it away.
  *
- * @phpstan-type Schedule array{url: string, label: string, save: string, value: string|null, zone: string|null, cancel: bool}
+ * @phpstan-type Schedule array{url: string, label: string, moment: string, save: string, value: string|null, zone: string|null, cancel: bool}
  * @phpstan-type Offline array{url: string, confirm: string, button: string}
  * @phpstan-type Date array{text: string, hint: string, change: array{url: string, value: string, max: string}|null}
  */
@@ -144,6 +144,8 @@ final class PublishCard
         return [
             'url' => NewsLinks::schedule($article),
             'label' => $words->text($plan === null ? 'publish.schedule' : 'publish.reschedule'),
+            // An article taken off the site comes back at the moment; it appeared before.
+            'moment' => $words->text(ArticleState::takenOff($article->status, $article->dated_at) ? 'publish.moment_back' : 'publish.moment'),
             'save' => $words->text($plan === null ? 'publish.schedule' : 'publish.reschedule_save'),
             'value' => $plan === null ? null : Day::input($plan),
             'zone' => $zone === 'Europe/Amsterdam' ? null : $words->text('publish.zone', ['zone' => $zone]),

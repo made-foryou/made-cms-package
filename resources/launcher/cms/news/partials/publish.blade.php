@@ -39,7 +39,7 @@
                     @csrf
                     @method('PUT')
                     <div @class(['veld', 'fout' => $scheduleOpen])>
-                        <label for="made-cms-publish_at">{{ $words->text('publish.moment') }}</label>
+                        <label for="made-cms-publish_at">{{ $schedule['moment'] }}</label>
                         <input id="made-cms-publish_at" type="datetime-local" name="publish_at" value="{{ old('publish_at', $schedule['value']) }}" step="60" required @if ($schedule['zone'] !== null) aria-describedby="made-cms-publish_at-hint" @endif @if ($scheduleOpen) aria-invalid="true" aria-errormessage="made-cms-publish_at-fout" @endif>
                         @error('publish_at')
                             <p class="veld-fout" id="made-cms-publish_at-fout">{{ $message }}</p>

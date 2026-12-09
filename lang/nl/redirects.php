@@ -75,7 +75,7 @@ return [
             'not_found' => '{0} sindsdien niemand|{1} 1 keer een dichte deur in 30 dagen|[2,*] :count keer een dichte deur in 30 dagen',
             'chain' => 'Ketting: :hops. Herstellen laat hem direct naar :end wijzen.',
             'loops' => 'Lus: :hops stuurt bezoekers terug. Kies een andere bestemming.',
-            'draft' => ':title is nog een concept: bezoekers vinden een dichte deur tot je hem publiceert.',
+            'draft' => ':title staat niet op de site: bezoekers vinden een dichte deur tot je hem publiceert.',
             'in_bin' => ':title ligt in de prullenbak: bezoekers vinden een dichte deur.',
             'gone' => 'De pagina bestaat niet meer: bezoekers vinden een dichte deur.',
             'broken' => ':Problem: bezoekers komen er niet terecht.',

@@ -391,6 +391,7 @@ return [
             'name' => '‘:name’',
             'number' => 'Version :number',
             'live' => 'live now',
+            'last_live' => 'live last',
             'restore' => 'Restore',
             'restore_label' => 'Restore version :number',
             'confirm' => 'Your draft goes: what is not live yet, you lose.',

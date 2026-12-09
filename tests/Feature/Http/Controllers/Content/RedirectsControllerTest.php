@@ -228,6 +228,17 @@ it('says of a redirect to an address the check found broken why visitors do not 
         ->toContain('<span class="pil let-op">Werkt niet</span>');
 });
 
+it('says of a redirect to a page that is not on the site that visitors find a dead door, also for an article taken off it', function (): void {
+    redirectsScreenSite();
+    $article = Page::factory()->article(Page::factory()->published()->at('/nieuws')->create())->datedAt(now()->subWeek())
+        ->at('/nieuws/open-dag')->create(['title' => 'Open dag']);
+    Redirect::factory()->at('/open-dag')->toPage($article)->create();
+
+    expect(redirectsScreen('?filter=broken'))
+        ->toContain('Open dag staat niet op de site: bezoekers vinden een dichte deur tot je hem publiceert.')
+        ->not->toContain('is nog een concept');
+});
+
 it('opens a redirect to change with its use, who made it, and the choices of one past its last day', function (): void {
     $site = redirectsScreenSite();
 

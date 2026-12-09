@@ -163,12 +163,17 @@ final class ShowArticleResponse
         $planned = $article->publish_at;
         $author = $article->author_id === null ? null : ($names[$article->author_id] ?? null);
         $fields = array_sum(array_map(static fn (EditableStrip $strip): int => $strip->fields, $strips->strips));
+        // An article taken off the site keeps the day it appeared, also when it is planned to come back.
+        $takenOff = ArticleState::takenOff($article->status, $article->dated_at);
+        $dated = [$words->text('summary.dated'), $appeared === null ? $words->text('summary.unknown') : Day::date($appeared, $locale)];
 
         [$line, $when] = match (true) {
             $state === ArticleState::Live => [
                 $appeared === null ? $words->text('summary.line.live_unknown') : $words->text('summary.line.live', ['date' => Day::date($appeared, $locale)]),
-                [$words->text('summary.dated'), $appeared === null ? $words->text('summary.unknown') : Day::date($appeared, $locale)],
+                $dated,
             ],
+            $takenOff && $state === ArticleState::Planned && $planned !== null => [$words->text('summary.line.returns', ['moment' => Day::at($planned, $locale)]), $dated],
+            $takenOff => [$words->text('summary.line.offline'), $dated],
             $state === ArticleState::Planned && $planned !== null => [
                 $words->text('summary.line.planned', ['moment' => Day::at($planned, $locale)]),
                 [$words->text('summary.appears'), Day::moment($planned, $locale)],
@@ -199,7 +204,7 @@ final class ShowArticleResponse
     /**
      * The card "In de lijst" (design 3.1): a sketch of the article in the list of the site beside the photo field and
      * the summary. The sketch keeps the title the server drew, which is typed in "De basis"; its date line says when
-     * the article appeared or will. The photo field does not measure yet (MADE-252).
+     * the article appeared, also one taken off the site, or will. The photo field does not measure yet (MADE-252).
      *
      * @param  list<Screen>  $screens
      * @return array{
@@ -226,7 +231,7 @@ final class ShowArticleResponse
             screens: $screens,
         );
         $date = match (true) {
-            $state === ArticleState::Live => $appeared === null ? $words->text('summary.unknown') : Day::date($appeared, $locale),
+            $state === ArticleState::Live || $article->dated_at !== null => $appeared === null ? $words->text('summary.unknown') : Day::date($appeared, $locale),
             $state === ArticleState::Planned && $article->publish_at !== null => $words->text('listing.planned', ['date' => Day::date($article->publish_at, $locale)]),
             default => (string) __('made-cms-package::news.new.listing.sketch_date', [], $locale),
         };

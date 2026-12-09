@@ -106,12 +106,24 @@ it('gives the facts of an article that a row shows', function (): void {
         ->and($listed->title)->toBe('Open *dag*')
         ->and($listed->path?->value)->toBe('/nieuws/open-dag')
         ->and($listed->state)->toBe(ArticleState::Live)
+        ->and($listed->takenOff)->toBeFalse()
         ->and($listed->hasDraft)->toBeTrue()
         ->and($listed->isEmpty)->toBeFalse()
         ->and($listed->datedAt?->equalTo(now()->subDay()->startOfSecond()))->toBeTrue()
         ->and($listed->authorId)->toBe($author->id)
         ->and($listed->updatedBy)->toBe($editor->id)
         ->and($listed->photoId)->toBe($photo->id);
+});
+
+it('says which article not on the site was taken off it', function (): void {
+    $page = newsOverview();
+    $offline = Page::factory()->article($page)->at('/nieuws/toernooi')->datedAt(now()->subWeek())->create();
+    Page::factory()->article($page)->at('/nieuws/jeugd')->create();
+
+    $upcoming = OpenNewsOverview::run(new News, new NewsSearch)->upcoming;
+
+    expect(array_map(static fn (ListedArticle $article): array => [$article->id === $offline->id, $article->takenOff], $upcoming))
+        ->toEqualCanonicalizing([[true, true], [false, false]]);
 });
 
 it('counts the articles of every status over the whole collection, even a status without articles', function (): void {

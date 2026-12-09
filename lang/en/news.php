@@ -30,6 +30,7 @@ return [
             'changes' => 'with changes in draft',
             'changes_never' => '{1} 1 never published|[0,*] :count never published',
             'changes_live' => '{1} 1 live with changes|[0,*] :count live with changes',
+            'changes_offline' => '{1} 1 taken off the site|[0,*] :count taken off the site',
             'changes_none' => 'everything is published',
             'attention' => '{1} needs attention|[0,*] need attention',
             'attention_none' => 'nothing needs attention',
@@ -64,7 +65,7 @@ return [
             'status' => 'Status',
         ],
         'notes' => [
-            'status' => 'Draft: never published.',
+            'status' => 'Draft: not on the site.',
         ],
         'count' => '{1} :found of 1 article|[0,*] :found of :total articles',
         // Only for a screen reader, without a search.
@@ -76,6 +77,8 @@ return [
     'notes' => [
         'planned' => 'appears :moment',
         'changes_planned' => 'changes appear :moment',
+        'returns' => 'comes back :moment',
+        'offline' => 'taken off the site',
     ],
     // Before a page lists the articles.
     'setup' => [
@@ -157,8 +160,8 @@ return [
         ],
         'tip' => [
             'heading' => 'What is handiest now',
-            'text' => 'Open the article on the site and fill it with strips: text, photos and buttons. Press Publish when it is right. Rather put it online later? Then choose Schedule.',
-            'with_strips' => 'Open the article on the site: it already starts with :strips. Write your text and press Publish when it is right. Rather put it online later? Then choose Schedule.',
+            'text' => 'Open the article on the site and fill it with strips: text, photos and buttons. Press Publish when it is right. Rather put it online later? Then choose Schedule with the article.',
+            'with_strips' => 'Open the article on the site: it already starts with :strips. Write your text and press Publish when it is right. Rather put it online later? Then choose Schedule with the article.',
         ],
         'and' => ' and ',
         'write' => 'Write it on the site now',
@@ -201,6 +204,7 @@ return [
             'reschedule' => 'Change the moment',
             'reschedule_save' => 'Save the moment',
             'moment' => 'Appears on',
+            'moment_back' => 'Comes back on',
             'zone' => 'Time in :zone.',
             'unschedule' => 'Remove the schedule',
             'offline_action' => 'Take off the site',
@@ -241,6 +245,10 @@ return [
         'slug' => [
             'hint' => 'The last part of the address. Left empty, it is made from the title.',
             'hint_published' => 'The last part of the address. Change it and the old address sends visitors on by itself.',
+            'hint_offline' => 'The last part of the address. Change it and the old address sends visitors on once the article is live again.',
+        ],
+        'moved' => [
+            'forwarded_offline' => ':from sends visitors to :to once the article is live again.',
         ],
         'author' => [
             'label' => 'Writer',
@@ -268,7 +276,7 @@ return [
                     'meta' => 'A strip stopped it; the draft is still there.',
                 ],
                 'publication_overdue' => [
-                    'action' => 'See it at News',
+                    'action' => 'Publish it below',
                 ],
                 'image_without_alt' => [
                     'title' => '{1} Photo in the text without an alt text|[2,*] :count photos in the text without an alt text',
@@ -345,6 +353,8 @@ return [
                 'live_unknown' => 'Live.',
                 'planned' => 'Appears :moment.',
                 'draft' => 'Draft: not on the site yet.',
+                'offline' => 'Taken off the site: visitors do not see it. Publish it again when you like.',
+                'returns' => 'Comes back :moment.',
             ],
             'state' => 'Status',
             'dated' => 'Appeared',

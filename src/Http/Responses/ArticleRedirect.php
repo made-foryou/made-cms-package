@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Made\CmsPackage\Content\Data\UpdatedPage;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Http\Cms\NewsLinks;
+use Made\CmsPackage\Http\Cms\PageScreen;
 use Made\CmsPackage\Http\Cms\PublicationChange;
 
 final class ArticleRedirect
@@ -26,7 +27,7 @@ final class ArticleRedirect
     private const string BASICS_SAVED = 'made-cms-package.article_basics_saved';
 
     /** The card "Publiceren" on the screen of an article, where its forms and their refusals go back to. */
-    public const string PUBLICATION = 'made-cms-publiceren';
+    public const string PUBLICATION = PageScreen::PUBLICATION;
 
     /** The flash that makes the card "Publiceren" of an article say once what it did: the article and the change. */
     private const string PUBLICATION_CHANGED = 'made-cms-package.article_publication';

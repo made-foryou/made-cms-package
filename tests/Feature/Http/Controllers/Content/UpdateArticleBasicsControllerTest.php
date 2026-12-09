@@ -77,6 +77,19 @@ it('says on the card that the old address of a live article sends its visitors o
         ->not->toContain('data-saved-stand');
 });
 
+it('says the old address of an article taken off the site sends its visitors on once it is back', function (): void {
+    $article = Page::factory()->article($this->overview)->datedAt(CarbonImmutable::parse('2026-10-15 09:00'))->at('/nieuws/toernooi')
+        ->create(['title' => 'Toernooi', 'slug' => 'toernooi', 'author_id' => $this->writer->id]);
+
+    saveArticleBasics($article, ['title' => 'Toernooi', 'slug' => 'toernooi-2026'])
+        ->assertRedirect('/made-cms/news/'.$article->id.'#made-cms-basis');
+
+    expect((string) $this->get('made-cms/news/'.$article->id)->getContent())
+        ->toContain('/nieuws/toernooi stuurt door naar /nieuws/toernooi-2026 zodra het bericht weer live staat.')
+        ->toContain('Het laatste stuk van het adres. Verander je dit, dan stuurt het oude adres door zodra het bericht weer live staat.')
+        ->not->toContain('stuurt nu door');
+});
+
 it('refuses what it cannot save under its field, back at the card with what was typed', function (array $fields, string $field, string $message): void {
     saveArticleBasics($this->article, ['title' => 'Andere titel', 'author_shown' => '0', ...$fields])
         ->assertRedirect('/made-cms/news/'.$this->article->id.'#made-cms-basis')

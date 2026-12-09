@@ -20,6 +20,9 @@ final class PageScreen
      */
     public const array SCREENS = [Screen::Pages, Screen::News];
 
+    /** The card "Publiceren" on the screen of an article, where its publication is planned. */
+    public const string PUBLICATION = 'made-cms-publiceren';
+
     public static function of(Page $page): Screen
     {
         return $page->collection === null ? Screen::Pages : Screen::News;
@@ -43,16 +46,11 @@ final class PageScreen
     }
 
     /**
-     * Where the planned publication of a page is changed: the basics of a page of the tree, the news screen for an
+     * Where the planned publication of a page is changed: the basics of a page of the tree, the card "Publiceren" of an
      * article.
      */
     public static function schedule(Page $page): string
     {
-        return $page->collection === null ? PageLinks::basics($page) : self::news();
-    }
-
-    private static function news(): string
-    {
-        return request()->getBaseUrl().route('made-cms-package.screens.'.Screen::News->value, [], false);
+        return $page->collection === null ? PageLinks::basics($page) : NewsLinks::show($page).'#'.self::PUBLICATION;
     }
 }

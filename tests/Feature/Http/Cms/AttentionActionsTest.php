@@ -89,10 +89,10 @@ it('points the content of an article at the edit shell for an editor who opens t
         ->and(AttentionActions::url(attentionItem($reason), $article, [Screen::Pages]))->toBeNull();
 })->with([AttentionReason::StaleDraft, AttentionReason::UnpublishedChanges, AttentionReason::Empty, AttentionReason::PublicationFailed]);
 
-it('points a planned publication of an article that is late at the news, where it is planned', function (): void {
+it('points a planned publication of an article that is late at its card Publiceren, where it is planned', function (): void {
     $article = Page::factory()->article(newsOverview())->create();
 
-    expect(AttentionActions::url(attentionItem(AttentionReason::PublicationOverdue), $article, [Screen::News]))->toBe('/made-cms/news');
+    expect(AttentionActions::url(attentionItem(AttentionReason::PublicationOverdue), $article, [Screen::News]))->toBe('#made-cms-publiceren');
 });
 
 it('points the photo and the summary of an article at its card In de lijst', function (AttentionReason $reason): void {

@@ -30,6 +30,7 @@ return [
             'changes' => 'met wijzigingen in concept',
             'changes_never' => '{1} 1 nog nooit gepubliceerd|[0,*] :count nog nooit gepubliceerd',
             'changes_live' => '{1} 1 live met wijzigingen|[0,*] :count live met wijzigingen',
+            'changes_offline' => '{1} 1 van de site gehaald|[0,*] :count van de site gehaald',
             'changes_none' => 'alles is gepubliceerd',
             'attention' => '{1} vraagt aandacht|[0,*] vragen aandacht',
             'attention_none' => 'niets vraagt aandacht',
@@ -64,7 +65,7 @@ return [
             'status' => 'Status',
         ],
         'notes' => [
-            'status' => 'Concept: nog nooit gepubliceerd.',
+            'status' => 'Concept: niet op de site.',
         ],
         'count' => '{1} :found van 1 bericht|[0,*] :found van :total berichten',
         // Only for a screen reader, without a search.
@@ -76,6 +77,8 @@ return [
     'notes' => [
         'planned' => 'verschijnt :moment',
         'changes_planned' => 'wijzigingen verschijnen :moment',
+        'returns' => 'komt terug :moment',
+        'offline' => 'van de site gehaald',
     ],
     // Before a page lists the articles.
     'setup' => [
@@ -157,8 +160,8 @@ return [
         ],
         'tip' => [
             'heading' => 'Wat nu het handigst is',
-            'text' => 'Open het bericht op de site en vul het met stroken: tekst, foto’s en knoppen. Druk op Publiceren als het goed is. Liever op een later moment online? Kies dan Inplannen.',
-            'with_strips' => 'Open het bericht op de site: het begint al met :strips. Schrijf je tekst en druk op Publiceren als het goed is. Liever op een later moment online? Kies dan Inplannen.',
+            'text' => 'Open het bericht op de site en vul het met stroken: tekst, foto’s en knoppen. Druk op Publiceren als het goed is. Liever op een later moment online? Kies dan Inplannen bij het bericht.',
+            'with_strips' => 'Open het bericht op de site: het begint al met :strips. Schrijf je tekst en druk op Publiceren als het goed is. Liever op een later moment online? Kies dan Inplannen bij het bericht.',
         ],
         'and' => ' en ',
         'write' => 'Nu schrijven op de site',
@@ -201,6 +204,7 @@ return [
             'reschedule' => 'Moment wijzigen',
             'reschedule_save' => 'Moment opslaan',
             'moment' => 'Verschijnt op',
+            'moment_back' => 'Komt terug op',
             'zone' => 'Tijd in :zone.',
             'unschedule' => 'Planning weghalen',
             'offline_action' => 'Van de site halen',
@@ -241,6 +245,10 @@ return [
         'slug' => [
             'hint' => 'Het laatste stuk van het adres. Leeg laten maakt het van de titel.',
             'hint_published' => 'Het laatste stuk van het adres. Verander je dit, dan stuurt het oude adres vanzelf door.',
+            'hint_offline' => 'Het laatste stuk van het adres. Verander je dit, dan stuurt het oude adres door zodra het bericht weer live staat.',
+        ],
+        'moved' => [
+            'forwarded_offline' => ':from stuurt door naar :to zodra het bericht weer live staat.',
         ],
         'author' => [
             'label' => 'Schrijver',
@@ -268,7 +276,7 @@ return [
                     'meta' => 'Een strook hield het tegen; het concept staat nog klaar.',
                 ],
                 'publication_overdue' => [
-                    'action' => 'Bekijk het bij Nieuws',
+                    'action' => 'Publiceer het hieronder',
                 ],
                 'image_without_alt' => [
                     'title' => '{1} Foto in de tekst zonder alt-tekst|[2,*] :count foto’s in de tekst zonder alt-tekst',
@@ -345,6 +353,8 @@ return [
                 'live_unknown' => 'Live.',
                 'planned' => 'Verschijnt :moment.',
                 'draft' => 'Concept: nog niet op de site.',
+                'offline' => 'Van de site gehaald: bezoekers zien het niet. Publiceer het weer als je wilt.',
+                'returns' => 'Komt terug :moment.',
             ],
             'state' => 'Status',
             'dated' => 'Verschenen',

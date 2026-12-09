@@ -75,7 +75,7 @@ return [
             'not_found' => '{0} nobody since|{1} a dead door once in 30 days|[2,*] a dead door :count times in 30 days',
             'chain' => 'Chain: :hops. Fixing it points it straight at :end.',
             'loops' => 'Loop: :hops sends visitors back. Choose another destination.',
-            'draft' => ':title is still a draft: visitors find a dead door until you publish it.',
+            'draft' => ':title is not on the site: visitors find a dead door until you publish it.',
             'in_bin' => ':title is in the bin: visitors find a dead door.',
             'gone' => 'The page no longer exists: visitors find a dead door.',
             'broken' => ':Problem: visitors do not get there.',

@@ -295,6 +295,33 @@ describe('the column "In het kort"', function (): void {
             ->toContain('<dt>Schrijver</dt><dd>niemand</dd>')
             ->toContain('<dt>Foto</dt><dd>nog geen</dd>');
     });
+
+    it('says an article taken off the site is off it, and keeps the day it appeared', function (): void {
+        $article = settledArticle($this->overview);
+        TakeArticleOffline::run($article);
+
+        expect(articleScreen($article))
+            ->toContain('<p class="paginakort-regel">Van de site gehaald: bezoekers zien het niet. Publiceer het weer als je wilt.</p>')
+            ->toContain('<dt>Status</dt><dd>Concept</dd>')
+            ->toContain('<dt>Verschenen</dt><dd>15 oktober</dd>')
+            ->toContain('<span class="deellink-domein">15 oktober</span>')
+            ->toContain('<label for="made-cms-publish_at">Komt terug op</label>')
+            ->not->toContain('nog niet op de site')
+            ->not->toContain('Verschijnt');
+    });
+
+    it('says an article taken off the site and planned again comes back, under the day it appeared', function (): void {
+        $article = settledArticle($this->overview);
+        TakeArticleOffline::run($article);
+        $article->refresh()->forceFill(['publish_at' => CarbonImmutable::parse('2026-11-01 09:00')])->save();
+
+        expect(articleScreen($article))
+            ->toContain('<p class="paginakort-regel">Komt terug op 1 november om 09:00.</p>')
+            ->toContain('<dt>Status</dt><dd>Ingepland</dd>')
+            ->toContain('<dt>Verschenen</dt><dd>15 oktober</dd>')
+            ->toContain('<span class="deellink-domein">15 oktober</span>')
+            ->not->toContain('Verschijnt');
+    });
 });
 
 it('lists the versions with the way back, as the screen of a page does', function (): void {
@@ -453,4 +480,26 @@ it('opens the form of a refused moment or date again, with what was typed', func
         ->toContain('<details class="openklap" open>')
         ->toContain('name="dated_on" value="2026-12-01"')
         ->toContain('Kies vandaag of een dag ervoor.');
+});
+
+it('says which version of an article taken off the site was live last, without putting that one back', function (): void {
+    $article = settledArticle($this->overview);
+    PageVersion::factory()->create(['page_id' => $article->id, 'number' => 1, 'published_at' => CarbonImmutable::parse('2026-10-15 10:12')]);
+    PageVersion::factory()->create(['page_id' => $article->id, 'number' => 2, 'published_at' => CarbonImmutable::parse('2026-10-20 14:12')]);
+    TakeArticleOffline::run($article);
+
+    $screen = articleScreen($article);
+
+    expect($screen)->toContain('Versie 2 · 20 oktober, 14:12 · stond laatst live')
+        ->not->toContain('nu live')
+        ->not->toContain('/made-cms/pages/'.$article->id.'/versions/2/restore')
+        ->toContain('/made-cms/pages/'.$article->id.'/versions/1/restore');
+});
+
+it('says an article taken off the site without versions gets one at its next publication', function (): void {
+    $article = settledArticle($this->overview);
+    TakeArticleOffline::run($article);
+
+    expect(articleScreen($article))->toContain('Nog geen versies. De volgende publicatie wordt versie 1.')
+        ->not->toContain('Nog niet gepubliceerd. Elke publicatie');
 });

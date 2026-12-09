@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Http\Cms;
 
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Content\Actions\MeasureShareImage;
@@ -49,7 +50,8 @@ final class PhotoField
      *
      * @param  string  $name  the name of its value in the form: the id of the file, empty for none
      * @param  string  $id  the id its label and its parts start with
-     * @param  string  $texts  the group of its texts in lang/, with its warnings under `notices`
+     * @param  string|list<string>  $texts  the group of its texts in lang/, with its warnings under `notices`; or groups,
+     *                                      its own words first, each text from the first that has it (CardWords::groups())
      * @param  string  $place  where the photo goes, as the picker says it
      * @param  int|null  $value  the id it holds, also of a file that is gone
      * @param  MediaFile|null  $file  the file of that id; null when it is gone or there is none
@@ -63,7 +65,7 @@ final class PhotoField
     public static function make(
         string $name,
         string $id,
-        string $texts,
+        string|array $texts,
         string $place,
         ?int $value,
         ?MediaFile $file,
@@ -172,15 +174,31 @@ final class PhotoField
 
     /**
      * The texts of the field, which share.js fills in too: those of its group, its warnings, and the reasons a file is
-     * refused.
+     * refused. Of more than one group each text comes from the first that has it.
      *
+     * @param  string|list<string>  $groups
      * @return array<string, string>
      */
-    private static function texts(string $group, string $place): array
+    private static function texts(string|array $groups, string $place): array
     {
         $locale = Locale::launcher();
-        $notices = __('made-cms-package::'.$group.'.notices', [], $locale);
-        $text = static fn (string $key): string => (string) __('made-cms-package::'.$group.'.'.$key, [], $locale);
+        $groups = is_string($groups) ? [$groups] : $groups;
+        $notices = [];
+
+        foreach (array_reverse($groups) as $group) {
+            $own = __('made-cms-package::'.$group.'.notices', [], $locale);
+            $notices = is_array($own) ? [...$notices, ...array_map(strval(...), $own)] : $notices;
+        }
+
+        $text = static function (string $key) use ($groups, $locale): string {
+            foreach ($groups as $group) {
+                if (Lang::has('made-cms-package::'.$group.'.'.$key, $locale)) {
+                    return (string) __('made-cms-package::'.$group.'.'.$key, [], $locale);
+                }
+            }
+
+            return (string) __('made-cms-package::'.$groups[0].'.'.$key, [], $locale);
+        };
         $refusals = [];
 
         foreach (ShareImageRefusal::cases() as $refusal) {
@@ -188,7 +206,7 @@ final class PhotoField
         }
 
         return [
-            ...(is_array($notices) ? array_map(strval(...), $notices) : []),
+            ...$notices,
             ...$refusals,
             'label' => $text('label'),
             'hint' => $text('hint'),

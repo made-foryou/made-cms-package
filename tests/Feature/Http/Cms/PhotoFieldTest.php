@@ -92,3 +92,25 @@ it('hands share.js the value, the file and the measures only of a field that mea
         ->and($field['script'])->toBe(LauncherAssetController::url('share.js'))
         ->and(photoField($file, measures: true)['config']['fit'])->toMatchArray(['width' => 1200, 'height' => 630]);
 });
+
+it('takes each text from the first of its groups that has it', function (): void {
+    app('translator')->addLines(['news.show.share.notices.default' => 'Dit bericht gebruikt de standaardafbeelding.'], 'nl', 'made-cms-package');
+
+    $field = PhotoField::make(
+        name: 'share_image',
+        id: 'made-cms-share',
+        texts: ['news.show.share', 'pages.show.share'],
+        place: 'Delen',
+        value: null,
+        file: null,
+        refusal: null,
+        folder: null,
+        screens: [Screen::News],
+        measures: true,
+        fallback: 'http://localhost/standaard.jpg',
+    );
+
+    expect(photoNotices($field))->toBe(['Dit bericht gebruikt de standaardafbeelding.'])
+        ->and($field['texts']['none'])->toBe(__('made-cms-package::pages.show.share.notices.none'))
+        ->and($field['texts']['pick'])->toBe(__('made-cms-package::pages.show.share.pick'));
+});

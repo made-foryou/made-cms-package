@@ -36,6 +36,8 @@ use Made\CmsPackage\Http\Cms\GoogleCard;
 use Made\CmsPackage\Http\Cms\NewsLinks;
 use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\PhotoField;
+use Made\CmsPackage\Http\Cms\PublicationChange;
+use Made\CmsPackage\Http\Cms\PublishCard;
 use Made\CmsPackage\Http\Cms\ShareCard;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Cms\SiteAddress;
@@ -46,9 +48,9 @@ use Made\CmsPackage\Support\Site;
 
 /**
  * One article (Nieuws 3.1–3.3, dark 4.1–4.3): its head with the pill and the way to the site, what it asks for
- * attention, its basics, how it shows in the list, what is in it, how Google and a shared link show it and its versions,
- * in the cards of the screen of a page and the words of an article (CardWords::article()), with the article in short in
- * the column "In het kort".
+ * attention, when visitors see it, its basics, how it shows in the list, what is in it, how Google and a shared link
+ * show it and its versions, in the cards of the screen of a page and the words of an article (CardWords::article()),
+ * with the article in short in the column "In het kort".
  *
  * @phpstan-import-type Photo from PhotoField
  */
@@ -77,7 +79,8 @@ final class ShowArticleResponse
      * @param  bool  $shareSaved  the card of a shared link was saved right before
      * @param  PageHistory  $history  the versions of the article (ListPageVersions)
      * @param  RestoredVersion|null  $restored  what putting a version back did right before
-     * @param  array<int, string>  $names  the names of the author and of the editors who published, by id (NameEditors)
+     * @param  array<int, string>  $names  the names of the author, of the editors who published and of who planned it, by id (NameEditors)
+     * @param  PublicationChange|null  $publication  what the card "Publiceren" did right before
      */
     public static function make(
         Editor $editor,
@@ -104,6 +107,7 @@ final class ShowArticleResponse
         PageHistory $history,
         ?RestoredVersion $restored,
         array $names,
+        ?PublicationChange $publication,
     ): Response {
         $words = CardWords::article();
         $state = ArticleState::of($article->status, $article->publish_at);
@@ -125,6 +129,7 @@ final class ShowArticleResponse
             'listPath' => $overview?->route->path ?? '/',
             'words' => $words,
             'attention' => AttentionCard::make($article, $screens, $attention, $media, $words),
+            'publish' => PublishCard::make($article, $history, $references, $names, $publication, $overview?->route->path ?? '/', $words),
             'basics' => [
                 ...AddressHint::make($article, $screens, $references, $formerAddress, $moved, $words),
                 'url' => NewsLinks::update($article),

@@ -3,14 +3,16 @@
  * "Hoe je link gedeeld wordt" on the screen of a page (design 23, dark 24) and the step of the photo of a new article
  * (design 5.3, 5.4).
  *
- * The preview shows the chosen photo small with a title and a description, which it follows while the editor types:
- * the card of Google (made-cms:meta) or, with config.follow, fields of the form (without a title field, the card "In
- * de lijst" of an article, it keeps the title the server drew). "Kiezen uit media" opens the picker (made-cms:pick), "Uploaden" the file chooser of the upload field of one photo (made-cms:upload-choose), a
- * photo dragged onto the field goes to that upload field too (made-cms:upload-take), and its photo goes to the crop
- * step before it is the choice; "Bijsnijden" opens the crop step for the chosen photo (made-cms:crop) and the cross
- * takes the photo away. The choice goes with the form around it, a plain form: config.submit 'changed' sends only a
- * changed choice (the card), 'always' sends whatever is chosen (the steps). Sending waits for an upload on its way and
- * finishes the field first (made-cms:upload-finish).
+ * The preview shows the chosen photo small with a title and a description, which it follows while the editor types: the
+ * card of Google (made-cms:meta) or, with config.follow, fields of the form (without a title field, the card "In de
+ * lijst" of an article, it keeps the title the server drew). "Kiezen uit media" opens the picker (made-cms:pick),
+ * "Uploaden" the file chooser of the upload field of one photo (made-cms:upload-choose), a photo dragged onto the field
+ * goes to that upload field too (made-cms:upload-take), and its photo goes to the crop step before it is the choice;
+ * "Bijsnijden" opens the crop step for the chosen photo (made-cms:crop) and the cross takes the photo away. The choice
+ * goes with the form around it, a plain form, which hears a new choice as a change of the field (cms.js says "Niet
+ * opgeslagen"): config.submit 'changed' sends only a changed choice (the card Delen), 'always' sends whatever is chosen
+ * (Nieuw bericht, In de lijst). Sending waits for an upload on its way and finishes the field first
+ * (made-cms:upload-finish).
  *
  * With config.fit it measures a photo the way MeasureShareImage does (too small, how much of another shape a link cuts
  * away) and warns with the texts of the server; an svg, a document or a video is never the choice: apps show a photo
@@ -111,10 +113,7 @@ function share(root) {
         cancel: slot('cancel'),
         notices: slot('notices'),
         save: slot('save'),
-        unsaved: slot('unsaved'),
         waiting: slot('waiting'),
-        saved: slot('saved'),
-        savedText: slot('saved-text'),
     };
     const field = ui.upload?.querySelector('[data-upload]') ?? null;
 
@@ -226,7 +225,13 @@ function share(root) {
         const shown = shareable();
         const changed = state.value !== state.stored;
 
-        ui.value.value = state.value === null ? '' : String(state.value);
+        const value = state.value === null ? '' : String(state.value);
+
+        // A value a script sets tells no one: the form hears it as a change (cms.js, "Niet opgeslagen").
+        if (ui.value.value !== value) {
+            ui.value.value = value;
+            ui.value.dispatchEvent(new Event('change', { bubbles: true }));
+        }
 
         // The preview shows what a link shows: the chosen photo small, else the default of the site, else nothing.
         const image = shown ? (file.thumb ?? file.url) : (config.fallback ?? null);
@@ -289,17 +294,8 @@ function share(root) {
             ui.save.disabled = (! always && ! changed) || state.uploading;
         }
 
-        if (ui.unsaved) {
-            ui.unsaved.hidden = ! changed || state.uploading;
-        }
-
         if (ui.waiting) {
             ui.waiting.hidden = ! state.uploading;
-        }
-
-        if (changed) {
-            ui.saved?.remove();
-            ui.savedText?.remove();
         }
     }
 

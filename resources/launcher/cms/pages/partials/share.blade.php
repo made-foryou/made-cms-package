@@ -3,7 +3,7 @@
     screen ($words, CardWords): a shared link as an app shows it (the image that is shared, the domain, and the title
     and the description from the card of Google), and the share image of the page, chosen from the media library,
     uploaded or dragged onto it, with what to warn about (the partial photo-field). It saves on its own with a plain
-    form and holds for the site at once; share.js follows the field and redraws the card.
+    form and holds for the site at once (the partial card-foot); share.js follows the field and redraws the card.
 --}}
 @php
     [$sourceBefore, $sourceAfter] = explode(':link', $words->text('share.source'), 2) + ['', ''];
@@ -13,7 +13,7 @@
         <h2 id="made-cms-share-kop">{{ $words->text('share.heading') }}</h2>
         <span class="sectienoot">{{ $words->text('share.caption') }}</span>
     </div>
-    <form class="formulier" method="post" action="{{ $share['url'] }}" data-share data-config="{{ json_encode($share['config'], JSON_THROW_ON_ERROR) }}">
+    <form class="formulier" method="post" action="{{ $share['url'] }}" data-share data-unsaved data-config="{{ json_encode($share['config'], JSON_THROW_ON_ERROR) }}">
         @csrf
         @method('PUT')
 
@@ -40,14 +40,14 @@
 
         @include('made-cms-package-launcher::cms.partials.photo-field', ['photo' => $share['photo']])
 
-        <div class="deelvoet">
-            <button type="submit" class="knop" data-slot="share-save" disabled>{{ $words->text('save') }}</button>
-            <span class="deelvoet-stand" data-slot="share-unsaved" hidden><span class="bol let" aria-hidden="true"></span>{{ $words->text('share.unsaved') }}</span>
-            <span class="sectienoot" data-slot="share-waiting" hidden>{{ $words->text('share.waiting') }}</span>
-            @if ($share['saved'])
-                <span class="deelvoet-stand" role="status" data-slot="share-saved"><span class="bol goed" aria-hidden="true"></span>{{ $words->text('share.saved') }}</span>
-                <span class="sectienoot" data-slot="share-saved-text">{{ $words->text('share.saved_text') }}</span>
-            @endif
-        </div>
+        @include('made-cms-package-launcher::cms.partials.card-foot', ['foot' => [
+            'save' => $words->text('save'),
+            'unsaved' => $words->text('share.unsaved'),
+            'refused' => false,
+            'saved' => $share['saved'] ? $words->text('share.saved') : null,
+            'savedText' => $share['saved'] ? $words->text('share.saved_text') : null,
+            'waiting' => $words->text('share.waiting'),
+            'disabled' => true,
+        ]])
     </form>
 </section>

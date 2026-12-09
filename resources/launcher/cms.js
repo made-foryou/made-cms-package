@@ -258,6 +258,36 @@ document.querySelectorAll('[data-teller]').forEach((counter) => {
 });
 
 /*
+ * "Niet opgeslagen" on a card that saves on its own (form[data-unsaved], the partial card-foot): it shows while what the
+ * form sends differs from what it held when the screen came, and goes again when the editor types it back; "Opgeslagen"
+ * goes at the first change. A script that sets a field itself (the photo field) tells the form with a change event.
+ * After a refusal the server shows "Niet opgeslagen" itself, and it stays until the form is sent. Without this script
+ * the form is a plain form.
+ */
+
+document.querySelectorAll('form[data-unsaved]').forEach((form) => {
+    const stand = form.querySelector('[data-unsaved-stand]');
+    const refused = stand !== null && ! stand.hidden;
+    const sent = () => JSON.stringify([...new FormData(form)].filter(([name, value]) => typeof value === 'string' && name !== '_token' && name !== '_method'));
+    const held = sent();
+
+    const follow = () => {
+        const changed = refused || sent() !== held;
+
+        if (stand) {
+            stand.hidden = ! changed;
+        }
+
+        if (changed) {
+            form.querySelectorAll('[data-saved-stand]').forEach((element) => element.remove());
+        }
+    };
+
+    form.addEventListener('input', follow);
+    form.addEventListener('change', follow);
+});
+
+/*
  * The card "Hoe Google hem ziet" on the screen of a page (design 15.2) and the panel of the Meta-overzicht (design
  * 9.1): the counters under the title and the description, the result in Google and the hint of the sitemap switch
  * follow what the editor types. The server counts the same way (MeasureMeta): the text on one line, in characters,

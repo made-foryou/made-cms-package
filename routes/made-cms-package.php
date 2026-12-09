@@ -102,10 +102,10 @@ use Made\CmsPackage\Http\Controllers\Content\UpdateSitemapPageController;
 use Made\CmsPackage\Http\Controllers\Content\UpdateStripController;
 use Made\CmsPackage\Http\Controllers\Content\UploadMediaController;
 use Made\CmsPackage\Http\Middleware\EnsureEditor;
+use Made\CmsPackage\Http\Middleware\EnsurePageOfScreen;
 use Made\CmsPackage\Http\Middleware\EnsurePageScreenAccess;
 use Made\CmsPackage\Http\Middleware\EnsureScanAccess;
 use Made\CmsPackage\Http\Middleware\EnsureScreenAccess;
-use Made\CmsPackage\Http\Middleware\EnsureTreePage;
 use Made\CmsPackage\Http\Middleware\SetLauncherLocale;
 
 /** @var string $prefix */
@@ -219,8 +219,8 @@ Route::prefix($prefix)
             // The pages screen: a block per menu of the site, a page with its basics, a new page, deleting and
             // restoring, and the tags of the pages. Plain forms; a refusal goes back to the form with the error. The tree and the other menus move a
             // page with JSON, because they read the screen again afterwards and keep the focus where the editor is.
-            // An article of a collection belongs to the news screen, never to these routes (EnsureTreePage).
-            Route::middleware([EnsureScreenAccess::using(Screen::Pages), EnsureTreePage::class])->group(function (): void {
+            // An article of a collection belongs to the news screen, never to these routes (EnsurePageOfScreen).
+            Route::middleware([EnsureScreenAccess::using(Screen::Pages), EnsurePageOfScreen::using(Screen::Pages)])->group(function (): void {
                 Route::get('pages', PagesController::class)->name('screens.pages');
                 Route::get('pages/new', NewPageController::class)->name('pages.create');
                 Route::post('pages', StorePageController::class)->name('pages.store');

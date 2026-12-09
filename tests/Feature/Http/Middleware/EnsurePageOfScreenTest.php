@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Route;
+use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Http\Middleware\EnsurePageOfScreen;
 
 beforeEach(function (): void {
     config(['app.url' => 'http://localhost']);
@@ -33,4 +36,15 @@ it('keeps opening the screen of a page of the tree and of the overview page', fu
     $overview = newsOverview();
 
     $this->get('made-cms/pages/'.$overview->id)->assertOk();
+});
+
+it('opens a route of the news only for an article', function (): void {
+    Route::middleware(['web', EnsurePageOfScreen::using(Screen::News)])->get('test-news/{page}', fn (Page $page): string => (string) $page->title);
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->at('/nieuws/open-dag')->create(['title' => 'Open dag', 'slug' => 'open-dag']);
+    $page = Page::factory()->at('/over-ons')->create();
+
+    $this->get('test-news/'.$article->id)->assertOk()->assertSee('Open dag');
+    $this->get('test-news/'.$page->id)->assertNotFound();
+    $this->get('test-news/'.$overview->id)->assertNotFound();
 });

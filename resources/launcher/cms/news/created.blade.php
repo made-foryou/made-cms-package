@@ -29,6 +29,7 @@
 
         <div class="knoppen">
             <a class="knop" href="{{ $editUrl }}">{{ $t('news.created.write') }}</a>
+            <a class="knop stil" href="{{ $showUrl }}">{{ $t('news.created.open') }}</a>
             <a class="tekstlink" href="{{ $laterUrl }}">{{ $t('news.created.later') }}</a>
         </div>
     </div>

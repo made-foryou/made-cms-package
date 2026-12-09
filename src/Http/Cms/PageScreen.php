@@ -35,11 +35,11 @@ final class PageScreen
     }
 
     /**
-     * Where the edit shell goes back to: the screen of a page of the tree, the news screen for an article.
+     * Where the edit shell goes back to: the screen of the page of the tree or of the article.
      */
     public static function url(Page $page): string
     {
-        return $page->collection === null ? PageLinks::show($page) : self::news();
+        return $page->collection === null ? PageLinks::show($page) : NewsLinks::show($page);
     }
 
     /**

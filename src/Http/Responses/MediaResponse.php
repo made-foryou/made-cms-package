@@ -26,6 +26,7 @@ use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Http\Cms\MediaDetails;
 use Made\CmsPackage\Http\Cms\MediaPlaceNote;
+use Made\CmsPackage\Http\Cms\NewsLinks;
 use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\Words;
 use Made\CmsPackage\Support\Locale;
@@ -184,10 +185,10 @@ final class MediaResponse
     /**
      * A file as the side column of the media library shows it: the file, the heading of its places in words
      * ("Gebruikt op 2 pagina's"; "Gebruik" when it is on none, a deleted page does not count), and the pages with the
-     * places on them. Each page has the address of its edit shell, or of the card of its share image on its screen when
-     * that is the only place it holds the file (null for a deleted page, which has none), and a note
-     * when it is in the bin or all its places are in one version only ("Alleen in het concept", "Nog op de site, niet
-     * meer in het concept"); when its places differ, each place in one version has that note itself.
+     * places on them. Each page has the address of its edit shell, or, when it holds the file only outside its strips,
+     * of the card on the screen of the page or the article (placeLink(); null for a deleted page, which has none), and
+     * a note when it is in the bin or all its places are in one version only ("Alleen in het concept", "Nog op de site,
+     * niet meer in het concept"); when its places differ, each place in one version has that note itself.
      *
      * Next to them the line of its history ("Geüpload door Menno Tempelaar op 9 oktober 2026 · versie 2 · vervangen
      * door …") with the version that waits to be put back and the name of the button that puts it back, whether it can
@@ -205,16 +206,18 @@ final class MediaResponse
         foreach ($description->places->places as $place) {
             $pages[$place->page] ??= [
                 'title' => $place->pageTitle,
-                'url' => $place->pageDeleted ? null : PageLinks::show($place->page).'#'.PageRedirect::SHARE,
+                'url' => null,
+                'rank' => 0,
                 'deleted' => $place->pageDeleted,
                 'notes' => [],
                 'places' => [],
             ];
 
-            // The share image is on the screen of the page; any other place, in a strip or the photo of an article,
-            // is in its edit shell, since the pages screen does not know an article.
-            if (! $place->pageDeleted && ! ($place->ofPage() && $place->field === PagePlace::ShareImage->value)) {
-                $pages[$place->page]['url'] = PageLinks::edit($place->page);
+            [$rank, $url] = self::placeLink($place);
+
+            if (! $place->pageDeleted && $rank > $pages[$place->page]['rank']) {
+                $pages[$place->page]['url'] = $url;
+                $pages[$place->page]['rank'] = $rank;
             }
 
             $pages[$place->page]['notes'][] = MediaPlaceNote::of($place, $locale);
@@ -422,6 +425,24 @@ final class MediaResponse
             'restore' => $history->previous === null ? null : $text('restore', ['version' => $history->previous->version]),
             'can_restore' => $history->previous !== null,
         ];
+    }
+
+    /**
+     * Where a place of a file leads, with its weight: a page leads to its heaviest place. A place in a strip is in the
+     * edit shell; the photo of an article is in its card "In de lijst" and a share image in the card Delen, on the
+     * screen of the page or the article.
+     *
+     * @return array{int, string}
+     */
+    private static function placeLink(MediaPlace $place): array
+    {
+        $screen = $place->pageIsArticle ? NewsLinks::show($place->page) : PageLinks::show($place->page);
+
+        return match (true) {
+            ! $place->ofPage() => [3, PageLinks::edit($place->page)],
+            $place->field === PagePlace::Photo->value => [2, $screen.'#'.ArticleRedirect::LISTING],
+            default => [1, $screen.'#'.PageRedirect::SHARE],
+        };
     }
 
     /**

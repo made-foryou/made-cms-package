@@ -151,9 +151,9 @@ return [
             'photo' => 'Nog geen foto.',
             'summary' => 'Nog geen samenvatting.',
             'both' => 'Nog geen foto en geen samenvatting.',
-            'photo_text' => 'In de lijst staat straks een leeg vlak waar de foto hoort.',
-            'summary_text' => 'De lijst toont straks het begin van je tekst.',
-            'both_text' => 'In de lijst staat straks een leeg vlak waar de foto hoort, met het begin van je tekst eronder.',
+            'photo_text' => 'In de lijst staat straks een leeg vlak waar de foto hoort. Je kiest een foto bij het bericht, onder In de lijst.',
+            'summary_text' => 'De lijst toont straks het begin van je tekst. Schrijven kan bij het bericht, onder In de lijst.',
+            'both_text' => 'In de lijst staat straks een leeg vlak waar de foto hoort, met het begin van je tekst eronder. Je vult ze aan bij het bericht, onder In de lijst.',
         ],
         'tip' => [
             'heading' => 'Wat nu het handigst is',
@@ -162,6 +162,7 @@ return [
         ],
         'and' => ' en ',
         'write' => 'Nu schrijven op de site',
+        'open' => 'Naar het bericht',
         'later' => 'Later',
     ],
     // The screen of one article: only the words that differ from the screen of a page (pages.show), through CardWords.

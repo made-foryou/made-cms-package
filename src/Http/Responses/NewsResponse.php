@@ -211,13 +211,12 @@ final class NewsResponse
         $path = $article->path?->value;
         $slug = $path === null ? null : basename($path);
 
-        // Until MADE-247 gives an article a screen of its own, its title opens it in the edit shell, as Bewerken does.
         return [
             'id' => $article->id,
             'rowId' => 'made-cms-bericht-'.$article->id,
             'titleId' => self::titleId($article),
             'title' => $title,
-            'titleUrl' => PageLinks::edit($article->id),
+            'titleUrl' => NewsLinks::show($article->id),
             'path' => $path,
             'shortPath' => $slug === null || $slug === '' ? null : '…/'.$slug,
             'thumb' => $article->photoId === null ? null : ($thumbs[$article->photoId] ?? null),

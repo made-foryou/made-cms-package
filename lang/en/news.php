@@ -151,9 +151,9 @@ return [
             'photo' => 'No photo yet.',
             'summary' => 'No summary yet.',
             'both' => 'No photo and no summary yet.',
-            'photo_text' => 'The list will show an empty area where the photo belongs.',
-            'summary_text' => 'The list will show the opening of your text.',
-            'both_text' => 'The list will show an empty area where the photo belongs, with the opening of your text below it.',
+            'photo_text' => 'The list will show an empty area where the photo belongs. You choose a photo with the article, under In the list.',
+            'summary_text' => 'The list will show the opening of your text. You can write one with the article, under In the list.',
+            'both_text' => 'The list will show an empty area where the photo belongs, with the opening of your text below it. You add them with the article, under In the list.',
         ],
         'tip' => [
             'heading' => 'What is handiest now',
@@ -162,6 +162,7 @@ return [
         ],
         'and' => ' and ',
         'write' => 'Write it on the site now',
+        'open' => 'To the article',
         'later' => 'Later',
     ],
     // The screen of one article: only the words that differ from the screen of a page (pages.show), through CardWords.

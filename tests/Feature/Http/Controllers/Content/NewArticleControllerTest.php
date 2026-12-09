@@ -176,9 +176,11 @@ it('shows Klaar once, right after the steps created the article', function (): v
         ->toContain('<h1 id="made-cms-titel">Je bericht staat klaar, nog zonder tekst en nog niet zichtbaar.</h1>')
         ->toContain('“De open dag” staat als concept op /nieuws/de-open-dag. Bezoekers zien het pas als je het publiceert of inplant.')
         ->toContain('<a class="knop" href="/made-cms/pages/'.$article->id.'/edit">Nu schrijven op de site</a>')
+        ->toContain('<a class="knop stil" href="/made-cms/news/'.$article->id.'">Naar het bericht</a>')
         ->toContain('<a class="tekstlink" href="/made-cms/news#made-cms-bericht-'.$article->id.'">Later</a>')
         ->toContain('Open het bericht op de site: het begint al met Hero.')
-        ->not->toContain('Naar het bericht')
+        ->and(strpos($html, 'Nu schrijven op de site'))->toBeLessThan(strpos($html, 'Naar het bericht'))
+        ->and(strpos($html, 'Naar het bericht'))->toBeLessThan(strpos($html, '>Later</a>'))
         ->and((string) $this->get('made-cms/news/new')->getContent())->toContain('Hoe heet het bericht?');
 });
 
@@ -193,9 +195,9 @@ it('says on Klaar what the list misses without a photo or a summary', function (
         expect($html)->toContain('<div class="melding let" role="status">')->toContain($missing);
     }
 })->with([
-    'both missing' => [false, false, '<strong>Nog geen foto en geen samenvatting.</strong> In de lijst staat straks een leeg vlak waar de foto hoort, met het begin van je tekst eronder.'],
-    'no photo' => [false, true, '<strong>Nog geen foto.</strong> In de lijst staat straks een leeg vlak waar de foto hoort.'],
-    'no summary' => [true, false, '<strong>Nog geen samenvatting.</strong> De lijst toont straks het begin van je tekst.'],
+    'both missing' => [false, false, '<strong>Nog geen foto en geen samenvatting.</strong> In de lijst staat straks een leeg vlak waar de foto hoort, met het begin van je tekst eronder. Je vult ze aan bij het bericht, onder In de lijst.'],
+    'no photo' => [false, true, '<strong>Nog geen foto.</strong> In de lijst staat straks een leeg vlak waar de foto hoort. Je kiest een foto bij het bericht, onder In de lijst.'],
+    'no summary' => [true, false, '<strong>Nog geen samenvatting.</strong> De lijst toont straks het begin van je tekst. Schrijven kan bij het bericht, onder In de lijst.'],
     'nothing missing' => [true, true, null],
 ]);
 

@@ -97,7 +97,16 @@ it('names the photo of an article as a place of the page itself, before its shar
     expect(placeLines($media))->toBe(['Open dag: Foto bij het bericht', 'Open dag: Deelafbeelding', 'Open dag: Hero › Foto'])
         ->and($places[0]->field)->toBe('photo')
         ->and($places[0]->ofPage())->toBeTrue()
-        ->and($places[0]->shownOnSite())->toBeTrue();
+        ->and($places[0]->shownOnSite())->toBeTrue()
+        ->and(array_column($places, 'pageIsArticle'))->toBe([true, true, true]);
+});
+
+it('says the page of a place of the tree is no article', function (): void {
+    $media = Media::factory()->create();
+    $page = Page::factory()->withShareImage($media)->create();
+    SyncMediaUsage::run($page);
+
+    expect(ListMediaPlaces::run($media)->places[0]->pageIsArticle)->toBeFalse();
 });
 
 it('never takes a strip without an id for the share image of its page', function (): void {

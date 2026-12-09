@@ -210,13 +210,14 @@ describe('with articles', function (): void {
             ->toContain('/made-cms/launcher/pages.js');
     });
 
-    it('shows an article with its photo, its short address, its pill and the way to edit it', function (): void {
+    it('shows an article with its photo, its short address, its pill, the way to its screen and the way to edit it', function (): void {
         $row = articleRow(newsScreen(), $this->open);
         $photo = Media::query()->findOrFail($this->open->photo_id);
 
         expect($row)
             ->toContain('<img src="'.Storage::disk('public')->url($photo->thumb_path).'" alt="" loading="lazy" decoding="async">')
-            ->toContain('<a class="boomrij-naam" id="made-cms-bericht-'.$this->open->id.'-titel" href="/made-cms/pages/'.$this->open->id.'/edit">Open dag op 2 november</a>')
+            ->toContain('<a class="boomrij-naam" id="made-cms-bericht-'.$this->open->id.'-titel" href="/made-cms/news/'.$this->open->id.'">Open dag op 2 november</a>')
+            ->toContain('href="/made-cms/pages/'.$this->open->id.'/edit"')
             ->toContain('<span class="boomrij-pad" title="/nieuws/open-dag">…/open-dag</span>')
             ->toContain('15 okt · Marieke de Vries')
             ->toContain('<span class="status live">Live</span>')

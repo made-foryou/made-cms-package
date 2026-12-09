@@ -85,9 +85,20 @@ it('says it of a place when the places of a page differ', function (): void {
     ]);
 });
 
-it('leads from the photo of an article to its edit shell, since the pages screen does not know an article', function (): void {
+it('leads from the photo of an article to In de lijst on its screen, from its share image to its card Delen', function (): void {
+    $photo = Media::factory()->create();
+    $shared = Media::factory()->create();
+    $article = Page::factory()->article(Page::factory()->create())->published()->withPhoto($photo)->withShareImage($shared)->create(['title' => 'Open dag']);
+    SyncMediaUsage::run($article);
+
+    expect($this->getJson('made-cms/media/'.$photo->id)->assertOk()->json('pages.0.url'))->toBe('/made-cms/news/'.$article->id.'#made-cms-lijst')
+        ->and($this->getJson('made-cms/media/'.$shared->id)->assertOk()->json('pages.0.url'))->toBe('/made-cms/news/'.$article->id.'#made-cms-share');
+});
+
+it('leads from the photo of an article that its text holds too to its edit shell', function (): void {
     $media = Media::factory()->create();
-    $article = Page::factory()->article(Page::factory()->create())->published()->withPhoto($media)->create(['title' => 'Open dag']);
+    $article = Page::factory()->article(Page::factory()->create())->published()->withPhoto($media)
+        ->withStrips([storedStrip('hero', ['foto' => $media->id], id: 'h')])->create(['title' => 'Open dag']);
     SyncMediaUsage::run($article);
 
     expect($this->getJson('made-cms/media/'.$media->id)->assertOk()->json('pages'))->toBe([
@@ -96,7 +107,7 @@ it('leads from the photo of an article to its edit shell, since the pages screen
             'url' => '/made-cms/pages/'.$article->id.'/edit',
             'deleted' => false,
             'note' => null,
-            'places' => [['where' => 'Foto bij het bericht', 'note' => null]],
+            'places' => [['where' => 'Foto bij het bericht', 'note' => null], ['where' => 'Hero › Foto', 'note' => null]],
         ],
     ]);
 });

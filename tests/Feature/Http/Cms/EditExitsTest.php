@@ -26,6 +26,14 @@ it('leaves for the site when visitors see the page, and for the pages screen whe
         ->and(EditExits::of($nameless)->toArray())->toBe(['stop' => '/made-cms/pages/'.$nameless->id, 'publish' => '/made-cms/pages/'.$nameless->id]);
 });
 
+it('leaves a draft article for the screen of the article', function (): void {
+    useCollections();
+    $article = Page::factory()->article(newsOverview())->at('/nieuws/open-dag')->create();
+
+    expect(EditExits::of($article)->toArray())->toBe(['stop' => '/made-cms/news/'.$article->id, 'publish' => '/nieuws/open-dag'])
+        ->and(EditExits::of($article)->stopsAtPages)->toBeTrue();
+});
+
 it('keeps the base path of an app in a subdirectory', function (): void {
     $page = Page::factory()->published()->at('/over-ons')->create();
 

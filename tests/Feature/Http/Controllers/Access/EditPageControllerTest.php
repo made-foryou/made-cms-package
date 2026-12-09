@@ -869,17 +869,17 @@ describe('an article of a collection', function (): void {
         useCollections();
     });
 
-    it('goes back to the news screen and says so', function (): void {
+    it('goes back to the screen of the article and says it is in the news', function (): void {
         $article = Page::factory()->article(newsOverview())->at('/nieuws/open-dag')->withDraft([storedStrip('hero', id: 'a')])->create(['title' => 'Open dag']);
 
         $response = $this->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages/'.$article->id.'/edit')->assertOk();
         $config = editShellConfig((string) $response->getContent());
 
-        $response->assertSee('<a class="bewerkbalk-terug" data-slot="bar-pages" href="/made-cms/news" aria-label="Terug naar Nieuws in Made CMS">', false)
+        $response->assertSee('<a class="bewerkbalk-terug" data-slot="bar-pages" href="/made-cms/news/'.$article->id.'" aria-label="Terug naar Nieuws in Made CMS">', false)
             ->assertSee('<span data-slot="bar-pages-text">Nieuws</span>', false);
 
-        expect($config['urls']['pages'])->toBe('/made-cms/news')
-            ->and($config['draft']['exits'])->toBe(['stop' => '/made-cms/news', 'publish' => '/nieuws/open-dag'])
+        expect($config['urls']['pages'])->toBe('/made-cms/news/'.$article->id)
+            ->and($config['draft']['exits'])->toBe(['stop' => '/made-cms/news/'.$article->id, 'publish' => '/nieuws/open-dag'])
             ->and($config['draft']['stop_text'])->toBe('Bezoekers zien hem pas na Publiceren. Je concept blijft bewaard. Je gaat terug naar Nieuws.')
             ->and($config['texts']['bar']['pages_waiting'])->toBe('Terug naar Nieuws, even wachten');
     });

@@ -95,6 +95,7 @@
             "vendor/bin/pest --parallel --exclude-testsuite=Browser"
         ],
         "test:browser": [
+            "Composer\\Config::disableProcessTimeout",
             "vendor/bin/pest --testsuite=Browser"
         ],
         "test": [

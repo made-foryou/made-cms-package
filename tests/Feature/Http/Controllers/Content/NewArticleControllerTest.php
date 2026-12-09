@@ -206,7 +206,8 @@ it('says on Klaar how to fill an article that starts without strips', function (
     $article = createdArticle();
 
     expect(newArticleScreen(['made-cms-package.article_created' => $article->id]))
-        ->toContain('Open het bericht op de site en vul het met stroken: tekst, foto’s en knoppen.');
+        ->toContain('Open het bericht op de site en vul het met stroken: tekst, foto’s en knoppen.')
+        ->toContain('Liever op een later moment online? Kies dan Inplannen bij het bericht.');
 });
 
 it('shows the steps again when the article it just created is gone', function (): void {

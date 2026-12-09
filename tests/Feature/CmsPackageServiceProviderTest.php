@@ -26,6 +26,7 @@ use Made\CmsPackage\Content\Events\PageMetaUpdated;
 use Made\CmsPackage\Content\Events\PageMoved;
 use Made\CmsPackage\Content\Events\PagePublished;
 use Made\CmsPackage\Content\Events\PageRestored;
+use Made\CmsPackage\Content\Events\PageTakenOffline;
 use Made\CmsPackage\Content\Events\PageUpdated;
 use Made\CmsPackage\Content\Events\PageVisibilityChanged;
 use Made\CmsPackage\Content\Listeners\RebuildSitemaps;
@@ -291,6 +292,7 @@ it('builds the sitemaps again after every change of a page that can change them'
     PageRestored::class,
     PageVisibilityChanged::class,
     PageMetaUpdated::class,
+    PageTakenOffline::class,
 ]);
 
 it('makes sure work deferred until after the answer runs, also with a kernel of the site that lacks it', function (): void {

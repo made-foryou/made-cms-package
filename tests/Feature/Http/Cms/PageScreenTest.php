@@ -19,7 +19,7 @@ it('edits an article of a collection from the news screen and goes back to the s
 
     expect(PageScreen::of($article))->toBe(Screen::News)
         ->and(PageScreen::url($article))->toBe('/made-cms/news/'.$article->id)
-        ->and(PageScreen::schedule($article))->toBe('/made-cms/news');
+        ->and(PageScreen::schedule($article))->toBe('/made-cms/news/'.$article->id.'#made-cms-publiceren');
 });
 
 it('names the screens a page is edited from', function (): void {

@@ -122,6 +122,7 @@ it('says what led to the sitemap', function (SitemapCause $cause, bool $withPage
     'restored' => [SitemapCause::Restored, true, false, 'bij het terugzetten van Onze teams'],
     'hidden or shown' => [SitemapCause::Visibility, true, false, 'bij het verbergen of tonen van Onze teams'],
     'meta' => [SitemapCause::Meta, true, false, 'bij een wijziging van Onze teams voor Google'],
+    'taken off the site' => [SitemapCause::TakenOffline, true, false, 'bij het van de site halen van Onze teams'],
     'a page that is gone' => [SitemapCause::Published, false, false, 'bij het publiceren van een pagina'],
     'the command' => [SitemapCause::Command, false, false, 'met made-cms:sitemap'],
     'the first request' => [SitemapCause::Requested, false, false, 'toen hij voor het eerst werd opgevraagd'],

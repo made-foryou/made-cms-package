@@ -15,6 +15,7 @@ final readonly class ListedArticle
     /**
      * @param  string  $title  with its emphasis (`*woord*`)
      * @param  PagePath|null  $path  null for an article without an address
+     * @param  bool  $takenOff  whether it was on the site and was taken off it (ArticleState::takenOff())
      * @param  bool  $hasDraft  whether editors changed the article since it was published, or wrote it and never published it
      * @param  bool  $isEmpty  whether the article holds no strip, published or in its draft
      * @param  CarbonImmutable|null  $datedAt  the moment it appeared; null until its first publication
@@ -29,6 +30,7 @@ final readonly class ListedArticle
         public string $title,
         public ?PagePath $path,
         public ArticleState $state,
+        public bool $takenOff,
         public bool $hasDraft,
         public bool $isEmpty,
         public ?CarbonImmutable $datedAt,

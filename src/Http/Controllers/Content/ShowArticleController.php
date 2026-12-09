@@ -33,9 +33,9 @@ use Made\CmsPackage\Http\Session\MediaFolderMemory;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
- * One article (Nieuws 3.1–3.3): what it asks for attention, its basics, how it shows in the list, what is in it, how
- * Google and a shared link show it, its versions, and the article in short beside the cards. An article of a collection
- * the site no longer has is not there.
+ * One article (Nieuws 3.1–3.3): what it asks for attention, when visitors see it, its basics, how it shows in the list,
+ * what is in it, how Google and a shared link show it, its versions, and the article in short beside the cards. An
+ * article of a collection the site no longer has is not there.
  */
 final class ShowArticleController
 {
@@ -73,7 +73,8 @@ final class ShowArticleController
             shareSaved: PageRedirect::justSavedShare($request, $article),
             history: $history,
             restored: PageRedirect::justRestoredVersion($request, $article),
-            names: NameEditors::run(array_values(array_filter([$article->author_id, ...$history->editors()], is_int(...)))),
+            names: NameEditors::run(array_values(array_filter([$article->author_id, $article->scheduled_by, ...$history->editors()], is_int(...)))),
+            publication: ArticleRedirect::justChangedPublication($request, $article),
         );
     }
 }

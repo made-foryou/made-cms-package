@@ -28,7 +28,7 @@ De namen en omschrijvingen komen uit `lang/nl/roles.php`. Een redacteur kan meer
 | Scherm | Admin | Beheerder | Contentbeheerder | SEO-specialist | Eigenaar | Groep | Stand |
 |---|:-:|:-:|:-:|:-:|:-:|---|---|
 | Pagina's (`pages`) | ✓ | ✓ | ✓ | ✓ | ✓ | Je site | gebouwd (#19); verder in #60 |
-| Nieuws (`news`) | ✓ | ✓ | ✓ |  | ✓ | Verzamelingen | gebouwd (MADE-243, het scherm MADE-245, Nieuw bericht MADE-246, het scherm van één bericht MADE-247): de tekst van een bericht schrijf je in de bewerkschil, de instellingen staan op het scherm van het bericht |
+| Nieuws (`news`) | ✓ | ✓ | ✓ |  | ✓ | Verzamelingen | gebouwd (MADE-243, het scherm MADE-245, Nieuw bericht MADE-246, het scherm van één bericht MADE-247, de kaart Publiceren MADE-248): de tekst van een bericht schrijf je in de bewerkschil, de instellingen staan op het scherm van het bericht |
 | Media (`media`) | ✓ | ✓ | ✓ |  |  | Verzamelingen | gebouwd (#55, mappen #56, bestandsacties #57) |
 | Berichten (`messages`) | ✓ | ✓ | ✓ |  | ✓ | Verzamelingen | nog geen epic |
 | Meta-overzicht (`meta-tags`) | ✓ |  |  | ✓ |  | Vindbaarheid | gebouwd (#88); het kopniveau in de bewerkschil: gebouwd (#126) |
@@ -71,6 +71,7 @@ Sommige handelingen hebben geen eigen scherm. Ze vallen onder het scherm waar ze
 | Een link kiezen in het zijpaneel | `Screen::Pages` | Hoort bij een pagina bewerken. | #75 |
 | Een bericht bewerken: de bewerkschil met haar zijpaneel en balk (`made-cms/pages/{page}/edit`, de stroken, het concept en publiceren), de bewerkmodus op de site en "Bewerken" in de bewerkbalk | het scherm van de pagina: `Screen::Pages` voor een pagina, `Screen::News` voor een bericht | Een bericht hoort bij Nieuws, niet bij Pagina's. `Http\Cms\PageScreen::of()` geeft het scherm en `EnsurePageScreenAccess` bewaakt de routes. De SEO-specialist opent Pagina's maar geen Nieuws, en ziet een bericht dus zoals een bezoeker. De andere routes van Pagina's geven 404 voor een bericht. | MADE-243 |
 | Het scherm van één bericht met De basis en In de lijst (`made-cms/news/{page}`, `PUT made-cms/news/{page}`, `PUT made-cms/news/{page}/listing`) | `Screen::News` | Een bericht hoort bij Nieuws. `EnsurePageOfScreen::using(Screen::News)` geeft 404 voor een pagina van de boom. De schrijver kies je uit wie Nieuws opent (`ListScreenEditors`, uit `Role::screens()`); de schrijver die het bericht al heeft, blijft erin. | MADE-247 |
+| Een bericht publiceren, inplannen, de planning weghalen, van de site halen en de datum wijzigen vanaf de kaart Publiceren (`POST made-cms/news/{page}/publish`, `PUT` en `DELETE made-cms/news/{page}/schedule`, `POST made-cms/news/{page}/offline`, `PUT made-cms/news/{page}/date`) | `Screen::News` | Wie een bericht schrijft, zet het ook op de site, zoals bij een pagina: er is geen aparte rol om te publiceren. `EnsurePageOfScreen::using(Screen::News)` geeft 404 voor een pagina van de boom. | MADE-248 |
 | De kaarten Google, Delen en de versies op het scherm van een pagina of een bericht (`pages/{page}/meta`, `pages/{page}/share-image`, `pages/{page}/versions/{n}/restore`) | het scherm van de pagina: `Screen::Pages` voor een pagina, `Screen::News` voor een bericht | Beide schermen delen deze kaarten, dus `EnsurePageScreenAccess` bewaakt de routes, zoals bij de bewerkschil. De SEO-specialist krijgt bij een bericht 403. | MADE-247 |
 | De standaard van een linkbestemming wijzigen, en Vervang | `Screen::Links` | Raakt alle plekken van een bestemming. | #75, #82 |
 | Het niveau van een kop kiezen in het zijpaneel (h1–h6 of "Geen kop"), en de weergave "Koppen" naast de Opbouw | `Screen::MetaTags` | De SEO-specialist bepaalt welke structuur Google leest, met de pagina in beeld. De weergave Koppen toont daarvoor alle koppen van de pagina met de signalen; ze is alleen UI. De anderen met Pagina's zien het niveau als label en bewerken de tekst. De server bewaakt het: `UpdateStrip` en `RestoreStrip` houden voor hen het opgeslagen niveau vast (`Visitor::choosesHeadingLevels`). | #124 (besluit 2 en 3), #126, #127 |
@@ -137,6 +138,7 @@ Sommige handelingen hebben geen eigen scherm. Ze vallen onder het scherm waar ze
 | 2026-12-05 | Tags geven en beheren valt onder Pagina's. Tags beheren is een scherm onder Pagina's, zonder eigen `Screen`-case. | MADE-260 (besluit C) |
 | 2026-12-07 | Een bericht bewerk je met het scherm Nieuws: de bewerkschil, de bewerkmodus en "Bewerken" volgen het scherm van de pagina. Uploaden, kiezen en bijsnijden vanuit de schil staan daarom ook open voor wie Nieuws opent. | MADE-243 |
 | 2026-12-09 | Een bericht heeft een eigen scherm onder Nieuws. De kaarten die het met een pagina deelt (Google, Delen, versies) volgen het scherm van de pagina. Als schrijver kies je iemand die Nieuws opent. | MADE-247 |
+| 2026-12-09 | Publiceren, inplannen, van de site halen en de datum van een bericht staan open voor wie Nieuws opent, net als De basis: er is geen aparte rol om te publiceren. | MADE-248 |
 
 ## Bijwerken
 

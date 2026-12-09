@@ -259,3 +259,15 @@ it('reads the places a file was loaded with, without asking again', function ():
     expect(DB::getQueryLog())->toBe([])
         ->and($places->count())->toBe(1);
 });
+
+it('says the places of an article taken off the site are not on the site, in what was live and of the article itself', function (): void {
+    $media = Media::factory()->create();
+    $article = Page::factory()->article(Page::factory()->published()->create())->datedAt(now()->subWeek())->withPhoto($media)
+        ->withStrips([storedStrip('hero', ['foto' => $media->id], id: 'h')])
+        ->create(['title' => 'Open dag']);
+    SyncMediaUsage::run($article);
+
+    $places = ListMediaPlaces::run($media)->places;
+
+    expect(array_map(static fn (MediaPlace $place): bool => $place->shownOnSite(), $places))->toBe([false, false]);
+});

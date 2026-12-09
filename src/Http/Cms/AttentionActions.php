@@ -23,7 +23,7 @@ final class AttentionActions
      * card In de lijst, where the crop step asks for it. More than one h1 leads to the overview Koppen of the edit shell,
      * only for an editor who chooses the level of a heading (Meta-overzicht). A broken link leads where it is mended
      * (BrokenLinkLinks): Links, else the strip that holds the first. A late planned publication leads to where it is
-     * planned (PageScreen::schedule()), on the screen of a page its card De basis.
+     * planned on the screen itself: the card De basis of a page, the card Publiceren of an article.
      *
      * @param  list<Screen>  $screens  the screens of the editor (ListScreens)
      */
@@ -33,7 +33,7 @@ final class AttentionActions
 
         [$url, $needs] = match ($item->reason) {
             AttentionReason::MetaDescriptionMissing, AttentionReason::MetaTitleTooLong, AttentionReason::MetaDescriptionTooLong, AttentionReason::MetaTitleShared => ['#made-cms-google', []],
-            AttentionReason::PublicationOverdue => [$own === Screen::Pages ? '#made-cms-basis' : PageScreen::schedule($page), []],
+            AttentionReason::PublicationOverdue => ['#'.($own === Screen::Pages ? 'made-cms-basis' : PageScreen::PUBLICATION), []],
             AttentionReason::StaleDraft, AttentionReason::UnpublishedChanges, AttentionReason::Empty, AttentionReason::PublicationFailed => [PageLinks::edit($page), [$own]],
             AttentionReason::ImageWithoutAlt => [
                 MissingAltLinks::url($screens, (int) ($item->details['count'] ?? 0), (int) ($item->details['media'] ?? 0)),

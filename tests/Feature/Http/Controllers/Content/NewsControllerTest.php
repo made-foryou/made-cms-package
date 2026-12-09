@@ -246,6 +246,27 @@ describe('with articles', function (): void {
         expect(articleRow(newsScreen(), $this->open))->toContain('concept sinds vandaag, wijzigingen verschijnen op 22 oktober om 07:30');
     });
 
+    it('says of an article taken off the site that it is off the site, and counts its changes apart', function (): void {
+        $offline = Page::factory()->article($this->overview)->at('/nieuws/toernooi')->datedAt(CarbonImmutable::parse('2026-09-20 12:00'))
+            ->withStrips([storedStrip('hero')])->withDraft([storedStrip('cards')])
+            ->create(['title' => 'Toernooi', 'slug' => 'toernooi', 'draft_started_at' => now()]);
+        $back = Page::factory()->article($this->overview)->at('/nieuws/zomer')->datedAt(CarbonImmutable::parse('2026-09-01 12:00'))
+            ->withStrips([storedStrip('hero')])->scheduledAt(CarbonImmutable::parse('2026-11-03 09:00'))
+            ->create(['title' => 'Zomerkamp', 'slug' => 'zomer']);
+
+        $html = newsScreen();
+        $cards = str($html)->after('<section class="stand" aria-label="Stand van zaken" data-swap="cards">')->before('</section>')->value();
+
+        expect(articleRow($html, $offline))->toContain('concept sinds vandaag, van de site gehaald')
+            ->toContain('<span class="status">Concept</span>')
+            ->not->toContain('nooit gepubliceerd')
+            ->and(articleRow($html, $back))->toContain('komt terug op 3 november om 09:00')
+            ->toContain('<span class="status gepland">Ingepland</span>')
+            ->not->toContain('verschijnt')
+            ->and($cards)->toContain('1 nog nooit gepubliceerd, 1 live met wijzigingen, 1 van de site gehaald')
+            ->and($html)->toContain('Concept: niet op de site.');
+    });
+
     it('offers the statuses and the switches with their articles over the whole collection', function (): void {
         $filters = str(newsScreen())->after('data-swap="filters">')->before('</form>')->value();
 
@@ -253,7 +274,7 @@ describe('with articles', function (): void {
             ->toContain('id="made-cms-filter-status-live"')
             ->toContain('id="made-cms-filter-status-planned"')
             ->toContain('id="made-cms-filter-status-draft"')
-            ->toContain('Concept: nog nooit gepubliceerd.')
+            ->toContain('Concept: niet op de site.')
             ->toContain('<input type="checkbox" name="attention" value="1"><span class="filter-bol" aria-hidden="true"></span>Vraagt aandacht <span class="filter-aantal">1</span>')
             ->toContain('<input type="checkbox" name="changes" value="1">Wijzigingen in concept <span class="filter-aantal">2</span>');
     });

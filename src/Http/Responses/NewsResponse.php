@@ -106,11 +106,15 @@ final class NewsResponse
         $flagged = count($overview->withAttention());
         $latest = array_reduce($live, static fn (?ListedArticle $carry, ListedArticle $article): ?ListedArticle => $article->datedAt !== null && ($carry?->datedAt === null || $article->datedAt->greaterThan($carry->datedAt)) ? $article : $carry);
         $next = $planned[0] ?? null;
-        $never = count(array_filter($changes, static fn (ListedArticle $article): bool => ! $article->state->isOnSite()));
-        $split = array_values(array_filter([
-            $never > 0 ? trans_choice('made-cms-package::news.index.state.changes_never', $never, ['count' => $never], $locale) : null,
-            count($changes) > $never ? trans_choice('made-cms-package::news.index.state.changes_live', count($changes) - $never, ['count' => count($changes) - $never], $locale) : null,
-        ]));
+        // An article taken off the site was published once: its changes are neither of a live one nor never published.
+        $offline = count(array_filter($changes, static fn (ListedArticle $article): bool => $article->takenOff));
+        $never = count(array_filter($changes, static fn (ListedArticle $article): bool => ! $article->state->isOnSite() && ! $article->takenOff));
+        $counts = array_filter(['changes_never' => $never, 'changes_live' => count($changes) - $never - $offline, 'changes_offline' => $offline]);
+        $split = array_map(
+            static fn (string $key, int $count): string => trans_choice('made-cms-package::news.index.state.'.$key, $count, ['count' => $count], $locale),
+            array_keys($counts),
+            array_values($counts),
+        );
         $reasons = array_map(
             static fn (AttentionReason $reason): string => (string) __(
                 Lang::has('made-cms-package::news.index.state.reasons.'.$reason->value, $locale)
@@ -235,16 +239,18 @@ final class NewsResponse
 
     /**
      * What an article asks for attention and its draft, as a page says them, and then when it appears: the moment of a
-     * planned article or of the planned changes of a live one, or that a draft was never published.
+     * planned article or of the planned changes of a live one, or that a draft was never published or taken off the
+     * site.
      */
     private static function note(ListedArticle $article, NewsOverview $overview, string $locale): string
     {
-        $notes = PageNote::of($overview->attention->of($article->id), $article->state->isOnSite(), $article->hasDraft, $article->draftStartedAt, CardWords::article(), $locale);
+        $published = $article->state->isOnSite() || $article->takenOff;
+        $notes = PageNote::of($overview->attention->of($article->id), $published, $article->hasDraft, $article->draftStartedAt, CardWords::article(), $locale);
 
         $notes[] = match (true) {
-            $article->state === ArticleState::Draft => PageNote::unpublished($article->isEmpty, $locale),
+            $article->state === ArticleState::Draft => $article->takenOff ? self::text('notes.offline', [], $locale) : PageNote::unpublished($article->isEmpty, $locale),
             $article->publishAt === null => null,
-            $article->state === ArticleState::Planned => self::text('notes.planned', ['moment' => Day::at($article->publishAt, $locale)], $locale),
+            $article->state === ArticleState::Planned => self::text($article->takenOff ? 'notes.returns' : 'notes.planned', ['moment' => Day::at($article->publishAt, $locale)], $locale),
             default => self::text('notes.changes_planned', ['moment' => Day::at($article->publishAt, $locale)], $locale),
         };
 

@@ -10,6 +10,7 @@ use Made\CmsPackage\Content\Data\PageTagChoice;
 use Made\CmsPackage\Content\Data\PageTypeChoice;
 use Made\CmsPackage\Content\Data\ScheduleChoice;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Requests\LauncherRequest;
 
 /**
@@ -78,7 +79,7 @@ final class UpdatePageRequest extends LauncherRequest
 
     private function publishAt(): CarbonImmutable
     {
-        return CarbonImmutable::parse($this->string('publish_at')->toString(), config()->string('app.timezone'));
+        return Day::fromInput($this->string('publish_at')->toString());
     }
 
     protected function error(string $key): string

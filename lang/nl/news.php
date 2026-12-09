@@ -30,6 +30,7 @@ return [
             'changes' => 'met wijzigingen in concept',
             'changes_never' => '{1} 1 nog nooit gepubliceerd|[0,*] :count nog nooit gepubliceerd',
             'changes_live' => '{1} 1 live met wijzigingen|[0,*] :count live met wijzigingen',
+            'changes_offline' => '{1} 1 van de site gehaald|[0,*] :count van de site gehaald',
             'changes_none' => 'alles is gepubliceerd',
             'attention' => '{1} vraagt aandacht|[0,*] vragen aandacht',
             'attention_none' => 'niets vraagt aandacht',
@@ -64,7 +65,7 @@ return [
             'status' => 'Status',
         ],
         'notes' => [
-            'status' => 'Concept: nog nooit gepubliceerd.',
+            'status' => 'Concept: niet op de site.',
         ],
         'count' => '{1} :found van 1 bericht|[0,*] :found van :total berichten',
         // Only for a screen reader, without a search.
@@ -76,6 +77,8 @@ return [
     'notes' => [
         'planned' => 'verschijnt :moment',
         'changes_planned' => 'wijzigingen verschijnen :moment',
+        'returns' => 'komt terug :moment',
+        'offline' => 'van de site gehaald',
     ],
     // Before a page lists the articles.
     'setup' => [
@@ -157,8 +160,8 @@ return [
         ],
         'tip' => [
             'heading' => 'Wat nu het handigst is',
-            'text' => 'Open het bericht op de site en vul het met stroken: tekst, foto’s en knoppen. Druk op Publiceren als het goed is. Liever op een later moment online? Kies dan Inplannen.',
-            'with_strips' => 'Open het bericht op de site: het begint al met :strips. Schrijf je tekst en druk op Publiceren als het goed is. Liever op een later moment online? Kies dan Inplannen.',
+            'text' => 'Open het bericht op de site en vul het met stroken: tekst, foto’s en knoppen. Druk op Publiceren als het goed is. Liever op een later moment online? Kies dan Inplannen bij het bericht.',
+            'with_strips' => 'Open het bericht op de site: het begint al met :strips. Schrijf je tekst en druk op Publiceren als het goed is. Liever op een later moment online? Kies dan Inplannen bij het bericht.',
         ],
         'and' => ' en ',
         'write' => 'Nu schrijven op de site',
@@ -167,6 +170,69 @@ return [
     ],
     // The screen of one article: only the words that differ from the screen of a page (pages.show), through CardWords.
     'show' => [
+        'publish' => [
+            'heading' => 'Publiceren',
+            'caption' => 'wanneer bezoekers het zien; dit werkt meteen',
+            'new' => [
+                'title' => 'Nog niet gepubliceerd',
+                'text' => 'Bezoekers zien dit bericht niet. Publiceer het nu, of kies een moment.',
+            ],
+            'offline' => [
+                'title' => 'Van de site gehaald',
+                'text' => 'Bezoekers zien dit bericht niet meer. Publiceer het weer, nu of op een moment.',
+            ],
+            'planned' => [
+                'title' => 'Verschijnt :moment',
+                'title_back' => 'Komt terug :moment',
+                'title_late' => 'Stond gepland :moment',
+                'by' => 'Klaargezet door :name.',
+                'text' => 'Tot dan zien bezoekers het niet.',
+                'late' => 'Het is nog niet gepubliceerd. Publiceer het nu, of kies een nieuw moment.',
+            ],
+            'live' => [
+                'title' => 'Live sinds :date',
+                'title_unknown' => 'Live',
+                'by' => 'Laatst gepubliceerd :moment door :name.',
+                'at' => 'Laatst gepubliceerd :moment.',
+                'changes' => 'Wijzigingen in het concept gaan :moment live.',
+                'changes_late' => 'Wijzigingen in het concept stonden gepland :moment, maar zijn nog niet gepubliceerd.',
+                'text' => 'Van de site halen bewaart het bericht als concept.',
+            ],
+            'publish' => 'Publiceren',
+            'publish_now' => 'Nu publiceren',
+            'schedule' => 'Inplannen',
+            'reschedule' => 'Moment wijzigen',
+            'reschedule_save' => 'Moment opslaan',
+            'moment' => 'Verschijnt op',
+            'moment_back' => 'Komt terug op',
+            'zone' => 'Tijd in :zone.',
+            'unschedule' => 'Planning weghalen',
+            'offline_action' => 'Van de site halen',
+            'open_site' => 'Open het op de site',
+            'confirm' => [
+                'text' => 'Bezoekers krijgen dan ‘niet gevonden’ op :address. Het bericht blijft bewaard als concept, met zijn versies en zijn datum.',
+                'links' => '{1} 1 pagina linkt ernaar|[2,*] :count pagina’s linken ernaar',
+                'redirects' => '{1} 1 redirect stuurt ernaartoe|[2,*] :count redirects sturen ernaartoe',
+                'broken' => ':what; die werken niet tot het terugkomt.',
+                'button' => 'Ja, haal het van de site',
+            ],
+            'date' => [
+                'label' => 'Datum bij het bericht: :date',
+                'upcoming' => 'de dag dat het verschijnt',
+                'hint' => 'Staat bij het bericht en bepaalt de volgorde op :path.',
+                'change' => 'Wijzigen',
+                'field' => 'Datum',
+                'field_hint' => 'Vandaag of eerder. Wil je het later laten verschijnen, plan het dan in.',
+                'save' => 'Datum opslaan',
+            ],
+            'done' => [
+                'published' => 'Gepubliceerd: bezoekers zien het nu.',
+                'scheduled' => 'Het moment is opgeslagen.',
+                'unscheduled' => 'De planning is weggehaald. Het concept staat nog klaar.',
+                'offline' => 'Van de site gehaald. Publiceer het weer wanneer je wilt.',
+                'dated' => 'De datum is opgeslagen.',
+            ],
+        ],
         'basics' => [
             'caption' => 'wat het bericht is en waar het staat',
             'unsaved' => 'Niet opgeslagen',
@@ -179,6 +245,10 @@ return [
         'slug' => [
             'hint' => 'Het laatste stuk van het adres. Leeg laten maakt het van de titel.',
             'hint_published' => 'Het laatste stuk van het adres. Verander je dit, dan stuurt het oude adres vanzelf door.',
+            'hint_offline' => 'Het laatste stuk van het adres. Verander je dit, dan stuurt het oude adres door zodra het bericht weer live staat.',
+        ],
+        'moved' => [
+            'forwarded_offline' => ':from stuurt door naar :to zodra het bericht weer live staat.',
         ],
         'author' => [
             'label' => 'Schrijver',
@@ -206,7 +276,7 @@ return [
                     'meta' => 'Een strook hield het tegen; het concept staat nog klaar.',
                 ],
                 'publication_overdue' => [
-                    'action' => 'Bekijk het bij Nieuws',
+                    'action' => 'Publiceer het hieronder',
                 ],
                 'image_without_alt' => [
                     'title' => '{1} Foto in de tekst zonder alt-tekst|[2,*] :count foto’s in de tekst zonder alt-tekst',
@@ -283,6 +353,8 @@ return [
                 'live_unknown' => 'Live.',
                 'planned' => 'Verschijnt :moment.',
                 'draft' => 'Concept: nog niet op de site.',
+                'offline' => 'Van de site gehaald: bezoekers zien het niet. Publiceer het weer als je wilt.',
+                'returns' => 'Komt terug :moment.',
             ],
             'state' => 'Status',
             'dated' => 'Verschenen',
@@ -319,5 +391,13 @@ return [
         'title_empty' => 'Geef het bericht een titel.',
         'path_taken_proposed' => 'Dat adres heeft al een andere pagina of een ander bericht. We vulden een vrij adres in: sla het zo op, of pas het aan.',
         'author_invalid' => 'Kies een schrijver uit de lijst.',
+        'nothing_to_publish' => 'Er is niets te publiceren: het bericht staat al live zoals het is.',
+        'publish_refused' => 'Niet gepubliceerd: een strook houdt het tegen.',
+        'publish_at_invalid' => 'Kies de datum en de tijd waarop het verschijnt.',
+        'publish_at_passed' => 'Dat moment is al voorbij. Kies een moment in de toekomst.',
+        'not_live' => 'Het bericht staat al niet op de site.',
+        'date_invalid' => 'Kies een datum.',
+        'date_none' => 'Het bericht krijgt zijn datum bij de eerste publicatie.',
+        'date_future' => 'Kies vandaag of een dag ervoor. Wil je het later laten verschijnen, plan het dan in.',
     ],
 ];

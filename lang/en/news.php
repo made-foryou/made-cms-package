@@ -30,6 +30,7 @@ return [
             'changes' => 'with changes in draft',
             'changes_never' => '{1} 1 never published|[0,*] :count never published',
             'changes_live' => '{1} 1 live with changes|[0,*] :count live with changes',
+            'changes_offline' => '{1} 1 taken off the site|[0,*] :count taken off the site',
             'changes_none' => 'everything is published',
             'attention' => '{1} needs attention|[0,*] need attention',
             'attention_none' => 'nothing needs attention',
@@ -64,7 +65,7 @@ return [
             'status' => 'Status',
         ],
         'notes' => [
-            'status' => 'Draft: never published.',
+            'status' => 'Draft: not on the site.',
         ],
         'count' => '{1} :found of 1 article|[0,*] :found of :total articles',
         // Only for a screen reader, without a search.
@@ -76,6 +77,8 @@ return [
     'notes' => [
         'planned' => 'appears :moment',
         'changes_planned' => 'changes appear :moment',
+        'returns' => 'comes back :moment',
+        'offline' => 'taken off the site',
     ],
     // Before a page lists the articles.
     'setup' => [
@@ -157,8 +160,8 @@ return [
         ],
         'tip' => [
             'heading' => 'What is handiest now',
-            'text' => 'Open the article on the site and fill it with strips: text, photos and buttons. Press Publish when it is right. Rather put it online later? Then choose Schedule.',
-            'with_strips' => 'Open the article on the site: it already starts with :strips. Write your text and press Publish when it is right. Rather put it online later? Then choose Schedule.',
+            'text' => 'Open the article on the site and fill it with strips: text, photos and buttons. Press Publish when it is right. Rather put it online later? Then choose Schedule with the article.',
+            'with_strips' => 'Open the article on the site: it already starts with :strips. Write your text and press Publish when it is right. Rather put it online later? Then choose Schedule with the article.',
         ],
         'and' => ' and ',
         'write' => 'Write it on the site now',
@@ -167,6 +170,69 @@ return [
     ],
     // The screen of one article: only the words that differ from the screen of a page (pages.show), through CardWords.
     'show' => [
+        'publish' => [
+            'heading' => 'Publishing',
+            'caption' => 'when visitors see it; this works at once',
+            'new' => [
+                'title' => 'Not published yet',
+                'text' => 'Visitors do not see this article. Publish it now, or choose a moment.',
+            ],
+            'offline' => [
+                'title' => 'Taken off the site',
+                'text' => 'Visitors no longer see this article. Publish it again, now or at a moment.',
+            ],
+            'planned' => [
+                'title' => 'Appears :moment',
+                'title_back' => 'Comes back :moment',
+                'title_late' => 'Was planned :moment',
+                'by' => 'Planned by :name.',
+                'text' => 'Until then visitors do not see it.',
+                'late' => 'It is not published yet. Publish it now, or choose a new moment.',
+            ],
+            'live' => [
+                'title' => 'Live since :date',
+                'title_unknown' => 'Live',
+                'by' => 'Last published :moment by :name.',
+                'at' => 'Last published :moment.',
+                'changes' => 'The changes in the draft go live :moment.',
+                'changes_late' => 'The changes in the draft were planned :moment, but are not published yet.',
+                'text' => 'Taking it off the site keeps the article as a draft.',
+            ],
+            'publish' => 'Publish',
+            'publish_now' => 'Publish now',
+            'schedule' => 'Schedule',
+            'reschedule' => 'Change the moment',
+            'reschedule_save' => 'Save the moment',
+            'moment' => 'Appears on',
+            'moment_back' => 'Comes back on',
+            'zone' => 'Time in :zone.',
+            'unschedule' => 'Remove the schedule',
+            'offline_action' => 'Take off the site',
+            'open_site' => 'Open it on the site',
+            'confirm' => [
+                'text' => 'Visitors then get ‘not found’ at :address. The article is kept as a draft, with its versions and its date.',
+                'links' => '{1} 1 page links to it|[2,*] :count pages link to it',
+                'redirects' => '{1} 1 redirect sends to it|[2,*] :count redirects send to it',
+                'broken' => ':what; these do not work until it is back.',
+                'button' => 'Yes, take it off the site',
+            ],
+            'date' => [
+                'label' => 'Date of the article: :date',
+                'upcoming' => 'the day it appears',
+                'hint' => 'Shown with the article and sets the order on :path.',
+                'change' => 'Change',
+                'field' => 'Date',
+                'field_hint' => 'Today or earlier. To have it appear later, schedule it.',
+                'save' => 'Save the date',
+            ],
+            'done' => [
+                'published' => 'Published: visitors see it now.',
+                'scheduled' => 'The moment is saved.',
+                'unscheduled' => 'The schedule is removed. The draft is still there.',
+                'offline' => 'Taken off the site. Publish it again whenever you like.',
+                'dated' => 'The date is saved.',
+            ],
+        ],
         'basics' => [
             'caption' => 'what the article is and where it is',
             'unsaved' => 'Not saved',
@@ -179,6 +245,10 @@ return [
         'slug' => [
             'hint' => 'The last part of the address. Left empty, it is made from the title.',
             'hint_published' => 'The last part of the address. Change it and the old address sends visitors on by itself.',
+            'hint_offline' => 'The last part of the address. Change it and the old address sends visitors on once the article is live again.',
+        ],
+        'moved' => [
+            'forwarded_offline' => ':from sends visitors to :to once the article is live again.',
         ],
         'author' => [
             'label' => 'Writer',
@@ -206,7 +276,7 @@ return [
                     'meta' => 'A strip stopped it; the draft is still there.',
                 ],
                 'publication_overdue' => [
-                    'action' => 'See it at News',
+                    'action' => 'Publish it below',
                 ],
                 'image_without_alt' => [
                     'title' => '{1} Photo in the text without an alt text|[2,*] :count photos in the text without an alt text',
@@ -283,6 +353,8 @@ return [
                 'live_unknown' => 'Live.',
                 'planned' => 'Appears :moment.',
                 'draft' => 'Draft: not on the site yet.',
+                'offline' => 'Taken off the site: visitors do not see it. Publish it again when you like.',
+                'returns' => 'Comes back :moment.',
             ],
             'state' => 'Status',
             'dated' => 'Appeared',
@@ -319,5 +391,13 @@ return [
         'title_empty' => 'Give the article a title.',
         'path_taken_proposed' => 'That address already belongs to another page or article. We filled in a free address: save it like this, or change it.',
         'author_invalid' => 'Choose a writer from the list.',
+        'nothing_to_publish' => 'There is nothing to publish: the article is live as it is.',
+        'publish_refused' => 'Not published: a strip stops it.',
+        'publish_at_invalid' => 'Choose the date and the time it appears.',
+        'publish_at_passed' => 'That moment has passed. Choose a moment in the future.',
+        'not_live' => 'The article is not on the site.',
+        'date_invalid' => 'Choose a date.',
+        'date_none' => 'The article gets its date when it is first published.',
+        'date_future' => 'Choose today or a day before. To have it appear later, schedule it.',
     ],
 ];

@@ -3,11 +3,18 @@
 declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Actions\SyncLinkUsage;
 use Made\CmsPackage\Content\Actions\SyncMediaUsage;
+use Made\CmsPackage\Content\Actions\TakeArticleOffline;
+use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\PageVersion;
+use Made\CmsPackage\Content\Models\Redirect;
 
 beforeEach(function (): void {
     config(['app.url' => 'http://localhost', 'app.name' => 'TTV Merwestad']);
@@ -288,6 +295,33 @@ describe('the column "In het kort"', function (): void {
             ->toContain('<dt>Schrijver</dt><dd>niemand</dd>')
             ->toContain('<dt>Foto</dt><dd>nog geen</dd>');
     });
+
+    it('says an article taken off the site is off it, and keeps the day it appeared', function (): void {
+        $article = settledArticle($this->overview);
+        TakeArticleOffline::run($article);
+
+        expect(articleScreen($article))
+            ->toContain('<p class="paginakort-regel">Van de site gehaald: bezoekers zien het niet. Publiceer het weer als je wilt.</p>')
+            ->toContain('<dt>Status</dt><dd>Concept</dd>')
+            ->toContain('<dt>Verschenen</dt><dd>15 oktober</dd>')
+            ->toContain('<span class="deellink-domein">15 oktober</span>')
+            ->toContain('<label for="made-cms-publish_at">Komt terug op</label>')
+            ->not->toContain('nog niet op de site')
+            ->not->toContain('Verschijnt');
+    });
+
+    it('says an article taken off the site and planned again comes back, under the day it appeared', function (): void {
+        $article = settledArticle($this->overview);
+        TakeArticleOffline::run($article);
+        $article->refresh()->forceFill(['publish_at' => CarbonImmutable::parse('2026-11-01 09:00')])->save();
+
+        expect(articleScreen($article))
+            ->toContain('<p class="paginakort-regel">Komt terug op 1 november om 09:00.</p>')
+            ->toContain('<dt>Status</dt><dd>Ingepland</dd>')
+            ->toContain('<dt>Verschenen</dt><dd>15 oktober</dd>')
+            ->toContain('<span class="deellink-domein">15 oktober</span>')
+            ->not->toContain('Verschijnt');
+    });
 });
 
 it('lists the versions with the way back, as the screen of a page does', function (): void {
@@ -302,4 +336,170 @@ it('speaks english to an editor who reads english', function (): void {
     expect(articleScreen(settledArticle($this->overview)))
         ->toContain('<h2 id="made-cms-inhoud">What is in it</h2>')
         ->toContain('<h2 id="made-cms-kort" class="paginakort-label">In short</h2>');
+});
+
+/**
+ * The card Publiceren of the screen of an article, from its heading to its end.
+ */
+function publishCard(Page $article): string
+{
+    $screen = articleScreen($article);
+    $start = (int) strpos($screen, '<section class="kaart publiceren"');
+
+    return substr($screen, $start, (int) strpos($screen, '</section>', $start) - $start);
+}
+
+it('places the card Publiceren between how the article stands and its basics', function (): void {
+    $screen = articleScreen(settledArticle($this->overview));
+
+    expect(strpos($screen, 'id="made-cms-publiceren"'))->toBeGreaterThan((int) strpos($screen, 'Hoe het ervoor staat'))
+        ->and(strpos($screen, 'id="made-cms-publiceren"'))->toBeLessThan((int) strpos($screen, 'id="made-cms-basis"'));
+});
+
+it('offers to publish or plan an article that was never published, which has no date yet', function (): void {
+    $article = Page::factory()->article($this->overview)->withDraft([storedStrip()])->at('/nieuws/open-dag')->create(['title' => 'Open dag']);
+
+    expect(publishCard($article))
+        ->toContain('Nog niet gepubliceerd')
+        ->toContain('Bezoekers zien dit bericht niet. Publiceer het nu, of kies een moment.')
+        ->toContain('action="'.route('made-cms-package.news.publish', ['page' => $article], false).'"')
+        ->toContain('>Publiceren</button>')
+        ->toContain('>Inplannen</summary>')
+        ->toContain('action="'.route('made-cms-package.news.schedule', ['page' => $article], false).'"')
+        ->toContain('Datum bij het bericht: de dag dat het verschijnt')
+        ->toContain('Staat bij het bericht en bepaalt de volgorde op /nieuws.')
+        ->not->toContain('Planning weghalen')
+        ->not->toContain('Van de site halen')
+        ->not->toContain('name="dated_on"');
+});
+
+it('says when a planned article appears and who planned it, with the way to change the moment or publish it now', function (): void {
+    $planner = Editor::factory()->create(['name' => 'Menno']);
+    $article = Page::factory()->article($this->overview)->withDraft([storedStrip()])->at('/nieuws/open-dag')
+        ->scheduledAt(CarbonImmutable::parse('2026-11-01 09:00'), $planner)->create(['title' => 'Open dag']);
+
+    expect(publishCard($article))
+        ->toContain('Verschijnt op 1 november om 09:00')
+        ->toContain('Klaargezet door Menno. Tot dan zien bezoekers het niet.')
+        ->toContain('>Moment wijzigen</summary>')
+        ->toContain('value="2026-11-01T09:00"')
+        ->toContain('>Planning weghalen</button>')
+        ->toContain('action="'.route('made-cms-package.news.unschedule', ['page' => $article], false).'"')
+        ->toContain('>Nu publiceren</button>')
+        ->toContain('Datum bij het bericht: de dag dat het verschijnt');
+});
+
+it('says a plan is late while it is not published yet', function (): void {
+    $article = Page::factory()->article($this->overview)->withDraft([storedStrip()])->at('/nieuws/open-dag')
+        ->scheduledAt(CarbonImmutable::parse('2026-10-22 11:00'))->create(['title' => 'Open dag']);
+
+    expect(publishCard($article))
+        ->toContain('Stond gepland vandaag om 11:00')
+        ->toContain('Het is nog niet gepubliceerd. Publiceer het nu, of kies een nieuw moment.');
+});
+
+it('says since when a live article is on the site and who published it last, with the way to take it off', function (): void {
+    $publisher = Editor::factory()->create(['name' => 'Menno']);
+    $article = settledArticle($this->overview);
+    PageVersion::factory()->create(['page_id' => $article->id, 'published_by' => $publisher->id, 'published_at' => CarbonImmutable::parse('2026-10-20 14:12')]);
+    useStripTypes();
+    $link = Link::factory()->toPage($article)->create();
+    $teams = Page::factory()->published()->at('/teams')
+        ->withStrips([storedStrip('hero', ['actie' => ['text' => 'Lees meer', 'link' => ['link' => $link->id]]], id: 'a')])->create();
+    SyncLinkUsage::run($teams);
+    Redirect::factory()->at('/kampioenschappen')->create(['link_id' => $link->id]);
+
+    expect(publishCard($article))
+        ->toContain('Live sinds 15 oktober')
+        ->toContain('Laatst gepubliceerd 20 oktober, 14:12 door Menno. Van de site halen bewaart het bericht als concept.')
+        ->toContain('>Van de site halen</summary>')
+        ->toContain('Bezoekers krijgen dan ‘niet gevonden’ op /nieuws/clubkampioenschappen.')
+        ->toContain('1 pagina linkt ernaar en 1 redirect stuurt ernaartoe; die werken niet tot het terugkomt.')
+        ->toContain('action="'.route('made-cms-package.news.offline', ['page' => $article], false).'"')
+        ->toContain('>Ja, haal het van de site</button>')
+        ->toContain('Datum bij het bericht: 15 oktober')
+        ->toContain('>Wijzigen</summary>')
+        ->toContain('name="dated_on" value="2026-10-15" max="2026-10-22"')
+        ->not->toContain('>Publiceren</button>')
+        ->not->toContain('>Inplannen</summary>');
+});
+
+it('shows the plan of the changes of a live article, which it does not offer to plan', function (): void {
+    $article = settledArticle($this->overview);
+    $article->forceFill(['draft_strips' => [storedStrip()], 'publish_at' => CarbonImmutable::parse('2026-11-01 09:00')])->save();
+
+    expect(publishCard($article))
+        ->toContain('Live sinds 15 oktober')
+        ->toContain('Wijzigingen in het concept gaan op 1 november om 09:00 live.')
+        ->toContain('>Moment wijzigen</summary>')
+        ->toContain('>Planning weghalen</button>')
+        ->toContain('>Van de site halen</summary>');
+});
+
+it('offers an article taken off the site to come back, keeping its date', function (): void {
+    $article = settledArticle($this->overview);
+    TakeArticleOffline::run($article);
+
+    expect(publishCard($article))
+        ->toContain('Van de site gehaald')
+        ->toContain('Bezoekers zien dit bericht niet meer. Publiceer het weer, nu of op een moment.')
+        ->toContain('>Publiceren</button>')
+        ->toContain('>Inplannen</summary>')
+        ->toContain('Datum bij het bericht: 15 oktober')
+        ->toContain('>Wijzigen</summary>')
+        ->not->toContain('>Van de site halen</summary>');
+});
+
+it('says an article taken off the site comes back at its moment, as its date stays', function (): void {
+    $article = settledArticle($this->overview);
+    TakeArticleOffline::run($article);
+    $article->forceFill(['publish_at' => CarbonImmutable::parse('2026-11-01 09:00')])->save();
+
+    expect(publishCard($article))
+        ->toContain('Komt terug op 1 november om 09:00')
+        ->toContain('Datum bij het bericht: 15 oktober');
+});
+
+it('says once what the card did right before', function (): void {
+    $article = settledArticle($this->overview);
+
+    $this->withSession(['made-cms-package.article_publication' => ['id' => $article->id, 'change' => 'offline']]);
+
+    expect(publishCard($article))->toContain('Van de site gehaald. Publiceer het weer wanneer je wilt.');
+});
+
+it('opens the form of a refused moment or date again, with what was typed', function (): void {
+    $article = settledArticle($this->overview);
+
+    $this->withSession(['_old_input' => ['publish_at' => '2026-10-01T09:00', 'dated_on' => '2026-12-01']])
+        ->withSession(['errors' => (new ViewErrorBag)->put('default', new MessageBag([
+            'dated_on' => ['Kies vandaag of een dag ervoor.'],
+        ]))]);
+
+    expect(publishCard($article))
+        ->toContain('<details class="openklap" open>')
+        ->toContain('name="dated_on" value="2026-12-01"')
+        ->toContain('Kies vandaag of een dag ervoor.');
+});
+
+it('says which version of an article taken off the site was live last, without putting that one back', function (): void {
+    $article = settledArticle($this->overview);
+    PageVersion::factory()->create(['page_id' => $article->id, 'number' => 1, 'published_at' => CarbonImmutable::parse('2026-10-15 10:12')]);
+    PageVersion::factory()->create(['page_id' => $article->id, 'number' => 2, 'published_at' => CarbonImmutable::parse('2026-10-20 14:12')]);
+    TakeArticleOffline::run($article);
+
+    $screen = articleScreen($article);
+
+    expect($screen)->toContain('Versie 2 · 20 oktober, 14:12 · stond laatst live')
+        ->not->toContain('nu live')
+        ->not->toContain('/made-cms/pages/'.$article->id.'/versions/2/restore')
+        ->toContain('/made-cms/pages/'.$article->id.'/versions/1/restore');
+});
+
+it('says an article taken off the site without versions gets one at its next publication', function (): void {
+    $article = settledArticle($this->overview);
+    TakeArticleOffline::run($article);
+
+    expect(articleScreen($article))->toContain('Nog geen versies. De volgende publicatie wordt versie 1.')
+        ->not->toContain('Nog niet gepubliceerd. Elke publicatie');
 });

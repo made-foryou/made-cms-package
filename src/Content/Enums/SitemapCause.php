@@ -17,6 +17,7 @@ enum SitemapCause: string
     case Restored = 'restored';
     case Visibility = 'visibility';
     case Meta = 'meta';
+    case TakenOffline = 'taken_offline';
     case Command = 'command';
     case Requested = 'requested';
     case Manual = 'manual';

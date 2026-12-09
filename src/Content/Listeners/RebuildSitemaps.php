@@ -12,6 +12,7 @@ use Made\CmsPackage\Content\Events\PageMetaUpdated;
 use Made\CmsPackage\Content\Events\PageMoved;
 use Made\CmsPackage\Content\Events\PagePublished;
 use Made\CmsPackage\Content\Events\PageRestored;
+use Made\CmsPackage\Content\Events\PageTakenOffline;
 use Made\CmsPackage\Content\Events\PageUpdated;
 use Made\CmsPackage\Content\Events\PageVisibilityChanged;
 
@@ -26,7 +27,7 @@ final class RebuildSitemaps
 {
     public const string DEFERRED = 'made-cms:sitemap';
 
-    public function handle(PagePublished|PageUpdated|PageMoved|PageDeleted|PageRestored|PageVisibilityChanged|PageMetaUpdated $event): void
+    public function handle(PagePublished|PageUpdated|PageMoved|PageDeleted|PageRestored|PageVisibilityChanged|PageMetaUpdated|PageTakenOffline $event): void
     {
         $reason = new SitemapReason(self::cause($event), pageId: $event->page->id);
 
@@ -35,7 +36,7 @@ final class RebuildSitemaps
         }, self::DEFERRED);
     }
 
-    private static function cause(PagePublished|PageUpdated|PageMoved|PageDeleted|PageRestored|PageVisibilityChanged|PageMetaUpdated $event): SitemapCause
+    private static function cause(PagePublished|PageUpdated|PageMoved|PageDeleted|PageRestored|PageVisibilityChanged|PageMetaUpdated|PageTakenOffline $event): SitemapCause
     {
         return match (true) {
             $event instanceof PagePublished => SitemapCause::Published,
@@ -45,6 +46,7 @@ final class RebuildSitemaps
             $event instanceof PageRestored => SitemapCause::Restored,
             $event instanceof PageVisibilityChanged => SitemapCause::Visibility,
             $event instanceof PageMetaUpdated => SitemapCause::Meta,
+            $event instanceof PageTakenOffline => SitemapCause::TakenOffline,
         };
     }
 }

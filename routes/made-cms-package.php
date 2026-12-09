@@ -28,6 +28,7 @@ use Made\CmsPackage\Http\Controllers\Access\WhatsNewController;
 use Made\CmsPackage\Http\Controllers\Content\AddPageToMenuController;
 use Made\CmsPackage\Http\Controllers\Content\AddStripController;
 use Made\CmsPackage\Http\Controllers\Content\AltTextsController;
+use Made\CmsPackage\Http\Controllers\Content\ChangeArticleDateController;
 use Made\CmsPackage\Http\Controllers\Content\CreateMediaFolderController;
 use Made\CmsPackage\Http\Controllers\Content\CropMediaController;
 use Made\CmsPackage\Http\Controllers\Content\DeleteMediaController;
@@ -61,6 +62,7 @@ use Made\CmsPackage\Http\Controllers\Content\NewPageController;
 use Made\CmsPackage\Http\Controllers\Content\NewsController;
 use Made\CmsPackage\Http\Controllers\Content\PagesController;
 use Made\CmsPackage\Http\Controllers\Content\PageTagsController;
+use Made\CmsPackage\Http\Controllers\Content\PublishArticleController;
 use Made\CmsPackage\Http\Controllers\Content\PublishPageController;
 use Made\CmsPackage\Http\Controllers\Content\PublishPageNowController;
 use Made\CmsPackage\Http\Controllers\Content\RebuildSitemapController;
@@ -78,6 +80,7 @@ use Made\CmsPackage\Http\Controllers\Content\RestorePageController;
 use Made\CmsPackage\Http\Controllers\Content\RestorePageVersionController;
 use Made\CmsPackage\Http\Controllers\Content\RestoreStripController;
 use Made\CmsPackage\Http\Controllers\Content\SavePageTagsController;
+use Made\CmsPackage\Http\Controllers\Content\ScheduleArticleController;
 use Made\CmsPackage\Http\Controllers\Content\ShowArticleController;
 use Made\CmsPackage\Http\Controllers\Content\ShowDraftController;
 use Made\CmsPackage\Http\Controllers\Content\ShowMediaController;
@@ -92,6 +95,8 @@ use Made\CmsPackage\Http\Controllers\Content\StorePageController;
 use Made\CmsPackage\Http\Controllers\Content\StoreRedirectController;
 use Made\CmsPackage\Http\Controllers\Content\StoreRobotsRuleController;
 use Made\CmsPackage\Http\Controllers\Content\StripVisibilityController;
+use Made\CmsPackage\Http\Controllers\Content\TakeArticleOfflineController;
+use Made\CmsPackage\Http\Controllers\Content\UnscheduleArticleController;
 use Made\CmsPackage\Http\Controllers\Content\UpdateAltTextController;
 use Made\CmsPackage\Http\Controllers\Content\UpdateArticleBasicsController;
 use Made\CmsPackage\Http\Controllers\Content\UpdateArticleListingController;
@@ -173,7 +178,8 @@ Route::prefix($prefix)
 
             // Nieuws: every article of the collection of the site, in two groups that fold, with a search and filters that
             // live in the address, Nieuw bericht: one form in steps that creates a draft, and the screen of one article:
-            // how it stands and its settings, a card each with a plain form. Its text is written in the edit shell
+            // how it stands and its settings, a card each with a plain form, publishing, planning, taking it off the
+            // site and its date in the card Publiceren. Its text is written in the edit shell
             // (EnsurePageScreenAccess). A page of the tree is not an article (EnsurePageOfScreen).
             Route::middleware(EnsureScreenAccess::using(Screen::News))->group(function (): void {
                 Route::get('news', NewsController::class)->name('screens.news');
@@ -184,6 +190,11 @@ Route::prefix($prefix)
                     Route::get('news/{page}', ShowArticleController::class)->whereNumber('page')->name('news.show');
                     Route::put('news/{page}', UpdateArticleBasicsController::class)->whereNumber('page')->name('news.update');
                     Route::put('news/{page}/listing', UpdateArticleListingController::class)->whereNumber('page')->name('news.listing');
+                    Route::post('news/{page}/publish', PublishArticleController::class)->whereNumber('page')->name('news.publish');
+                    Route::put('news/{page}/schedule', ScheduleArticleController::class)->whereNumber('page')->name('news.schedule');
+                    Route::delete('news/{page}/schedule', UnscheduleArticleController::class)->whereNumber('page')->name('news.unschedule');
+                    Route::post('news/{page}/offline', TakeArticleOfflineController::class)->whereNumber('page')->name('news.offline');
+                    Route::put('news/{page}/date', ChangeArticleDateController::class)->whereNumber('page')->name('news.date');
                 });
             });
 

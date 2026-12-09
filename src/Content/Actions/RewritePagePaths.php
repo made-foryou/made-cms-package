@@ -9,6 +9,7 @@ use Made\CmsPackage\Content\Data\ForwardedAddress;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Data\NewRedirect;
 use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Enums\ArticleState;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
@@ -21,7 +22,8 @@ final class RewritePagePaths
     /**
      * Gives a page a new address and the pages under it the addresses that follow from it, and leaves a permanent
      * redirect at the address every published page left, to that page: visitors and search engines that know it come
-     * at the right place. A page that was never published had no visitors, and a page without an address left none.
+     * at the right place. So does an article taken off the site (ArticleState::takenOff()), whose redirect works again
+     * once it is back. A page that was never published had no visitors, and a page without an address left none.
      *
      * It works out every address before it writes one, so an address that does not fit writes nothing. The caller
      * checks that no page has the new address and runs this in its transaction. The tree is consistent (every address
@@ -48,7 +50,7 @@ final class RewritePagePaths
             $each->route()->updateOrCreate([], ['path' => $address->value]);
             $each->unsetRelation('route');
 
-            if ($former !== null && $former != $address && $each->status === PageStatus::Published) {
+            if ($former !== null && $former != $address && self::wasOnSite($each)) {
                 $forwarded[] = new ForwardedAddress($each->id, $former, $address);
             }
         }
@@ -81,5 +83,10 @@ final class RewritePagePaths
         }
 
         return $addresses;
+    }
+
+    private static function wasOnSite(Page $page): bool
+    {
+        return $page->status === PageStatus::Published || ArticleState::takenOff($page->status, $page->dated_at);
     }
 }

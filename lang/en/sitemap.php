@@ -52,6 +52,7 @@ return [
             'restored' => 'when :page was restored',
             'visibility' => 'when :page was hidden or shown',
             'meta' => 'when :page changed for Google',
+            'taken_offline' => 'when :page was taken off the site',
             'command' => 'with made-cms:sitemap',
             'requested' => 'when it was first asked for',
             'manual' => 'by hand',

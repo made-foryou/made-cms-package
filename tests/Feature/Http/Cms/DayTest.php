@@ -78,3 +78,16 @@ it('gives a moment in the timezone of the app, for a view that says it in a form
 
     expect(Day::local(CarbonImmutable::parse('2026-12-08 09:30:00', 'UTC'))->toIso8601String())->toBe('2026-12-08T10:30:00+01:00');
 });
+
+it('reads the moment and the day of a field in the timezone of the app, and gives them back the same', function (): void {
+    config(['app.timezone' => 'Europe/Amsterdam']);
+
+    $moment = Day::fromInput('2026-12-10T00:30');
+    $day = Day::fromDateInput('2026-12-10');
+
+    expect($moment->equalTo(CarbonImmutable::parse('2026-12-09 23:30:00', 'UTC')))->toBeTrue()
+        ->and(Day::input($moment))->toBe('2026-12-10T00:30')
+        ->and($day->toDateString())->toBe('2026-12-10')
+        ->and($day->getTimezone()->getName())->toBe('Europe/Amsterdam')
+        ->and(Day::dateInput(CarbonImmutable::parse('2026-12-09 23:30:00', 'UTC')))->toBe('2026-12-10');
+});

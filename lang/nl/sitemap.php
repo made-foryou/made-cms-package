@@ -52,6 +52,7 @@ return [
             'restored' => 'bij het terugzetten van :page',
             'visibility' => 'bij het verbergen of tonen van :page',
             'meta' => 'bij een wijziging van :page voor Google',
+            'taken_offline' => 'bij het van de site halen van :page',
             'command' => 'met made-cms:sitemap',
             'requested' => 'toen hij voor het eerst werd opgevraagd',
             'manual' => 'met de hand',

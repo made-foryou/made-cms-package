@@ -68,8 +68,9 @@ it('shows the articles of a switch, takes it away with its chip and every choice
 
     $screen->click('a.filterchip[aria-label="Filter Wijzigingen in concept weghalen"]');
 
-    expect($screen->script(foundArticlesAre('Kampioen')))->toBeTrue()
-        ->and($screen->script('() => window.location.search'))->toBe('?q=kamp')
+    // The list holds only Kampioen before the answer too; the address changes only once the answer is shown.
+    expect($screen->script(waitUntil("window.location.search === '?q=kamp'")))->toBeTrue()
+        ->and($screen->script(foundArticlesAre('Kampioen')))->toBeTrue()
         ->and($screen->script('() => document.querySelector(\'input[name="changes"]\').checked'))->toBeFalse();
 
     $screen->click('.filterstand a.tekstlink[data-filter-link]');

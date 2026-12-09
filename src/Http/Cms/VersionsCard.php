@@ -7,15 +7,16 @@ namespace Made\CmsPackage\Http\Cms;
 use Made\CmsPackage\Content\Data\PageHistory;
 use Made\CmsPackage\Content\Data\RestoredVersion;
 use Made\CmsPackage\Content\Data\VersionSummary;
+use Made\CmsPackage\Content\Enums\ArticleState;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Support\Locale;
 
 /**
  * The card "Wat er eerder gebeurde" on the screen of a page or of an article: every version with what it changed, its
- * number, when and by whom it went live and "nu live" at the one visitors see, the way back for the others (asking
- * first when a draft would go), and what putting one back did right before, with the way into the edit shell to look
- * at it.
+ * number, when and by whom it went live and "nu live" at the one visitors see ("stond laatst live" at the newest of an
+ * article taken off the site, which its strips still hold), the way back for the others (asking first when a draft
+ * would go), and what putting one back did right before, with the way into the edit shell to look at it.
  */
 final class VersionsCard
 {
@@ -34,21 +35,29 @@ final class VersionsCard
     public static function make(Page $page, PageHistory $history, ?RestoredVersion $restored, array $names, CardWords $words): array
     {
         $locale = Locale::launcher();
+        $takenOff = ArticleState::takenOff($page->status, $page->dated_at);
+        // The newest version of an article taken off the site is what was live last, which its strips still hold.
+        $lastLive = $takenOff ? ($history->versions[0]->number ?? null) : null;
 
-        $items = array_map(static function (VersionSummary $version) use ($page, $names, $words, $locale): array {
+        $items = array_map(static function (VersionSummary $version) use ($page, $names, $lastLive, $words, $locale): array {
             $name = $version->publishedBy === null ? null : ($names[$version->publishedBy] ?? null);
+            $current = $version->live || $version->number === $lastLive;
             $meta = array_filter([
                 $words->text('versions.number', ['number' => (string) $version->number]),
                 Day::moment($version->publishedAt, $locale),
                 $name,
-                $version->live ? $words->text('versions.live') : null,
+                match (true) {
+                    $version->live => $words->text('versions.live'),
+                    $version->number === $lastLive => $words->text('versions.last_live'),
+                    default => null,
+                },
             ], static fn (?string $part): bool => $part !== null);
 
             return [
                 'title' => self::title($version, $words, $locale),
                 'meta' => implode(' · ', $meta),
                 'live' => $version->live,
-                'restoreUrl' => $version->live ? null : PageLinks::restoreVersion($page, $version->number),
+                'restoreUrl' => $current ? null : PageLinks::restoreVersion($page, $version->number),
                 'label' => $words->text('versions.restore_label', ['number' => (string) $version->number]),
                 'confirm' => $words->text('versions.confirm_button', ['number' => (string) $version->number]),
             ];
@@ -58,7 +67,7 @@ final class VersionsCard
             'items' => $items,
             'empty' => match (true) {
                 $items !== [] => null,
-                $page->status === PageStatus::Published => $words->text('versions.none'),
+                $page->status === PageStatus::Published || $takenOff => $words->text('versions.none'),
                 default => $words->text('versions.never'),
             },
             'draft' => $history->draft,

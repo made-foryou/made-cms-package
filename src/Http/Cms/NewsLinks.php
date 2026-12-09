@@ -49,6 +49,38 @@ final class NewsLinks
         return request()->getBaseUrl().route('made-cms-package.news.listing', ['page' => $article->id], false);
     }
 
+    /**
+     * Where the card "Publiceren" of an article publishes it, now.
+     */
+    public static function publish(Page $article): string
+    {
+        return self::ofArticle('made-cms-package.news.publish', $article);
+    }
+
+    /**
+     * Where the card "Publiceren" of an article plans its publication, or takes the plan away (DELETE).
+     */
+    public static function schedule(Page $article): string
+    {
+        return self::ofArticle('made-cms-package.news.schedule', $article);
+    }
+
+    /**
+     * Where the card "Publiceren" of an article takes it off the site.
+     */
+    public static function offline(Page $article): string
+    {
+        return self::ofArticle('made-cms-package.news.offline', $article);
+    }
+
+    /**
+     * Where the card "Publiceren" of an article changes its date.
+     */
+    public static function date(Page $article): string
+    {
+        return self::ofArticle('made-cms-package.news.date', $article);
+    }
+
     public static function create(): string
     {
         return self::url('made-cms-package.news.create');
@@ -57,6 +89,11 @@ final class NewsLinks
     public static function store(): string
     {
         return self::url('made-cms-package.news.store');
+    }
+
+    private static function ofArticle(string $route, Page $article): string
+    {
+        return request()->getBaseUrl().route($route, ['page' => $article->id], false);
     }
 
     private static function url(string $route): string

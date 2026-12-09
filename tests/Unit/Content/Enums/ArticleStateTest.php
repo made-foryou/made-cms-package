@@ -24,3 +24,12 @@ it('says whether visitors see an article yet', function (): void {
         ->and(ArticleState::Planned->isOnSite())->toBeFalse()
         ->and(ArticleState::Draft->isOnSite())->toBeFalse();
 });
+
+it('says an article was taken off the site once it is no longer published but has the date of a publication', function (): void {
+    $dated = CarbonImmutable::parse('2026-10-15 09:00');
+
+    expect(ArticleState::takenOff(PageStatus::Draft, $dated))->toBeTrue()
+        ->and(ArticleState::takenOff(PageStatus::Draft, null))->toBeFalse()
+        ->and(ArticleState::takenOff(PageStatus::Published, $dated))->toBeFalse()
+        ->and(ArticleState::takenOff(PageStatus::Published, null))->toBeFalse();
+});

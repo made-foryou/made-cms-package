@@ -75,6 +75,30 @@ final class Day
     }
 
     /**
+     * The moment a field of the type datetime-local holds, read in the timezone of the app; the request checked its form.
+     */
+    public static function fromInput(string $value): CarbonImmutable
+    {
+        return CarbonImmutable::parse($value, config()->string('app.timezone'));
+    }
+
+    /**
+     * The day of the moment as a field of the type date holds it, in the timezone of the app.
+     */
+    public static function dateInput(CarbonImmutable $moment): string
+    {
+        return self::local($moment)->format('Y-m-d');
+    }
+
+    /**
+     * The day a field of the type date holds, at its start in the timezone of the app, so its date reads as typed.
+     */
+    public static function fromDateInput(string $value): CarbonImmutable
+    {
+        return CarbonImmutable::parse($value, config()->string('app.timezone'))->startOfDay();
+    }
+
+    /**
      * The moment in the timezone of the app, for a view that says it in a form of its own.
      */
     public static function local(CarbonImmutable $moment): CarbonImmutable

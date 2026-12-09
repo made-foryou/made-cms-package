@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Made\CmsPackage\Content\Data\DraftChanges;
+use Made\CmsPackage\Content\Enums\ArticleState;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\EditExits;
@@ -52,20 +53,28 @@ final class DraftResponse
         $t = static fn (string $key): string => (string) __('made-cms-package::cms.edit.'.$key, [], $locale);
         $choice = static fn (string $key): string => trans_choice('made-cms-package::cms.edit.'.$key, $count, [], $locale);
         $exits = EditExits::of($page);
+        // An article taken off the site was published: it is off the site, not new, and its changes are counted against
+        // what was live last.
+        $offline = ArticleState::takenOff($page->status, $page->dated_at);
+        $state = match (true) {
+            $changes->live => 'live',
+            $offline => 'offline',
+            default => 'new',
+        };
         // What stopping with a draft tells: visitors see it only after publishing, and where the editor lands.
-        $stopText = $changes->live ? $choice('stop_text') : $t('stop_text_new');
-        $discardText = $changes->live ? $choice('discard_text').' '.$t('discard_live') : $choice('discard_text');
+        $stopText = $changes->live ? $choice('stop_text') : $t('stop_text_'.$state);
+        $discardText = $changes->live || $offline ? $choice('discard_text').' '.$t('discard_'.$state) : $choice('discard_text');
 
         return [
             'live' => $changes->live,
             'changes' => $count,
             'publishable' => $changes->publishable,
             'discardable' => $changes->discardable,
-            'label' => $count === 0 && ! $changes->live ? $t('unpublished') : $choice('changes'),
+            'label' => $count === 0 && ! $changes->live ? $t($offline ? 'taken_off' : 'unpublished') : $choice('changes'),
             'discard_text' => $page->publish_at === null ? $discardText : $discardText.' '.$t('discard_scheduled'),
             // On a narrow bar the label drops the word "Concept".
-            'short_label' => $count === 0 && ! $changes->live ? $t('unpublished_short') : $choice('changes_short'),
-            'stop_title' => $changes->live ? $t('stop_title') : $t('stop_title_new'),
+            'short_label' => $count === 0 && ! $changes->live ? $t($offline ? 'taken_off_short' : 'unpublished_short') : $choice('changes_short'),
+            'stop_title' => $changes->live ? $t('stop_title') : $t('stop_title_'.$state),
             'stop_text' => $exits->stopsAtPages ? $stopText.' '.$t('stop_to_'.PageScreen::of($page)->value) : $stopText,
             'exits' => $exits->toArray(),
             'scheduled' => $page->publish_at === null ? null : self::scheduled($page->publish_at, $locale),

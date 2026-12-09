@@ -884,6 +884,14 @@ describe('an article of a collection', function (): void {
             ->and($config['texts']['bar']['pages_waiting'])->toBe('Terug naar Nieuws, even wachten');
     });
 
+    it('changes the moment of a planned article in its card Publiceren', function (): void {
+        $article = Page::factory()->article(newsOverview())->at('/nieuws/open-dag')->withDraft([storedStrip('hero', id: 'a')])
+            ->scheduledAt(now()->addDay())->create(['title' => 'Open dag']);
+
+        $this->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages/'.$article->id.'/edit')
+            ->assertSee('<a class="knop stil" data-slot="bar-scheduled-change" href="/made-cms/news/'.$article->id.'#made-cms-publiceren">Moment wijzigen</a>', false);
+    });
+
     it('names an article without the asterisks of its emphasis, in the tab, the bar, the frame and the opbouw', function (): void {
         $article = Page::factory()->article(newsOverview())->at('/nieuws/open-dag')->create(['title' => 'De *open* dag']);
 

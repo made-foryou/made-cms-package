@@ -9,6 +9,8 @@ use Illuminate\Http\Request;
 use Made\CmsPackage\Content\Data\UpdatedPage;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Http\Cms\NewsLinks;
+use Made\CmsPackage\Http\Cms\PageScreen;
+use Made\CmsPackage\Http\Cms\PublicationChange;
 
 final class ArticleRedirect
 {
@@ -23,6 +25,12 @@ final class ArticleRedirect
 
     /** The flash that makes the card "De basis" of an article say once that it is saved. */
     private const string BASICS_SAVED = 'made-cms-package.article_basics_saved';
+
+    /** The card "Publiceren" on the screen of an article, where its forms and their refusals go back to. */
+    public const string PUBLICATION = PageScreen::PUBLICATION;
+
+    /** The flash that makes the card "Publiceren" of an article say once what it did: the article and the change. */
+    private const string PUBLICATION_CHANGED = 'made-cms-package.article_publication';
 
     public static function created(Page $article): RedirectResponse
     {
@@ -67,6 +75,29 @@ final class ArticleRedirect
     public static function justSavedListing(Request $request, Page $article): bool
     {
         return $request->hasSession() && $request->session()->get(self::LISTING_SAVED) === $article->id;
+    }
+
+    /**
+     * Back to the card "Publiceren" on the screen of the article, which says once what it did.
+     */
+    public static function publication(Page $article, PublicationChange $change): RedirectResponse
+    {
+        return redirect()->to(NewsLinks::show($article))->withFragment(self::PUBLICATION)
+            ->with(self::PUBLICATION_CHANGED, ['id' => $article->id, 'change' => $change->value]);
+    }
+
+    /**
+     * What the card "Publiceren" of the article did right before; null when it did nothing.
+     */
+    public static function justChangedPublication(Request $request, Page $article): ?PublicationChange
+    {
+        $changed = $request->hasSession() ? $request->session()->get(self::PUBLICATION_CHANGED) : null;
+
+        if (! is_array($changed) || ($changed['id'] ?? null) !== $article->id || ! is_string($changed['change'] ?? null)) {
+            return null;
+        }
+
+        return PublicationChange::tryFrom($changed['change']);
     }
 
     /**

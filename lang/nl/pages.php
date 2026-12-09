@@ -391,6 +391,7 @@ return [
             'name' => '‘:name’',
             'number' => 'Versie :number',
             'live' => 'nu live',
+            'last_live' => 'stond laatst live',
             'restore' => 'Terugzetten',
             'restore_label' => 'Versie :number terugzetten',
             'confirm' => 'Je concept gaat weg: wat nog niet live staat, ben je kwijt.',

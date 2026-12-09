@@ -23,7 +23,7 @@ final readonly class MediaPlace
      *                                        or both, or Page for a place of the page itself, outside its draft
      * @param  bool  $pageDeleted  the page is deleted and can still be restored
      * @param  bool  $pageHasDraft  the page has a draft, so a place only in its published version is one the draft took away
-     * @param  bool  $pagePublished  the page is published, so a place of the page itself is on the site
+     * @param  bool  $pagePublished  the page is published, so its published version and its own places are on the site
      * @param  bool  $pageIsArticle  the page is an article of a collection, not a page of the tree
      */
     public function __construct(
@@ -53,15 +53,16 @@ final readonly class MediaPlace
     }
 
     /**
-     * Whether visitors get the file at this place now: the published version of a page that is not in the bin, or a
-     * place of the page itself once the page is published.
+     * Whether visitors get the file at this place now: the published version or a place of the page itself, of a page
+     * that is published and not in the bin. The published version of an article taken off the site is what was live
+     * last, which visitors no longer get.
      */
     public function shownOnSite(): bool
     {
-        if ($this->pageDeleted) {
+        if ($this->pageDeleted || ! $this->pagePublished) {
             return false;
         }
 
-        return $this->in(UsageVersion::Published) || ($this->ofPage() && $this->pagePublished);
+        return $this->in(UsageVersion::Published) || $this->ofPage();
     }
 }

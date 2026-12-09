@@ -36,6 +36,8 @@ use Made\CmsPackage\Http\Cms\GoogleCard;
 use Made\CmsPackage\Http\Cms\NewsLinks;
 use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\PhotoField;
+use Made\CmsPackage\Http\Cms\PublicationChange;
+use Made\CmsPackage\Http\Cms\PublishCard;
 use Made\CmsPackage\Http\Cms\ShareCard;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Cms\SiteAddress;
@@ -46,9 +48,9 @@ use Made\CmsPackage\Support\Site;
 
 /**
  * One article (Nieuws 3.1–3.3, dark 4.1–4.3): its head with the pill and the way to the site, what it asks for
- * attention, its basics, how it shows in the list, what is in it, how Google and a shared link show it and its versions,
- * in the cards of the screen of a page and the words of an article (CardWords::article()), with the article in short in
- * the column "In het kort".
+ * attention, when visitors see it, its basics, how it shows in the list, what is in it, how Google and a shared link
+ * show it and its versions, in the cards of the screen of a page and the words of an article (CardWords::article()),
+ * with the article in short in the column "In het kort".
  *
  * @phpstan-import-type Photo from PhotoField
  */
@@ -77,7 +79,8 @@ final class ShowArticleResponse
      * @param  bool  $shareSaved  the card of a shared link was saved right before
      * @param  PageHistory  $history  the versions of the article (ListPageVersions)
      * @param  RestoredVersion|null  $restored  what putting a version back did right before
-     * @param  array<int, string>  $names  the names of the author and of the editors who published, by id (NameEditors)
+     * @param  array<int, string>  $names  the names of the author, of the editors who published and of who planned it, by id (NameEditors)
+     * @param  PublicationChange|null  $publication  what the card "Publiceren" did right before
      */
     public static function make(
         Editor $editor,
@@ -104,6 +107,7 @@ final class ShowArticleResponse
         PageHistory $history,
         ?RestoredVersion $restored,
         array $names,
+        ?PublicationChange $publication,
     ): Response {
         $words = CardWords::article();
         $state = ArticleState::of($article->status, $article->publish_at);
@@ -125,6 +129,7 @@ final class ShowArticleResponse
             'listPath' => $overview?->route->path ?? '/',
             'words' => $words,
             'attention' => AttentionCard::make($article, $screens, $attention, $media, $words),
+            'publish' => PublishCard::make($article, $history, $references, $names, $publication, $overview?->route->path ?? '/', $words),
             'basics' => [
                 ...AddressHint::make($article, $screens, $references, $formerAddress, $moved, $words),
                 'url' => NewsLinks::update($article),
@@ -158,12 +163,17 @@ final class ShowArticleResponse
         $planned = $article->publish_at;
         $author = $article->author_id === null ? null : ($names[$article->author_id] ?? null);
         $fields = array_sum(array_map(static fn (EditableStrip $strip): int => $strip->fields, $strips->strips));
+        // An article taken off the site keeps the day it appeared, also when it is planned to come back.
+        $takenOff = ArticleState::takenOff($article->status, $article->dated_at);
+        $dated = [$words->text('summary.dated'), $appeared === null ? $words->text('summary.unknown') : Day::date($appeared, $locale)];
 
         [$line, $when] = match (true) {
             $state === ArticleState::Live => [
                 $appeared === null ? $words->text('summary.line.live_unknown') : $words->text('summary.line.live', ['date' => Day::date($appeared, $locale)]),
-                [$words->text('summary.dated'), $appeared === null ? $words->text('summary.unknown') : Day::date($appeared, $locale)],
+                $dated,
             ],
+            $takenOff && $state === ArticleState::Planned && $planned !== null => [$words->text('summary.line.returns', ['moment' => Day::at($planned, $locale)]), $dated],
+            $takenOff => [$words->text('summary.line.offline'), $dated],
             $state === ArticleState::Planned && $planned !== null => [
                 $words->text('summary.line.planned', ['moment' => Day::at($planned, $locale)]),
                 [$words->text('summary.appears'), Day::moment($planned, $locale)],
@@ -194,7 +204,7 @@ final class ShowArticleResponse
     /**
      * The card "In de lijst" (design 3.1): a sketch of the article in the list of the site beside the photo field and
      * the summary. The sketch keeps the title the server drew, which is typed in "De basis"; its date line says when
-     * the article appeared or will. The photo field does not measure yet (MADE-252).
+     * the article appeared, also one taken off the site, or will. The photo field does not measure yet (MADE-252).
      *
      * @param  list<Screen>  $screens
      * @return array{
@@ -221,7 +231,7 @@ final class ShowArticleResponse
             screens: $screens,
         );
         $date = match (true) {
-            $state === ArticleState::Live => $appeared === null ? $words->text('summary.unknown') : Day::date($appeared, $locale),
+            $state === ArticleState::Live || $article->dated_at !== null => $appeared === null ? $words->text('summary.unknown') : Day::date($appeared, $locale),
             $state === ArticleState::Planned && $article->publish_at !== null => $words->text('listing.planned', ['date' => Day::date($article->publish_at, $locale)]),
             default => (string) __('made-cms-package::news.new.listing.sketch_date', [], $locale),
         };

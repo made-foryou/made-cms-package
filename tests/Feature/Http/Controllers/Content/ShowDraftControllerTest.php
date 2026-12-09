@@ -167,3 +167,24 @@ it('answers 401 to a guest', function (): void {
 
     $this->getJson('made-cms/pages/'.$page->id.'/draft')->assertUnauthorized();
 });
+
+it('says an article taken off the site is off the site, not that it was never published', function (): void {
+    useCollections();
+    $article = Page::factory()->article(newsOverview())->datedAt(CarbonImmutable::parse('2026-10-15 09:00'))->at('/nieuws/open-dag')
+        ->withStrips([storedStrip('cards', id: 'a')])->create();
+
+    $this->getJson('made-cms/pages/'.$article->id.'/draft')
+        ->assertOk()
+        ->assertJsonPath('draft.live', false)
+        ->assertJsonPath('draft.publishable', true)
+        ->assertJsonPath('draft.label', 'Van de site gehaald')
+        ->assertJsonPath('draft.short_label', 'Van de site')
+        ->assertJsonPath('draft.stop_title', 'Dit bericht staat niet meer op de site')
+        ->assertJsonPath('draft.stop_text', 'Bezoekers zien het pas weer na Publiceren. Je concept blijft bewaard. Je gaat terug naar Nieuws.');
+
+    $article->forceFill(['draft_strips' => []])->save();
+
+    $this->getJson('made-cms/pages/'.$article->id.'/draft')
+        ->assertJsonPath('draft.label', 'Concept · 1 wijziging')
+        ->assertJsonPath('draft.discard_text', 'Je wijziging gaat weg. Wat laatst live stond blijft.');
+});

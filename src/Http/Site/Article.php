@@ -6,15 +6,21 @@ namespace Made\CmsPackage\Http\Site;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Support\Arrayable;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use JsonSerializable;
 use Made\CmsPackage\Access\Actions\NameEditors;
 use Made\CmsPackage\Content\Actions\DescribeArticle;
+use Made\CmsPackage\Content\Actions\ListArticles;
+use Made\CmsPackage\Content\Collections\Collections;
 use Made\CmsPackage\Content\Data\ArticleDescription;
+use Made\CmsPackage\Content\Data\ArticleFilter;
 use Made\CmsPackage\Content\Data\MediaFile;
 use Made\CmsPackage\Content\Data\OverviewPage;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Exceptions\MediaDiskNotUsable;
 use Made\CmsPackage\Content\Exceptions\NotAnArticle;
+use Made\CmsPackage\Content\Exceptions\UnknownCollection;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Http\Cms\Day;
 
@@ -59,6 +65,43 @@ final readonly class Article implements Arrayable, JsonSerializable
     public static function of(Page $page): self
     {
         return self::named([DescribeArticle::run($page)])[0];
+    }
+
+    /**
+     * One page of the articles visitors see, newest first (ListArticles), as Laravel's paginator: links() for a view,
+     * the json of it for an Inertia page. The page comes from the address (?page=2, or the name the site gives) unless
+     * the site gives one. The links lead to the address of the request without its query, so never to the edit mode;
+     * withQueryString() takes a filter of the site along. A page past the last is empty: the site answers it.
+     *
+     * @return LengthAwarePaginator<int, self>
+     *
+     * @throws UnknownCollection when the site defines no collection
+     * @throws MediaDiskNotUsable when an article has a photo and the media disk gives no url a visitor can open
+     */
+    public static function paginate(int $perPage = ArticleFilter::PER_PAGE, string $pageName = 'page', ?int $page = null): LengthAwarePaginator
+    {
+        $list = ListArticles::run(
+            app(Collections::class)->firstOrFail(),
+            new ArticleFilter(page: $page ?? Paginator::resolveCurrentPage($pageName), perPage: $perPage),
+        );
+
+        return new LengthAwarePaginator(self::named($list->articles), $list->total, $list->perPage, $list->page, [
+            'path' => '/'.ltrim(request()->path(), '/'),
+            'pageName' => $pageName,
+        ]);
+    }
+
+    /**
+     * The newest articles visitors see, as many as the site asks for: for a strip on another page, such as the home.
+     *
+     * @return list<self>
+     *
+     * @throws UnknownCollection when the site defines no collection
+     * @throws MediaDiskNotUsable when an article has a photo and the media disk gives no url a visitor can open
+     */
+    public static function newest(int $count): array
+    {
+        return self::named(ListArticles::run(app(Collections::class)->firstOrFail(), new ArticleFilter(perPage: $count))->articles);
     }
 
     /**

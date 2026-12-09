@@ -74,6 +74,14 @@ it('gives the collection of the site, or none', function (): void {
         ->and(collectionCatalogue([])->first())->toBeNull();
 });
 
+it('gives the collection of the site, or tells the developer that the site has none', function (): void {
+    $news = new News;
+
+    expect(collectionCatalogue([$news])->firstOrFail())->toBe($news)
+        ->and(fn () => collectionCatalogue([])->firstOrFail())
+        ->toThrow(UnknownCollection::class, 'The site defines no collection: add a class that extends Collection to the folder of made-cms-package.collections.path.');
+});
+
 it('refuses an unknown key', function (): void {
     expect(fn () => collectionCatalogue([new News])->find('blog'))
         ->toThrow(UnknownCollection::class, 'Collection [blog] is not in the catalogue.');

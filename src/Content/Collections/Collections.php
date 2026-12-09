@@ -73,6 +73,16 @@ final class Collections
         return $this->all()[0] ?? null;
     }
 
+    /**
+     * The collection of the site, for code that cannot do without one (the news on the site).
+     *
+     * @throws UnknownCollection when the site defines none
+     */
+    public function firstOrFail(): Collection
+    {
+        return $this->first() ?? throw UnknownCollection::none();
+    }
+
     public function has(string $key): bool
     {
         return isset($this->collections[$key]);

@@ -269,6 +269,15 @@ it('leaves out the deleted pages when there are none', function (): void {
     expect(pagesScreen())->not->toContain('Verwijderde pagina’s');
 });
 
+it('leaves a deleted article to the news screen', function (): void {
+    useCollections();
+    $article = Page::factory()->article(newsOverview())->at('/nieuws/weg')->create(['title' => 'Weg']);
+    DeletePage::run($article);
+
+    expect(pagesScreen())->not->toContain('Verwijderde pagina’s')
+        ->not->toContain('/made-cms/pages/'.$article->id.'/restore');
+});
+
 it('lists the overview and the pages under the site in the menu, the overview as current', function (): void {
     $home = Page::factory()->at('/')->create(['title' => 'Home']);
 

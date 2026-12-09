@@ -635,9 +635,8 @@ it('deletes a draft article with one confirmation', function (): void {
 });
 
 it('reads as many queries for the screen of an article with more articles beside it', function (): void {
+    noteRunningVersion();
     $article = settledArticle($this->overview);
-    // The first screen notes the version the site runs once (Wat is er nieuw), so the counting starts at the second.
-    articleScreen($article);
     $queries = 0;
     DB::listen(function (QueryExecuted $query) use (&$queries): void {
         $queries++;

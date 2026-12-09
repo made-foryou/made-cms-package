@@ -10,6 +10,7 @@ use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\FindMedia;
 use Made\CmsPackage\Content\Collections\Collection;
+use Made\CmsPackage\Content\Data\DeletedPage;
 use Made\CmsPackage\Content\Data\ListedArticle;
 use Made\CmsPackage\Content\Data\MediaFiles;
 use Made\CmsPackage\Content\Data\NewsOverview;
@@ -88,6 +89,14 @@ final class NewsResponse
             'address' => NewsAddress::url($overview->search, $shown),
             'groups' => array_map(static fn (array $group): array => self::rows($group, $thumbs, $overview, $names, $locale), $groups),
             'foundList' => $found === null ? null : self::rows($found, $thumbs, $overview, $names, $locale),
+            'deleted' => array_map(static fn (DeletedPage $article): array => [
+                'title' => Emphasis::plain($article->title),
+                'path' => $article->formerPath->value,
+                'deletedAt' => Day::date($article->deletedAt, $locale),
+                // Without a page that lists the articles, there is nothing to put it back under.
+                'restoreUrl' => $article->parentDeleted ? null : PageLinks::restore($article->id),
+            ], $overview->deleted->pages),
+            'keepDays' => (int) config('made-cms-package.pages.keep_deleted_days', 30),
             'treeScript' => LauncherAssetController::url('pages.js'),
         ]);
     }

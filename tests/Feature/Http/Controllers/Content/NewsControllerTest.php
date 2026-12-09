@@ -6,9 +6,12 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Actions\DeletePage;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 
@@ -399,6 +402,84 @@ it('asks the database the same, however many articles the site has', function ()
     $article()->count(59)->create()->each(fn (Page $page) => $page->route()->create(['path' => '/nieuws/bericht-'.$page->id]));
 
     expect($count())->toBe($few);
+});
+
+describe('the deleted articles', function (): void {
+    beforeEach(function (): void {
+        useCollections();
+        $this->overview = newsOverview();
+    });
+
+    it('lists them below the list, without their asterisks, with the address they get back and the way to restore them', function (): void {
+        $article = Page::factory()->article($this->overview)->at('/nieuws/open-dag')->create(['title' => 'Open *dag*', 'slug' => 'open-dag']);
+        DeletePage::run($article);
+        Page::factory()->article($this->overview)->at('/nieuws/blijft')->create(['title' => 'Blijft']);
+
+        $html = newsScreen();
+        $block = str($html)->after('id="made-cms-verwijderd"')->value();
+
+        expect($html)->toContain('<h2 id="made-cms-verwijderd">Verwijderde berichten</h2>')
+            ->and(strpos($html, 'id="made-cms-verwijderd"'))->toBeGreaterThan(strpos($html, 'data-swap="list"'))
+            ->and($block)->toContain('Tot 30 dagen na het verwijderen zet je een bericht terug; daarna is het definitief weg.')
+            ->toContain('<span class="punt-titel">Open dag</span>')
+            ->toContain('<span class="boomrij-pad">/nieuws/open-dag</span> · verwijderd op 20 oktober')
+            ->toContain('<form method="post" action="/made-cms/pages/'.$article->id.'/restore">')
+            ->toContain('aria-label="Open dag terugzetten">Terugzetten</button>')
+            ->not->toContain('Blijft');
+    });
+
+    it('leaves the block out while nothing is deleted', function (): void {
+        Page::factory()->article($this->overview)->at('/nieuws/blijft')->create(['title' => 'Blijft']);
+
+        expect(newsScreen())->not->toContain('Verwijderde berichten');
+    });
+
+    it('lists them whatever the search, and once every article is deleted', function (): void {
+        DeletePage::run(Page::factory()->article($this->overview)->at('/nieuws/weg')->create(['title' => 'Weg']));
+
+        expect(newsScreen())->toContain('Er zijn nog geen berichten.')
+            ->toContain('<span class="punt-titel">Weg</span>')
+            ->and(newsScreen('?q=kamp&status[]=live'))->toContain('<span class="punt-titel">Weg</span>');
+    });
+
+    it('says a page for the news comes first while there is none', function (): void {
+        $article = Page::factory()->article($this->overview)->at('/nieuws/weg')->create(['title' => 'Weg']);
+        DeletePage::run($article);
+        Page::query()->whereKey($this->overview->id)->toBase()->update(['type' => null]);
+
+        expect(newsScreen())->toContain('<span class="punt-titel">Weg</span>')
+            ->toContain('Maak eerst een pagina voor je nieuws, of zet die terug.')
+            ->not->toContain('/made-cms/pages/'.$article->id.'/restore');
+    });
+
+    it('says why an article was not restored, also once nothing is left to restore', function (): void {
+        $this->withSession(['errors' => (new ViewErrorBag)->put('default', new MessageBag(['restore' => 'Dit bericht is al teruggezet.']))]);
+
+        expect(newsScreen())->toContain('<p class="bericht fout" role="alert">Dit bericht is al teruggezet.</p>')
+            ->not->toContain('Verwijderde berichten');
+    });
+
+    it('asks the database the same, however many articles are deleted', function (): void {
+        noteRunningVersion();
+        DeletePage::run(Page::factory()->article($this->overview)->at('/nieuws/eerste')->create());
+        $queries = 0;
+        DB::listen(function (QueryExecuted $query) use (&$queries): void {
+            $queries++;
+        });
+        $count = function () use (&$queries): int {
+            $queries = 0;
+            newsScreen();
+
+            return $queries;
+        };
+
+        $few = $count();
+        foreach (range(1, 20) as $number) {
+            DeletePage::run(Page::factory()->article($this->overview)->at('/nieuws/bericht-'.$number)->create());
+        }
+
+        expect($count())->toBe($few);
+    });
 });
 
 it('speaks English when the launcher does', function (): void {

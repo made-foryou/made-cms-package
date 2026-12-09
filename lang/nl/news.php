@@ -40,6 +40,15 @@ return [
                 'article_photo_without_alt' => 'foto zonder alt-tekst',
             ],
         ],
+        // The block below the list.
+        'deleted' => [
+            'heading' => 'Verwijderde berichten',
+            'caption' => 'Tot :days dagen na het verwijderen zet je een bericht terug; daarna is het definitief weg.',
+            'on' => 'verwijderd op :date',
+            'overview_missing' => 'Maak eerst een pagina voor je nieuws, of zet die terug.',
+            'restore' => 'Terugzetten',
+            'restore_label' => ':title terugzetten',
+        ],
     ],
     // The word of the pill of an article (ArticleState), also the options of the list Status.
     'state' => [

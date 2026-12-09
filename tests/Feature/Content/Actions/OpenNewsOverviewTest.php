@@ -80,6 +80,31 @@ it('keeps an article live while the publication of its draft is planned', functi
         ->and($overview->live[0]->publishAt)->not->toBeNull();
 });
 
+it('keeps the deleted articles of the collection apart, most recently deleted first, without the pages of the tree', function (): void {
+    $page = newsOverview();
+    $this->travelTo(now()->subDays(2));
+    DeletePage::run(Page::factory()->article($page)->at('/nieuws/eerder')->create(['title' => 'Eerder', 'slug' => 'eerder']));
+    $this->travelBack();
+    DeletePage::run(Page::factory()->article($page)->at('/nieuws/net')->create(['title' => '*Net* weg', 'slug' => 'net']));
+    DeletePage::run(Page::factory()->published()->at('/over-ons')->create(['title' => 'Over ons']));
+
+    $deleted = OpenNewsOverview::run(new News, new NewsSearch)->deleted;
+
+    expect(array_map(static fn ($article): array => [$article->title, $article->formerPath->value, $article->parentDeleted], $deleted->pages))
+        ->toBe([['*Net* weg', '/nieuws/net', false], ['Eerder', '/nieuws/eerder', false]]);
+});
+
+it('says a deleted article cannot come back while no page lists the articles', function (): void {
+    $page = newsOverview();
+    DeletePage::run(Page::factory()->article($page)->at('/nieuws/weg')->create(['title' => 'Weg']));
+    Page::query()->whereKey($page->id)->toBase()->update(['type' => null]);
+
+    $deleted = OpenNewsOverview::run(new News, new NewsSearch)->deleted;
+
+    expect($deleted->pages)->toHaveCount(1)
+        ->and($deleted->pages[0]->parentDeleted)->toBeTrue();
+});
+
 it('leaves out the pages of the tree and the deleted articles', function (): void {
     $page = newsOverview();
     Page::factory()->published()->at('/over-ons')->create(['title' => 'Over ons']);

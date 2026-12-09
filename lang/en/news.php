@@ -40,6 +40,15 @@ return [
                 'article_photo_without_alt' => 'photo without an alt text',
             ],
         ],
+        // The block below the list.
+        'deleted' => [
+            'heading' => 'Deleted articles',
+            'caption' => 'You can restore an article until :days days after deleting it; after that it is gone for good.',
+            'on' => 'deleted on :date',
+            'overview_missing' => 'Make a page for your news first, or restore it.',
+            'restore' => 'Restore',
+            'restore_label' => 'Restore :title',
+        ],
     ],
     // The word of the pill of an article (ArticleState), also the options of the list Status.
     'state' => [

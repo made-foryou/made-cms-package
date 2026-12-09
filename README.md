@@ -282,6 +282,8 @@ foreach (ListMenuPages::run('footer')->roots as $item) {
 }
 ```
 
+Mark the item of the page a visitor is on with `$item->id === $page->id`; on an [article](#the-news-on-the-site) that is its overview page, `$article->overview['id']`.
+
 A draft and a hidden page keep their place in a menu: the site shows them there once they are published or shown again. A deleted page keeps its menus too and comes back last in each when it is restored. A key you take out of the config keeps its rows in `cms_menu_items`, but nothing shows them.
 
 `ListPages::run()->inMenu()` follows only the switch and keeps drafts: it is the tree of the CMS, not the menu of the site.
@@ -505,7 +507,7 @@ Route::madeCms(fn (Page $page) => view($page->collection === null ? 'page' : 'ar
 - **Who edits an article** is an editor who opens the screen Nieuws: [the screen of the article](#the-screen-of-an-article), the edit shell, the edit mode on the site and "Bewerken" in the edit bar follow the screen of the page (`Http\Cms\PageScreen`), and the edit shell goes back to the screen of the article. The SEO specialist opens the pages but not the news, so it gets the site as a visitor sees it. The routes of the pages screen answer 404 for an article.
 - **One collection for now.** A second class throws `InvalidCollection` when the catalogue is built, and so does an overview type that is no page type of the site. The key is stored with every article (`cms_pages.collection`), so it never changes once an article uses it.
 
-Read the catalogue through `Made\CmsPackage\Content\Collections\Collections`: `all()`, `has('nieuws')`, `find('nieuws')` and `ofOverviewType('nieuwsoverzicht')`. Query with `Page::query()->inTree()` (the pages of the tree), `->articles('nieuws')` and `->ofType('nieuwsoverzicht')`. `ListAllowedStripTypes::run($page)` follows the collection of an article. A list of articles of your own reads only the published ones: `Page::query()->articles('nieuws')->published()`, because an article taken off the site keeps its date (`dated_at` says when it appeared, not that it is on the site; `Article::of()` and `DescribeArticle` do not look at the status). Articles are not yet in `sitemap.xml`, the Meta-overzicht, Alt-teksten, the link picker or the bin; a redirect to a published article works, and one to an article taken off the site answers 404 until it is back, which Redirects says.
+Read the catalogue through `Made\CmsPackage\Content\Collections\Collections`: `all()`, `has('nieuws')`, `find('nieuws')` and `ofOverviewType('nieuwsoverzicht')`. Query with `Page::query()->inTree()` (the pages of the tree), `->articles('nieuws')` and `->ofType('nieuwsoverzicht')`. `ListAllowedStripTypes::run($page)` follows the collection of an article. List the articles visitors see with `Article::paginate()` and `Article::newest()` (see [The news on the site](#the-news-on-the-site)); a query of your own reads only the published ones, `Page::query()->articles('nieuws')->published()`, because an article taken off the site keeps its date (`dated_at` says when it appeared, not that it is on the site; `Article::of()` and `DescribeArticle` do not look at the status). Articles are not yet in `sitemap.xml`, the Meta-overzicht, Alt-teksten, the link picker or the bin; a redirect to a published article works, and one to an article taken off the site answers 404 until it is back, which Redirects says.
 
 Config keys: `collections.path` (default `app_path('Cms/Collections')`) and `collections.namespace` (default `App\Cms\Collections`).
 
@@ -533,11 +535,15 @@ UpdateArticleBasics::run($article, new ArticleBasics(title: 'De *open* dag', slu
 UpdateArticleListing::run($article, new ArticleListing(photoId: $media->id, summary: 'Honderd bezoekers speelden mee.', editorId: $editor->id));
 ```
 
-The site gets an article with `Made\CmsPackage\Http\Site\Article::of($page)`: its `title` (with the asterisks of its emphasis), its `date` (a `CarbonImmutable` in `app.timezone`, `null` while it never appeared), its `author` (the name, `null` for none or one visitors do not see), its `photo` (as an `Image` field renders it, with `srcset`), its `summary` (its own, else the opening of its text) and its `words`, the number of words of the running text a visitor sees. Work out the time it takes to read from `words` at the speed of your own site. In the edit mode the words and the opening follow the draft, as the strips do. `DescribeArticle::run($page)` gives the same with the id of the author instead of the name.
+The site gets an article with `Made\CmsPackage\Http\Site\Article::of($page)`: its `id`, its `title` (with the asterisks of its emphasis), its `href` (its address), its `date` (a `CarbonImmutable` in `app.timezone`, `null` while it never appeared), its `author` (the name, `null` for none or one visitors do not see), its `photo` (as an `Image` field renders it, with `srcset`), its `summary` (its own, else the opening of its text), its `words`, the number of words of the running text a visitor sees, and its `overview`, the page it hangs under as `{id, title, href}` for the breadcrumb, with `href` `null` while that page is not published. Work out the time it takes to read from `words` at the speed of your own site. In the edit mode the words and the opening follow the draft, as the strips do. `DescribeArticle::run($page)` gives the same with the id of the author instead of the name.
 
 ```blade
 @php($article = \Made\CmsPackage\Http\Site\Article::of($page))
 
+<nav aria-label="Kruimelpad">
+    @if ($article->overview['href'] ?? null) <a href="{{ $article->overview['href'] }}">{{ $article->overview['title'] }}</a>
+    @elseif ($article->overview) {{ $article->overview['title'] }} @endif
+</nav>
 <h1><x-made-cms::emphasis :text="$article->title" /></h1>
 <p>
     @if ($article->date) <time datetime="{{ $article->date->toIso8601String() }}">{{ $article->date->isoFormat('D MMMM YYYY') }}</time> @endif
@@ -551,6 +557,107 @@ The site gets an article with `Made\CmsPackage\Http\Site\Article::of($page)`: it
 ```
 
 For Inertia hand `Article::of($page)->toArray()` to the page as a prop: the same fields, the date as ISO 8601 in `app.timezone` (`'2026-12-08T10:30:00+01:00'`).
+
+### The news on the site
+
+The overview page shows its own strips and, below them, the articles visitors see. The CMS gives the articles; your view draws the list. Your responder knows the overview page by its type:
+
+```php
+use Made\CmsPackage\Http\Site\Article;
+use Made\CmsPackage\Http\Site\PlannedArticle;
+
+Route::madeCms(function (Page $page) {
+    if ($page->type !== 'nieuwsoverzicht') {
+        return view($page->collection === null ? 'page' : 'article', ['page' => $page]);
+    }
+
+    $articles = Article::paginate(12);
+    abort_if($articles->currentPage() > $articles->lastPage(), 404);
+
+    return view('news', [
+        'page' => $page,
+        'articles' => $articles,
+        'planned' => $articles->onFirstPage() ? PlannedArticle::all() : [],
+    ]);
+});
+```
+
+- **The articles.** `Article::paginate($perPage = 12)` gives one page of the published articles, newest first by their date, as Laravel's `LengthAwarePaginator` of `Article`s, each with the fields of `Article::of()`. The page comes from `?page=2`; pass `pageName:` for a name of your own or `page:` to choose it. A draft, a planned article and one taken off the site never show.
+- **In the edit mode** only the strips of the overview page follow the draft: the list stays what visitors see, with the published summary and words of each article.
+- **The links** of the paginator (`links()`, `nextPageUrl()`) lead to the address of the request without its query string, relative (`/nieuws?page=2`), so never to the edit mode; `withQueryString()` takes a filter of your own along. A page past the last is empty: answer it with a 404, as above.
+- **Binnenkort.** `PlannedArticle::all()` gives every planned article, the first moment first, with only its `id`, `title`, `date` (the moment it appears, in `app.timezone`) and `photo`: never its text, its summary or its author. Do not link it: its address answers 404 until the moment. Leave it out when your site announces nothing.
+- **The newest few** on another page, such as the home, come from a strip type of your site: `with()` returns `['berichten' => Article::newest((int) $values['aantal'])]` and the view of the strip draws them.
+- **The menu** marks the overview page on an article too: compare `$item->id` with `$article?->overview['id'] ?? $page->id`.
+
+```blade
+<x-made-cms::strips :page="$page" />
+
+@if ($planned !== [])
+    <h2>Binnenkort</h2>
+    <ul>
+        @foreach ($planned as $soon)
+            <li><x-made-cms::emphasis :text="$soon->title" />, verschijnt op {{ $soon->date->isoFormat('D MMMM [om] HH:mm') }}</li>
+        @endforeach
+    </ul>
+@endif
+
+@foreach ($articles as $article)
+    <article>
+        @if ($article->photo)
+            <img src="{{ $article->photo['url'] }}" srcset="{{ $article->photo['srcset'] }}" sizes="(min-width: 60em) 33vw, 100vw" alt="{{ $article->photo['alt'] }}" width="{{ $article->photo['width'] }}" height="{{ $article->photo['height'] }}">
+        @endif
+        @if ($article->date) <time datetime="{{ $article->date->toIso8601String() }}">{{ $article->date->isoFormat('D MMMM YYYY') }}</time> @endif
+        <h2><a href="{{ $article->href }}"><x-made-cms::emphasis :text="$article->title" /></a></h2>
+        <p>{{ $article->summary }}</p>
+    </article>
+@endforeach
+
+{{ $articles->links() }}
+```
+
+With Inertia, hand the paginator and the planned articles to the page as props, next to `meta` and `strips` (see [Serving pages](#serving-pages)): `'articles' => $articles` gives `{data, current_page, last_page, prev_page_url, next_page_url, …}` with each article as `Article::of()->toArray()`, and `'planned' => PlannedArticle::all()` a list of `{id, title, date, photo}`. `Emphasis` stands for the words between asterisks printed as in [Emphasis](#emphasis):
+
+```tsx
+{planned.length > 0 && (
+  <ul>
+    {planned.map((soon) => (
+      <li key={soon.id}><Emphasis text={soon.title} />, verschijnt op {new Date(soon.date).toLocaleString('nl-NL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</li>
+    ))}
+  </ul>
+)}
+{articles.data.map((article) => (
+  <article key={article.id}>
+    {article.photo && <img src={article.photo.url} srcSet={article.photo.srcset} sizes="(min-width: 60em) 33vw, 100vw" alt={article.photo.alt} width={article.photo.width} height={article.photo.height} />}
+    {article.date && <time dateTime={article.date}>{new Date(article.date).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}</time>}
+    <h2><Link href={article.href}><Emphasis text={article.title} /></Link></h2>
+    <p>{article.summary}</p>
+  </article>
+))}
+<nav aria-label="Meer berichten">
+  {articles.prev_page_url && <Link href={articles.prev_page_url} rel="prev">Nieuwere berichten</Link>}
+  {articles.next_page_url && <Link href={articles.next_page_url} rel="next">Oudere berichten</Link>}
+</nav>
+```
+
+```vue
+<ul v-if="planned.length">
+  <li v-for="soon in planned" :key="soon.id">
+    <Emphasis :text="soon.title" />, verschijnt op {{ new Date(soon.date).toLocaleString('nl-NL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) }}
+  </li>
+</ul>
+<article v-for="article in articles.data" :key="article.id">
+  <img v-if="article.photo" :src="article.photo.url" :srcset="article.photo.srcset" sizes="(min-width: 60em) 33vw, 100vw" :alt="article.photo.alt" :width="article.photo.width" :height="article.photo.height" />
+  <time v-if="article.date" :datetime="article.date">{{ new Date(article.date).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }) }}</time>
+  <h2><Link :href="article.href"><Emphasis :text="article.title" /></Link></h2>
+  <p>{{ article.summary }}</p>
+</article>
+<nav aria-label="Meer berichten">
+  <Link v-if="articles.prev_page_url" :href="articles.prev_page_url" rel="prev">Nieuwere berichten</Link>
+  <Link v-if="articles.next_page_url" :href="articles.next_page_url" rel="next">Oudere berichten</Link>
+</nav>
+```
+
+`ListArticles::run($collection, new ArticleFilter(page: 2, perPage: 12))` and `ListPlannedArticles::run($collection)` give the same with ids and facts instead of names and dates in `app.timezone`; `Collections::firstOrFail()` gives the collection of the site.
 
 ### The news screen
 

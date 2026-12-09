@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Made\CmsPackage\Content\Builders\PageBuilder;
 use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Enums\ArticleState;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Models\Page;
 
@@ -267,4 +268,48 @@ it('reads pages to change together in the order of their ids, deleted ones too',
     Page::factory()->create();
 
     expect(Page::query()->lockedForChange([$deleted->id, $first->id, $deleted->id])->get()->modelKeys())->toBe([$first->id, $deleted->id]);
+});
+
+it('orders articles newest first by their date, then by the highest id, one without a date last', function (): void {
+    $overview = Page::factory()->create();
+    $undated = Page::factory()->article($overview)->published()->create();
+    $older = Page::factory()->article($overview)->published()->datedAt(CarbonImmutable::parse('2026-11-01 09:00:00'))->create();
+    $sameFirst = Page::factory()->article($overview)->published()->datedAt(CarbonImmutable::parse('2026-11-20 09:00:00'))->create();
+    $sameSecond = Page::factory()->article($overview)->published()->datedAt(CarbonImmutable::parse('2026-11-20 09:00:00'))->create();
+
+    expect(Page::query()->articles()->newestFirst()->pluck('id')->all())->toBe([$sameSecond->id, $sameFirst->id, $older->id, $undated->id]);
+});
+
+it('finds exactly the pages an article calls planned', function (): void {
+    $moment = CarbonImmutable::parse('2026-12-20 09:00:00');
+    $planned = Page::factory()->scheduledAt($moment)->create();
+    $plannedAgain = Page::factory()->scheduledAt($moment)->datedAt($moment->subMonth())->create();
+    Page::factory()->published()->scheduledAt($moment)->create();
+    Page::factory()->create();
+    Page::factory()->published()->create();
+
+    $found = Page::query()->planned()->orderBy('id')->get();
+
+    expect($found->modelKeys())->toBe([$planned->id, $plannedAgain->id])
+        ->and($found->every(fn (Page $page): bool => ArticleState::of($page->status, $page->publish_at) === ArticleState::Planned))->toBeTrue();
+});
+
+it('orders planned pages by the first moment, then by the lowest id', function (): void {
+    $moment = CarbonImmutable::parse('2026-12-20 09:00:00');
+    $later = Page::factory()->scheduledAt($moment->addDay())->create();
+    $sameFirst = Page::factory()->scheduledAt($moment)->create();
+    $sameSecond = Page::factory()->scheduledAt($moment)->create();
+
+    expect(Page::query()->planned()->soonestFirst()->pluck('id')->all())->toBe([$sameFirst->id, $sameSecond->id, $later->id]);
+});
+
+it('reads only what a planned article may show, never its text', function (): void {
+    $overview = Page::factory()->create();
+    Page::factory()->article($overview)->scheduledAt(CarbonImmutable::parse('2026-12-20 09:00:00'))
+        ->withDraft([storedStrip()])->create(['title' => 'Najaarscompetitie', 'summary' => 'Nog geheim.']);
+
+    $page = Page::query()->articles()->forPlannedList()->sole();
+
+    expect(array_keys($page->getAttributes()))->toEqualCanonicalizing(['id', 'title', 'publish_at', 'photo_id'])
+        ->and($page->relationLoaded('route'))->toBeFalse();
 });

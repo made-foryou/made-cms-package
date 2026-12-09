@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Storage;
 use Made\CmsPackage\Content\Actions\DescribeArticles;
 use Made\CmsPackage\Content\Data\ArticleDescription;
 use Made\CmsPackage\Content\Data\EditMode;
+use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Exceptions\NotAnArticle;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
@@ -23,6 +24,32 @@ it('describes the articles in the order they are given', function (): void {
     $titles = array_map(fn (ArticleDescription $article): string => $article->title, DescribeArticles::run([$second, $first]));
 
     expect($titles)->toBe(['Tweede', 'Eerste']);
+});
+
+it('gives each article its id, its address and the page it hangs under', function (): void {
+    $article = Page::factory()->article($this->overview)->published()->at('/nieuws/open-dag')->create();
+
+    $described = DescribeArticles::run([$article])[0];
+
+    expect($described->id)->toBe($article->id)
+        ->and($described->path?->value)->toBe('/nieuws/open-dag')
+        ->and($described->overview?->id)->toBe($this->overview->id)
+        ->and($described->overview?->title)->toBe($this->overview->title)
+        ->and($described->overview?->path?->value)->toBe('/nieuws')
+        ->and($described->overview?->status)->toBe(PageStatus::Published);
+});
+
+it('reads the addresses and the pages above them at once', function (): void {
+    $articles = Page::factory()->count(3)->article($this->overview)->published()
+        ->sequence(fn ($sequence): array => ['slug' => 'bericht-'.$sequence->index])
+        ->create()->all();
+    $articles = Page::query()->whereKey(array_map(fn (Page $page): int => $page->id, $articles))->orderBy('id')->get()->all();
+    DB::enableQueryLog();
+
+    $described = DescribeArticles::run($articles);
+
+    expect(array_map(fn (ArticleDescription $article): ?string => $article->overview?->path?->value, $described))->toBe(['/nieuws', '/nieuws', '/nieuws'])
+        ->and(DB::getQueryLog())->toHaveCount(3);
 });
 
 it('finds the photos of every article at once', function (): void {

@@ -10,7 +10,8 @@ namespace Made\CmsPackage\Content\Data;
 final readonly class PageRemoval
 {
     /**
-     * @param  bool  $published  whether the page was ever published: visitors and search engines may know its address
+     * @param  bool  $published  whether the page stood on the site (ArticleState::wasOnSite()): visitors and search engines
+     *                           may know its address
      * @param  int  $children  the pages under it, which keep it from going
      * @param  int  $articles  the articles of a collection under it, its overview page, which keep it from going too
      * @param  PageNode|null  $suggestion  the published page proposed as the destination; null when there is none

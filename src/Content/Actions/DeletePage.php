@@ -12,6 +12,7 @@ use Made\CmsPackage\Content\Data\NewRedirect;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\RemovedPage;
 use Made\CmsPackage\Content\Data\ReplacedLinkDestination;
+use Made\CmsPackage\Content\Enums\ArticleState;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Events\PageDeleted;
@@ -32,10 +33,12 @@ final class DeletePage
      * Deletes a page: visitors and editors no longer find it and its address is free again. It keeps its content
      * and can be restored until it is pruned. Its planned publication goes, so it never goes live once restored.
      *
-     * With a destination, a published page leaves a permanent redirect at the address it frees to that page (origin
-     * deleted, by the editor), and every link and redirect to it goes to that page as well (ReplaceLinkDestination);
+     * With a destination, a page that stood on the site (ArticleState::wasOnSite(): published, or an article taken off
+     * it) leaves a permanent redirect at the address it frees to that page (origin deleted, by the editor), and every
+     * link and redirect to it goes to that page as well (ReplaceLinkDestination);
      * its own strips stay as they are, so it comes back as it was. Without one, links to it render as nothing and
-     * redirects to it answer 404 until it is restored.
+     * redirects to it answer 404 until it is restored. The pages of the tree close the gap it leaves; an article
+     * leaves the tree alone.
      *
      * It locks the page, the destination and the pages that link to it in the order of their ids, and then the
      * redirects to it, before it writes anything, and checks the pages under it and the destination again under that
@@ -94,14 +97,16 @@ final class DeletePage
             $page->unsetRelation('route');
             $page->delete();
 
-            RenumberPages::run(array_values(Page::query()->inTree()->childrenOf($page->parent)->inMenuOrder()->get()
-                ->map(static fn (Page $sibling): int => $sibling->id)->all()));
+            if ($stored->collection === null) {
+                RenumberPages::run(array_values(Page::query()->inTree()->childrenOf($page->parent)->inMenuOrder()->get()
+                    ->map(static fn (Page $sibling): int => $sibling->id)->all()));
+            }
 
             if ($destination === null) {
                 return new RemovedPage($page, $address, null, false, new ReplacedLinkDestination(pages: 0, places: 0, redirects: 0));
             }
 
-            $forwarded = $address !== null && $stored->status === PageStatus::Published;
+            $forwarded = $address !== null && ArticleState::wasOnSite($stored->status, $stored->dated_at);
             $redirect = $forwarded
                 ? CreateRedirect::run(new NewRedirect($address, LinkTarget::page($destination->id), origin: RedirectOrigin::Deleted, editorId: $editorId, fromPageId: $page->id))
                 : null;

@@ -33,3 +33,12 @@ it('says an article was taken off the site once it is no longer published but ha
         ->and(ArticleState::takenOff(PageStatus::Published, $dated))->toBeFalse()
         ->and(ArticleState::takenOff(PageStatus::Published, null))->toBeFalse();
 });
+
+it('says a page stood on the site while it is published or once it was taken off it', function (): void {
+    $dated = CarbonImmutable::parse('2026-10-15 09:00');
+
+    expect(ArticleState::wasOnSite(PageStatus::Published, null))->toBeTrue()
+        ->and(ArticleState::wasOnSite(PageStatus::Published, $dated))->toBeTrue()
+        ->and(ArticleState::wasOnSite(PageStatus::Draft, $dated))->toBeTrue()
+        ->and(ArticleState::wasOnSite(PageStatus::Draft, null))->toBeFalse();
+});

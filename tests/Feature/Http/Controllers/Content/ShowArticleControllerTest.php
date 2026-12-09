@@ -180,6 +180,43 @@ describe('the card "De basis"', function (): void {
     });
 });
 
+describe('the card "In de lijst"', function (): void {
+    it('sketches the article in the list with its photo and its summary, saving on its own', function (): void {
+        $article = settledArticle($this->overview);
+        $html = articleScreen($article);
+        $card = str($html)->after('<section class="kaart" aria-labelledby="made-cms-lijst">')->before('<section class="kaart"')->value();
+
+        expect($card)
+            ->toContain('<h2 id="made-cms-lijst">In de lijst</h2>')
+            ->toContain('zo staat het op /nieuws')
+            ->toContain('action="/made-cms/news/'.$article->id.'/listing" data-share data-unsaved')
+            ->toContain('<span class="deellink-domein">15 oktober</span>')
+            ->toContain('<span class="deellink-titel" data-slot="share-title">De <em>clubkampioenschappen</em> 2026</span>')
+            ->toContain('<input type="hidden" name="photo" value="'.$article->photo_id.'" data-slot="share-value">')
+            ->toContain('>Schrijf je in.</textarea>')
+            ->toContain('&quot;title&quot;:null')
+            ->and(strpos($html, 'aria-labelledby="made-cms-basis"'))->toBeLessThan(strpos($html, 'aria-labelledby="made-cms-lijst"'))
+            ->and(strpos($html, 'aria-labelledby="made-cms-lijst"'))->toBeLessThan(strpos($html, '<h2 id="made-cms-inhoud">'));
+    });
+
+    it('says when a draft and a planned article appear', function (): void {
+        $draft = Page::factory()->article($this->overview)->at('/nieuws/concept')->create(['title' => 'Concept']);
+        $planned = Page::factory()->article($this->overview)->scheduledAt(CarbonImmutable::parse('2026-11-01 09:00'))
+            ->withDraft([storedStrip()])->at('/nieuws/gepland')->create(['title' => 'Gepland']);
+
+        expect(articleScreen($draft))->toContain('<span class="deellink-domein">Verschijnt bij publicatie</span>')
+            ->and(articleScreen($planned))->toContain('<span class="deellink-domein">Verschijnt op 1 november</span>');
+    });
+
+    it('has the picker and the crop step once for both photo fields', function (): void {
+        $html = articleScreen(settledArticle($this->overview));
+
+        expect(substr_count($html, '<dialog class="kiezer"'))->toBe(1)
+            ->and(substr_count($html, '<dialog class="bijsnijden"'))->toBe(1)
+            ->and(substr_count($html, ' data-share '))->toBe(2);
+    });
+});
+
 describe('the card "Wat erin staat"', function (): void {
     it('says first what is changed here and not on the site, then lists the strips with the way into the edit shell', function (): void {
         $html = articleScreen(settledArticle($this->overview));

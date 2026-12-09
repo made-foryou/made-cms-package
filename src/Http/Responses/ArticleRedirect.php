@@ -15,6 +15,12 @@ final class ArticleRedirect
     /** The flash that makes the steps of a new article show Klaar once, right after they created it. */
     private const string CREATED = 'made-cms-package.article_created';
 
+    /** The card "In de lijst" on the screen of an article, where saving it and a refusal go back to. */
+    public const string LISTING = 'made-cms-lijst';
+
+    /** The flash that makes the card "In de lijst" of an article say once that it is saved. */
+    private const string LISTING_SAVED = 'made-cms-package.article_listing_saved';
+
     /** The flash that makes the card "De basis" of an article say once that it is saved. */
     private const string BASICS_SAVED = 'made-cms-package.article_basics_saved';
 
@@ -48,6 +54,19 @@ final class ArticleRedirect
     public static function justSavedBasics(Request $request, Page $article): bool
     {
         return $request->hasSession() && $request->session()->get(self::BASICS_SAVED) === $article->id;
+    }
+
+    /**
+     * Back to the card "In de lijst" on the screen of the article, which says it is saved.
+     */
+    public static function listingSaved(Page $article): RedirectResponse
+    {
+        return redirect()->to(NewsLinks::show($article))->withFragment(self::LISTING)->with(self::LISTING_SAVED, $article->id);
+    }
+
+    public static function justSavedListing(Request $request, Page $article): bool
+    {
+        return $request->hasSession() && $request->session()->get(self::LISTING_SAVED) === $article->id;
     }
 
     /**

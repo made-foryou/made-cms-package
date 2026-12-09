@@ -33,8 +33,9 @@ use Made\CmsPackage\Http\Session\MediaFolderMemory;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
- * One article (Nieuws 3.1–3.3): what it asks for attention, its basics, what is in it, how Google and a shared link show
- * it, its versions, and the article in short beside the cards. An article of a collection the site no longer has is not there.
+ * One article (Nieuws 3.1–3.3): what it asks for attention, its basics, how it shows in the list, what is in it, how
+ * Google and a shared link show it, its versions, and the article in short beside the cards. An article of a collection
+ * the site no longer has is not there.
  */
 final class ShowArticleController
 {
@@ -59,6 +60,8 @@ final class ShowArticleController
             formerAddress: FindFormerAddress::run($article),
             moved: PageRedirect::justMoved($request, $article),
             basicsSaved: ArticleRedirect::justSavedBasics($request, $article),
+            photoId: $request->chosenPhoto($article->photo_id),
+            listingSaved: ArticleRedirect::justSavedListing($request, $article),
             strips: ListEditableStrips::run($article),
             media: ListPageMedia::run($article),
             meta: DescribePageMeta::run($article),

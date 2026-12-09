@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Made\CmsPackage\Access\Data\ScreenEditor;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Data\ArticleSummary;
 use Made\CmsPackage\Content\Data\EditableStrip;
 use Made\CmsPackage\Content\Data\EditableStrips;
 use Made\CmsPackage\Content\Data\MediaFile;
@@ -22,10 +23,12 @@ use Made\CmsPackage\Content\Data\PageReferences;
 use Made\CmsPackage\Content\Data\RestoredVersion;
 use Made\CmsPackage\Content\Data\ShareImageDescription;
 use Made\CmsPackage\Content\Enums\ArticleState;
+use Made\CmsPackage\Content\Enums\ShareImageRefusal;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\Emphasis;
 use Made\CmsPackage\Http\Cms\AddressHint;
+use Made\CmsPackage\Http\Cms\ArticleSketch;
 use Made\CmsPackage\Http\Cms\AttentionCard;
 use Made\CmsPackage\Http\Cms\CardWords;
 use Made\CmsPackage\Http\Cms\Day;
@@ -43,8 +46,11 @@ use Made\CmsPackage\Support\Site;
 
 /**
  * One article (Nieuws 3.1–3.3, dark 4.1–4.3): its head with the pill and the way to the site, what it asks for
- * attention, what is in it, how Google and a shared link show it and its versions, in the cards of the screen of a page
- * and the words of an article (CardWords::article()), with the article in short in the column "In het kort".
+ * attention, its basics, how it shows in the list, what is in it, how Google and a shared link show it and its versions,
+ * in the cards of the screen of a page and the words of an article (CardWords::article()), with the article in short in
+ * the column "In het kort".
+ *
+ * @phpstan-import-type Photo from PhotoField
  */
 final class ShowArticleResponse
 {
@@ -58,6 +64,8 @@ final class ShowArticleResponse
      * @param  PagePath|null  $formerAddress  the newest address it left that sends its visitors to it (FindFormerAddress)
      * @param  array{from: string, to: string, under: int}|null  $moved  where its basics moved it right before
      * @param  bool  $basicsSaved  the card "De basis" was saved right before
+     * @param  int|null  $photoId  the photo in "In de lijst": the one chosen before a refusal, else that of the article
+     * @param  bool  $listingSaved  the card "In de lijst" was saved right before
      * @param  EditableStrips  $strips  the strips of its working copy (ListEditableStrips)
      * @param  PageMedia  $media  the files on its working copy (ListPageMedia), to name a photo without an alt text
      * @param  PageMeta  $meta  what the head of the article tells Google now (DescribePageMeta)
@@ -82,6 +90,8 @@ final class ShowArticleResponse
         ?PagePath $formerAddress,
         ?array $moved,
         bool $basicsSaved,
+        ?int $photoId,
+        bool $listingSaved,
         EditableStrips $strips,
         PageMedia $media,
         PageMeta $meta,
@@ -98,6 +108,8 @@ final class ShowArticleResponse
         $words = CardWords::article();
         $state = ArticleState::of($article->status, $article->publish_at);
         $path = $article->route?->path;
+        $stored = PhotoField::file($article->photo_id);
+        $chosen = $photoId === $article->photo_id ? $stored : PhotoField::file($photoId);
 
         return Shell::respond('made-cms-package-launcher::cms.news.show', $editor, $screens, Screen::News, [
             'article' => [
@@ -122,12 +134,13 @@ final class ShowArticleResponse
                 'authorShown' => $article->author_shown,
                 'saved' => $basicsSaved,
             ],
+            'listing' => self::listing($article, $state, $screens, $photoId, $chosen, $folder, $listingSaved, $words),
             'strips' => StripsCard::make($article, $strips),
             'stripsIntro' => $words->text('strips.intro'),
             'meta' => GoogleCard::make($article, $screens, $meta, $fallbackTitle, $metaSaved, $googleSeen, $words, sitemap: false),
             'share' => ShareCard::make($article, $screens, $meta, $share, $folder, $shareSaved, $words),
             'versions' => VersionsCard::make($article, $history, $restored, $names, $words),
-            'summary' => self::summary($article, $state, $strips, $names, $words),
+            'summary' => self::summary($article, $state, $strips, $names, $stored, $words),
         ]);
     }
 
@@ -138,7 +151,7 @@ final class ShowArticleResponse
      * @param  array<int, string>  $names
      * @return array{line: string, facts: list<array{label: string, value: string}>, note: string}
      */
-    private static function summary(Page $article, ArticleState $state, EditableStrips $strips, array $names, CardWords $words): array
+    private static function summary(Page $article, ArticleState $state, EditableStrips $strips, array $names, ?MediaFile $photo, CardWords $words): array
     {
         $locale = Locale::launcher();
         $appeared = $article->dated_at ?? $article->published_at;
@@ -168,13 +181,65 @@ final class ShowArticleResponse
                     $article->author_shown => $author,
                     default => $words->text('summary.author.hidden', ['name' => $author]),
                 }],
-                ['label' => $words->text('summary.photo.label'), 'value' => self::photo($article)],
+                ['label' => $words->text('summary.photo.label'), 'value' => self::photo($photo, $words)],
                 ['label' => $words->text('summary.strips.label'), 'value' => $words->choice('summary.strips.count', count($strips->strips), [
                     'count' => count($strips->strips),
                     'fields' => $words->choice('summary.strips.fields', $fields, ['count' => $fields]),
                 ])],
             ],
             'note' => $words->text('summary.note'),
+        ];
+    }
+
+    /**
+     * The card "In de lijst" (design 3.1): a sketch of the article in the list of the site beside the photo field and
+     * the summary. The sketch keeps the title the server drew, which is typed in "De basis"; its date line says when
+     * the article appeared or will. The photo field does not measure yet (MADE-252).
+     *
+     * @param  list<Screen>  $screens
+     * @return array{
+     *     url: string,
+     *     photo: Photo,
+     *     sketch: array{preview: string|null, title: list<array{text: string, emphasis: bool}>, date: string, summary: string, config: array<string, mixed>},
+     *     summaryLimit: int,
+     *     saved: bool,
+     * }
+     */
+    private static function listing(Page $article, ArticleState $state, array $screens, ?int $photoId, ?MediaFile $file, ?MediaFolder $folder, bool $saved, CardWords $words): array
+    {
+        $locale = Locale::launcher();
+        $appeared = $article->dated_at ?? $article->published_at;
+        $photo = PhotoField::make(
+            name: 'photo',
+            id: 'made-cms-foto',
+            texts: 'news.new.photo',
+            place: Emphasis::plain($article->title),
+            value: $photoId,
+            file: $file,
+            refusal: $photoId === null ? null : ShareImageRefusal::of($file?->kind, $file?->mime),
+            folder: $folder,
+            screens: $screens,
+        );
+        $date = match (true) {
+            $state === ArticleState::Live => $appeared === null ? $words->text('summary.unknown') : Day::date($appeared, $locale),
+            $state === ArticleState::Planned && $article->publish_at !== null => $words->text('listing.planned', ['date' => Day::date($article->publish_at, $locale)]),
+            default => (string) __('made-cms-package::news.new.listing.sketch_date', [], $locale),
+        };
+        $summary = old('summary', $article->summary);
+
+        return [
+            'url' => NewsLinks::listing($article),
+            'photo' => $photo,
+            'sketch' => ArticleSketch::make(
+                photo: $photo,
+                file: $file,
+                title: $article->title,
+                date: $date,
+                summary: is_string($summary) ? $summary : '',
+                titleField: null,
+            ),
+            'summaryLimit' => ArticleSummary::maxLength(),
+            'saved' => $saved,
         ];
     }
 
@@ -204,11 +269,8 @@ final class ShowArticleResponse
      * Whether the article has a photo, with or without an alt text by the rule of the library: a photo left without one
      * on purpose (decorative) has what it needs.
      */
-    private static function photo(Page $article): string
+    private static function photo(?MediaFile $file, CardWords $words): string
     {
-        $words = CardWords::article();
-        $file = PhotoField::file($article->photo_id);
-
         return match (true) {
             ! $file instanceof MediaFile => $words->text('summary.photo.none'),
             Str::squish((string) $file->alt) !== '' || $file->decorative => $words->text('summary.photo.with_alt'),

@@ -41,6 +41,14 @@ final class NewsLinks
         return request()->getBaseUrl().route('made-cms-package.news.update', ['page' => $article->id], false);
     }
 
+    /**
+     * Where the card "In de lijst" of an article saves.
+     */
+    public static function listing(Page $article): string
+    {
+        return request()->getBaseUrl().route('made-cms-package.news.listing', ['page' => $article->id], false);
+    }
+
     public static function create(): string
     {
         return self::url('made-cms-package.news.create');

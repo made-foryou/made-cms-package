@@ -185,6 +185,14 @@ return [
             'choose' => 'Kies een schrijver',
             'no_access' => ':name (opent Nieuws niet meer)',
         ],
+        'listing' => [
+            'heading' => 'In de lijst',
+            'caption' => 'zo staat het op :path',
+            'planned' => 'Verschijnt op :date',
+            'unsaved' => 'Niet opgeslagen',
+            'saved' => 'Opgeslagen',
+            'waiting' => 'Je kunt opslaan zodra de upload klaar is.',
+        ],
         'author_shown' => [
             'label' => 'Schrijver tonen bij het bericht',
             'hint' => 'Staat dit aan, dan zien bezoekers de naam bij het bericht.',

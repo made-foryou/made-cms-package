@@ -185,6 +185,14 @@ return [
             'choose' => 'Choose a writer',
             'no_access' => ':name (no longer opens News)',
         ],
+        'listing' => [
+            'heading' => 'In the list',
+            'caption' => 'how it shows on :path',
+            'planned' => 'Appears on :date',
+            'unsaved' => 'Not saved',
+            'saved' => 'Saved',
+            'waiting' => 'You can save once the upload is done.',
+        ],
         'author_shown' => [
             'label' => 'Show the writer with the article',
             'hint' => 'When this is on, visitors see the name with the article.',

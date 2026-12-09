@@ -94,6 +94,7 @@ use Made\CmsPackage\Http\Controllers\Content\StoreRobotsRuleController;
 use Made\CmsPackage\Http\Controllers\Content\StripVisibilityController;
 use Made\CmsPackage\Http\Controllers\Content\UpdateAltTextController;
 use Made\CmsPackage\Http\Controllers\Content\UpdateArticleBasicsController;
+use Made\CmsPackage\Http\Controllers\Content\UpdateArticleListingController;
 use Made\CmsPackage\Http\Controllers\Content\UpdateMetaTagsController;
 use Made\CmsPackage\Http\Controllers\Content\UpdatePageController;
 use Made\CmsPackage\Http\Controllers\Content\UpdatePageMetaController;
@@ -182,6 +183,7 @@ Route::prefix($prefix)
                 Route::middleware(EnsurePageOfScreen::using(Screen::News))->group(function (): void {
                     Route::get('news/{page}', ShowArticleController::class)->whereNumber('page')->name('news.show');
                     Route::put('news/{page}', UpdateArticleBasicsController::class)->whereNumber('page')->name('news.update');
+                    Route::put('news/{page}/listing', UpdateArticleListingController::class)->whereNumber('page')->name('news.listing');
                 });
             });
 

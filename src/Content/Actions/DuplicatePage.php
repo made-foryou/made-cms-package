@@ -49,7 +49,7 @@ final class DuplicatePage
      * page of a collection gives a page without a type, because one page lists the articles.
      *
      * An article is copied into an article of the same collection under the overview page there is now
-     * (FindOverviewPage, as CreateArticle), outside the tree, the menus and the tags: the copy takes the photo, the
+     * (FindArticleOverviewPage), outside the tree, the menus and the tags: the copy takes the photo, the
      * summary and whether the writer is shown, the editor who copies it is its writer, and it has no date until it is
      * published.
      *
@@ -67,7 +67,7 @@ final class DuplicatePage
      */
     public function handle(Page $page, ?int $editorId = null): Page
     {
-        $overview = $page->collection === null ? null : $this->overviewOf($page->collection);
+        $overview = $page->collection === null ? null : FindArticleOverviewPage::run($page) ?? throw OverviewPageMissing::for($page->collection);
         $path = null;
 
         try {
@@ -122,18 +122,6 @@ final class DuplicatePage
         PageDuplicated::dispatch($copy, $original);
 
         return $copy;
-    }
-
-    /**
-     * The page that lists the articles of a collection now.
-     *
-     * @throws OverviewPageMissing
-     */
-    private function overviewOf(string $collection): Page
-    {
-        $overview = $this->collections->has($collection) ? FindOverviewPage::run($this->collections->find($collection)) : null;
-
-        return $overview ?? throw OverviewPageMissing::for($collection);
     }
 
     /**

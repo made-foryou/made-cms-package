@@ -20,7 +20,23 @@ final readonly class DeletedPages
     }
 
     /**
-     * @return list<array{id: int, title: string, slug: string, former_path: string, status: string, deleted_at: string, parent_id: int|null, parent_deleted: bool}>
+     * Only the pages of the tree, which the pages screen brings back.
+     */
+    public function inTree(): self
+    {
+        return new self(array_values(array_filter($this->pages, static fn (DeletedPage $page): bool => $page->collection === null)));
+    }
+
+    /**
+     * Only the articles of a collection, which the news screen brings back.
+     */
+    public function ofCollection(string $collection): self
+    {
+        return new self(array_values(array_filter($this->pages, static fn (DeletedPage $page): bool => $page->collection === $collection)));
+    }
+
+    /**
+     * @return list<array{id: int, title: string, slug: string, former_path: string, status: string, deleted_at: string, parent_id: int|null, parent_deleted: bool, collection: string|null}>
      */
     public function toArray(): array
     {

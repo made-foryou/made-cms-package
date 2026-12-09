@@ -200,11 +200,11 @@ final class PageBuilder extends Builder
     }
 
     /**
-     * Most recently deleted pages first.
+     * Most recently deleted pages first; of one moment, the last made first.
      */
     public function recentlyDeleted(): self
     {
-        return $this->orderByDesc('deleted_at');
+        return $this->orderByDesc('deleted_at')->orderByDesc('id');
     }
 
     /**

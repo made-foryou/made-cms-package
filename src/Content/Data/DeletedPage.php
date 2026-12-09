@@ -13,8 +13,11 @@ use Made\CmsPackage\Content\Enums\PageStatus;
 final readonly class DeletedPage
 {
     /**
+     * @param  string  $title  the title as stored; that of an article may hold emphasis (*woord*)
      * @param  PagePath  $formerPath  the address the page gets back when it is restored now
-     * @param  bool  $parentDeleted  whether the page it lies under is deleted too; restore that one first
+     * @param  bool  $parentDeleted  whether the page it lies under is deleted too, restore that one first; for an
+     *                               article, whether no page lists the articles of its collection now
+     * @param  string|null  $collection  the key of the collection of an article; null for a page of the tree
      */
     public function __construct(
         public int $id,
@@ -25,10 +28,11 @@ final readonly class DeletedPage
         public CarbonImmutable $deletedAt,
         public ?int $parentId,
         public bool $parentDeleted,
+        public ?string $collection = null,
     ) {}
 
     /**
-     * @return array{id: int, title: string, slug: string, former_path: string, status: string, deleted_at: string, parent_id: int|null, parent_deleted: bool}
+     * @return array{id: int, title: string, slug: string, former_path: string, status: string, deleted_at: string, parent_id: int|null, parent_deleted: bool, collection: string|null}
      */
     public function toArray(): array
     {
@@ -41,6 +45,7 @@ final readonly class DeletedPage
             'deleted_at' => $this->deletedAt->toIso8601String(),
             'parent_id' => $this->parentId,
             'parent_deleted' => $this->parentDeleted,
+            'collection' => $this->collection,
         ];
     }
 }

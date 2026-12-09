@@ -46,6 +46,24 @@ final class EditorBuilder extends Builder
     }
 
     /**
+     * Editors who hold at least one of these roles; none for no roles.
+     *
+     * @param  list<Role>  $roles
+     */
+    public function withAnyRole(array $roles): self
+    {
+        if ($roles === []) {
+            return $this->whereKey([]);
+        }
+
+        return $this->where(function (self $query) use ($roles): void {
+            foreach ($roles as $role) {
+                $query->orWhereJsonContains('roles', $role->value);
+            }
+        });
+    }
+
+    /**
      * Every editor except this one.
      */
     public function otherThan(Editor $editor): self

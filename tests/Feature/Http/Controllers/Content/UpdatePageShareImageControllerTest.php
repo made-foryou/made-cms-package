@@ -110,3 +110,31 @@ it('notes the editor who saves the share image', function (): void {
 
     expect($page->refresh()->updated_by)->toBe($editor->id);
 });
+
+describe('an article', function (): void {
+    beforeEach(function (): void {
+        useCollections();
+        $this->article = Page::factory()->article(newsOverview())->at('/nieuws/clubkampioenschappen')->create();
+    });
+
+    it('goes back to the card on the screen of the article', function (): void {
+        $media = Media::factory()->create();
+
+        $this->from('/made-cms/news/'.$this->article->id)
+            ->put('made-cms/pages/'.$this->article->id.'/share-image', ['share_image' => (string) $media->id])
+            ->assertRedirect('/made-cms/news/'.$this->article->id.'#made-cms-share')
+            ->assertSessionHasNoErrors();
+
+        expect($this->article->refresh()->share_image_id)->toBe($media->id);
+    });
+
+    it('refuses an editor who does not open the news', function (): void {
+        $media = Media::factory()->create();
+
+        $this->actingAs(Editor::factory()->withRoles(Role::SeoSpecialist)->create(), 'made-cms')
+            ->put('made-cms/pages/'.$this->article->id.'/share-image', ['share_image' => (string) $media->id])
+            ->assertForbidden();
+
+        expect($this->article->refresh()->share_image_id)->toBeNull();
+    });
+});

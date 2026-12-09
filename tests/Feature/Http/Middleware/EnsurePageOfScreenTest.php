@@ -23,7 +23,6 @@ it('opens no screen of the pages for an article of a collection', function (stri
 })->with([
     'the page' => ['GET', ''],
     'its basics' => ['PUT', ''],
-    'its meta' => ['PUT', '/meta'],
     'its visibility' => ['PUT', '/visibility'],
     'its place' => ['PUT', '/position'],
     'its tags' => ['PUT', '/tags'],

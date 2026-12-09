@@ -167,6 +167,8 @@ return [
     // The screen of one article: only the words that differ from the screen of a page (pages.show), through CardWords.
     'show' => [
         'attention' => [
+            'heading' => 'Hoe het ervoor staat',
+            'empty' => 'Niets vraagt aandacht. Het staat er goed voor.',
             'reasons' => [
                 'publication_failed' => [
                     'meta' => 'Een strook hield het tegen; het concept staat nog klaar.',
@@ -212,6 +214,61 @@ return [
                     'short' => 'wijzigingen in concept',
                 ],
             ],
+        ],
+        'strips' => [
+            'heading' => 'Wat erin staat',
+            'intro' => 'De titel, de schrijver en de foto pas je hier aan, niet op de site.',
+            'empty' => 'Er staan nog geen stroken in. Die voeg je toe op de site zelf.',
+            'hint' => 'Teksten, foto’s en knoppen in het bericht pas je aan op de site zelf; daar zie je direct wat het doet. Stroken toevoegen of verwijderen kan ook daar.',
+        ],
+        'meta' => [
+            'heading' => 'Hoe Google het ziet',
+            'preview' => 'Zo toont Google het bericht, ongeveer',
+            'preview_empty' => 'Google kiest nu zelf een stukje tekst van het bericht, omdat de omschrijving leeg is.',
+            'description' => [
+                'placeholder' => 'Twee zinnen over dit bericht, met de woorden waarop mensen zoeken.',
+            ],
+            'indexable' => [
+                'label' => 'Mag Google het tonen',
+                'hint' => 'Uit betekent noindex: het bericht blijft bereikbaar, maar verdwijnt uit de zoekresultaten.',
+            ],
+        ],
+        'share' => [
+            'source_link' => 'Hoe Google het ziet',
+            'noindex' => 'Delen werkt ook als Google dit bericht niet toont. De schakelaar bij Hoe Google het ziet gaat alleen over zoekresultaten.',
+            'notices' => [
+                'default' => 'Dit bericht gebruikt de standaardafbeelding van de site. Kies een eigen afbeelding om dat te veranderen.',
+                'none' => 'Dit bericht heeft geen afbeelding en de site heeft geen standaardafbeelding. In een gedeelde link staan dan alleen de titel en de omschrijving, zonder plaatje. Kies een afbeelding om dat te veranderen.',
+                'failed' => 'De afbeelding van dit bericht is niet veranderd.',
+            ],
+        ],
+        'summary' => [
+            'attention_hint' => 'Staan bovenaan onder “Hoe het ervoor staat”.',
+            'empty_hint' => 'Vul het op de site en publiceer het.',
+            'facts' => 'Over het bericht',
+            'line' => [
+                'live' => 'Live sinds :date.',
+                'live_unknown' => 'Live.',
+                'planned' => 'Verschijnt :moment.',
+                'draft' => 'Concept: nog niet op de site.',
+            ],
+            'state' => 'Status',
+            'dated' => 'Verschenen',
+            'appears' => 'Verschijnt',
+            'not_chosen' => 'nog niet gekozen',
+            'unknown' => 'onbekend',
+            'author' => [
+                'label' => 'Schrijver',
+                'hidden' => ':name (niet getoond)',
+                'none' => 'niemand',
+            ],
+            'photo' => [
+                'label' => 'Foto',
+                'with_alt' => 'ja, met alt-tekst',
+                'without_alt' => 'ja, zonder alt-tekst',
+                'none' => 'nog geen',
+            ],
+            'note' => 'Velden sla je per kaart op en gelden meteen. De tekst van het bericht bewerk je op de site; die gaat pas live met “Publiceren”.',
         ],
     ],
     'errors' => [

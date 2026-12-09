@@ -78,6 +78,7 @@ use Made\CmsPackage\Http\Controllers\Content\RestorePageController;
 use Made\CmsPackage\Http\Controllers\Content\RestorePageVersionController;
 use Made\CmsPackage\Http\Controllers\Content\RestoreStripController;
 use Made\CmsPackage\Http\Controllers\Content\SavePageTagsController;
+use Made\CmsPackage\Http\Controllers\Content\ShowArticleController;
 use Made\CmsPackage\Http\Controllers\Content\ShowDraftController;
 use Made\CmsPackage\Http\Controllers\Content\ShowMediaController;
 use Made\CmsPackage\Http\Controllers\Content\ShowMediaCropController;
@@ -169,12 +170,17 @@ Route::prefix($prefix)
             }
 
             // Nieuws: every article of the collection of the site, in two groups that fold, with a search and filters that
-            // live in the address, and Nieuw bericht: one form in steps that creates a draft. An article itself opens in
-            // the edit shell (EnsurePageScreenAccess).
+            // live in the address, Nieuw bericht: one form in steps that creates a draft, and the screen of one article:
+            // how it stands and its settings, a card each with a plain form. Its text is written in the edit shell
+            // (EnsurePageScreenAccess). A page of the tree is not an article (EnsurePageOfScreen).
             Route::middleware(EnsureScreenAccess::using(Screen::News))->group(function (): void {
                 Route::get('news', NewsController::class)->name('screens.news');
                 Route::get('news/new', NewArticleController::class)->name('news.create');
                 Route::post('news', StoreArticleController::class)->name('news.store');
+
+                Route::middleware(EnsurePageOfScreen::using(Screen::News))->group(function (): void {
+                    Route::get('news/{page}', ShowArticleController::class)->whereNumber('page')->name('news.show');
+                });
             });
 
             // The Meta-overzicht: every page with its title and description in Google, worked through one by one with a
@@ -226,8 +232,6 @@ Route::prefix($prefix)
                 Route::post('pages', StorePageController::class)->name('pages.store');
                 Route::get('pages/{page}', ShowPageController::class)->whereNumber('page')->name('pages.show');
                 Route::put('pages/{page}', UpdatePageController::class)->whereNumber('page')->name('pages.update');
-                Route::put('pages/{page}/meta', UpdatePageMetaController::class)->whereNumber('page')->name('pages.meta');
-                Route::put('pages/{page}/share-image', UpdatePageShareImageController::class)->whereNumber('page')->name('pages.share-image');
                 Route::put('pages/{page}/visibility', UpdatePageVisibilityController::class)->whereNumber('page')->name('pages.visibility');
                 Route::put('pages/{page}/position', MovePageController::class)->whereNumber('page')->name('pages.position');
                 Route::put('pages/{page}/tags', SavePageTagsController::class)->whereNumber('page')->name('pages.tags');
@@ -250,6 +254,14 @@ Route::prefix($prefix)
                     ->name('pages.restore');
                 Route::post('pages/{page}/duplicate', DuplicatePageController::class)->whereNumber('page')->name('pages.duplicate');
                 Route::post('pages/{page}/publish-now', PublishPageNowController::class)->whereNumber('page')->name('pages.publish.now');
+            });
+
+            // The cards the screen of a page and the screen of an article share: how Google sees it, how a shared link
+            // shows it and putting a version back. They open for an editor who opens the screen of the page
+            // (PageScreen) and go back to that screen.
+            Route::middleware(EnsurePageScreenAccess::class)->group(function (): void {
+                Route::put('pages/{page}/meta', UpdatePageMetaController::class)->whereNumber('page')->name('pages.meta');
+                Route::put('pages/{page}/share-image', UpdatePageShareImageController::class)->whereNumber('page')->name('pages.share-image');
                 Route::post('pages/{page}/versions/{version:number}/restore', RestorePageVersionController::class)
                     ->scopeBindings()
                     ->whereNumber(['page', 'version'])

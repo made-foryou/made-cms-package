@@ -1,12 +1,16 @@
 {{--
     The card "Wat erop staat" (design 15.2) on the screen of a page or an article, in the words of its screen ($words,
-    CardWords): the strips of the working copy, each with the way into the edit shell.
+    CardWords): the strips of the working copy, each with the way into the edit shell. An article says first what is
+    changed on its screen and not on the site ($stripsIntro).
 --}}
 <section class="kaart" aria-labelledby="made-cms-inhoud">
     <div class="sectiekop">
         <h2 id="made-cms-inhoud">{{ $words->text('strips.heading') }}</h2>
         <a class="tekstlink klein" href="{{ $editUrl }}">{{ $words->text('strips.edit_all') }} <span aria-hidden="true">→</span></a>
     </div>
+    @isset($stripsIntro)
+        <p class="kaart-tekst">{{ $stripsIntro }}</p>
+    @endisset
     @if ($strips === [])
         <p class="kaart-tekst">{{ $words->text('strips.empty') }}</p>
     @else

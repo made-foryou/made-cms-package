@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\Page;
 
@@ -102,4 +103,36 @@ it('notes the editor who saves how google sees the page', function (): void {
     $this->put('made-cms/pages/'.$page->id.'/meta', ['meta_title' => 'Onze teams', 'meta_description' => '', 'in_sitemap' => '1', 'indexable' => '1']);
 
     expect($page->refresh()->updated_by)->toBe($editor->id);
+});
+
+describe('an article', function (): void {
+    beforeEach(function (): void {
+        useCollections();
+        $this->article = Page::factory()->article(newsOverview())->at('/nieuws/clubkampioenschappen')->create(['in_sitemap' => false]);
+    });
+
+    it('goes back to the card on the screen of the article, keeping the value of the sitemap it does not show', function (): void {
+        $this->from('/made-cms/news/'.$this->article->id)
+            ->put('made-cms/pages/'.$this->article->id.'/meta', [
+                'meta_title' => 'De clubkampioenschappen',
+                'meta_description' => 'Schrijf je in.',
+                'in_sitemap' => '0',
+                'indexable' => '1',
+            ])
+            ->assertRedirect('/made-cms/news/'.$this->article->id.'#made-cms-google');
+
+        expect($this->article->refresh()->meta_title)->toBe('De clubkampioenschappen')
+            ->and($this->article->in_sitemap)->toBeFalse();
+
+        $this->get('made-cms/news/'.$this->article->id)
+            ->assertSee('Opgeslagen. De site toont het meteen; Google neemt het over bij zijn volgende bezoek.');
+    });
+
+    it('refuses an editor who does not open the news', function (): void {
+        $this->actingAs(Editor::factory()->withRoles(Role::SeoSpecialist)->create(), 'made-cms')
+            ->put('made-cms/pages/'.$this->article->id.'/meta', ['meta_title' => 'Anders', 'in_sitemap' => '0', 'indexable' => '1'])
+            ->assertForbidden();
+
+        expect($this->article->refresh()->meta_title)->toBeNull();
+    });
 });

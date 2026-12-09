@@ -108,3 +108,28 @@ it('sends a guest to the login page', function (): void {
 
     expect(Page::query()->findOrFail($this->page->id)->draft_strips)->toBeNull();
 });
+
+describe('an article', function (): void {
+    beforeEach(function (): void {
+        useCollections();
+        $this->article = Page::factory()->article(newsOverview())->published()->at('/nieuws/clubkampioenschappen')->withStrips($this->live)->create();
+        PageVersion::factory()->for($this->article)->number(1)->withStrips($this->older)->create();
+    });
+
+    it('goes back to the card on the screen of the article', function (): void {
+        restoreVersion($this->article, 1)->assertRedirect('/made-cms/news/'.$this->article->id.'#made-cms-versies');
+
+        expect(Page::query()->findOrFail($this->article->id)->draft_strips)->toBeStoredAs($this->older);
+
+        $this->get('made-cms/news/'.$this->article->id)
+            ->assertSee('Versie 1 staat klaar als concept.');
+    });
+
+    it('refuses an editor who does not open the news', function (): void {
+        $this->actingAs(Editor::factory()->withRoles(Role::SeoSpecialist)->create(), 'made-cms');
+
+        restoreVersion($this->article, 1)->assertForbidden();
+
+        expect(Page::query()->findOrFail($this->article->id)->draft_strips)->toBeNull();
+    });
+});

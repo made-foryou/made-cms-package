@@ -55,13 +55,17 @@
             <p class="kaart-tekst">{{ $words->text('meta.hidden') }}</p>
         @endif
         <div class="schakels">
-            @include('made-cms-package-launcher::cms.pages.partials.switch', [
-                'name' => 'in_sitemap',
-                'label' => $words->text('meta.in_sitemap.label'),
-                'hint' => $meta['indexable'] ? $words->text('meta.in_sitemap.hint') : $words->text('meta.in_sitemap.noindex'),
-                'checked' => $meta['inSitemap'],
-                'note' => $meta['googleSeen'],
-            ])
+            @if ($meta['sitemap'])
+                @include('made-cms-package-launcher::cms.pages.partials.switch', [
+                    'name' => 'in_sitemap',
+                    'label' => $words->text('meta.in_sitemap.label'),
+                    'hint' => $meta['indexable'] ? $words->text('meta.in_sitemap.hint') : $words->text('meta.in_sitemap.noindex'),
+                    'checked' => $meta['inSitemap'],
+                    'note' => $meta['googleSeen'],
+                ])
+            @else
+                <input type="hidden" name="in_sitemap" value="{{ $meta['inSitemap'] ? 1 : 0 }}">
+            @endif
             @include('made-cms-package-launcher::cms.pages.partials.switch', [
                 'name' => 'indexable',
                 'label' => $words->text('meta.indexable.label'),

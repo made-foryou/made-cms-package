@@ -167,6 +167,8 @@ return [
     // The screen of one article: only the words that differ from the screen of a page (pages.show), through CardWords.
     'show' => [
         'attention' => [
+            'heading' => 'How it is doing',
+            'empty' => 'Nothing needs attention. It is in good shape.',
             'reasons' => [
                 'publication_failed' => [
                     'meta' => 'A strip stopped it; the draft is still there.',
@@ -212,6 +214,61 @@ return [
                     'short' => 'changes in draft',
                 ],
             ],
+        ],
+        'strips' => [
+            'heading' => 'What is in it',
+            'intro' => 'The title, the writer and the photo are changed here, not on the site.',
+            'empty' => 'There are no strips in it yet. You add them on the site itself.',
+            'hint' => 'Texts, photos and buttons in the article are changed on the site itself, where you see at once what they do. Adding or removing strips is done there too.',
+        ],
+        'meta' => [
+            'heading' => 'How Google sees it',
+            'preview' => 'How Google shows the article, roughly',
+            'preview_empty' => 'Google now picks a piece of text from the article itself, because the description is empty.',
+            'description' => [
+                'placeholder' => 'Two sentences about this article, with the words people search for.',
+            ],
+            'indexable' => [
+                'label' => 'Google may show it',
+                'hint' => 'Off means noindex: the article stays reachable, but leaves the search results.',
+            ],
+        ],
+        'share' => [
+            'source_link' => 'How Google sees it',
+            'noindex' => 'Sharing works even when Google may not show this article. The switch in How Google sees it is about search results only.',
+            'notices' => [
+                'default' => 'This article uses the default image of the site. Choose an image of its own to change that.',
+                'none' => 'This article has no image and the site has no default image. A shared link then shows only the title and the description, without a picture. Choose an image to change that.',
+                'failed' => 'The image of this article did not change.',
+            ],
+        ],
+        'summary' => [
+            'attention_hint' => 'Listed at the top under “How it is doing”.',
+            'empty_hint' => 'Fill it on the site and publish it.',
+            'facts' => 'About the article',
+            'line' => [
+                'live' => 'Live since :date.',
+                'live_unknown' => 'Live.',
+                'planned' => 'Appears :moment.',
+                'draft' => 'Draft: not on the site yet.',
+            ],
+            'state' => 'Status',
+            'dated' => 'Appeared',
+            'appears' => 'Appears',
+            'not_chosen' => 'not chosen yet',
+            'unknown' => 'unknown',
+            'author' => [
+                'label' => 'Writer',
+                'hidden' => ':name (not shown)',
+                'none' => 'nobody',
+            ],
+            'photo' => [
+                'label' => 'Photo',
+                'with_alt' => 'yes, with an alt text',
+                'without_alt' => 'yes, without an alt text',
+                'none' => 'none yet',
+            ],
+            'note' => 'Fields are saved per card and hold at once. The text of the article is edited on the site; it goes live only with “Publish”.',
         ],
     ],
     'errors' => [

@@ -31,7 +31,7 @@ use Made\CmsPackage\Database\Factories\Content\PageFactory;
  * @property string|null $collection the key of the collection of an article (Collection), which hangs under its overview page outside the tree; null for a page of the tree
  * @property int|null $author_id the editor who wrote an article; null for a page of the tree, or when the editor is gone
  * @property bool $author_shown whether visitors see the name of the author of an article
- * @property CarbonImmutable|null $dated_at the moment an article appeared: its first publication (PutDraftLive); null until then and for a page of the tree
+ * @property CarbonImmutable|null $dated_at the date of an article: its first publication gives it (PutDraftLive), an editor may move it to an earlier day (ChangeArticleDate), and it stays when the article is taken off the site; null until then and for a page of the tree
  * @property string|null $summary one or two sentences of an article for the list of articles (ArticleSummary); null for none
  * @property int|null $photo_id the file of the media library an article shows as its photo; null for none
  * @property int $position the place among the pages with the same parent, 0 for the first

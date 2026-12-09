@@ -7,9 +7,11 @@ namespace Made\CmsPackage\Http\Cms;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use Made\CmsPackage\Access\Enums\Screen;
+use Made\CmsPackage\Content\Actions\FindMedia;
 use Made\CmsPackage\Content\Actions\MeasureShareImage;
 use Made\CmsPackage\Content\Data\MediaFile;
 use Made\CmsPackage\Content\Enums\ShareImageRefusal;
+use Made\CmsPackage\Content\Exceptions\MediaDiskNotUsable;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
 use Made\CmsPackage\Support\Locale;
@@ -109,6 +111,25 @@ final class PhotoField
                 'texts' => $words,
             ],
         ];
+    }
+
+    /**
+     * The file of the id a field holds: null for none, for one that is gone, and while the media disk gives no address
+     * (reported), so the field still shows and only the photo is missing.
+     */
+    public static function file(?int $id): ?MediaFile
+    {
+        if ($id === null) {
+            return null;
+        }
+
+        try {
+            return FindMedia::run([$id])->find($id);
+        } catch (MediaDiskNotUsable $unusable) {
+            report($unusable);
+
+            return null;
+        }
     }
 
     /**

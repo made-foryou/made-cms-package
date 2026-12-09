@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Content\Actions\FindMedia;
 use Made\CmsPackage\Content\Data\MediaFile;
 use Made\CmsPackage\Content\Enums\ShareImageRefusal;
+use Made\CmsPackage\Content\Exceptions\MediaDiskNotUsable;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Http\Cms\PhotoField;
 use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
@@ -113,4 +115,21 @@ it('takes each text from the first of its groups that has it', function (): void
     expect(photoNotices($field))->toBe(['Dit bericht gebruikt de standaardafbeelding.'])
         ->and($field['texts']['none'])->toBe(__('made-cms-package::pages.show.share.notices.none'))
         ->and($field['texts']['pick'])->toBe(__('made-cms-package::pages.show.share.pick'));
+});
+
+it('finds the file of a field, and none for no id, a file that is gone or a disk without addresses', function (): void {
+    $media = Media::factory()->create();
+
+    expect(PhotoField::file($media->id)?->id)->toBe($media->id)
+        ->and(PhotoField::file(null))->toBeNull()
+        ->and(PhotoField::file(missingId()))->toBeNull();
+
+    $reported = [];
+    app(ExceptionHandler::class)->reportable(function (MediaDiskNotUsable $exception) use (&$reported): void {
+        $reported[] = $exception;
+    });
+    config(['made-cms-package.media.disk' => 'nope']);
+
+    expect(PhotoField::file($media->id))->toBeNull()
+        ->and($reported)->toHaveCount(1);
 });

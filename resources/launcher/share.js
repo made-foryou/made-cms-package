@@ -4,8 +4,8 @@
  * (design 5.3, 5.4).
  *
  * The preview shows the chosen photo small with a title and a description, which it follows while the editor types:
- * the card of Google (made-cms:meta) or, with config.follow, two fields of the form. "Kiezen uit media" opens the
- * picker (made-cms:pick), "Uploaden" the file chooser of the upload field of one photo (made-cms:upload-choose), a
+ * the card of Google (made-cms:meta) or, with config.follow, fields of the form (without a title field, the card "In
+ * de lijst" of an article, it keeps the title the server drew). "Kiezen uit media" opens the picker (made-cms:pick), "Uploaden" the file chooser of the upload field of one photo (made-cms:upload-choose), a
  * photo dragged onto the field goes to that upload field too (made-cms:upload-take), and its photo goes to the crop
  * step before it is the choice; "Bijsnijden" opens the crop step for the chosen photo (made-cms:crop) and the cross
  * takes the photo away. The choice goes with the form around it, a plain form: config.submit 'changed' sends only a
@@ -450,8 +450,12 @@ function share(root) {
         });
     }
 
+    // A title of null keeps the one in the preview.
     function describe(title, description) {
-        emphasised(ui.title, title, config.follow?.emphasis ?? null);
+        if (title !== null) {
+            emphasised(ui.title, title, config.follow?.emphasis ?? null);
+        }
+
         ui.description.textContent = description;
         ui.description.hidden = description === '';
         ui.noDescription.hidden = description !== '';
@@ -462,10 +466,10 @@ function share(root) {
     const follow = config.follow ?? null;
 
     if (follow) {
-        const title = form.elements.namedItem(follow.title);
+        const title = follow.title ? form.elements.namedItem(follow.title) : null;
         const description = form.elements.namedItem(follow.description);
         const oneLine = (text) => String(text ?? '').replace(/\s+/g, ' ').trim();
-        const read = () => describe(oneLine(title?.value) || (texts.untitled ?? ''), oneLine(description?.value));
+        const read = () => describe(follow.title ? (oneLine(title?.value) || (texts.untitled ?? '')) : null, oneLine(description?.value));
 
         title?.addEventListener('input', read);
         description?.addEventListener('input', read);

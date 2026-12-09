@@ -7,14 +7,11 @@ namespace Made\CmsPackage\Http\Responses;
 use Illuminate\Http\Response;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
-use Made\CmsPackage\Content\Actions\FindMedia;
 use Made\CmsPackage\Content\Data\ArticleSummary;
-use Made\CmsPackage\Content\Data\MediaFile;
 use Made\CmsPackage\Content\Enums\ShareImageRefusal;
-use Made\CmsPackage\Content\Exceptions\MediaDiskNotUsable;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
-use Made\CmsPackage\Content\Strips\Emphasis;
+use Made\CmsPackage\Http\Cms\ArticleSketch;
 use Made\CmsPackage\Http\Cms\NewsLinks;
 use Made\CmsPackage\Http\Cms\PhotoField;
 use Made\CmsPackage\Http\Cms\Shell;
@@ -42,7 +39,7 @@ final class NewArticleResponse
         $locale = Locale::launcher();
         $path = $overview->route?->path;
         $prefix = $path === null || $path === '/' ? '' : $path;
-        $file = $photoId === null ? null : self::file($photoId);
+        $file = PhotoField::file($photoId);
         $photo = PhotoField::make(
             name: 'photo',
             id: 'made-cms-foto',
@@ -55,6 +52,7 @@ final class NewArticleResponse
             screens: $screens,
         );
         $title = old('title');
+        $summary = old('summary');
 
         return Shell::respond('made-cms-package-launcher::cms.news.create', $editor, $screens, Screen::News, [
             'storeUrl' => NewsLinks::store(),
@@ -64,36 +62,15 @@ final class NewArticleResponse
             'listPath' => $prefix === '' ? '/' : $prefix,
             'steps' => self::STEPS,
             'photo' => $photo,
-            'sketch' => [
-                'preview' => $photo['shown'] && $file !== null ? ($file->thumb ?? $file->url) : null,
-                'title' => Emphasis::parts(is_string($title) ? $title : ''),
-                'config' => [
-                    ...$photo['config'],
-                    'submit' => 'always',
-                    'follow' => ['title' => 'title', 'description' => 'summary', 'emphasis' => self::emphasis()],
-                    'focal' => true,
-                ],
-            ],
+            'sketch' => ArticleSketch::make(
+                photo: $photo,
+                file: $file,
+                title: is_string($title) ? $title : '',
+                date: (string) __('made-cms-package::news.new.listing.sketch_date', [], $locale),
+                summary: is_string($summary) ? $summary : '',
+                titleField: 'title',
+            ),
             'summaryLimit' => ArticleSummary::maxLength(),
         ]);
-    }
-
-    /**
-     * The pattern of emphasis as a script reads it: Content\Strips\Emphasis without the delimiters of PHP.
-     */
-    private static function emphasis(): string
-    {
-        return (string) preg_replace('~^/\(\*UCP\)(.*)/u$~', '$1', Emphasis::PATTERN);
-    }
-
-    private static function file(int $id): ?MediaFile
-    {
-        try {
-            return FindMedia::run([$id])->find($id);
-        } catch (MediaDiskNotUsable $unusable) {
-            report($unusable);
-
-            return null;
-        }
     }
 }

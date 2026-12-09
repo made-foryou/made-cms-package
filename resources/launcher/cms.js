@@ -124,8 +124,7 @@ if (header) {
 /*
  * The wizards of a new page (design 15.3–15.5) and a new article (Nieuws 5.1–5.4): one form in steps, one question per
  * step. Without this script every step shows and the form works the same. The address preview follows the name; the
- * server makes the real address. A counter under a field ([data-teller], the summary of an article) follows its
- * length against the limit of the server. All copy comes from the markup.
+ * server makes the real address. All copy comes from the markup.
  */
 
 const wizard = document.querySelector('form[data-wizard]');
@@ -233,26 +232,30 @@ if (wizard) {
         });
     });
 
-    /* A counter: the length of the text on one line, as the server counts it, in the words of the markup. */
-    wizard.querySelectorAll('[data-teller]').forEach((counter) => {
-        const field = wizard.elements.namedItem(counter.dataset.teller);
-        const limit = Number(counter.dataset.limit);
-
-        field?.addEventListener('input', () => {
-            const length = [...field.value.replace(/\s+/g, ' ').trim()].length;
-            const text = length === 0 ? counter.dataset.tekstLeeg : (length > limit ? counter.dataset.tekstLang : counter.dataset.tekst);
-
-            counter.textContent = (text ?? '').replace(':count', String(length)).replace(':limit', String(limit));
-            counter.classList.toggle('te-lang', length > limit);
-        });
-    });
-
     /* After a refusal the form opens on the step with the error, also one that stands as a notice (the photo). */
     const failed = wizard.querySelector('.veld.fout, .veld-fout, [data-stap] [role="alert"]');
 
     sync();
     show(Number(failed?.closest('[data-stap]')?.dataset.stap ?? 1), false);
 }
+
+/*
+ * A counter under a field ([data-teller], the summary of an article in Nieuw bericht and in "In de lijst"): the length
+ * of the text on one line, as the server counts it, against the limit of the server, in the words of the markup.
+ */
+
+document.querySelectorAll('[data-teller]').forEach((counter) => {
+    const field = counter.closest('form')?.elements.namedItem(counter.dataset.teller);
+    const limit = Number(counter.dataset.limit);
+
+    field?.addEventListener('input', () => {
+        const length = [...field.value.replace(/\s+/g, ' ').trim()].length;
+        const text = length === 0 ? counter.dataset.tekstLeeg : (length > limit ? counter.dataset.tekstLang : counter.dataset.tekst);
+
+        counter.textContent = (text ?? '').replace(':count', String(length)).replace(':limit', String(limit));
+        counter.classList.toggle('te-lang', length > limit);
+    });
+});
 
 /*
  * The card "Hoe Google hem ziet" on the screen of a page (design 15.2) and the panel of the Meta-overzicht (design

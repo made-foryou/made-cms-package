@@ -104,6 +104,14 @@ it('leads from the photo of an article to In de lijst on its screen, from its sh
         ->and($this->getJson('made-cms/media/'.$shared->id)->assertOk()->json('pages.0.url'))->toBe('/made-cms/news/'.$article->id.'#made-cms-share');
 });
 
+it('names an article without the asterisks of the emphasis in its title', function (): void {
+    $photo = Media::factory()->create();
+    $article = Page::factory()->article(Page::factory()->create())->published()->withPhoto($photo)->create(['title' => 'De *open* dag']);
+    SyncMediaUsage::run($article);
+
+    expect($this->getJson('made-cms/media/'.$photo->id)->assertOk()->json('pages.0.title'))->toBe('De open dag');
+});
+
 it('leads from the photo of an article that its text holds too to its edit shell', function (): void {
     $media = Media::factory()->create();
     $article = Page::factory()->article(Page::factory()->create())->published()->withPhoto($media)

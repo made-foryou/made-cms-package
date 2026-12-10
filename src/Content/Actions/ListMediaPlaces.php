@@ -14,6 +14,7 @@ use Made\CmsPackage\Content\Enums\UsageVersion;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaUsage;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Strips\Emphasis;
 use Made\CmsPackage\Content\Strips\StripTypes;
 
 /**
@@ -31,8 +32,9 @@ final class ListMediaPlaces
 
     /**
      * The places a file of the media library is used, as the library shows them: a place in the draft and in the
-     * published version of a page once, with both versions; the pages by title, the places of a page in the order of
-     * the strips of its working copy and of the fields and items in a strip. A place is named from the catalogue
+     * published version of a page once, with both versions; the pages by their title as a visitor reads it (without
+     * the asterisks of its emphasis), the places of a page in the order of the strips of its working copy and of the
+     * fields and items in a strip. A place is named from the catalogue
      * ("Hero › Achtergrondfoto", "Fotorij › Foto 3 › Afbeelding", the number of an item from the version the place
      * is in, the working copy first), and by its keys ("hero › foto") when the type left the catalogue or no longer
      * has the field. A place of the page itself (its share image) is named by its PagePlace ("Deelafbeelding") and
@@ -82,7 +84,7 @@ final class ListMediaPlaces
             ];
         }, array_values($places));
 
-        usort($places, static fn (array $a, array $b): int => strnatcasecmp($a['page']->title, $b['page']->title)
+        usort($places, static fn (array $a, array $b): int => strnatcasecmp(Emphasis::plain($a['page']->title), Emphasis::plain($b['page']->title))
             ?: $a['page']->id <=> $b['page']->id
             ?: $a['position'] <=> $b['position']
             ?: strcmp($a['usage']->strip_id, $b['usage']->strip_id)

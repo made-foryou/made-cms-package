@@ -185,6 +185,20 @@ it('lists the pages by title and the places of a page in the order of its strips
     ]);
 });
 
+it('lists an article by its title as a visitor reads it, without the asterisks of its emphasis', function (): void {
+    $media = Media::factory()->create();
+    $overview = Page::factory()->create(['title' => 'Nieuws']);
+    $open = Page::factory()->article($overview)->withPhoto($media)->create(['title' => 'De *open* dag']);
+    $new = Page::factory()->withStrips([storedStrip('hero', ['foto' => $media->id], id: 'h')])->create(['title' => 'De nieuwe teams']);
+    SyncMediaUsage::run($open);
+    SyncMediaUsage::run($new);
+
+    expect(placeLines($media))->toBe([
+        'De nieuwe teams: Hero › Foto',
+        'De *open* dag: Foto bij het bericht',
+    ]);
+});
+
 it('marks a place on a deleted page and counts the pages', function (): void {
     $media = Media::factory()->create();
     $page = Page::factory()->withStrips([storedStrip('hero', ['foto' => $media->id], id: 'h')])->create(['title' => 'Onze teams']);

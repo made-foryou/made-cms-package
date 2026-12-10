@@ -109,8 +109,7 @@ final class Html
     {
         $children = [];
 
-        // Dom\Element::$children only exists from PHP 8.5.
-        for ($child = $element->firstElementChild; $child !== null; $child = $child->nextElementSibling) {
+        foreach ($element->children as $child) {
             if (! self::isIgnored($child)) {
                 $children[] = $child;
             }
@@ -120,13 +119,11 @@ final class Html
     }
 
     /**
-     * The element with its own tag, as markup (Dom\Element::$outerHTML only exists from PHP 8.5).
+     * The element with its own tag, as markup.
      */
     public static function outer(Element $element): string
     {
-        $document = $element->ownerDocument;
-
-        return $document instanceof HTMLDocument ? $document->saveHtml($element) : $element->innerHTML;
+        return $element->outerHTML;
     }
 
     /**

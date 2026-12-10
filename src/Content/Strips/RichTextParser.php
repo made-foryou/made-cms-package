@@ -221,7 +221,7 @@ final readonly class RichTextParser implements ParserInterface
     }
 
     /**
-     * The elements right below the parent, in order. Walks the siblings, since `children` arrived in PHP 8.5.
+     * The elements right below the parent, in order.
      *
      * @return list<Element>
      */
@@ -229,7 +229,7 @@ final readonly class RichTextParser implements ParserInterface
     {
         $elements = [];
 
-        for ($child = $parent->firstElementChild; $child !== null; $child = $child->nextElementSibling) {
+        foreach ($parent->children as $child) {
             $elements[] = $child;
         }
 

@@ -54,6 +54,10 @@
 - An article taken off the site counts as on the site when it is deleted (MADE-253): `DescribePageRemoval` asks where its visitors go and `DeletePage` leaves the redirect, as for a live article; the notice says who still uses the address meets a dead end. Deleting an article leaves the places of the tree alone.
 - The dialog that removes a page names the pages without the asterisks of emphasis, and the card says that the plan of a planned page that was never published lapses (MADE-253).
 
+### Removed
+
+- Support for Laravel 12 and PHP 8.4: the package requires Laravel 13 (`laravel/framework` `^13.0`) and PHP 8.5. Laravel 12 gets only security fixes, and since GHSA-4829-mfp9-g3rr no release of it installs with Composer's default of blocking insecure packages; PHP 8.5 gives the HTML parser the `children` and `outerHTML` of an element, which the scan and the rich text no longer work around. A host upgrades to Laravel 13 and runs PHP 8.5 on every server, production included, before it updates the package: Composer refuses to install it on PHP 8.4.
+
 ### Fixed
 
 - A restore on the pages screen that cannot go through comes back to Verwijderde pagina's, not to the top of the screen, where its reason stood out of sight below the tree (MADE-253). The block shows the reason also once no deleted page is left, and the reason names the page, and the address when another page took it. Hosts that published `lang/vendor/made-cms-package` add `:title` to `pages.errors.parent_deleted`, `restore_path_taken` (with `:path`), `restore_type_taken`, `restore_path_long` and `not_deleted`; their own texts keep working without the name.

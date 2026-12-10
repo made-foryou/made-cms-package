@@ -24,6 +24,7 @@ use Made\CmsPackage\Content\Data\ScaledImage;
 use Made\CmsPackage\Content\Enums\PagePlace;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaFolder;
+use Made\CmsPackage\Content\Strips\Emphasis;
 use Made\CmsPackage\Http\Cms\MediaDetails;
 use Made\CmsPackage\Http\Cms\MediaPlaceNote;
 use Made\CmsPackage\Http\Cms\NewsLinks;
@@ -205,7 +206,7 @@ final class MediaResponse
 
         foreach ($description->places->places as $place) {
             $pages[$place->page] ??= [
-                'title' => $place->pageTitle,
+                'title' => Emphasis::plain($place->pageTitle),
                 'url' => null,
                 'rank' => 0,
                 'deleted' => $place->pageDeleted,

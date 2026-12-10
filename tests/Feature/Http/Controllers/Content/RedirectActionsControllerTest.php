@@ -50,6 +50,22 @@ it('sends a dead door on, with the links to it, and says so once at the next dea
         ->and(screenAfter())->not->toContain('stuurt nu door naar');
 });
 
+it('names an article whose links follow without the asterisks of the emphasis in its title', function (): void {
+    $door = NotFoundPath::factory()->at('/aanmelden.html')->create();
+    $link = Link::factory()->create(['target_key' => LinkTarget::from(['url' => '/aanmelden.html'])?->key(), 'url' => '/aanmelden.html', 'new_tab' => false]);
+    $overview = Page::factory()->published()->at('/nieuws')->create(['title' => 'Nieuws']);
+    $article = Page::factory()->article($overview)->published()->datedAt(now()->subWeek())->at('/nieuws/open-dag')
+        ->withStrips([storedStrip('hero', ['actie' => ['text' => 'Meld je aan', 'link' => ['link' => $link->id]]], id: 'a')])
+        ->create(['title' => 'De *open* dag']);
+    SyncLinkUsage::run($article);
+
+    $this->post('made-cms/redirects/doors/'.$door->id.'/forward', ['to' => '/contact', 'type' => 'permanent'])->assertRedirect();
+
+    expect(screenAfter())
+        ->toContain('De links op De open dag wijzen er nu ook heen.')
+        ->not->toContain('*open*');
+});
+
 it('takes a path without its first slash', function (): void {
     $door = NotFoundPath::factory()->at('/contact.html')->create();
 

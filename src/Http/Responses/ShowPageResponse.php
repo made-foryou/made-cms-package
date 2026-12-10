@@ -37,6 +37,7 @@ use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\PageTypes\PageType;
 use Made\CmsPackage\Content\PageTypes\PageTypes;
+use Made\CmsPackage\Content\Strips\Emphasis;
 use Made\CmsPackage\Http\Cms\AddressHint;
 use Made\CmsPackage\Http\Cms\AttentionCard;
 use Made\CmsPackage\Http\Cms\CardWords;
@@ -269,7 +270,7 @@ final class ShowPageResponse
 
         if ($references->pages !== []) {
             $incoming[] = $choice('pages', count($references->pages), [
-                'names' => Words::few(array_map(static fn (ReferringPage $referring): string => $referring->title, $references->pages), $locale),
+                'names' => Words::few(array_map(static fn (ReferringPage $referring): string => Emphasis::plain($referring->title), $references->pages), $locale),
             ]);
         }
 

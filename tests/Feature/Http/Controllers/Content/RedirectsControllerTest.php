@@ -239,6 +239,55 @@ it('says of a redirect to a page that is not on the site that visitors find a de
         ->not->toContain('is nog een concept');
 });
 
+it('names an article in the list of redirects without the asterisks of the emphasis in its title', function (): void {
+    redirectsScreenSite();
+    $overview = Page::factory()->published()->at('/nieuws')->create(['title' => 'Nieuws', 'slug' => 'nieuws']);
+    $offline = Page::factory()->article($overview)->datedAt(now()->subWeek())->at('/nieuws/open-dag')->create(['title' => 'De *open* dag', 'slug' => 'open-dag']);
+    $binned = Page::factory()->article($overview)->published()->datedAt(now()->subWeek())->at('/nieuws/kerstmarkt')->create(['title' => 'De *kerst*markt', 'slug' => 'kerstmarkt']);
+    $removed = Page::factory()->article($overview)->published()->datedAt(now()->subWeek())->at('/nieuws/clubdag')->create(['title' => 'De *club*dag', 'slug' => 'clubdag']);
+    Redirect::factory()->at('/open-dag')->toPage($offline)->create();
+    Redirect::factory()->at('/kerstmarkt')->toPage($binned)->create();
+    DeletePage::run($binned, null);
+    DeletePage::run($removed, $overview->id);
+
+    $broken = redirectsScreen('?filter=broken');
+    $all = redirectsScreen('?filter=redirects');
+
+    expect($broken)
+        ->toContain('De open dag staat niet op de site')
+        ->toContain('De kerstmarkt ligt in de prullenbak')
+        ->toContain('De kerstmarkt (prullenbak)')
+        ->not->toContain('*open*')
+        ->not->toContain('*kerst*')
+        ->and($all)
+        ->toContain('Na verwijderen van De clubdag op vandaag')
+        ->not->toContain('*club*');
+});
+
+it('offers the article a redirect leads to without the asterisks of the emphasis in its title', function (): void {
+    redirectsScreenSite();
+    $overview = Page::factory()->published()->at('/nieuws')->create(['title' => 'Nieuws', 'slug' => 'nieuws']);
+    $article = Page::factory()->article($overview)->published()->datedAt(now()->subWeek())->at('/nieuws/open-dag')->create(['title' => 'De *open* dag', 'slug' => 'open-dag']);
+    $redirect = Redirect::factory()->at('/open-dag')->toPage($article)->create();
+
+    expect(redirectsScreen('?redirect='.$redirect->id))
+        ->toContain('<option value="'.$article->id.'" selected>De open dag · /nieuws/open-dag</option>')
+        ->not->toContain('*open*');
+});
+
+it('names an article whose links follow a dead door without the asterisks of the emphasis in its title', function (): void {
+    redirectsScreenSite();
+    $overview = Page::factory()->published()->at('/nieuws')->create(['title' => 'Nieuws', 'slug' => 'nieuws']);
+    $link = Link::factory()->create(['target_key' => LinkTarget::from(['url' => '/aanmelden.html'])?->key(), 'url' => '/aanmelden.html']);
+    $article = Page::factory()->article($overview)->published()->datedAt(now()->subWeek())->at('/nieuws/open-dag')->create(['title' => 'De *open* dag', 'slug' => 'open-dag']);
+    LinkUsage::factory()->create(['link_id' => $link->id, 'page_id' => $article->id]);
+    $door = NotFoundPath::factory()->at('/aanmelden.html')->create();
+
+    expect(redirectsScreen('?door='.$door->id))
+        ->toContain('dan gaan de links op De open dag mee.')
+        ->not->toContain('*open*');
+});
+
 it('opens a redirect to change with its use, who made it, and the choices of one past its last day', function (): void {
     $site = redirectsScreenSite();
 

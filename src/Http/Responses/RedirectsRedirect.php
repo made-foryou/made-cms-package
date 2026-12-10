@@ -13,6 +13,7 @@ use Made\CmsPackage\Content\Enums\RedirectFilter;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\NotFoundPath;
 use Made\CmsPackage\Content\Models\Redirect;
+use Made\CmsPackage\Content\Strips\Emphasis;
 use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\RedirectLinks;
 use Made\CmsPackage\Http\Cms\Words;
@@ -38,7 +39,7 @@ final class RedirectsRedirect
 
         if ($followed !== null && $followed->pages !== []) {
             $done[] = self::text('done.followed', ['pages' => Words::list(
-                array_map(static fn (ReferringPage $page): string => $page->title, $followed->pages),
+                array_map(static fn (ReferringPage $page): string => Emphasis::plain($page->title), $followed->pages),
                 self::text('door.and'),
             )]);
         }
@@ -128,7 +129,7 @@ final class RedirectsRedirect
         }
 
         return $link->kind === LinkKind::Page
-            ? (string) ($link->loadMissing('page.route')->page->route->path ?? $link->page?->title)
+            ? (string) ($link->loadMissing('page.route')->page->route->path ?? Emphasis::plain($link->page->title ?? ''))
             : (string) $link->url;
     }
 

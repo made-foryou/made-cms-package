@@ -25,6 +25,7 @@ use Made\CmsPackage\Content\Enums\RedirectStanding;
 use Made\CmsPackage\Content\Enums\RedirectSuggestionReason;
 use Made\CmsPackage\Content\Enums\RedirectType;
 use Made\CmsPackage\Content\Enums\VisitSource;
+use Made\CmsPackage\Content\Strips\Emphasis;
 use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\Menu;
 use Made\CmsPackage\Http\Cms\RedirectLinks;
@@ -154,12 +155,12 @@ final class RedirectsResponse
                 $row->notFound > 0 ? self::choice('redirects.not_found', $row->notFound) : null,
             ])),
             RedirectStanding::Loops => self::text('redirects.loops', ['hops' => self::path([$row->from, ...$row->hops, $row->from])]),
-            RedirectStanding::InBin => self::text('redirects.in_bin', ['title' => $row->end->deleted->title ?? '']),
+            RedirectStanding::InBin => self::text('redirects.in_bin', ['title' => self::plain($row->end->deleted?->title) ?? '']),
             RedirectStanding::Gone => self::text('redirects.gone'),
             RedirectStanding::Broken => self::text('redirects.broken', [
                 'problem' => (string) __('made-cms-package::links.problems.'.($row->end->problem->value ?? 'broken'), ['target' => (string) $row->end->url], Locale::launcher()),
             ]),
-            RedirectStanding::Draft => self::text('redirects.draft', ['title' => $row->end->page->title ?? '']),
+            RedirectStanding::Draft => self::text('redirects.draft', ['title' => self::plain($row->end->page?->title) ?? '']),
             RedirectStanding::Chain => self::text('redirects.chain', ['hops' => self::path([$row->from, ...$row->hops]).' → '.$end, 'end' => $end]),
             RedirectStanding::Works => implode(' · ', array_filter([
                 $row->type === RedirectType::Temporary
@@ -185,7 +186,7 @@ final class RedirectsResponse
         return match ($row->origin) {
             RedirectOrigin::Moved => self::text('redirects.origin.moved', ['day' => self::day($row->createdAt)]),
             RedirectOrigin::Deleted => self::text('redirects.origin.deleted', [
-                'title' => $row->formerTitle ?? self::text('redirects.origin.a_page'),
+                'title' => self::plain($row->formerTitle) ?? self::text('redirects.origin.a_page'),
                 'day' => self::day($row->createdAt),
             ]),
             RedirectOrigin::Imported => self::text('redirects.origin.imported'),
@@ -227,7 +228,7 @@ final class RedirectsResponse
             }
         }
 
-        $pages = array_map(static fn (ReferringPage $page): string => $page->title, $panel->references->pages);
+        $pages = array_map(static fn (ReferringPage $page): string => Emphasis::plain($page->title), $panel->references->pages);
 
         return [
             'kind' => 'door',
@@ -258,7 +259,7 @@ final class RedirectsResponse
         foreach ($sources as $source => $hits) {
             if ($source === VisitSource::Internal->value && $panel->referrers !== []) {
                 foreach ($panel->referrers as $referrer) {
-                    $parts[] = self::text('door.referrer', ['count' => $referrer->hits, 'page' => $referrer->page->title ?? $referrer->path->value]);
+                    $parts[] = self::text('door.referrer', ['count' => $referrer->hits, 'page' => self::plain($referrer->page?->title) ?? $referrer->path->value]);
                 }
 
                 continue;
@@ -276,7 +277,7 @@ final class RedirectsResponse
 
         return match (true) {
             $former === null => '',
-            $former->origin === null => self::text('door.history.bin', ['day' => self::day($former->until), 'title' => $former->title ?? '']),
+            $former->origin === null => self::text('door.history.bin', ['day' => self::day($former->until), 'title' => self::plain($former->title) ?? '']),
             $former->origin === RedirectOrigin::Moved => self::text('door.history.moved', [
                 'path' => $former->path->value,
                 'day' => self::day($former->until),
@@ -284,7 +285,7 @@ final class RedirectsResponse
             ]),
             $former->origin === RedirectOrigin::Deleted => self::text('door.history.deleted', [
                 'day' => self::day($former->until),
-                'title' => $former->title ?? self::text('redirects.origin.a_page'),
+                'title' => self::plain($former->title) ?? self::text('redirects.origin.a_page'),
             ]),
             default => self::text('door.history.imported'),
         };
@@ -298,12 +299,12 @@ final class RedirectsResponse
     {
         $destinations = array_map(static fn (PageNode $page): array => [
             'id' => $page->id,
-            'label' => self::text('form.page_choice', ['title' => $page->title, 'path' => $page->path->value ?? '']),
+            'label' => self::text('form.page_choice', ['title' => Emphasis::plain($page->title), 'path' => $page->path->value ?? '']),
         ], $overview->destinations);
         $page = $row?->destination->page;
 
         if ($page !== null && array_filter($overview->destinations, static fn (PageNode $each): bool => $each->id === $page->id) === []) {
-            array_unshift($destinations, ['id' => $page->id, 'label' => self::text('form.page_choice', ['title' => $page->title, 'path' => $page->path->value ?? ''])]);
+            array_unshift($destinations, ['id' => $page->id, 'label' => self::text('form.page_choice', ['title' => Emphasis::plain($page->title), 'path' => $page->path->value ?? ''])]);
         }
 
         $base = [
@@ -430,8 +431,8 @@ final class RedirectsResponse
     {
         return match (true) {
             $destination->kind !== LinkKind::Page => (string) $destination->url,
-            $destination->page !== null => $destination->page->path->value ?? $destination->page->title,
-            $destination->deleted !== null => self::text('redirects.to.bin', ['title' => $destination->deleted->title]),
+            $destination->page !== null => $destination->page->path->value ?? Emphasis::plain($destination->page->title),
+            $destination->deleted !== null => self::text('redirects.to.bin', ['title' => Emphasis::plain($destination->deleted->title)]),
             default => self::text('redirects.to.gone'),
         };
     }
@@ -451,6 +452,14 @@ final class RedirectsResponse
     private static function path(array $paths): string
     {
         return implode(' → ', array_map(static fn (PagePath $path): string => $path->value, $paths));
+    }
+
+    /**
+     * The title of a page as a visitor reads it, without the asterisks of its emphasis; null for no page.
+     */
+    private static function plain(?string $title): ?string
+    {
+        return $title === null ? null : Emphasis::plain($title);
     }
 
     private static function day(?CarbonImmutable $day): string

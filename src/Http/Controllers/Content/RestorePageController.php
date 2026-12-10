@@ -26,17 +26,17 @@ final class RestorePageController
         try {
             $restored = RestorePage::run($page, $request->editorId());
         } catch (ParentPageDeleted) {
-            $request->reject('restore', 'parent_deleted');
-        } catch (PagePathTaken) {
-            $request->reject('restore', 'restore_path_taken');
+            $request->refuse('parent_deleted');
+        } catch (PagePathTaken $exception) {
+            $request->refuse('restore_path_taken', $exception->path);
         } catch (PagePathTooLong) {
-            $request->reject('restore', 'restore_path_long');
+            $request->refuse('restore_path_long');
         } catch (PageNotDeleted) {
-            $request->reject('restore', 'not_deleted');
+            $request->refuse('not_deleted');
         } catch (OverviewPageTaken) {
-            $request->reject('restore', 'restore_type_taken');
+            $request->refuse('restore_type_taken');
         } catch (OverviewPageMissing) {
-            $request->reject('restore', 'restore_overview');
+            $request->refuse('restore_overview');
         }
 
         return PageRedirect::restored($restored);

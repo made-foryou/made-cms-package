@@ -452,11 +452,14 @@ describe('the deleted articles', function (): void {
             ->not->toContain('/made-cms/pages/'.$article->id.'/restore');
     });
 
-    it('says why an article was not restored, also once nothing is left to restore', function (): void {
-        $this->withSession(['errors' => (new ViewErrorBag)->put('default', new MessageBag(['restore' => 'Dit bericht is al teruggezet.']))]);
+    it('says in the block why an article was not restored, also once nothing is left to restore', function (): void {
+        $this->withSession(['errors' => (new ViewErrorBag)->put('default', new MessageBag(['restore' => 'Open dag is al teruggezet.']))]);
 
-        expect(newsScreen())->toContain('<p class="bericht fout" role="alert">Dit bericht is al teruggezet.</p>')
-            ->not->toContain('Verwijderde berichten');
+        $html = newsScreen();
+
+        expect($html)->toContain('<h2 id="made-cms-verwijderd">Verwijderde berichten</h2>')
+            ->toContain('<p class="bericht fout" role="alert">Open dag is al teruggezet.</p>')
+            ->and(strpos($html, 'Open dag is al teruggezet.'))->toBeGreaterThan(strpos($html, 'id="made-cms-verwijderd"'));
     });
 
     it('asks the database the same, however many articles are deleted', function (): void {

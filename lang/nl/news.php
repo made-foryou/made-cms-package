@@ -444,10 +444,9 @@ return [
         'duplicate_path_long' => 'Het adres van de kopie wordt langer dan 255 tekens. Geef dit bericht of de pagina voor je nieuws eerst een korter adres.',
         'duplicate_overview' => 'Er is geen pagina voor je nieuws meer, dus er is geen kopie gemaakt. Maak die pagina eerst.',
         'destination_invalid' => 'Bezoekers kunnen die pagina of dat bericht niet openen. Kies een andere bestemming.',
-        'restore_path_taken' => 'Een andere pagina of een ander bericht heeft het oude adres inmiddels. Geef die eerst een ander adres.',
-        'restore_path_long' => 'Onder de pagina voor je nieuws wordt het adres langer dan 255 tekens. Geef die pagina eerst een korter adres.',
-        'restore_overview' => 'Er is geen pagina voor je nieuws meer om het bericht onder terug te zetten. Maak die pagina eerst.',
-        'not_deleted' => 'Dit bericht is al teruggezet.',
+        'restore_path_taken' => ':title kan nog niet terug: een andere pagina of een ander bericht heeft het adres :path inmiddels. Geef die eerst een ander adres.',
+        'restore_path_long' => ':title kan nog niet terug: onder de pagina voor je nieuws wordt het adres langer dan 255 tekens. Geef die pagina eerst een korter adres.',
+        'restore_overview' => ':title kan nog niet terug: er is geen pagina voor je nieuws meer. Maak die pagina eerst.',
     ],
     // The notices after copying, deleting and restoring an article: only those that differ from the notices of a page
     // (pages.notices), through PageScreen::text().

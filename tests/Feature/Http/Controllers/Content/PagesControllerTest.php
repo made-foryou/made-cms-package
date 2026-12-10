@@ -6,6 +6,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\DeletePage;
@@ -267,6 +269,16 @@ it('lists the deleted pages with the address they get back', function (): void {
 
 it('leaves out the deleted pages when there are none', function (): void {
     expect(pagesScreen())->not->toContain('Verwijderde pagina’s');
+});
+
+it('says in the deleted pages why a page was not restored, also once nothing is left to restore', function (): void {
+    $this->withSession(['errors' => (new ViewErrorBag)->put('default', new MessageBag(['restore' => 'Over ons is al teruggezet.']))]);
+
+    $html = pagesScreen();
+
+    expect($html)->toContain('<h2 id="made-cms-verwijderd">Verwijderde pagina’s</h2>')
+        ->toContain('<p class="bericht fout" role="alert">Over ons is al teruggezet.</p>')
+        ->and(strpos($html, 'Over ons is al teruggezet.'))->toBeGreaterThan(strpos($html, 'id="made-cms-verwijderd"'));
 });
 
 it('leaves a deleted article to the news screen', function (): void {

@@ -444,10 +444,9 @@ return [
         'duplicate_path_long' => 'The address of the copy gets longer than 255 characters. Give this article or the page of your news a shorter address first.',
         'duplicate_overview' => 'There is no page for your news anymore, so no copy was made. Make that page first.',
         'destination_invalid' => 'Visitors cannot open that page or article. Choose another destination.',
-        'restore_path_taken' => 'Another page or article has the old address by now. Give that one another address first.',
-        'restore_path_long' => 'Under the page of your news the address gets longer than 255 characters. Give that page a shorter address first.',
-        'restore_overview' => 'There is no page for your news anymore to restore the article under. Make that page first.',
-        'not_deleted' => 'This article is restored already.',
+        'restore_path_taken' => ':title cannot come back yet: another page or article has the address :path by now. Give that one another address first.',
+        'restore_path_long' => ':title cannot come back yet: under the page of your news the address gets longer than 255 characters. Give that page a shorter address first.',
+        'restore_overview' => ':title cannot come back yet: there is no page for your news anymore. Make that page first.',
     ],
     // The notices after copying, deleting and restoring an article: only those that differ from the notices of a page
     // (pages.notices), through PageScreen::text().

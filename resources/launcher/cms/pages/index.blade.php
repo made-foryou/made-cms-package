@@ -190,7 +190,8 @@
         @endif
     </section>
 
-    @if ($deleted !== [])
+    {{-- A refused restore comes back to this block, which shows the refusal also once it lists no page any more. --}}
+    @if ($deleted !== [] || $errors->has('restore'))
         <section class="blok" aria-labelledby="made-cms-verwijderd">
             <div class="sectiekop">
                 <h2 id="made-cms-verwijderd">{{ $t('pages.index.deleted.heading') }}</h2>
@@ -199,24 +200,26 @@
             @error('restore')
                 <p class="bericht fout" role="alert">{{ $message }}</p>
             @enderror
-            <ul class="lijst">
-                @foreach ($deleted as $page)
-                    <li class="punt">
-                        <span class="punt-tekst">
-                            <span class="punt-titel">{{ $page['title'] }}</span>
-                            <span class="punt-meta"><span class="boomrij-pad">{{ $page['path'] }}</span> · {{ $t('pages.index.deleted.on', ['date' => $page['deletedAt']]) }}</span>
-                        </span>
-                        @if ($page['parentDeleted'])
-                            <span class="punt-meta">{{ $t('pages.index.deleted.parent_deleted') }}</span>
-                        @else
-                            <form method="post" action="{{ $page['restoreUrl'] }}">
-                                @csrf
-                                <button type="submit" class="actie klein" aria-label="{{ $t('pages.index.deleted.restore_label', ['title' => $page['title']]) }}">{{ $t('pages.index.deleted.restore') }}</button>
-                            </form>
-                        @endif
-                    </li>
-                @endforeach
-            </ul>
+            @if ($deleted !== [])
+                <ul class="lijst">
+                    @foreach ($deleted as $page)
+                        <li class="punt">
+                            <span class="punt-tekst">
+                                <span class="punt-titel">{{ $page['title'] }}</span>
+                                <span class="punt-meta"><span class="boomrij-pad">{{ $page['path'] }}</span> · {{ $t('pages.index.deleted.on', ['date' => $page['deletedAt']]) }}</span>
+                            </span>
+                            @if ($page['parentDeleted'])
+                                <span class="punt-meta">{{ $t('pages.index.deleted.parent_deleted') }}</span>
+                            @else
+                                <form method="post" action="{{ $page['restoreUrl'] }}">
+                                    @csrf
+                                    <button type="submit" class="actie klein" aria-label="{{ $t('pages.index.deleted.restore_label', ['title' => $page['title']]) }}">{{ $t('pages.index.deleted.restore') }}</button>
+                                </form>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
         </section>
     @endif
 @endsection

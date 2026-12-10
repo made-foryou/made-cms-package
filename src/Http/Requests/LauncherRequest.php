@@ -112,12 +112,14 @@ abstract class LauncherRequest extends FormRequest
     /**
      * A refusal about the page of the route, in the words of the screen it belongs to (PageScreen): those of an
      * article where they say something else, else those of a page.
+     *
+     * @param  array<string, string>  $replace
      */
-    protected function pageError(string $key): string
+    protected function pageError(string $key, array $replace = []): string
     {
         $page = $this->route('page');
 
-        return PageScreen::text($page instanceof Page ? PageScreen::of($page) : Screen::Pages, 'errors.'.$key);
+        return PageScreen::text($page instanceof Page ? PageScreen::of($page) : Screen::Pages, 'errors.'.$key, $replace);
     }
 
     /**

@@ -131,34 +131,36 @@
         </section>
     @endif
 
-    {{-- Someone else may have restored the last article meanwhile: the refusal shows also without the block. --}}
-    @error('restore')
-        <p class="bericht fout" role="alert">{{ $message }}</p>
-    @enderror
-    @if ($deleted !== [])
+    {{-- A refused restore comes back to this block, which shows the refusal also once it lists no article any more. --}}
+    @if ($deleted !== [] || $errors->has('restore'))
         <section class="blok" aria-labelledby="made-cms-verwijderd">
             <div class="sectiekop">
                 <h2 id="made-cms-verwijderd">{{ $t('news.index.deleted.heading') }}</h2>
                 <span class="sectienoot">{{ $t('news.index.deleted.caption', ['days' => $keepDays]) }}</span>
             </div>
-            <ul class="lijst">
-                @foreach ($deleted as $article)
-                    <li class="punt">
-                        <span class="punt-tekst">
-                            <span class="punt-titel">{{ $article['title'] }}</span>
-                            <span class="punt-meta"><span class="boomrij-pad">{{ $article['path'] }}</span> · {{ $t('news.index.deleted.on', ['date' => $article['deletedAt']]) }}</span>
-                        </span>
-                        @if ($article['restoreUrl'] === null)
-                            <span class="punt-meta">{{ $t('news.index.deleted.overview_missing') }}</span>
-                        @else
-                            <form method="post" action="{{ $article['restoreUrl'] }}">
-                                @csrf
-                                <button type="submit" class="actie klein" aria-label="{{ $t('news.index.deleted.restore_label', ['title' => $article['title']]) }}">{{ $t('news.index.deleted.restore') }}</button>
-                            </form>
-                        @endif
-                    </li>
-                @endforeach
-            </ul>
+            @error('restore')
+                <p class="bericht fout" role="alert">{{ $message }}</p>
+            @enderror
+            @if ($deleted !== [])
+                <ul class="lijst">
+                    @foreach ($deleted as $article)
+                        <li class="punt">
+                            <span class="punt-tekst">
+                                <span class="punt-titel">{{ $article['title'] }}</span>
+                                <span class="punt-meta"><span class="boomrij-pad">{{ $article['path'] }}</span> · {{ $t('news.index.deleted.on', ['date' => $article['deletedAt']]) }}</span>
+                            </span>
+                            @if ($article['restoreUrl'] === null)
+                                <span class="punt-meta">{{ $t('news.index.deleted.overview_missing') }}</span>
+                            @else
+                                <form method="post" action="{{ $article['restoreUrl'] }}">
+                                    @csrf
+                                    <button type="submit" class="actie klein" aria-label="{{ $t('news.index.deleted.restore_label', ['title' => $article['title']]) }}">{{ $t('news.index.deleted.restore') }}</button>
+                                </form>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
         </section>
     @endif
 @endsection

@@ -36,6 +36,9 @@ final class PageRedirect
     /** The card "Hoe je link gedeeld wordt" on the screen of a page, where saving it and a refusal go back to. */
     public const string SHARE = 'made-cms-share';
 
+    /** The block of the deleted pages or articles low on the pages and news screen, where a refused restore goes back. */
+    public const string DELETED = 'made-cms-verwijderd';
+
     /** The flash that makes the page show once that it is ready, right after the wizard. */
     private const string CREATED = 'made-cms-package.page_created';
 

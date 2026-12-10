@@ -88,6 +88,24 @@ it('restores a deleted article from the notice and from the block below the news
     expect(Page::query()->find($this->article->id)?->route?->path)->toBe('/nieuws/open-dag');
 });
 
+it('shows why an article cannot come back where the editor restored it, below a long list', function (): void {
+    foreach (range(1, 12) as $number) {
+        Page::factory()->article($this->overview)->published()->datedAt(now()->subDays($number + 1))->at('/nieuws/bericht-'.$number)
+            ->create(['title' => 'Bericht '.$number, 'slug' => 'bericht-'.$number]);
+    }
+    DeletePage::run($this->article);
+    Page::factory()->article($this->overview)->at('/nieuws/open-dag')->create(['title' => 'Nieuwe open dag', 'slug' => 'open-dag']);
+    $screen = visit('/made-cms/news')->resize(1280, 900);
+
+    $screen->click('section[aria-labelledby="made-cms-verwijderd"] button[type="submit"]')
+        ->assertPathIs('/made-cms/news')
+        ->assertSee('Open dag kan nog niet terug: een andere pagina of een ander bericht heeft het adres /nieuws/open-dag inmiddels.')
+        ->assertNoJavaScriptErrors();
+
+    expect($screen->script('() => window.scrollY > 0'))->toBeTrue()
+        ->and($screen->script("() => { const box = document.querySelector('section[aria-labelledby=\"made-cms-verwijderd\"] .bericht.fout').getBoundingClientRect(); return box.top >= 0 && box.bottom <= window.innerHeight; }"))->toBeTrue();
+});
+
 it('deletes a draft with one confirmation', function (): void {
     $draft = Page::factory()->article($this->overview)->at('/nieuws/concept')->create(['title' => 'Concept', 'slug' => 'concept']);
     $screen = visit('/made-cms/news/'.$draft->id)->resize(1280, 900);

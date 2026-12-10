@@ -10,7 +10,8 @@
 
     The overview page of the news (MADE-249) shows its own strips and below them the articles the route hands it
     ($news, a paginator of Http\Site\Article): on its first page the planned ones as "Binnenkort" (title, moment and
-    photo, never a link), then a card per article and the way to the newer and the older articles.
+    photo, never a link), then a card per article, a featured one (MADE-250) first and marked, and the way to the newer
+    and the older articles.
 --}}
 @php
     $showMenus = app(\Made\CmsPackage\Content\Menus\Menus::class)->has('footer');
@@ -65,6 +66,7 @@
         .nieuws__titel { margin: .3em 0; font-size: 1.15em; }
         .nieuws__titel em { font-style: normal; color: #b4532a; }
         .nieuws__datum, .nieuws__binnenkort { color: #5e5b4f; font-size: .9em; }
+        .nieuws__uitgelicht { margin-right: .6em; color: #b4532a; font-size: .9em; font-weight: 600; }
         .nieuws__paginas { display: flex; gap: 1.2em; margin: 2em 0; }
         .menu [aria-current="page"] { font-weight: 700; }
     </style>
@@ -153,6 +155,9 @@
                             <li class="nieuws__bericht" data-bericht="{{ $item->id }}">
                                 @if ($item->photo !== null)
                                     <img class="nieuws__foto" src="{{ $item->photo['url'] }}" @if ($item->photo['srcset'] !== null) srcset="{{ $item->photo['srcset'] }}" sizes="(min-width: 800px) 240px, 100vw" @endif alt="{{ $item->photo['alt'] }}" width="{{ $item->photo['width'] }}" height="{{ $item->photo['height'] }}" loading="lazy">
+                                @endif
+                                @if ($item->featured)
+                                    <span class="nieuws__uitgelicht">Uitgelicht</span>
                                 @endif
                                 @if ($item->date !== null)
                                     <time class="nieuws__datum" datetime="{{ $item->date->toIso8601String() }}">{{ $item->date->locale('nl')->isoFormat('D MMMM YYYY') }}</time>

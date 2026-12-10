@@ -53,7 +53,7 @@ Leaving these out is a feature. Each field is something an editor must understan
 - **Anchor ids** that only exist so the menu can scroll to a section: derive them in the view or leave them out.
   Add a field only when editors must really choose the anchor.
 - **Decorative elements:** dividers, background shapes, gradients, icons that never change. They stay in the view.
-- **Dynamic data:** latest news, products, events. Use `with()` to add it; the strip holds only the texts around it. The articles of the site come from `Article::newest($count)`; the list of the overview page itself is no strip but `Article::paginate()` in the view of its page type.
+- **Dynamic data:** latest news, products, events. Use `with()` to add it; the strip holds only the texts around it. The articles of the site come from `Article::newest($count)` (the featured ones from `Article::featured($count)`); the list of the overview page itself is no strip but `Article::paginate()` in the view of its page type.
 - **Navigation and footer.** They come from `ListMenuPages` and the layout, not from a strip; a footer menu is a menu of its own in config `menus`.
 
 ## Headings and emphasis

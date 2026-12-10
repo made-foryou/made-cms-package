@@ -261,12 +261,21 @@ return [
                 'field_hint' => 'Vandaag of eerder. Wil je het later laten verschijnen, plan het dan in.',
                 'save' => 'Datum opslaan',
             ],
+            // The switch Uitgelicht (design 3.1): it works at once, outside the draft.
+            'featured' => [
+                'label' => 'Uitgelicht',
+                'on_live' => 'Staat bovenaan op :path, boven nieuwere berichten.',
+                'on_coming' => 'Komt bovenaan op :path zodra het verschijnt.',
+                'off' => 'Aan betekent: bovenaan op :path, boven nieuwere berichten.',
+            ],
             'done' => [
                 'published' => 'Gepubliceerd: bezoekers zien het nu.',
                 'scheduled' => 'Het moment is opgeslagen.',
                 'unscheduled' => 'De planning is weggehaald. Het concept staat nog klaar.',
                 'offline' => 'Van de site gehaald. Publiceer het weer wanneer je wilt.',
                 'dated' => 'De datum is opgeslagen.',
+                'featured' => 'Het bericht is uitgelicht.',
+                'unfeatured' => 'Het bericht is niet meer uitgelicht.',
             ],
         ],
         'basics' => [
@@ -387,6 +396,8 @@ return [
             'line' => [
                 'live' => 'Live sinds :date.',
                 'live_unknown' => 'Live.',
+                'live_featured' => 'Live en uitgelicht sinds :date.',
+                'live_featured_unknown' => 'Live en uitgelicht.',
                 'planned' => 'Verschijnt :moment.',
                 'draft' => 'Concept: nog niet op de site.',
                 'offline' => 'Van de site gehaald: bezoekers zien het niet. Publiceer het weer als je wilt.',
@@ -401,6 +412,11 @@ return [
                 'label' => 'Schrijver',
                 'hidden' => ':name (niet getoond)',
                 'none' => 'niemand',
+            ],
+            'featured' => [
+                'label' => 'Uitgelicht',
+                'yes' => 'ja',
+                'no' => 'nee',
             ],
             'photo' => [
                 'label' => 'Foto',

@@ -2791,8 +2791,15 @@ a.paginabestand:hover .paginabestand-naam {
     transition: background-color 160ms ease;
 }
 
-.schakel:checked {
+.schakel:checked,
+.schakel[aria-checked="true"] {
     background: radial-gradient(circle at 32px 50%, var(--made-krijt) 8px, transparent 8.5px), var(--made-accent);
+}
+
+/* A switch that sends its form (Uitgelicht of an article): a button, without the frame of one. */
+button.schakel {
+    padding: 0;
+    border: 0;
 }
 
 .schakels {

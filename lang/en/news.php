@@ -261,12 +261,21 @@ return [
                 'field_hint' => 'Today or earlier. To have it appear later, schedule it.',
                 'save' => 'Save the date',
             ],
+            // The switch Uitgelicht (design 3.1): it works at once, outside the draft.
+            'featured' => [
+                'label' => 'Featured',
+                'on_live' => 'Stands at the top of :path, above newer articles.',
+                'on_coming' => 'Comes at the top of :path once it appears.',
+                'off' => 'On means: at the top of :path, above newer articles.',
+            ],
             'done' => [
                 'published' => 'Published: visitors see it now.',
                 'scheduled' => 'The moment is saved.',
                 'unscheduled' => 'The schedule is removed. The draft is still there.',
                 'offline' => 'Taken off the site. Publish it again whenever you like.',
                 'dated' => 'The date is saved.',
+                'featured' => 'The article is featured.',
+                'unfeatured' => 'The article is no longer featured.',
             ],
         ],
         'basics' => [
@@ -387,6 +396,8 @@ return [
             'line' => [
                 'live' => 'Live since :date.',
                 'live_unknown' => 'Live.',
+                'live_featured' => 'Live and featured since :date.',
+                'live_featured_unknown' => 'Live and featured.',
                 'planned' => 'Appears :moment.',
                 'draft' => 'Draft: not on the site yet.',
                 'offline' => 'Taken off the site: visitors do not see it. Publish it again when you like.',
@@ -401,6 +412,11 @@ return [
                 'label' => 'Writer',
                 'hidden' => ':name (not shown)',
                 'none' => 'nobody',
+            ],
+            'featured' => [
+                'label' => 'Featured',
+                'yes' => 'yes',
+                'no' => 'no',
             ],
             'photo' => [
                 'label' => 'Photo',

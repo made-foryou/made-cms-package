@@ -288,6 +288,20 @@ describe('the column "In het kort"', function (): void {
             ->toContain('<dt>Verschijnt</dt><dd>1 november, 09:00</dd>');
     });
 
+    it('says whether the article is featured', function (): void {
+        $article = settledArticle($this->overview);
+
+        expect(articleScreen($article))
+            ->toContain('<p class="paginakort-regel">Live sinds 15 oktober.</p>')
+            ->toContain('<dt>Uitgelicht</dt><dd>nee</dd>');
+
+        $article->forceFill(['featured' => true])->save();
+
+        expect(articleScreen($article))
+            ->toContain('<p class="paginakort-regel">Live en uitgelicht sinds 15 oktober.</p>')
+            ->toContain('<dt>Uitgelicht</dt><dd>ja</dd>');
+    });
+
     it('says a draft is not on the site yet, without a writer or a photo', function (): void {
         $draft = Page::factory()->article($this->overview)->at('/nieuws/concept')->create(['title' => 'Concept', 'author_id' => null]);
 
@@ -460,6 +474,31 @@ it('says an article taken off the site comes back at its moment, as its date sta
     expect(publishCard($article))
         ->toContain('Komt terug op 1 november om 09:00')
         ->toContain('Datum bij het bericht: 15 oktober');
+});
+
+it('features the article at once with a switch, which says where that puts it', function (): void {
+    $article = settledArticle($this->overview);
+    $id = $article->id;
+
+    expect(publishCard($article))
+        ->toContain('<span class="publiceer-kop" id="made-cms-uitgelicht">Uitgelicht</span>')
+        ->toContain('<span class="veld-hint" id="made-cms-uitgelicht-hint">Aan betekent: bovenaan op /nieuws, boven nieuwere berichten.</span>')
+        ->toContain('<form class="publiceer-actie" method="post" action="/made-cms/news/'.$id.'/featured">')
+        ->toContain('<input type="hidden" name="featured" value="1">')
+        ->toContain('<input type="hidden" name="back" value="article">')
+        ->toContain('<button type="submit" class="schakel" role="switch" aria-checked="false" aria-labelledby="made-cms-uitgelicht" aria-describedby="made-cms-uitgelicht-hint"></button>');
+});
+
+it('says a featured article stands at the top, or will once it appears', function (): void {
+    $live = settledArticle($this->overview, ['featured' => true]);
+    $draft = Page::factory()->article($this->overview)->featured()->withDraft([storedStrip()])->at('/nieuws/concept')->create(['title' => 'Concept']);
+
+    expect(publishCard($live))
+        ->toContain('Staat bovenaan op /nieuws, boven nieuwere berichten.')
+        ->toContain('<input type="hidden" name="featured" value="0">')
+        ->toContain('aria-checked="true"')
+        ->and(publishCard($draft))
+        ->toContain('Komt bovenaan op /nieuws zodra het verschijnt.');
 });
 
 it('says once what the card did right before', function (): void {

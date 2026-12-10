@@ -102,3 +102,30 @@ it('refuses an editor who does not open the news and answers 404 for a page of t
     expect(Page::query()->findOrFail($this->article->id)->featured)->toBeFalse()
         ->and(Page::query()->findOrFail($page->id)->featured)->toBeFalse();
 });
+
+it('features an article from its screen, back at the card Publiceren that says so', function (): void {
+    $id = $this->article->id;
+
+    $this->post('made-cms/news/'.$id.'/featured', ['featured' => '1', 'back' => 'article'])
+        ->assertRedirect('/made-cms/news/'.$id.'#made-cms-publiceren');
+
+    $html = $this->get('made-cms/news/'.$id)->assertOk()->getContent();
+
+    expect($this->article->refresh()->featured)->toBeTrue()
+        ->and($html)->toContain('<span class="melding-tekst">Het bericht is uitgelicht.</span>');
+
+    $this->post('made-cms/news/'.$id.'/featured', ['featured' => '0', 'back' => 'article']);
+
+    expect($this->get('made-cms/news/'.$id)->getContent())->toContain('<span class="melding-tekst">Het bericht is niet meer uitgelicht.</span>')
+        ->and($this->get('made-cms/news')->getContent())->not->toContain('id="made-cms-melding"');
+});
+
+it('sends a refusal from the screen of the article back to its card', function (): void {
+    $id = $this->article->id;
+
+    $this->from('/made-cms/news/'.$id)
+        ->post('made-cms/news/'.$id.'/featured', ['featured' => 'ja', 'back' => 'article'])
+        ->assertRedirect('/made-cms/news/'.$id.'#made-cms-publiceren');
+
+    expect($this->get('made-cms/news/'.$id)->getContent())->toContain('<p class="veld-fout" role="alert">Kies of het bericht uitgelicht wordt.</p>');
+});

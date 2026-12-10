@@ -14,7 +14,7 @@ use Made\CmsPackage\Support\Locale;
 
 /**
  * The card "Publiceren" of an article (Nieuws 3.1–3.3): when visitors see it, in one row with what can be done now,
- * and the date of the article in a second. Every action is a plain form that works at once; planning, changing the
+ * the date of the article in a second and whether it is featured in a third, a switch that works at once. Every action is a plain form that works at once; planning, changing the
  * date and taking it off the site open in the card first (a details element), the last with what it does to the links
  * and redirects to it. A live article offers no planning of its changes: those are published in the edit shell, a plan
  * made elsewhere is shown with the way to change or take it away.
@@ -22,6 +22,7 @@ use Made\CmsPackage\Support\Locale;
  * @phpstan-type Schedule array{url: string, label: string, moment: string, save: string, value: string|null, zone: string|null, cancel: bool}
  * @phpstan-type Offline array{url: string, confirm: string, button: string}
  * @phpstan-type Date array{text: string, hint: string, change: array{url: string, value: string, max: string}|null}
+ * @phpstan-type Featured array{url: string, on: bool, value: string, label: string, hint: string}
  */
 final class PublishCard
 {
@@ -38,6 +39,7 @@ final class PublishCard
      *     schedule: Schedule|null,
      *     offline: Offline|null,
      *     date: Date,
+     *     featured: Featured,
      *     notice: string|null,
      * }
      */
@@ -67,6 +69,7 @@ final class PublishCard
             'schedule' => $live && $plan === null ? null : self::schedule($article, $plan, $words),
             'offline' => $live ? self::offline($article, $references, $words, $locale) : null,
             'date' => self::date($article, $listPath, $words, $locale),
+            'featured' => self::featured($article, $live, $listPath, $words),
             'notice' => $change === null ? null : $words->text('publish.done.'.$change->value),
         ];
     }
@@ -176,6 +179,28 @@ final class PublishCard
             'url' => NewsLinks::offline($article),
             'confirm' => $confirm,
             'button' => $words->text('publish.confirm.button'),
+        ];
+    }
+
+    /**
+     * Whether the article stands at the top of the list on the site: on or off at once, with where that puts it.
+     *
+     * @return Featured
+     */
+    private static function featured(Page $article, bool $live, string $listPath, CardWords $words): array
+    {
+        $hint = match (true) {
+            ! $article->featured => 'publish.featured.off',
+            $live => 'publish.featured.on_live',
+            default => 'publish.featured.on_coming',
+        };
+
+        return [
+            'url' => NewsLinks::featured($article),
+            'on' => $article->featured,
+            'value' => $article->featured ? '0' : '1',
+            'label' => $words->text('publish.featured.label'),
+            'hint' => $words->text($hint, ['path' => $listPath]),
         ];
     }
 

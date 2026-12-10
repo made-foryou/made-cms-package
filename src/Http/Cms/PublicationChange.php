@@ -14,4 +14,6 @@ enum PublicationChange: string
     case Unscheduled = 'unscheduled';
     case Offline = 'offline';
     case Dated = 'dated';
+    case Featured = 'featured';
+    case Unfeatured = 'unfeatured';
 }

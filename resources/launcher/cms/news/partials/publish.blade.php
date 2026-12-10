@@ -1,12 +1,14 @@
 {{--
     The card "Publiceren" of an article (Nieuws 3.1–3.3, PublishCard): when visitors see it with what can be done now,
-    then its date. Every action is a plain form that works at once. Planning, changing the date and taking it off the
+    then its date and whether it is featured. Every action is a plain form that works at once; the switch Uitgelicht
+    is a button that sends the other value. Planning, changing the date and taking it off the
     site open in the card first (a details element, also without a script) and stand open again after a refusal, with
     what was typed.
 --}}
 @php
     $schedule = $publish['schedule'];
     $date = $publish['date'];
+    $featured = $publish['featured'];
     $scheduleOpen = $errors->has('publish_at');
     $dateOpen = $errors->has('dated_on');
 @endphp
@@ -97,4 +99,19 @@
             </details>
         @endif
     </div>
+    <div class="publiceerrij">
+        <span class="schakel-tekst">
+            <span class="publiceer-kop" id="made-cms-uitgelicht">{{ $featured['label'] }}</span>
+            <span class="veld-hint" id="made-cms-uitgelicht-hint">{{ $featured['hint'] }}</span>
+        </span>
+        <form class="publiceer-actie" method="post" action="{{ $featured['url'] }}">
+            @csrf
+            <input type="hidden" name="featured" value="{{ $featured['value'] }}">
+            <input type="hidden" name="back" value="article">
+            <button type="submit" class="schakel" role="switch" aria-checked="{{ $featured['on'] ? 'true' : 'false' }}" aria-labelledby="made-cms-uitgelicht" aria-describedby="made-cms-uitgelicht-hint"></button>
+        </form>
+    </div>
+    @error('featured')
+        <p class="veld-fout" role="alert">{{ $message }}</p>
+    @enderror
 </section>

@@ -108,12 +108,17 @@ final class ArticleRedirect
 
     /**
      * Back to the list of the news screen as it was, at the notice that says what the star did and offers to undo it.
-     * Undoing says nothing more and goes back to the row of the article.
+     * Undoing says nothing more and goes back to the row of the article. The switch on the screen of the article goes
+     * back to its card Publiceren, which says it once.
      *
-     * @param  string  $list  the address of the list the star stood in (NewsAddress::carried())
+     * @param  string|null  $list  the address of the list the star stood in (NewsAddress::carried()), null for the switch
      */
-    public static function featured(Page $article, bool $featured, string $list, bool $undo): RedirectResponse
+    public static function featured(Page $article, bool $featured, ?string $list, bool $undo): RedirectResponse
     {
+        if ($list === null) {
+            return self::publication($article, $featured ? PublicationChange::Featured : PublicationChange::Unfeatured);
+        }
+
         if ($undo) {
             return redirect()->to($list)->withFragment('made-cms-bericht-'.$article->id);
         }

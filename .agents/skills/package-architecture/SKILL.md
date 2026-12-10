@@ -99,5 +99,5 @@ Adding a context: add its name to `contexts()` in `tests/Pest.php`, then start w
 - Repositories or query classes next to the Builders.
 - A context importing another context. Use an event and a listener instead.
 - Empty layer folders created "for later".
-- Eloquent class attributes (`#[Table]`, `#[UseEloquentBuilder]`, `#[UseFactory]`); Laravel 12.0 must keep working.
+- Eloquent class attributes (`#[Table]`, `#[UseEloquentBuilder]`, `#[UseFactory]`); every model declares these through `$table`, `newEloquentBuilder()` and `newFactory()`.
 - Changing an arch test to make new code pass.

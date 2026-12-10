@@ -32,8 +32,7 @@ final class ListScreenEditors
                 $query->withAnyRole($roles);
 
                 if ($keep !== null) {
-                    // Not orWhereKey(): Laravel 12, which the package still supports, does not have it.
-                    $query->orWhere($query->getModel()->getQualifiedKeyName(), $keep);
+                    $query->orWhereKey($keep);
                 }
             })
             ->orderBy('name')

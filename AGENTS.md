@@ -41,7 +41,7 @@ A new rule goes into the file of its topic; only a rule that holds for the whole
 - Data objects are `final readonly` plain PHP classes. Events are `final` and `Dispatchable`; Content events implement `ShouldDispatchAfterCommit`, so listeners run after the commit (also of a host's transaction). Enums are string-backed. Exceptions are `final`.
 - Content gives facts and ids, never words, links or screens: Http makes the texts (`lang/`) and decides where an action leads.
 - Code identifiers are English. UI text is Dutch in `lang/nl` with an English fallback in `lang/en`, never in JS or JSON. Tables use the `cms_` prefix.
-- Do not use Eloquent class attributes such as `#[Table]` or `#[UseEloquentBuilder]`; Laravel 12.0 is still supported.
+- Do not use Eloquent class attributes such as `#[Table]` or `#[UseEloquentBuilder]`: every model declares its table, builder and factory the same way, through `$table`, `newEloquentBuilder()` and `newFactory()`.
 - Adding a context: add it to `contexts()` in `tests/Pest.php` and start with one Model and one Action, both tested.
 - Arch tests in `tests/Arch/` enforce these rules; a failing arch test means the code is wrong, not the test.
 

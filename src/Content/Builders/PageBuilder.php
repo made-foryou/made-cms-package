@@ -117,6 +117,41 @@ final class PageBuilder extends Builder
     }
 
     /**
+     * Articles newest first by the day they appeared, then the highest id; one without that date last, on every database
+     * alike (PostgreSQL puts null first in a descending order). The order of the news on the site (ListArticles).
+     */
+    public function newestFirst(): self
+    {
+        return $this->orderByRaw('case when dated_at is null then 1 else 0 end')->orderByDesc('dated_at')->orderByDesc('id');
+    }
+
+    /**
+     * The drafts whose publication is planned: what ArticleState calls planned. A published page with a planned change
+     * of its draft is live, not planned.
+     */
+    public function planned(): self
+    {
+        return $this->draft()->whereNotNull('publish_at');
+    }
+
+    /**
+     * The first planned moment first, then the lowest id.
+     */
+    public function soonestFirst(): self
+    {
+        return $this->orderBy('publish_at')->orderBy('id');
+    }
+
+    /**
+     * The pages with only what a visitor may see of a planned article (ListPlannedArticles): the strips, the summary
+     * and the draft never leave the database before the article appears.
+     */
+    public function forPlannedList(): self
+    {
+        return $this->select(['id', 'title', 'publish_at', 'photo_id']);
+    }
+
+    /**
      * The pages of a page type of the site.
      */
     public function ofType(string $type): self

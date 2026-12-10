@@ -12,4 +12,9 @@ final class UnknownCollection extends RuntimeException
     {
         return new self("Collection [{$key}] is not in the catalogue.");
     }
+
+    public static function none(): self
+    {
+        return new self('The site defines no collection: add a class that extends Collection to the folder of made-cms-package.collections.path.');
+    }
 }

@@ -117,6 +117,8 @@ class DatabaseSeeder extends Seeder
                     ['titel' => 'Zonder link', 'tekst' => 'Een kaart hoeft nergens heen.', 'link' => null],
                 ],
             ]),
+            // The three newest articles of the news (MADE-249), from the site when the strip is rendered.
+            $this->strip('laatste-nieuws', ['kop' => ['text' => 'Laatste nieuws', 'tag' => 'h2'], 'aantal' => '3']),
             $this->strip('hero', ['kop' => 'Verborgen strook: bezoekers zien deze niet'], visible: false),
         ])->create(['title' => 'Home', 'slug' => 'home']);
 
@@ -197,7 +199,8 @@ class DatabaseSeeder extends Seeder
         // shows its author, date, photo and summary; "Merwestad 1 kampioen" hides its author and has no summary or
         // photo, so the site shows the opening of its text; the draft has no date until it is published. The news
         // screen (MADE-245) shows every state: "Merwestad 1 kampioen" is live with changes in its draft,
-        // "Najaarscompetitie" is planned.
+        // "Najaarscompetitie" is planned. On the site (MADE-249) Nieuws lists the four live articles three to a page,
+        // with "Najaarscompetitie" and its photo above them as "Binnenkort"; the draft never shows.
         $news = Page::factory()->published()->atPosition(8)->at('/nieuws')->withStrips([
             $this->strip('hero', ['kop' => 'Nieuws', 'intro' => '<p>Wat er speelt bij de club.</p>']),
         ])->create(['title' => 'Nieuws', 'slug' => 'nieuws', 'type' => 'nieuwsoverzicht']);
@@ -222,7 +225,21 @@ class DatabaseSeeder extends Seeder
                     'tekst' => '<p>Merwestad 1 werd kampioen in de derde divisie en speelt volgend seizoen een klasse hoger. Het feest is op vrijdag.</p>',
                 ]),
             ])->create(['title' => 'Merwestad 1 kampioen', 'slug' => 'kampioen']);
-        Page::factory()->article($news)->at('/nieuws/najaarscompetitie')->byAuthor($this->editor)
+        Page::factory()->article($news)->published()->at('/nieuws/nieuwe-tafels')->byAuthor($this->editor)
+            ->datedAt(now()->subWeeks(5)->setTime(19, 0))->withStrips([
+                $this->strip('tekst', [
+                    'kop' => ['text' => 'Zes nieuwe tafels', 'tag' => 'h2', 'style' => 'h2'],
+                    'tekst' => '<p>Dankzij de sponsors staan er zes nieuwe tafels in de zaal. De oude gaan naar de jeugd.</p>',
+                ]),
+            ])->create(['title' => 'Nieuwe tafels in de zaal', 'slug' => 'nieuwe-tafels', 'summary' => 'Dankzij de sponsors staan er zes nieuwe tafels in de zaal.']);
+        Page::factory()->article($news)->published()->at('/nieuws/jeugdkamp')->byAuthor($this->editor)
+            ->datedAt(now()->subWeeks(8)->setTime(12, 0))->withStrips([
+                $this->strip('tekst', [
+                    'kop' => ['text' => 'Drie dagen tafeltennis', 'tag' => 'h2', 'style' => 'h2'],
+                    'tekst' => '<p>In de herfstvakantie ging de jeugd drie dagen op kamp. Er werd getraind, gezwommen en tot laat gespeeld.</p>',
+                ]),
+            ])->create(['title' => 'Jeugdkamp in de herfstvakantie', 'slug' => 'jeugdkamp']);
+        Page::factory()->article($news)->at('/nieuws/najaarscompetitie')->byAuthor($this->editor)->withPhoto($photo)
             ->scheduledAt(now()->addDays(4)->setTime(9, 0), $this->editor)->withDraft([
                 $this->strip('tekst', [
                     'kop' => ['text' => 'Zes teams doen mee', 'tag' => 'h2', 'style' => 'h2'],

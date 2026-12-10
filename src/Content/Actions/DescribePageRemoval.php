@@ -9,6 +9,7 @@ use Made\CmsPackage\Content\Data\PageNode;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\PageRemoval;
 use Made\CmsPackage\Content\Data\PageTree;
+use Made\CmsPackage\Content\Enums\ArticleState;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Models\Page;
 
@@ -19,9 +20,10 @@ final class DescribePageRemoval
     /**
      * What removing a page asks, from the tree a screen has already (ListPages): the articles of a collection under its
      * overview page and the pages under it keep it from going;
-     * a page that was published or that something points at (ListPageReferences) asks where its visitors go. The
-     * proposal is the nearest published page above it, else the home page, else none; every other published page
-     * with an address can be chosen.
+     * a page that stood on the site (ArticleState::wasOnSite()) or that something points at (ListPageReferences) asks
+     * where its visitors go. The proposal is the nearest published page above it, else the home page, else none; every
+     * other published page with an address can be chosen. An article is found only in a tree with the articles
+     * (ListPages(articles: true)): its overview page is then the page above it, and the other articles can be chosen.
      */
     public function handle(Page $page, PageTree $tree): PageRemoval
     {
@@ -35,7 +37,7 @@ final class DescribePageRemoval
         $home = $above === null ? $this->home($destinations) : null;
 
         return new PageRemoval(
-            published: $page->status === PageStatus::Published,
+            published: ArticleState::wasOnSite($page->status, $page->dated_at),
             children: $node === null ? 0 : count($node->children),
             articles: Page::query()->articles()->childrenOf($page)->count(),
             references: ListPageReferences::run($page),

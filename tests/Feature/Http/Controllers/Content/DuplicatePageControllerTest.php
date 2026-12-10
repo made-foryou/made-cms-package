@@ -108,3 +108,34 @@ it('sends a guest to the login page', function (): void {
 
     expect(Page::query()->count())->toBe(1);
 });
+
+it('duplicates an article and opens the copy on the news screen, its title without emphasis in the notice', function (): void {
+    useCollections();
+    $article = Page::factory()->article(newsOverview())->published()->at('/nieuws/open-dag')->create(['title' => 'Open *dag*', 'slug' => 'open-dag']);
+
+    $response = $this->post('made-cms/pages/'.$article->id.'/duplicate');
+
+    $copy = copyOfPage();
+
+    expect($copy->route?->path)->toBe('/nieuws/open-dag-kopie');
+
+    $response->assertRedirect('/made-cms/news/'.$copy->id);
+
+    $this->get('made-cms/news/'.$copy->id)
+        ->assertSee('Open dag (kopie) is gemaakt als kopie van Open dag.')
+        ->assertSee('<div class="bericht" role="status">', false);
+});
+
+it('says in the words of an article why no copy was made once the overview page is gone', function (): void {
+    useCollections();
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->at('/nieuws/open-dag')->create(['slug' => 'open-dag']);
+    Page::query()->whereKey($overview->id)->toBase()->update(['type' => null]);
+
+    $this->from('/made-cms/news/'.$article->id)
+        ->post('made-cms/pages/'.$article->id.'/duplicate')
+        ->assertRedirect('/made-cms/news/'.$article->id)
+        ->assertSessionHasErrors(['duplicate' => 'Er is geen pagina voor je nieuws meer, dus er is geen kopie gemaakt. Maak die pagina eerst.']);
+
+    expect(Page::query()->count())->toBe(2);
+});

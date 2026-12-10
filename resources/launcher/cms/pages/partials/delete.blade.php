@@ -29,8 +29,16 @@
                             <span class="keuzekaart-uitleg">{{ $choice['explanation'] }}</span>
                             @if ($choice['options'] !== null)
                                 <select class="weghaalkeuze-pagina" name="page" aria-label="{{ $dialog['otherLabel'] }}">
-                                    @foreach ($choice['options'] as $option)
-                                        <option value="{{ $option['id'] }}"{!! $option['selected'] ? ' selected' : '' !!}>{{ $option['label'] }}</option>
+                                    @foreach ($choice['options'] as $group)
+                                        @if ($group['label'] !== null)
+                                            <optgroup label="{{ $group['label'] }}">
+                                        @endif
+                                        @foreach ($group['options'] as $option)
+                                            <option value="{{ $option['id'] }}"{!! $option['selected'] ? ' selected' : '' !!}>{{ $option['label'] }}</option>
+                                        @endforeach
+                                        @if ($group['label'] !== null)
+                                            </optgroup>
+                                        @endif
                                     @endforeach
                                 </select>
                             @endif

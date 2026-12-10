@@ -26,6 +26,7 @@ use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Redirect;
 use Made\CmsPackage\Content\Models\Route;
 use Made\CmsPackage\Content\Strips\Fields\Link;
+use Made\CmsPackage\Database\Factories\Content\PageFactory;
 
 it('deletes the page and frees its address', function (): void {
     $page = Page::factory()->published()->at('/over-ons')->create();
@@ -238,6 +239,40 @@ it('keeps the overview page of a collection while articles hang under it, before
     expect(fn () => DeletePage::run($overview))->toThrow(PageHasArticles::class)
         ->and($overview->refresh()->trashed())->toBeFalse();
     Event::assertNotDispatched(PageDeleted::class);
+});
+
+it('leaves a redirect at the address of an article that stood on the site, also one taken off it', function (Closure $state): void {
+    $overview = newsOverview();
+    $article = $state(Page::factory()->article($overview)->at('/nieuws/open-dag'))->create(['slug' => 'open-dag']);
+
+    $removed = DeletePage::run($article, $overview->id);
+
+    expect($removed->forwarded)->toBeTrue()
+        ->and(Redirect::query()->atPath(PagePath::fromString('/nieuws/open-dag'))->sole()->origin)->toBe(RedirectOrigin::Deleted)
+        ->and(FindRedirect::run(PagePath::fromString('/nieuws/open-dag'))?->page)->toEqual(PagePath::fromString('/nieuws'));
+})->with([
+    'live' => [fn (PageFactory $factory): PageFactory => $factory->published()->datedAt(now()->subDay())],
+    'taken off the site' => [fn (PageFactory $factory): PageFactory => $factory->datedAt(now()->subDay())],
+]);
+
+it('leaves no redirect at the address of an article that was never on the site', function (): void {
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->at('/nieuws/open-dag')->create(['slug' => 'open-dag']);
+
+    $removed = DeletePage::run($article, $overview->id);
+
+    expect($removed->forwarded)->toBeFalse()
+        ->and(Redirect::query()->count())->toBe(0);
+});
+
+it('leaves the places of the tree alone when it deletes an article', function (): void {
+    $overview = newsOverview();
+    $archive = Page::factory()->under($overview)->atPosition(3)->at('/nieuws/archief')->create(['slug' => 'archief']);
+    $article = Page::factory()->article($overview)->at('/nieuws/open-dag')->create(['slug' => 'open-dag']);
+
+    DeletePage::run($article);
+
+    expect($archive->refresh()->position)->toBe(3);
 });
 
 it('deletes the overview page of a collection whose articles are deleted already', function (): void {

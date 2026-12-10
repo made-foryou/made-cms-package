@@ -19,7 +19,8 @@ use Made\CmsPackage\Content\Data\PageHistory;
 use Made\CmsPackage\Content\Data\PageMedia;
 use Made\CmsPackage\Content\Data\PageMeta;
 use Made\CmsPackage\Content\Data\PagePath;
-use Made\CmsPackage\Content\Data\PageReferences;
+use Made\CmsPackage\Content\Data\PageRemoval;
+use Made\CmsPackage\Content\Data\PageTree;
 use Made\CmsPackage\Content\Data\RestoredVersion;
 use Made\CmsPackage\Content\Data\ShareImageDescription;
 use Made\CmsPackage\Content\Enums\ArticleState;
@@ -38,6 +39,7 @@ use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\PhotoField;
 use Made\CmsPackage\Http\Cms\PublicationChange;
 use Made\CmsPackage\Http\Cms\PublishCard;
+use Made\CmsPackage\Http\Cms\RemovalCard;
 use Made\CmsPackage\Http\Cms\ShareCard;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Cms\SiteAddress;
@@ -49,8 +51,8 @@ use Made\CmsPackage\Support\Site;
 /**
  * One article (Nieuws 3.1–3.3, dark 4.1–4.3): its head with the pill and the way to the site, what it asks for
  * attention, when visitors see it, its basics, how it shows in the list, what is in it, how Google and a shared link
- * show it and its versions, in the cards of the screen of a page and the words of an article (CardWords::article()),
- * with the article in short in the column "In het kort".
+ * show it, its versions and deleting it, in the cards of the screen of a page and the words of an article
+ * (CardWords::article()), with the article in short in the column "In het kort".
  *
  * @phpstan-import-type Photo from PhotoField
  */
@@ -62,7 +64,10 @@ final class ShowArticleResponse
      * @param  Page|null  $overview  the page that lists the articles (FindOverviewPage); null while there is none
      * @param  PageAttention  $attention  what the article asks for attention (ListPageAttention)
      * @param  list<ScreenEditor>  $writers  the editors to choose as its writer (ListScreenEditors), its writer among them
-     * @param  PageReferences  $references  what points at the article (ListPageReferences), to count the links on the site
+     * @param  PageTree  $pages  the pages of the tree, for the menu of the shell
+     * @param  PageRemoval  $removal  what deleting the article asks (DescribePageRemoval), with what points at it
+     * @param  string|null  $removalStep  the step of deleting it that is open (RemovalAddress::step())
+     * @param  int|string|null  $removalChoice  the destination chosen for its visitors (RemovalAddress::choice())
      * @param  PagePath|null  $formerAddress  the newest address it left that sends its visitors to it (FindFormerAddress)
      * @param  array{from: string, to: string, under: int}|null  $moved  where its basics moved it right before
      * @param  bool  $basicsSaved  the card "De basis" was saved right before
@@ -89,7 +94,10 @@ final class ShowArticleResponse
         ?Page $overview,
         PageAttention $attention,
         array $writers,
-        PageReferences $references,
+        PageTree $pages,
+        PageRemoval $removal,
+        ?string $removalStep,
+        int|string|null $removalChoice,
         ?PagePath $formerAddress,
         ?array $moved,
         bool $basicsSaved,
@@ -114,6 +122,7 @@ final class ShowArticleResponse
         $path = $article->route?->path;
         $stored = PhotoField::file($article->photo_id);
         $chosen = $photoId === $article->photo_id ? $stored : PhotoField::file($photoId);
+        $references = $removal->references;
 
         return Shell::respond('made-cms-package-launcher::cms.news.show', $editor, $screens, Screen::News, [
             'article' => [
@@ -126,6 +135,7 @@ final class ShowArticleResponse
             'viewUrl' => SiteAddress::of($article),
             'indexUrl' => NewsLinks::index(),
             'editUrl' => PageLinks::edit($article),
+            'duplicateUrl' => PageLinks::duplicate($article),
             'listPath' => $overview?->route->path ?? '/',
             'words' => $words,
             'attention' => AttentionCard::make($article, $screens, $attention, $media, $words),
@@ -145,8 +155,9 @@ final class ShowArticleResponse
             'meta' => GoogleCard::make($article, $screens, $meta, $fallbackTitle, $metaSaved, $googleSeen, $words, sitemap: false),
             'share' => ShareCard::make($article, $screens, $meta, $share, $folder, $shareSaved, $words),
             'versions' => VersionsCard::make($article, $history, $restored, $names, $words),
+            'removal' => RemovalCard::make($article, $removal, $removalStep, $removalChoice, $words),
             'summary' => self::summary($article, $state, $strips, $names, $stored, $words),
-        ]);
+        ], $pages);
     }
 
     /**

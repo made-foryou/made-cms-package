@@ -13,8 +13,9 @@ use Made\CmsPackage\Content\Data\RestoredPage;
 use Made\CmsPackage\Content\Data\RestoredVersion;
 use Made\CmsPackage\Content\Data\TaggedPage;
 use Made\CmsPackage\Content\Data\UpdatedPage;
-use Made\CmsPackage\Content\Enums\PageStatus;
+use Made\CmsPackage\Content\Enums\ArticleState;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Strips\Emphasis;
 use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\PageScreen;
@@ -34,6 +35,9 @@ final class PageRedirect
 
     /** The card "Hoe je link gedeeld wordt" on the screen of a page, where saving it and a refusal go back to. */
     public const string SHARE = 'made-cms-share';
+
+    /** The block of the deleted pages or articles low on the pages and news screen, where a refused restore goes back. */
+    public const string DELETED = 'made-cms-verwijderd';
 
     /** The flash that makes the page show once that it is ready, right after the wizard. */
     private const string CREATED = 'made-cms-package.page_created';
@@ -291,16 +295,22 @@ final class PageRedirect
     }
 
     /**
-     * Opens the copy of a page with a notice that names the page it was copied from.
+     * Opens the copy of a page on its screen, with a notice in the words of that screen that names the page it was
+     * copied from.
      */
     public static function duplicated(Page $copy, Page $origin): RedirectResponse
     {
-        return redirect()->route('made-cms-package.pages.show', ['page' => $copy->id])
-            ->with(Shell::NOTICE, ['text' => 'duplicated', 'title' => $copy->title, 'origin' => $origin->title]);
+        return redirect()->route(PageScreen::route($copy), ['page' => $copy->id])
+            ->with(Shell::NOTICE, [
+                'text' => 'duplicated',
+                'screen' => PageScreen::of($copy)->value,
+                'title' => Emphasis::plain($copy->title),
+                'origin' => Emphasis::plain($origin->title),
+            ]);
     }
 
     /**
-     * To the pages screen, with a notice that says where the visitors of the page go now and until when it can be
+     * To the screen that listed the page, with a notice that says where its visitors go now and until when it can be
      * restored, with the way back.
      */
     public static function deleted(RemovedPage $removed): RedirectResponse
@@ -309,32 +319,35 @@ final class PageRedirect
         $keepDays = (int) config('made-cms-package.pages.keep_deleted_days', 30);
         $until = CarbonImmutable::parse($page->deleted_at ?? now())->addDays($keepDays);
 
-        return redirect()->route('made-cms-package.screens.pages')
+        return redirect()->route(PageScreen::index($page))
             ->with(Shell::NOTICE, [
                 'text' => match (true) {
                     $removed->forwarded => 'deleted_forwarded',
                     $removed->destination !== null => 'deleted_moved',
-                    $removed->path !== null && $page->status === PageStatus::Published => 'deleted_dead',
+                    $removed->path !== null && ArticleState::wasOnSite($page->status, $page->dated_at) => 'deleted_dead',
                     default => 'deleted',
                 },
-                'title' => $page->title,
+                'screen' => PageScreen::of($page)->value,
+                'title' => Emphasis::plain($page->title),
                 'path' => $removed->path?->value,
-                'destination' => $removed->destination?->title,
+                'destination' => $removed->destination === null ? null : Emphasis::plain($removed->destination->title),
                 'until' => Day::long($until, Locale::launcher()),
                 'restore' => $page->id,
             ]);
     }
 
     /**
-     * To the pages screen, with a notice that names the page the links went to when it was removed: they stay there.
+     * To the screen that lists the page, with a notice that names the page the links went to when it was removed:
+     * they stay there.
      */
     public static function restored(RestoredPage $restored): RedirectResponse
     {
-        return redirect()->route('made-cms-package.screens.pages')
+        return redirect()->route(PageScreen::index($restored->page))
             ->with(Shell::NOTICE, [
                 'text' => $restored->formerDestination === null ? 'restored' : 'restored_forwarded',
-                'title' => $restored->page->title,
-                'destination' => $restored->formerDestination?->title,
+                'screen' => PageScreen::of($restored->page)->value,
+                'title' => Emphasis::plain($restored->page->title),
+                'destination' => $restored->formerDestination === null ? null : Emphasis::plain($restored->formerDestination->title),
             ]);
     }
 

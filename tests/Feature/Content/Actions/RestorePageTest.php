@@ -12,7 +12,9 @@ use Made\CmsPackage\Content\Actions\UpdatePage;
 use Made\CmsPackage\Content\Data\PageChanges;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\RestoredPage;
+use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Events\PageRestored;
+use Made\CmsPackage\Content\Exceptions\OverviewPageMissing;
 use Made\CmsPackage\Content\Exceptions\OverviewPageTaken;
 use Made\CmsPackage\Content\Exceptions\PageNotDeleted;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
@@ -213,3 +215,73 @@ it('brings back the overview page of a collection with its type while no other p
 
     expect(RestorePage::run($overview)->page)->type->toBe('nieuwsoverzicht')->trashed()->toBeFalse();
 });
+
+it('brings an article back at its address, taking back the redirect its removal left', function (): void {
+    useCollections();
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->published()->datedAt(now()->subWeek())->at('/nieuws/open-dag')->create(['slug' => 'open-dag']);
+    DeletePage::run($article, $overview->id);
+
+    $restored = RestorePage::run(Page::query()->withTrashed()->findOrFail($article->id));
+    $stored = Page::query()->with('route')->findOrFail($article->id);
+
+    expect($stored->route?->path)->toBe('/nieuws/open-dag')
+        ->and($stored->parent_id)->toBe($overview->id)
+        ->and($stored->status)->toBe(PageStatus::Published)
+        ->and($stored->dated_at)->not->toBeNull()
+        ->and($restored->formerDestination?->is($overview))->toBeTrue()
+        ->and(Redirect::query()->count())->toBe(0);
+});
+
+it('leaves the places of the tree alone when it restores an article', function (): void {
+    useCollections();
+    $overview = newsOverview();
+    $archive = Page::factory()->under($overview)->atPosition(3)->at('/nieuws/archief')->create(['slug' => 'archief']);
+    $article = deletedPage(Page::factory()->article($overview)->atPosition(0)->at('/nieuws/open-dag')->create(['slug' => 'open-dag']));
+
+    $restored = RestorePage::run($article)->page;
+
+    expect($restored->position)->toBe(0)
+        ->and($archive->refresh()->position)->toBe(3);
+});
+
+it('brings an article back under the overview page there is now', function (): void {
+    useCollections();
+    $former = newsOverview();
+    $article = deletedPage(Page::factory()->article($former)->at('/nieuws/open-dag')->create(['slug' => 'open-dag']));
+    $former->forceFill(['type' => null])->save();
+    $overview = newsOverview('/actueel');
+
+    $restored = RestorePage::run($article)->page;
+
+    expect($restored->parent_id)->toBe($overview->id)
+        ->and($restored->route?->path)->toBe('/actueel/open-dag');
+});
+
+it('brings an article back once its deleted overview page has a successor', function (): void {
+    useCollections();
+    $former = newsOverview();
+    $article = deletedPage(Page::factory()->article($former)->at('/nieuws/open-dag')->create(['slug' => 'open-dag']));
+    deletedPage($former);
+    $overview = newsOverview('/actueel');
+
+    expect(RestorePage::run($article)->page->route?->path)->toBe('/actueel/open-dag')
+        ->and(Page::query()->withTrashed()->findOrFail($former->id)->trashed())->toBeTrue()
+        ->and($overview->refresh()->trashed())->toBeFalse();
+});
+
+it('refuses an article without an overview page, also one of a collection the site dropped, and leaves it deleted', function (Closure $setUp): void {
+    Event::fake([PageRestored::class]);
+    useCollections();
+    $overview = newsOverview();
+    $article = deletedPage(Page::factory()->article($overview)->at('/nieuws/open-dag')->create(['slug' => 'open-dag']));
+    $setUp($overview);
+
+    expect(fn () => RestorePage::run($article))->toThrow(OverviewPageMissing::class)
+        ->and(Page::query()->withTrashed()->findOrFail($article->id)->trashed())->toBeTrue();
+    Event::assertNotDispatched(PageRestored::class);
+})->with([
+    'the overview page deleted' => [fn (Page $overview) => DeletePage::run($overview)],
+    'the overview page without its type' => [fn (Page $overview) => $overview->forceFill(['type' => null])->save()],
+    'a collection the site dropped' => [fn () => useCollectionsWith()],
+]);

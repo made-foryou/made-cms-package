@@ -19,7 +19,7 @@ final class RecordPageVersion
 
     /**
      * Keeps the strips that go live as the next version of the page, with what they change compared to the strips that
-     * are live now; for an article taken off the site (ArticleState::takenOff()) those are the strips that were live
+     * are live now; for an article taken off the site (ArticleState::wasOnSite()) those are the strips that were live
      * last, so its return is no first publication. Only PutDraftLive runs it, inside the transaction of ChangeDraft
      * with the row of the page locked and before it writes the strips, so the numbers of a page follow each other and
      * the page still holds what was live.
@@ -38,12 +38,11 @@ final class RecordPageVersion
 
     private function changes(Page $page): VersionChanges
     {
-        $draft = CompareDraft::run($page);
-
-        if (! $draft->live && ! ArticleState::takenOff($page->status, $page->dated_at)) {
+        if (! ArticleState::wasOnSite($page->status, $page->dated_at)) {
             return new VersionChanges(first: true);
         }
 
+        $draft = CompareDraft::run($page);
         $live = PageStrips::fromArray($page->strips);
 
         return new VersionChanges(

@@ -40,6 +40,15 @@ return [
                 'article_photo_without_alt' => 'photo without an alt text',
             ],
         ],
+        // The block below the list.
+        'deleted' => [
+            'heading' => 'Deleted articles',
+            'caption' => 'You can restore an article until :days days after deleting it; after that it is gone for good.',
+            'on' => 'deleted on :date',
+            'overview_missing' => 'Make a page for your news first, or restore it.',
+            'restore' => 'Restore',
+            'restore_label' => 'Restore :title',
+        ],
     ],
     // The word of the pill of an article (ArticleState), also the options of the list Status.
     'state' => [
@@ -374,6 +383,37 @@ return [
             ],
             'note' => 'Fields are saved per card and hold at once. The text of the article is edited on the site; it goes live only with “Publish”.',
         ],
+        'delete' => [
+            'heading' => 'Delete',
+            'text' => 'Deleting takes the article away completely. Visitors have not seen it yet, so there is no address to send on. You can restore it for :days days.',
+            'text_planned' => 'Deleting takes the article away completely and its plan lapses. Visitors have not seen it yet, so there is no address to send on. You can restore it for :days days.',
+            'text_published' => 'Deleting takes the article away completely. It is in Google and may have been shared, so we first ask where visitors of :path should go. You can restore it for :days days.',
+            'text_taken_off' => 'Deleting takes the article away completely. It was on the site and may have been shared, so we first ask where visitors of :path should go. You can restore it for :days days.',
+            'text_references' => 'Deleting takes the article away completely, but :references points here. We first ask where visitors should go and make that redirect for you. You can restore it for :days days.|Deleting takes the article away completely, but :references point here. We first ask where visitors should go and make that redirect for you. You can restore it for :days days.',
+            'text_references_draft' => 'Deleting takes the article away completely, but :references points here. We first ask where it should go. You can restore it for :days days.|Deleting takes the article away completely, but :references point here. We first ask where they should go. You can restore it for :days days.',
+            'offline_hint' => 'Away for a while? Use Take off the site under Publish instead.',
+        ],
+        'removal' => [
+            'step' => 'Delete :title · step :current of 2',
+            'single' => 'Delete :title',
+            'overview' => ':title, the list of the articles',
+            'overview_text' => 'Our proposal. Visitors land on the list this article was in.',
+            'above' => ':title, the page above your news',
+            'above_text' => 'Our proposal. The page of your news is not on the site, so visitors land on the page above it.',
+            'home_text' => 'Our proposal. No published page lies above this article.',
+            'other' => 'Another page or article',
+            'other_label' => 'Another page or article',
+            'group_pages' => 'Pages',
+            'group_articles' => 'Articles',
+            'none_text_draft' => 'What points at this article then shows nothing.',
+            'confirm_heading' => 'Delete :title?',
+            'summary_single' => 'This article was not on the site yet and nothing points at it. Nothing needs to be sent on.',
+            'redirects_dead' => 'The redirect to :title then points at an article that is gone.|The :count redirects to :title then point at an article that is gone.',
+            'gone' => 'The article leaves News. You can restore it for :days days; after that it is gone for good.',
+            'gone_single' => ':title leaves News. It was not on the site yet.',
+            'keep' => 'You can restore it for :days days; after that it is gone for good.',
+            'confirm' => 'Yes, delete',
+        ],
     ],
     'errors' => [
         'title_required' => 'Give the article a title first. You can always change it later.',
@@ -399,5 +439,22 @@ return [
         'date_invalid' => 'Choose a date.',
         'date_none' => 'The article gets its date when it is first published.',
         'date_future' => 'Choose today or a day before. To have it appear later, schedule it.',
+        // Copying, deleting and restoring an article: only the words that differ from those of a page (pages.errors).
+        'duplicate_path_taken' => 'Another page or article just took the address of the copy. Try again.',
+        'duplicate_path_long' => 'The address of the copy gets longer than 255 characters. Give this article or the page of your news a shorter address first.',
+        'duplicate_overview' => 'There is no page for your news anymore, so no copy was made. Make that page first.',
+        'destination_invalid' => 'Visitors cannot open that page or article. Choose another destination.',
+        'restore_path_taken' => ':title cannot come back yet: another page or article has the address :path by now. Give that one another address first.',
+        'restore_path_long' => ':title cannot come back yet: under the page of your news the address gets longer than 255 characters. Give that page a shorter address first.',
+        'restore_overview' => ':title cannot come back yet: there is no page for your news anymore. Make that page first.',
+    ],
+    // The notices after copying, deleting and restoring an article: only those that differ from the notices of a page
+    // (pages.notices), through PageScreen::text().
+    'notices' => [
+        'deleted' => ':title is deleted. It was not on the site yet, so nothing changes for visitors. Until :until you can restore it.',
+        'deleted_forwarded' => ':title is deleted. Visitors of :path go to :destination now. Until :until you can restore it.',
+        'deleted_moved' => ':title is deleted. What pointed at it goes to :destination now. Until :until you can restore it.',
+        'deleted_dead' => ':title is deleted. Whoever still uses :path finds a dead end. Until :until you can restore it.',
+        'restored_forwarded' => ':title is restored. Links that went to :destination when it was deleted still go there.',
     ],
 ];

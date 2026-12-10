@@ -4,23 +4,15 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Http\Requests\Content;
 
+use Made\CmsPackage\Http\Cms\RemovalAddress;
 use Made\CmsPackage\Http\Requests\LauncherRequest;
 
 /**
- * The address of the screen of a page: the step of removing it that is open (delete: ask or confirm) and the
- * destination chosen for its visitors (to: a page, "other" with the page in page, or "none"). A screen never refuses
- * its address: what it does not know is left out.
+ * The address of the screen of a page: the step of removing it that is open and the destination chosen for its
+ * visitors (RemovalAddress). A screen never refuses its address: what it does not know is left out.
  */
 final class ShowPageRequest extends LauncherRequest
 {
-    public const string ASK = 'ask';
-
-    public const string CONFIRM = 'confirm';
-
-    public const string NONE = 'none';
-
-    public const string OTHER = 'other';
-
     /**
      * @return array<string, list<mixed>>
      */
@@ -34,24 +26,15 @@ final class ShowPageRequest extends LauncherRequest
      */
     public function removalStep(): ?string
     {
-        $step = $this->query('delete');
-
-        return $step === self::ASK || $step === self::CONFIRM ? $step : null;
+        return RemovalAddress::step($this->query());
     }
 
     /**
-     * The destination chosen for the visitors of the page: the id of a page, self::NONE for none, null when none was
-     * chosen or it cannot be read.
+     * The destination chosen for the visitors of the page: the id of a page, RemovalAddress::NONE for none, null when
+     * none was chosen or it cannot be read.
      */
     public function removalChoice(): int|string|null
     {
-        $to = $this->query('to');
-        $to = $to === self::OTHER ? $this->query('page') : $to;
-
-        if ($to === self::NONE) {
-            return self::NONE;
-        }
-
-        return is_string($to) && ctype_digit($to) ? (int) $to : null;
+        return RemovalAddress::choice($this->query());
     }
 }

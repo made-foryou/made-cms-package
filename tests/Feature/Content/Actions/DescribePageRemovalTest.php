@@ -83,6 +83,43 @@ it('counts the pages under it, which keep it from going', function (): void {
         ->and($removal->blocked())->toBeTrue();
 });
 
+it('proposes the overview page for an article and offers every other published page and article', function (): void {
+    $home = Page::factory()->published()->atPosition(0)->at('/')->create(['slug' => 'home']);
+    $overview = Page::factory()->published()->atPosition(1)->at('/nieuws')->create(['slug' => 'nieuws', 'type' => 'nieuwsoverzicht']);
+    $article = Page::factory()->article($overview)->published()->datedAt(now()->subDays(2))->at('/nieuws/open-dag')->create(['slug' => 'open-dag']);
+    $other = Page::factory()->article($overview)->published()->datedAt(now()->subDay())->at('/nieuws/kerst')->create(['slug' => 'kerst']);
+    Page::factory()->article($overview)->at('/nieuws/concept')->create(['slug' => 'concept']);
+
+    $removal = DescribePageRemoval::run($article, ListPages::run(articles: true));
+
+    expect($removal->published)->toBeTrue()
+        ->and($removal->suggestion?->id)->toBe($overview->id)
+        ->and($removal->suggestionAbove)->toBeTrue()
+        ->and($removal->children)->toBe(0)
+        ->and(array_map(static fn (PageNode $node): int => $node->id, $removal->choices))->toEqualCanonicalizing([$home->id, $overview->id, $other->id]);
+});
+
+it('asks where visitors go for an article taken off the site', function (): void {
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->datedAt(now()->subDay())->at('/nieuws/open-dag')->create(['slug' => 'open-dag']);
+
+    $removal = DescribePageRemoval::run($article, ListPages::run(articles: true));
+
+    expect($removal->published)->toBeTrue()
+        ->and($removal->asksDestination())->toBeTrue();
+});
+
+it('proposes the home page for an article whose overview page is not on the site', function (): void {
+    $home = Page::factory()->published()->at('/')->create(['slug' => 'home']);
+    $overview = Page::factory()->at('/nieuws')->create(['slug' => 'nieuws', 'type' => 'nieuwsoverzicht']);
+    $article = Page::factory()->article($overview)->published()->datedAt(now()->subDay())->at('/nieuws/open-dag')->create(['slug' => 'open-dag']);
+
+    $removal = DescribePageRemoval::run($article, ListPages::run(articles: true));
+
+    expect($removal->suggestion?->id)->toBe($home->id)
+        ->and($removal->suggestionAbove)->toBeFalse();
+});
+
 it('counts the articles under the overview page of a collection, which keep it from going', function (): void {
     $overview = newsOverview();
     Page::factory()->article($overview)->at('/nieuws/open-dag')->create();

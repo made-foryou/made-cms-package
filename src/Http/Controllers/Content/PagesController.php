@@ -32,7 +32,7 @@ final class PagesController
             screens: ListScreens::run($editor),
             overview: $overview,
             names: NameEditors::run($overview->tree->editors()),
-            deleted: ListDeletedPages::run(),
+            deleted: ListDeletedPages::run()->inTree(),
             menus: $menus,
             types: $types,
             changed: PageRedirect::justChangedMenu($request),

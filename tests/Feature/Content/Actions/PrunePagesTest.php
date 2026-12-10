@@ -29,6 +29,17 @@ it('keeps deleted pages for the configured number of days', function (): void {
         ->and(Page::query()->withTrashed()->find($page->id))->toBeNull();
 });
 
+it('removes a deleted article after the days, leaving its overview page and the articles deleted later', function (): void {
+    $overview = newsOverview();
+    $old = Page::factory()->article($overview)->deletedAt(now()->subDays(31))->create(['slug' => 'oud']);
+    $recent = Page::factory()->article($overview)->deletedAt(now()->subDays(2))->create(['slug' => 'recent']);
+
+    expect(PrunePages::run(30))->toBe(1)
+        ->and(Page::query()->withTrashed()->find($old->id))->toBeNull()
+        ->and(Page::query()->withTrashed()->find($recent->id))->not->toBeNull()
+        ->and(Page::query()->find($overview->id))->not->toBeNull();
+});
+
 it('removes a parent and its children deleted at the same moment', function (): void {
     $moment = now()->subDays(40);
     $parent = Page::factory()->deletedAt($moment)->create();

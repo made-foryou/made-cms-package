@@ -13,7 +13,7 @@ use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Enums\UsageVersion;
 use Made\CmsPackage\Content\Events\PageCreated;
 use Made\CmsPackage\Content\Events\PageDuplicated;
-use Made\CmsPackage\Content\Exceptions\ArticleNotInTree;
+use Made\CmsPackage\Content\Exceptions\OverviewPageMissing;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Models\Media;
@@ -346,9 +346,91 @@ it('gives the copy of the overview page of a collection no type and leaves the a
         ->and(Page::query()->where('parent_id', $copy->id)->count())->toBe(0);
 });
 
-it('never copies an article of a collection into the tree', function (): void {
-    $article = Page::factory()->article(newsOverview())->at('/nieuws/open-dag')->create();
+it('copies an article into a draft of the same collection under its overview page, without its date', function (): void {
+    useCollections();
+    $author = Editor::factory()->create();
+    $editor = Editor::factory()->create();
+    $photo = Media::factory()->create();
+    $share = Media::factory()->create();
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->published()->datedAt(now()->subWeek())->byAuthor($author, shown: false)
+        ->withPhoto($photo)->withShareImage($share)->withMeta('Open dag', 'Kom kijken.')->noindex()
+        ->withStrips([storedStrip('hero', ['kop' => 'Welkom'], id: 'a')])->at('/nieuws/open-dag')
+        ->create(['title' => 'Open *dag*', 'slug' => 'open-dag', 'summary' => 'Een dag vol voetbal.']);
 
-    expect(fn () => DuplicatePage::run($article))->toThrow(ArticleNotInTree::class)
-        ->and(Page::query()->count())->toBe(2);
+    $copy = Page::query()->with('route')->findOrFail(DuplicatePage::run($article, $editor->id)->id);
+
+    expect($copy->collection)->toBe('nieuws')
+        ->and($copy->parent_id)->toBe($overview->id)
+        ->and($copy->title)->toBe('Open *dag* (kopie)')
+        ->and($copy->route?->path)->toBe('/nieuws/open-dag-kopie')
+        ->and($copy->status)->toBe(PageStatus::Draft)
+        ->and($copy->dated_at)->toBeNull()
+        ->and($copy->author_id)->toBe($editor->id)
+        ->and($copy->author_shown)->toBeFalse()
+        ->and($copy->summary)->toBe('Een dag vol voetbal.')
+        ->and($copy->photo_id)->toBe($photo->id)
+        ->and($copy->share_image_id)->toBe($share->id)
+        ->and($copy->meta_title)->toBe('Open dag')
+        ->and($copy->meta_description)->toBe('Kom kijken.')
+        ->and($copy->indexable)->toBeFalse()
+        ->and($copy->in_menu)->toBeFalse()
+        ->and($copy->type)->toBeNull()
+        ->and(withoutStripIds($copy->draft_strips ?? []))->toBeStoredAs(withoutStripIds([storedStrip('hero', ['kop' => 'Welkom'], id: 'a')]))
+        ->and(MediaUsage::query()->onPage($copy)->orderBy('media_id')->pluck('media_id')->all())->toBe([$photo->id, $share->id]);
 });
+
+it('numbers the address of a copy of an article when that address is taken', function (): void {
+    useCollections();
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->at('/nieuws/open-dag')->create(['slug' => 'open-dag']);
+    Page::factory()->article($overview)->at('/nieuws/open-dag-kopie')->create(['slug' => 'open-dag-kopie']);
+
+    expect(DuplicatePage::run($article)->route?->path)->toBe('/nieuws/open-dag-kopie-2');
+});
+
+it('leaves the tree, the menus and the tags alone when it copies an article', function (): void {
+    useCollections();
+    $overview = newsOverview();
+    $archive = Page::factory()->under($overview)->atPosition(3)->at('/nieuws/archief')->create(['slug' => 'archief']);
+    $article = Page::factory()->article($overview)->at('/nieuws/open-dag')->create(['slug' => 'open-dag']);
+
+    $copy = DuplicatePage::run($article);
+
+    expect($archive->refresh()->position)->toBe(3)
+        ->and(MenuItem::query()->count())->toBe(0)
+        ->and(PageTag::query()->count())->toBe(0)
+        ->and(Page::query()->inTree()->whereKey($copy->id)->exists())->toBeFalse();
+});
+
+it('copies an article under the overview page there is now', function (): void {
+    useCollections();
+    $former = newsOverview();
+    $article = Page::factory()->article($former)->at('/nieuws/open-dag')->create(['slug' => 'open-dag']);
+    $former->forceFill(['type' => null])->save();
+    $overview = newsOverview('/actueel');
+
+    $copy = DuplicatePage::run($article);
+
+    expect($copy->parent_id)->toBe($overview->id)
+        ->and($copy->route?->path)->toBe('/actueel/open-dag-kopie');
+});
+
+it('refuses to copy an article without an overview page, or of a collection the site no longer has, and stores nothing', function (Closure $setUp): void {
+    Event::fake([PageDuplicated::class]);
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->at('/nieuws/open-dag')->create(['slug' => 'open-dag']);
+    $setUp($overview);
+
+    expect(fn () => DuplicatePage::run($article))->toThrow(OverviewPageMissing::class)
+        ->and(Page::query()->withTrashed()->count())->toBe(2);
+    Event::assertNotDispatched(PageDuplicated::class);
+})->with([
+    'no overview page' => [function (Page $overview): void {
+        useCollections();
+        $overview->forceFill(['type' => null])->save();
+    }],
+    'a collection the site dropped' => [function (): void {
+        useCollectionsWith();
+    }],
+]);

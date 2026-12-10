@@ -40,6 +40,16 @@ enum ArticleState: string
     }
 
     /**
+     * Whether a page stood on the site: it is published, or it is an article taken off the site. The one rule for an
+     * address visitors may have kept, so it gets a redirect when it moves or goes, and for a page whose publication is
+     * not its first.
+     */
+    public static function wasOnSite(PageStatus $status, ?CarbonImmutable $datedAt): bool
+    {
+        return $status === PageStatus::Published || self::takenOff($status, $datedAt);
+    }
+
+    /**
      * Whether visitors see the article: only a live one.
      */
     public function isOnSite(): bool

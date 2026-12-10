@@ -8,6 +8,7 @@ use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Redirect;
+use Made\CmsPackage\Database\Factories\Content\PageFactory;
 
 beforeEach(function (): void {
     config(['app.url' => 'http://localhost', 'app.name' => 'TTV Merwestad']);
@@ -108,4 +109,49 @@ it('refuses the overview page of a collection while articles hang under it', fun
         ->assertSessionHasErrors(['delete' => 'Onder deze pagina staan nog berichten. Zolang die er staan, kan hij niet weg.']);
 
     expect(Page::query()->find($overview->id))->not->toBeNull();
+});
+
+it('deletes an article and goes to the news screen with the words of an article', function (Closure $state, bool $forward, string $notice): void {
+    useCollections();
+    $overview = newsOverview();
+    $article = $state(Page::factory()->article($overview)->at('/nieuws/open-dag'))->create(['title' => 'Open *dag*', 'slug' => 'open-dag']);
+
+    $this->delete('made-cms/pages/'.$article->id, ['destination' => $forward ? $overview->id : null])
+        ->assertRedirect('/made-cms/news');
+
+    expect(Page::query()->find($article->id))->toBeNull();
+
+    $this->get('made-cms/news')
+        ->assertSee($notice)
+        ->assertSee('action="/made-cms/pages/'.$article->id.'/restore"', false);
+})->with([
+    'live, to the overview page' => [
+        fn (PageFactory $factory): PageFactory => $factory->published(),
+        true,
+        'Open dag is verwijderd. Bezoekers van /nieuws/open-dag gaan nu naar Nieuws. Tot 6 december kun je het terugzetten.',
+    ],
+    'taken off the site, without a destination' => [
+        fn (PageFactory $factory): PageFactory => $factory->datedAt(CarbonImmutable::parse('2026-10-01 09:00')),
+        false,
+        'Open dag is verwijderd. Wie /nieuws/open-dag nog gebruikt, krijgt een dichte deur. Tot 6 december kun je het terugzetten.',
+    ],
+    'a draft' => [
+        fn (PageFactory $factory): PageFactory => $factory,
+        false,
+        'Open dag is verwijderd. Het stond nog niet op de site, dus er verandert niets voor bezoekers. Tot 6 december kun je het terugzetten.',
+    ],
+]);
+
+it('refuses a destination of an article that visitors cannot open, in the words of an article', function (): void {
+    useCollections();
+    $article = Page::factory()->article(newsOverview())->published()->at('/nieuws/open-dag')->create(['slug' => 'open-dag']);
+    $draft = Page::factory()->at('/concept')->create();
+    $dialog = '/made-cms/news/'.$article->id.'?delete=confirm&to='.$draft->id;
+
+    $this->from($dialog)
+        ->delete('made-cms/pages/'.$article->id, ['destination' => $draft->id])
+        ->assertRedirect($dialog)
+        ->assertSessionHasErrors(['destination' => 'Bezoekers kunnen die pagina of dat bericht niet openen. Kies een andere bestemming.']);
+
+    expect(Page::query()->find($article->id))->not->toBeNull();
 });

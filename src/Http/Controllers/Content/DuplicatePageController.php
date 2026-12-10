@@ -6,6 +6,7 @@ namespace Made\CmsPackage\Http\Controllers\Content;
 
 use Illuminate\Http\RedirectResponse;
 use Made\CmsPackage\Content\Actions\DuplicatePage;
+use Made\CmsPackage\Content\Exceptions\OverviewPageMissing;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\PageSlugTooLong;
@@ -30,6 +31,8 @@ final class DuplicatePageController
             $request->reject('duplicate', 'duplicate_path_long');
         } catch (ParentPageNotFound|ParentPageDeleted) {
             $request->reject('duplicate', 'duplicate_parent');
+        } catch (OverviewPageMissing) {
+            $request->reject('duplicate', 'duplicate_overview');
         }
 
         return PageRedirect::duplicated($copy, $page);

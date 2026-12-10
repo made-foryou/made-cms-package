@@ -10,6 +10,7 @@ use Made\CmsPackage\Access\Actions\ListScreens;
 use Made\CmsPackage\Access\Actions\NameEditors;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Content\Actions\DescribePageMeta;
+use Made\CmsPackage\Content\Actions\DescribePageRemoval;
 use Made\CmsPackage\Content\Actions\DescribeShareImage;
 use Made\CmsPackage\Content\Actions\FindArticle;
 use Made\CmsPackage\Content\Actions\FindFormerAddress;
@@ -19,7 +20,7 @@ use Made\CmsPackage\Content\Actions\FindOverviewPage;
 use Made\CmsPackage\Content\Actions\ListEditableStrips;
 use Made\CmsPackage\Content\Actions\ListPageAttention;
 use Made\CmsPackage\Content\Actions\ListPageMedia;
-use Made\CmsPackage\Content\Actions\ListPageReferences;
+use Made\CmsPackage\Content\Actions\ListPages;
 use Made\CmsPackage\Content\Actions\ListPageVersions;
 use Made\CmsPackage\Content\Actions\MakeFallbackTitle;
 use Made\CmsPackage\Content\Collections\Collections;
@@ -34,8 +35,8 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
  * One article (Nieuws 3.1–3.3): what it asks for attention, when visitors see it, its basics, how it shows in the list,
- * what is in it, how Google and a shared link show it, its versions, and the article in short beside the cards. An
- * article of a collection the site no longer has is not there.
+ * what is in it, how Google and a shared link show it, its versions, deleting it, and the article in short beside the
+ * cards. An article of a collection the site no longer has is not there.
  */
 final class ShowArticleController
 {
@@ -48,6 +49,9 @@ final class ShowArticleController
         abort_if($collection === null || $article === null, HttpResponse::HTTP_NOT_FOUND);
 
         $history = ListPageVersions::run($article);
+        // The visitors of a deleted article may go to a page or another article; the menu gets the tree alone.
+        $pages = ListPages::run(articles: true);
+        $removal = DescribePageRemoval::run($article, $pages);
 
         return ShowArticleResponse::make(
             editor: $editor,
@@ -56,7 +60,10 @@ final class ShowArticleController
             overview: FindOverviewPage::run($collection),
             attention: ListPageAttention::run($article),
             writers: ListScreenEditors::run(Screen::News, $article->author_id),
-            references: ListPageReferences::run($article),
+            pages: $pages->withoutArticles(),
+            removal: $removal,
+            removalStep: $request->removalStep(),
+            removalChoice: $request->removalChoice(),
             formerAddress: FindFormerAddress::run($article),
             moved: PageRedirect::justMoved($request, $article),
             basicsSaved: ArticleRedirect::justSavedBasics($request, $article),

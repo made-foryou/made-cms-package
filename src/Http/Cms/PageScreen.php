@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Http\Cms;
 
+use Illuminate\Support\Facades\Lang;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Content\Models\Page;
 
@@ -26,6 +27,28 @@ final class PageScreen
     public static function of(Page $page): Screen
     {
         return $page->collection === null ? Screen::Pages : Screen::News;
+    }
+
+    /**
+     * The name of the route of the screen that lists the page: the pages, or the news for an article. Deleting and
+     * restoring a page go back to it.
+     */
+    public static function index(Page $page): string
+    {
+        return self::of($page) === Screen::Pages ? 'made-cms-package.screens.pages' : 'made-cms-package.screens.news';
+    }
+
+    /**
+     * A text about a page on its screen, such as a notice or a refusal: in the words of an article (news.*) where they
+     * say something else, key by key, else in those of a page (pages.*), as CardWords does for the cards.
+     *
+     * @param  array<string, string>  $replace
+     */
+    public static function text(Screen $screen, string $key, array $replace = []): string
+    {
+        $own = 'made-cms-package::news.'.$key;
+
+        return (string) __($screen === Screen::News && Lang::has($own) ? $own : 'made-cms-package::pages.'.$key, $replace);
     }
 
     /**

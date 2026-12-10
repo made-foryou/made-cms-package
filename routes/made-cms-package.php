@@ -262,19 +262,19 @@ Route::prefix($prefix)
                     ->whereNumber('page')
                     ->where('menu', '[a-z][a-z0-9-]*')
                     ->name('pages.menus.position');
+                Route::post('pages/{page}/publish-now', PublishPageNowController::class)->whereNumber('page')->name('pages.publish.now');
+            });
+
+            // What the screen of a page and the screen of an article share: how Google sees it, how a shared link
+            // shows it, putting a version back, copying, deleting and restoring it. They open for an editor who opens
+            // the screen of the page (PageScreen) and go back to that screen.
+            Route::middleware(EnsurePageScreenAccess::class)->group(function (): void {
                 Route::delete('pages/{page}', DeletePageController::class)->whereNumber('page')->name('pages.destroy');
                 Route::post('pages/{page}/restore', RestorePageController::class)
                     ->whereNumber('page')
                     ->withTrashed()
                     ->name('pages.restore');
                 Route::post('pages/{page}/duplicate', DuplicatePageController::class)->whereNumber('page')->name('pages.duplicate');
-                Route::post('pages/{page}/publish-now', PublishPageNowController::class)->whereNumber('page')->name('pages.publish.now');
-            });
-
-            // The cards the screen of a page and the screen of an article share: how Google sees it, how a shared link
-            // shows it and putting a version back. They open for an editor who opens the screen of the page
-            // (PageScreen) and go back to that screen.
-            Route::middleware(EnsurePageScreenAccess::class)->group(function (): void {
                 Route::put('pages/{page}/meta', UpdatePageMetaController::class)->whereNumber('page')->name('pages.meta');
                 Route::put('pages/{page}/share-image', UpdatePageShareImageController::class)->whereNumber('page')->name('pages.share-image');
                 Route::post('pages/{page}/versions/{version:number}/restore', RestorePageVersionController::class)

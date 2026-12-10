@@ -6,10 +6,13 @@ namespace Made\CmsPackage\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\ValidationException;
+use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Content\Actions\FindFreeSlug;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\PageSlugTooLong;
+use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Http\Cms\PageScreen;
 use Made\CmsPackage\Http\Launcher\Visitor;
 use Made\CmsPackage\Http\Session\LoginSession;
 
@@ -104,6 +107,19 @@ abstract class LauncherRequest extends FormRequest
     protected function error(string $key): string
     {
         return (string) __('made-cms-package::launcher.errors.'.$key);
+    }
+
+    /**
+     * A refusal about the page of the route, in the words of the screen it belongs to (PageScreen): those of an
+     * article where they say something else, else those of a page.
+     *
+     * @param  array<string, string>  $replace
+     */
+    protected function pageError(string $key, array $replace = []): string
+    {
+        $page = $this->route('page');
+
+        return PageScreen::text($page instanceof Page ? PageScreen::of($page) : Screen::Pages, 'errors.'.$key, $replace);
     }
 
     /**

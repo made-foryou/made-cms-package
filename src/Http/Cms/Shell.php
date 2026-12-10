@@ -148,14 +148,16 @@ final class Shell
         }
 
         $restore = $notice['restore'] ?? null;
+        // A notice about an article says it in the words of the news, where those say something else.
+        $screen = Screen::tryFrom(is_string($notice['screen'] ?? null) ? $notice['screen'] : '') ?? Screen::Pages;
         $replace = array_filter(
-            array_diff_key($notice, ['text' => true, 'restore' => true]),
+            array_diff_key($notice, ['text' => true, 'restore' => true, 'screen' => true]),
             static fn (mixed $value, mixed $key): bool => is_string($key) && is_string($value),
             ARRAY_FILTER_USE_BOTH,
         );
 
         return [
-            'text' => (string) __('made-cms-package::pages.notices.'.$notice['text'], $replace),
+            'text' => PageScreen::text($screen, 'notices.'.$notice['text'], $replace),
             'restoreUrl' => is_int($restore) ? PageLinks::restore($restore) : null,
         ];
     }

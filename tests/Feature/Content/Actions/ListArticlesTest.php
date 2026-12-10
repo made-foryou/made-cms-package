@@ -7,10 +7,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\ListArticles;
+use Made\CmsPackage\Content\Actions\PublishPage;
 use Made\CmsPackage\Content\Data\ArticleDescription;
 use Made\CmsPackage\Content\Data\ArticleFilter;
 use Made\CmsPackage\Content\Data\ArticleList;
 use Made\CmsPackage\Content\Data\EditMode;
+use Made\CmsPackage\Content\Enums\ArticleSelection;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Tests\Fixtures\Collections\Valid\News;
@@ -54,6 +56,67 @@ it('lists only the live articles visitors see, newest first', function (): void 
     expect(listedArticleIds($list))->toBe([$newer->id, $older->id])
         ->and($list->total)->toBe(2)
         ->and([$list->page, $list->perPage])->toBe([1, 12]);
+});
+
+it('puts the featured articles first on the overview, each part newest first', function (): void {
+    $newest = articleOnSite($this->overview, daysAgo: 1);
+    $featuredOld = articleOnSite($this->overview, daysAgo: 30);
+    $older = articleOnSite($this->overview, daysAgo: 5);
+    $featuredNew = articleOnSite($this->overview, daysAgo: 10);
+    Page::query()->whereKey([$featuredOld->id, $featuredNew->id])->update(['featured' => true]);
+
+    $list = ListArticles::run(new News, new ArticleFilter);
+
+    expect(listedArticleIds($list))->toBe([$featuredNew->id, $featuredOld->id, $newest->id, $older->id])
+        ->and(array_map(fn (ArticleDescription $article): bool => $article->featured, $list->articles))->toBe([true, true, false, false])
+        ->and((new ArticleFilter)->selection)->toBe(ArticleSelection::Overview);
+});
+
+it('puts the featured articles that do not fit the first page on the pages that follow', function (): void {
+    $newest = articleOnSite($this->overview, daysAgo: 1);
+    $featured = array_map(fn (int $daysAgo): Page => articleOnSite($this->overview, $daysAgo), [10, 20, 30]);
+    Page::query()->whereKey(array_map(fn (Page $article): int => $article->id, $featured))->update(['featured' => true]);
+
+    $first = ListArticles::run(new News, new ArticleFilter(page: 1, perPage: 2));
+    $second = ListArticles::run(new News, new ArticleFilter(page: 2, perPage: 2));
+
+    expect(listedArticleIds($first))->toBe([$featured[0]->id, $featured[1]->id])
+        ->and(listedArticleIds($second))->toBe([$featured[2]->id, $newest->id])
+        ->and($second->total)->toBe(4);
+});
+
+it('lists the newest articles without putting the featured first', function (): void {
+    $newest = articleOnSite($this->overview, daysAgo: 1);
+    $featured = articleOnSite($this->overview, daysAgo: 10);
+    $featured->forceFill(['featured' => true])->save();
+
+    expect(listedArticleIds(ListArticles::run(new News, new ArticleFilter(selection: ArticleSelection::Newest))))
+        ->toBe([$newest->id, $featured->id]);
+});
+
+it('lists only the featured articles visitors see, newest first, and counts only those', function (): void {
+    articleOnSite($this->overview, daysAgo: 1);
+    $older = articleOnSite($this->overview, daysAgo: 20);
+    $newer = articleOnSite($this->overview, daysAgo: 10);
+    Page::factory()->article($this->overview)->featured()->create();
+    Page::factory()->article($this->overview)->published()->hidden()->featured()->create();
+    Page::query()->whereKey([$older->id, $newer->id])->update(['featured' => true]);
+
+    $list = ListArticles::run(new News, new ArticleFilter(selection: ArticleSelection::Featured));
+
+    expect(listedArticleIds($list))->toBe([$newer->id, $older->id])
+        ->and($list->total)->toBe(2);
+});
+
+it('puts a featured draft first once it is published', function (): void {
+    $newest = articleOnSite($this->overview, daysAgo: 1);
+    $draft = Page::factory()->article($this->overview)->featured()->create();
+
+    expect(listedArticleIds(ListArticles::run(new News, new ArticleFilter)))->toBe([$newest->id]);
+
+    PublishPage::run($draft);
+
+    expect(listedArticleIds(ListArticles::run(new News, new ArticleFilter)))->toBe([$draft->id, $newest->id]);
 });
 
 it('lists one page of the articles at a time', function (): void {

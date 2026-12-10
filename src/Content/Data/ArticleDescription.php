@@ -21,6 +21,7 @@ final readonly class ArticleDescription
      * @param  RenderedImage|null  $photo  as an Image field renders it
      * @param  string|null  $summary  its own, else the opening of its text; null for neither
      * @param  int  $words  of the running text a visitor sees, for the time it takes to read
+     * @param  bool  $featured  whether it stands at the top of the overview, above newer articles
      * @param  OverviewPage|null  $overview  the page it hangs under; null once that page is gone
      */
     public function __construct(
@@ -32,6 +33,7 @@ final readonly class ArticleDescription
         public ?array $photo,
         public ?string $summary,
         public int $words,
+        public bool $featured,
         public ?OverviewPage $overview,
     ) {}
 }

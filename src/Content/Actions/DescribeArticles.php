@@ -74,6 +74,7 @@ final class DescribeArticles
             photo: $page->photo_id === null ? null : $photos->image($page->photo_id)?->image(),
             summary: $page->summary ?? TakeOpeningSentences::run($strips, ArticleSummary::maxLength()),
             words: self::words($strips),
+            featured: $page->featured,
             overview: $page->parent === null ? null : new OverviewPage(
                 id: $page->parent->id,
                 title: $page->parent->title,

@@ -213,6 +213,58 @@ describe('with articles', function (): void {
             ->toContain('/made-cms/launcher/pages.js');
     });
 
+    it('puts the featured articles on the site in a group of their own, and the other live articles under Verder op de site', function (): void {
+        expect(newsScreen())->not->toContain('data-block="news_featured"');
+
+        $this->clubkampioen->forceFill(['featured' => true])->save();
+        $this->draft->forceFill(['featured' => true])->save();
+        $html = newsScreen();
+        $featured = str($html)->after('data-block="news_featured"')->before('</section>')->value();
+        $live = str($html)->after('data-block="news_live"')->before('</section>')->value();
+
+        expect(strpos($html, 'data-block="news_upcoming"'))->toBeLessThan((int) strpos($html, 'data-block="news_featured"'))
+            ->and(strpos($html, 'data-block="news_featured"'))->toBeLessThan((int) strpos($html, 'data-block="news_live"'))
+            ->and($featured)->toContain('<span class="menublok-naam" id="made-cms-news-featured-naam">Uitgelicht</span>')
+            ->toContain('<p class="menublok-hint">Staan altijd bovenaan op /nieuws, boven nieuwere berichten.</p>')
+            ->not->toContain('class="berichtrij-uit"')
+            ->and(articleTitlesIn($featured))->toBe(['Clubkampioen 2026'])
+            ->and($live)->toContain('Verder op de site')
+            ->toContain('<p class="menublok-hint">Daaronder het nieuwste bovenaan.</p>')
+            ->and(articleTitlesIn($live))->toBe(['Open dag op 2 november'])
+            ->and(articleRow($html, $this->draft))->toContain('<span class="berichtrij-uit">Wordt uitgelicht</span>');
+    });
+
+    it('warns that the newest news sinks away once more than three articles are featured', function (): void {
+        foreach ([1, 2, 3] as $day) {
+            liveArticle($this->overview, 'uit-'.$day, 'Uitgelicht '.$day, CarbonImmutable::parse('2026-09-0'.$day.' 12:00'))
+                ->forceFill(['featured' => true])->save();
+        }
+        $warning = '<p class="menublok-hint"><span class="boomrij-stip" aria-hidden="true"></span>Met meer dan drie uitgelichte berichten zakt het nieuwste nieuws ver weg.</p>';
+
+        expect(newsScreen())->not->toContain($warning);
+
+        $this->open->forceFill(['featured' => true])->save();
+
+        expect(newsScreen())->toContain($warning);
+    });
+
+    it('offers a star on every row that features the article or takes it off, carrying the search along', function (): void {
+        $this->clubkampioen->forceFill(['featured' => true])->save();
+        $html = newsScreen('?status[]=live&shown=100');
+        $open = articleRow($html, $this->open);
+        $club = articleRow($html, $this->clubkampioen);
+
+        expect($open)->toContain('<form class="berichtrij-uitlichten" method="post" action="/made-cms/news/'.$this->open->id.'/featured">')
+            ->toContain('<input type="hidden" name="featured" value="1">')
+            ->toContain('<input type="hidden" name="screen[status][]" value="live">')
+            ->toContain('<input type="hidden" name="screen[shown]" value="100">')
+            ->toContain('aria-pressed="false" aria-label="Open dag op 2 november uitlichten" title="Uitlichten: zet dit bericht bovenaan op /nieuws"')
+            ->not->toContain('berichtrij-uit"')
+            ->and($club)->toContain('<input type="hidden" name="featured" value="0">')
+            ->toContain('<button type="submit" class="berichtrij-ster aan" aria-pressed="true" aria-label="Clubkampioen 2026 uitlichten" title="Niet meer uitlichten">')
+            ->toContain('<span class="berichtrij-uit">Uitgelicht</span>');
+    });
+
     it('shows an article with its photo, its short address, its pill, the way to its screen and the way to edit it', function (): void {
         $row = articleRow(newsScreen(), $this->open);
         $photo = Media::query()->findOrFail($this->open->photo_id);
@@ -279,7 +331,19 @@ describe('with articles', function (): void {
             ->toContain('id="made-cms-filter-status-draft"')
             ->toContain('Concept: niet op de site.')
             ->toContain('<input type="checkbox" name="attention" value="1"><span class="filter-bol" aria-hidden="true"></span>Vraagt aandacht <span class="filter-aantal">1</span>')
-            ->toContain('<input type="checkbox" name="changes" value="1">Wijzigingen in concept <span class="filter-aantal">2</span>');
+            ->toContain('<input type="checkbox" name="changes" value="1">Wijzigingen in concept <span class="filter-aantal">2</span>')
+            ->toContain('<input type="checkbox" name="featured" value="1">Uitgelicht <span class="filter-aantal">0</span>')
+            ->and(strpos($filters, 'name="featured"'))->toBeLessThan((int) strpos($filters, 'name="attention"'));
+    });
+
+    it('finds every featured article with the switch Uitgelicht, also one not on the site yet', function (): void {
+        $this->clubkampioen->forceFill(['featured' => true])->save();
+        $this->draft->forceFill(['featured' => true])->save();
+        $list = str(newsScreen('?featured=1'))->after('data-swap="list"')->value();
+
+        expect(articleTitlesIn($list))->toBe(['Jeugdtraining', 'Clubkampioen 2026'])
+            ->and($list)->toContain('2 van 4 berichten')
+            ->toContain('<a class="filterchip" href="/made-cms/news" aria-label="Filter Uitgelicht weghalen" data-filter-link>Uitgelicht');
     });
 
     it('shows what a status finds in one list, with a chip, the count and the way back', function (): void {
@@ -313,7 +377,7 @@ describe('with articles', function (): void {
     })->with([
         'an unknown status' => ['?status[]=hidden'],
         'a nested list' => ['?status[][]=live&q[]=x'],
-        'a switch with a word' => ['?attention=nee&changes=misschien'],
+        'a switch with a word' => ['?attention=nee&changes=misschien&featured=ja'],
         'a round that is none' => ['?shown=abc'],
         'too many rounds' => ['?shown=999999999'],
     ]);

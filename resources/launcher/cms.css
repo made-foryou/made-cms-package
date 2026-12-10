@@ -11785,6 +11785,64 @@ a.sitemaprij-elders {
     color: var(--made-inhoud);
 }
 
+/* Featuring (design 1.1): the label of a featured article outside its group, with a short slanted line in amber, and
+   the star in the row, filled in amber while the article is featured. */
+.berichtrij-uit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--made-inhoud);
+    white-space: nowrap;
+}
+
+.berichtrij-uit::before {
+    content: "";
+    display: block;
+    width: 12px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--made-amber);
+    transform: skewX(-20deg);
+}
+
+.berichtrij-uitlichten {
+    display: flex;
+    margin: 0;
+}
+
+.berichtrij-ster {
+    display: flex;
+    flex: 0 0 40px;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--made-radius-s);
+    background: transparent;
+    color: var(--made-inhoud-subtiel);
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.berichtrij-ster:hover {
+    background: var(--made-rand);
+    color: var(--made-inhoud);
+}
+
+.berichtrij-ster.aan {
+    color: var(--made-inhoud);
+}
+
+.berichtrij-ster.aan svg {
+    fill: var(--made-amber);
+}
+
 /* The way to the next round, under the list, with how many of how many it shows. */
 .berichtlijst-meer {
     display: flex;

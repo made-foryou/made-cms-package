@@ -74,6 +74,14 @@ final class NewsLinks
     }
 
     /**
+     * Where the star of a row and the switch of the card "Publiceren" feature an article, or take it off.
+     */
+    public static function featured(Page|int $article): string
+    {
+        return request()->getBaseUrl().route('made-cms-package.news.featured', ['page' => $article instanceof Page ? $article->id : $article], false);
+    }
+
+    /**
      * Where the card "Publiceren" of an article changes its date.
      */
     public static function date(Page $article): string

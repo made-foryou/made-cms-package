@@ -87,6 +87,25 @@
                         <p class="sr-only" data-slot="pages-found">{{ $filterBar['found'] }}</p>
                     @endif
 
+                    {{-- What the star of a row did, once, under the filters and above the groups (design 1.1), with the way to
+                         undo it; a refused star comes back to the same place. --}}
+                    @if ($errors->has('featured'))
+                        <p class="bericht fout" role="alert" id="made-cms-melding">{{ $errors->first('featured') }}</p>
+                    @elseif ($featuredNotice !== null)
+                        <div class="bericht" role="status" id="made-cms-melding">
+                            <p><strong>{{ $featuredNotice['heading'] }}</strong> {{ $featuredNotice['text'] }}</p>
+                            <form method="post" action="{{ $featuredNotice['url'] }}">
+                                @csrf
+                                <input type="hidden" name="featured" value="{{ $featuredNotice['value'] }}">
+                                <input type="hidden" name="undo" value="1">
+                                @foreach ($carried as $field)
+                                    <input type="hidden" name="{{ $field['name'] }}" value="{{ $field['value'] }}">
+                                @endforeach
+                                <button type="submit" class="actie klein">{{ $t('news.featured.undo') }}</button>
+                            </form>
+                        </div>
+                    @endif
+
                     @if ($foundList !== null && $foundList['rows'] === [])
                         <div class="leeg vondst-leeg">
                             <strong>{{ $t('news.filters.none') }}</strong>
@@ -105,7 +124,8 @@
                             @include('made-cms-package-launcher::cms.news.partials.list', ['group' => $foundList])
                         </section>
                     @else
-                        {{-- Two groups (design 1.1). Each opens and closes without a script; pages.js remembers it. --}}
+                        {{-- The groups (design 1.1), Uitgelicht only while an article on the site is featured. Each opens and
+                             closes without a script; pages.js remembers it. --}}
                         @foreach ($groups as $group)
                             <section class="menublok" id="{{ $group['id'] }}" aria-labelledby="{{ $group['id'] }}-naam" data-block="{{ $group['key'] }}">
                                 <details class="menublok-klap" open data-block-toggle>
@@ -115,7 +135,7 @@
                                         <span class="menublok-aantal">{{ $group['count'] }}<span class="sr-only"> {{ $group['noun'] }}</span></span>
                                     </summary>
                                     <div class="menublok-balk">
-                                        <p class="menublok-hint">{{ $group['hint'] }}</p>
+                                        <p class="menublok-hint">@if ($group['warning'])<span class="boomrij-stip" aria-hidden="true"></span>@endif{{ $group['hint'] }}</p>
                                     </div>
                                     @if ($group['rows'] === [])
                                         <p class="leeg">{{ $group['empty'] }}</p>

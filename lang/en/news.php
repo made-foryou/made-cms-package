@@ -64,6 +64,13 @@ return [
         'live_hint' => 'Newest first, as on :path.',
         'live_hint_no_page' => 'Newest first.',
         'live_empty' => 'No article on the site yet.',
+        // With featured articles: those first, the other live articles below them (design 1.1).
+        'featured' => 'Featured',
+        'featured_hint' => 'Always at the top of :place, above newer articles.',
+        'featured_many' => 'With more than three featured articles, the newest news sinks far down.',
+        'rest' => 'Further on the site',
+        'rest_hint' => 'Below them, newest first.',
+        'rest_empty' => 'Every article on the site is featured.',
         'found' => 'Found',
         'found_hint' => 'What is not on the site yet first, then the newest.',
         'articles' => '{1} article|[0,*] articles',
@@ -73,6 +80,9 @@ return [
         'lists' => [
             'status' => 'Status',
         ],
+        'switches' => [
+            'featured' => 'Featured',
+        ],
         'notes' => [
             'status' => 'Draft: not on the site.',
         ],
@@ -81,6 +91,23 @@ return [
         'all' => '{1} 1 article|[0,*] All :total articles',
         'none' => 'No articles with these filters.',
         'none_hint' => 'No article matches everything at once. Remove a filter, or start again.',
+    ],
+    // Featuring an article (design 1.1): the star of a row, the label of a featured article outside its group, and the
+    // notice after the star, which offers to undo it.
+    'featured' => [
+        'place' => 'the page with your news',
+        'label' => 'Featured',
+        'label_coming' => 'Will be featured',
+        'star' => 'Feature :title',
+        'star_on' => 'No longer feature',
+        'star_off' => 'Feature: put this article at the top of :place',
+        'on' => '‘:title’ is featured.',
+        'off' => '‘:title’ is no longer featured.',
+        'on_live' => 'It is now at the top of :place.',
+        'on_coming' => 'It comes at the top of :place once it appears.',
+        'off_live' => 'It stands on its date among the other articles again.',
+        'off_coming' => 'It will appear on its date among the other articles.',
+        'undo' => 'Undo',
     ],
     // What a row says of an article that is not on the site, or whose changes are planned.
     'notes' => [
@@ -436,6 +463,7 @@ return [
         'publish_at_invalid' => 'Choose the date and the time it appears.',
         'publish_at_passed' => 'That moment has passed. Choose a moment in the future.',
         'not_live' => 'The article is not on the site.',
+        'featured_invalid' => 'Choose whether the article is featured.',
         'date_invalid' => 'Choose a date.',
         'date_none' => 'The article gets its date when it is first published.',
         'date_future' => 'Choose today or a day before. To have it appear later, schedule it.',

@@ -32,6 +32,12 @@ final class ArticleRedirect
     /** The flash that makes the card "Publiceren" of an article say once what it did: the article and the change. */
     private const string PUBLICATION_CHANGED = 'made-cms-package.article_publication';
 
+    /** The notice of the news screen, under the filters, that says once what the star of a row did. */
+    public const string NOTICE = 'made-cms-melding';
+
+    /** The flash that makes the news screen say once that the star featured an article, or took it off. */
+    private const string FEATURED = 'made-cms-package.article_featured';
+
     public static function created(Page $article): RedirectResponse
     {
         return redirect()->to(NewsLinks::create())->with(self::CREATED, $article->id);
@@ -98,6 +104,38 @@ final class ArticleRedirect
         }
 
         return PublicationChange::tryFrom($changed['change']);
+    }
+
+    /**
+     * Back to the list of the news screen as it was, at the notice that says what the star did and offers to undo it.
+     * Undoing says nothing more and goes back to the row of the article.
+     *
+     * @param  string  $list  the address of the list the star stood in (NewsAddress::carried())
+     */
+    public static function featured(Page $article, bool $featured, string $list, bool $undo): RedirectResponse
+    {
+        if ($undo) {
+            return redirect()->to($list)->withFragment('made-cms-bericht-'.$article->id);
+        }
+
+        return redirect()->to($list)->withFragment(self::NOTICE)
+            ->with(self::FEATURED, ['id' => $article->id, 'featured' => $featured]);
+    }
+
+    /**
+     * What the star of a row did right before: the article and whether it is featured now; null when it did nothing.
+     *
+     * @return array{id: int, featured: bool}|null
+     */
+    public static function justFeatured(Request $request): ?array
+    {
+        $featured = $request->hasSession() ? $request->session()->get(self::FEATURED) : null;
+
+        if (! is_array($featured) || ! is_int($featured['id'] ?? null) || ! is_bool($featured['featured'] ?? null)) {
+            return null;
+        }
+
+        return ['id' => $featured['id'], 'featured' => $featured['featured']];
     }
 
     /**

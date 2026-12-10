@@ -67,6 +67,24 @@ it('lists what is on the site newest first by the date of the article, then by i
     expect(articleTitles(OpenNewsOverview::run(new News, new NewsSearch)->live))->toBe(['B', 'C', 'A', 'D']);
 });
 
+it('lists the featured articles on the site apart, newest first, and leaves them out of the other live articles', function (): void {
+    $page = newsOverview();
+    Page::factory()->article($page)->published()->at('/nieuws/nieuw')->datedAt(now()->subDay())->create(['title' => 'Nieuw']);
+    Page::factory()->article($page)->published()->featured()->at('/nieuws/oud')->datedAt(now()->subMonth())->create(['title' => 'Oud uitgelicht']);
+    Page::factory()->article($page)->published()->featured()->at('/nieuws/recent')->datedAt(now()->subWeek())->create(['title' => 'Recent uitgelicht']);
+    Page::factory()->article($page)->featured()->at('/nieuws/concept')->create(['title' => 'Concept uitgelicht']);
+
+    $overview = OpenNewsOverview::run(new News, new NewsSearch);
+
+    expect(articleTitles($overview->featured))->toBe(['Recent uitgelicht', 'Oud uitgelicht'])
+        ->and(articleTitles($overview->live))->toBe(['Nieuw'])
+        ->and(articleTitles($overview->upcoming))->toBe(['Concept uitgelicht'])
+        ->and(articleTitles($overview->all()))->toBe(['Concept uitgelicht', 'Recent uitgelicht', 'Oud uitgelicht', 'Nieuw'])
+        ->and($overview->total())->toBe(4)
+        ->and(count($overview->inState(ArticleState::Live)))->toBe(3)
+        ->and(articleTitles($overview->withFeatured()))->toBe(['Concept uitgelicht', 'Recent uitgelicht', 'Oud uitgelicht']);
+});
+
 it('keeps an article live while the publication of its draft is planned', function (): void {
     $page = newsOverview();
     Page::factory()->article($page)->published()->at('/nieuws/open-dag')->datedAt(now()->subDay())
@@ -138,7 +156,8 @@ it('gives the facts of an article that a row shows', function (): void {
         ->and($listed->datedAt?->equalTo(now()->subDay()->startOfSecond()))->toBeTrue()
         ->and($listed->authorId)->toBe($author->id)
         ->and($listed->updatedBy)->toBe($editor->id)
-        ->and($listed->photoId)->toBe($photo->id);
+        ->and($listed->photoId)->toBe($photo->id)
+        ->and($listed->featured)->toBeFalse();
 });
 
 it('says which article not on the site was taken off it', function (): void {
@@ -220,6 +239,18 @@ it('finds the articles that ask attention or have changes in a draft, every swit
         ->and(articleTitles(OpenNewsOverview::run(new News, new NewsSearch(attention: true, changes: true))->found))->toBe(['Aandacht en concept']);
 });
 
+it('finds the featured articles, also those not on the site yet, in the order of the groups', function (): void {
+    $page = newsOverview();
+    Page::factory()->article($page)->published()->at('/nieuws/nieuw')->datedAt(now()->subDay())->create(['title' => 'Nieuw']);
+    Page::factory()->article($page)->published()->featured()->at('/nieuws/live')->datedAt(now()->subWeek())->create(['title' => 'Live uitgelicht']);
+    Page::factory()->article($page)->featured()->at('/nieuws/concept')->create(['title' => 'Concept uitgelicht']);
+
+    $overview = OpenNewsOverview::run(new News, new NewsSearch(featured: true));
+
+    expect(articleTitles($overview->found))->toBe(['Concept uitgelicht', 'Live uitgelicht'])
+        ->and($overview->search->featured)->toBeTrue();
+});
+
 it('applies the statuses of the search each once, in the order of the options', function (): void {
     newsOverview();
 
@@ -234,6 +265,8 @@ it('names every editor a row of the screen may name: the authors and who changed
     $editor = Editor::factory()->create();
     Page::factory()->article($page)->published()->at('/nieuws/a')->datedAt(now()->subDay())->byAuthor($author)->create(['updated_by' => $editor->id]);
     Page::factory()->article($page)->at('/nieuws/b')->byAuthor($author)->create(['updated_by' => null]);
+    $writer = Editor::factory()->create();
+    Page::factory()->article($page)->published()->featured()->at('/nieuws/c')->datedAt(now()->subDays(2))->byAuthor($writer)->create(['updated_by' => null]);
 
-    expect(OpenNewsOverview::run(new News, new NewsSearch)->editors())->toEqualCanonicalizing([$author->id, $editor->id]);
+    expect(OpenNewsOverview::run(new News, new NewsSearch)->editors())->toEqualCanonicalizing([$author->id, $editor->id, $writer->id]);
 });

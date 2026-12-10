@@ -64,6 +64,13 @@ return [
         'live_hint' => 'Het nieuwste bovenaan, zoals op :path.',
         'live_hint_no_page' => 'Het nieuwste bovenaan.',
         'live_empty' => 'Nog geen bericht op de site.',
+        // With featured articles: those first, the other live articles below them (design 1.1).
+        'featured' => 'Uitgelicht',
+        'featured_hint' => 'Staan altijd bovenaan op :place, boven nieuwere berichten.',
+        'featured_many' => 'Met meer dan drie uitgelichte berichten zakt het nieuwste nieuws ver weg.',
+        'rest' => 'Verder op de site',
+        'rest_hint' => 'Daaronder het nieuwste bovenaan.',
+        'rest_empty' => 'Elk bericht op de site is uitgelicht.',
         'found' => 'Gevonden',
         'found_hint' => 'Eerst wat nog niet op de site staat, dan het nieuwste bovenaan.',
         'articles' => '{1} bericht|[0,*] berichten',
@@ -73,6 +80,9 @@ return [
         'lists' => [
             'status' => 'Status',
         ],
+        'switches' => [
+            'featured' => 'Uitgelicht',
+        ],
         'notes' => [
             'status' => 'Concept: niet op de site.',
         ],
@@ -81,6 +91,23 @@ return [
         'all' => '{1} 1 bericht|[0,*] Alle :total berichten',
         'none' => 'Geen berichten met deze filters.',
         'none_hint' => 'Er is geen bericht waar alles tegelijk voor geldt. Haal een filter weg, of begin opnieuw.',
+    ],
+    // Featuring an article (design 1.1): the star of a row, the label of a featured article outside its group, and the
+    // notice after the star, which offers to undo it.
+    'featured' => [
+        'place' => 'de pagina met je nieuws',
+        'label' => 'Uitgelicht',
+        'label_coming' => 'Wordt uitgelicht',
+        'star' => ':title uitlichten',
+        'star_on' => 'Niet meer uitlichten',
+        'star_off' => 'Uitlichten: zet dit bericht bovenaan op :place',
+        'on' => '‘:title’ is uitgelicht.',
+        'off' => '‘:title’ is niet meer uitgelicht.',
+        'on_live' => 'Het staat nu bovenaan op :place.',
+        'on_coming' => 'Het komt bovenaan op :place zodra het verschijnt.',
+        'off_live' => 'Het staat weer op zijn datum tussen de andere berichten.',
+        'off_coming' => 'Het verschijnt straks op zijn datum tussen de andere berichten.',
+        'undo' => 'Ongedaan maken',
     ],
     // What a row says of an article that is not on the site, or whose changes are planned.
     'notes' => [
@@ -436,6 +463,7 @@ return [
         'publish_at_invalid' => 'Kies de datum en de tijd waarop het verschijnt.',
         'publish_at_passed' => 'Dat moment is al voorbij. Kies een moment in de toekomst.',
         'not_live' => 'Het bericht staat al niet op de site.',
+        'featured_invalid' => 'Kies of het bericht uitgelicht wordt.',
         'date_invalid' => 'Kies een datum.',
         'date_none' => 'Het bericht krijgt zijn datum bij de eerste publicatie.',
         'date_future' => 'Kies vandaag of een dag ervoor. Wil je het later laten verschijnen, plan het dan in.',

@@ -74,13 +74,21 @@ final class NewsFilterBar
     }
 
     /**
-     * The switches in their order, each with its articles over the whole collection.
+     * The switches in their order, each with its articles over the whole collection: Uitgelicht first (design 1.1),
+     * counting the featured articles that are not on the site yet too.
      *
      * @return list<array{key: string, label: string, count: int, on: bool, dot: bool}>
      */
     private static function switches(NewsOverview $overview, string $locale): array
     {
         return [
+            [
+                'key' => 'featured',
+                'label' => self::text('filters.switches.featured', [], $locale),
+                'count' => count($overview->withFeatured()),
+                'on' => $overview->search->featured,
+                'dot' => false,
+            ],
             [
                 'key' => 'attention',
                 'label' => (string) __('made-cms-package::pages.filters.switches.attention', [], $locale),

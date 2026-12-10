@@ -162,7 +162,7 @@ final class ShowArticleResponse
 
     /**
      * The column "In het kort" (design 3.1–3.3): where the article stands in one sentence, then its status, when it
-     * appeared or appears, its writer, its photo and its strips.
+     * appeared or appears, its writer, whether it is featured, its photo and its strips.
      *
      * @param  array<int, string>  $names
      * @return array{line: string, facts: list<array{label: string, value: string}>, note: string}
@@ -180,7 +180,7 @@ final class ShowArticleResponse
 
         [$line, $when] = match (true) {
             $state === ArticleState::Live => [
-                $appeared === null ? $words->text('summary.line.live_unknown') : $words->text('summary.line.live', ['date' => Day::date($appeared, $locale)]),
+                self::liveLine($article->featured, $appeared, $words, $locale),
                 $dated,
             ],
             $takenOff && $state === ArticleState::Planned && $planned !== null => [$words->text('summary.line.returns', ['moment' => Day::at($planned, $locale)]), $dated],
@@ -202,6 +202,7 @@ final class ShowArticleResponse
                     $article->author_shown => $author,
                     default => $words->text('summary.author.hidden', ['name' => $author]),
                 }],
+                ['label' => $words->text('summary.featured.label'), 'value' => $words->text($article->featured ? 'summary.featured.yes' : 'summary.featured.no')],
                 ['label' => $words->text('summary.photo.label'), 'value' => self::photo($photo, $words)],
                 ['label' => $words->text('summary.strips.label'), 'value' => $words->choice('summary.strips.count', count($strips->strips), [
                     'count' => count($strips->strips),
@@ -210,6 +211,16 @@ final class ShowArticleResponse
             ],
             'note' => $words->text('summary.note'),
         ];
+    }
+
+    /**
+     * Since when a live article is on the site, and that it is featured.
+     */
+    private static function liveLine(bool $featured, ?CarbonImmutable $appeared, CardWords $words, string $locale): string
+    {
+        $line = $featured ? 'summary.line.live_featured' : 'summary.line.live';
+
+        return $appeared === null ? $words->text($line.'_unknown') : $words->text($line, ['date' => Day::date($appeared, $locale)]);
     }
 
     /**

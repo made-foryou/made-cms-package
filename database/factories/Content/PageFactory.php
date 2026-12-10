@@ -169,6 +169,14 @@ final class PageFactory extends Factory
         return $this->state(fn (): array => ['dated_at' => $moment]);
     }
 
+    /**
+     * Puts an article at the top of the overview of the site, as SetArticleFeatured does.
+     */
+    public function featured(): self
+    {
+        return $this->state(fn (): array => ['featured' => true]);
+    }
+
     public function outOfSitemap(): self
     {
         return $this->state(fn (): array => ['in_sitemap' => false]);

@@ -52,7 +52,7 @@ Not everything on the page is a strip. As a rule:
 | Page title (`h1`) | The heading of the first strip, usually `hero`. |
 | Dividers, decorative shapes, background patterns | The view and css. |
 | A form | Site code; the strip holds only the text around it. |
-| Content from the database (latest news, products) | `with()` of a strip, not fields (the newest articles: `Article::newest($count)`). The list of all articles on the news page is the view of its page type (`Article::paginate()`), below its strips. |
+| Content from the database (latest news, products) | `with()` of a strip, not fields (the newest articles: `Article::newest($count)`; the featured ones: `Article::featured($count)`). The list of all articles on the news page is the view of its page type (`Article::paginate()`), below its strips. |
 
 In React or Vue prototypes the component structure is a strong hint: a component used in several places
 (`<Card>`, `<Section>`) is a pattern, a component used once is a candidate for merging into a type that already exists.

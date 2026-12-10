@@ -17,6 +17,7 @@ use Made\CmsPackage\Content\Data\ArticleDescription;
 use Made\CmsPackage\Content\Data\ArticleFilter;
 use Made\CmsPackage\Content\Data\MediaFile;
 use Made\CmsPackage\Content\Data\OverviewPage;
+use Made\CmsPackage\Content\Enums\ArticleSelection;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Exceptions\MediaDiskNotUsable;
 use Made\CmsPackage\Content\Exceptions\NotAnArticle;
@@ -27,13 +28,14 @@ use Made\CmsPackage\Http\Cms\Day;
 /**
  * An article as the site shows it, next to its strips (DescribeArticles), with the name of its author: a view prints
  * it, an Inertia page gets toArray() (or the json of it). The date is the moment the article first appeared, in the
- * timezone of the app. The overview is the page it hangs under, for the breadcrumb and the item of the menu; a visitor
+ * timezone of the app. Featured is whether it stands at the top of the overview, so a site may draw it apart. The
+ * overview is the page it hangs under, for the breadcrumb and the item of the menu; a visitor
  * may follow it only while it is published, so its href is null before.
  *
  * @phpstan-import-type RenderedImage from MediaFile
  *
  * @phpstan-type ArticleOverview array{id: int, title: string, href: string|null}
- * @phpstan-type ArticleArray array{id: int, title: string, href: string|null, date: string|null, author: string|null, photo: RenderedImage|null, summary: string|null, words: int, overview: ArticleOverview|null}
+ * @phpstan-type ArticleArray array{id: int, title: string, href: string|null, date: string|null, author: string|null, photo: RenderedImage|null, summary: string|null, words: int, featured: bool, overview: ArticleOverview|null}
  *
  * @implements Arrayable<string, mixed>
  */
@@ -53,6 +55,7 @@ final readonly class Article implements Arrayable, JsonSerializable
         public ?array $photo,
         public ?string $summary,
         public int $words,
+        public bool $featured,
         public ?array $overview,
     ) {}
 
@@ -68,7 +71,7 @@ final readonly class Article implements Arrayable, JsonSerializable
     }
 
     /**
-     * One page of the articles visitors see, newest first (ListArticles), as Laravel's paginator: links() for a view,
+     * One page of the articles visitors see, the featured first and then the newest (ListArticles), as Laravel's paginator: links() for a view,
      * the json of it for an Inertia page. The page comes from the address (?page=2, or the name the site gives) unless
      * the site gives one. The links lead to the address of the request without its query, so never to the edit mode;
      * withQueryString() takes a filter of the site along. A page past the last is empty: the site answers it.
@@ -82,7 +85,7 @@ final readonly class Article implements Arrayable, JsonSerializable
     {
         $list = ListArticles::run(
             app(Collections::class)->firstOrFail(),
-            new ArticleFilter(page: $page ?? Paginator::resolveCurrentPage($pageName), perPage: $perPage),
+            new ArticleFilter(page: $page ?? Paginator::resolveCurrentPage($pageName), perPage: $perPage, selection: ArticleSelection::Overview),
         );
 
         return new LengthAwarePaginator(self::named($list->articles), $list->total, $list->perPage, $list->page, [
@@ -93,6 +96,7 @@ final readonly class Article implements Arrayable, JsonSerializable
 
     /**
      * The newest articles visitors see, as many as the site asks for: for a strip on another page, such as the home.
+     * Always the newest: a featured article stands first only on the overview.
      *
      * @return list<self>
      *
@@ -101,7 +105,24 @@ final readonly class Article implements Arrayable, JsonSerializable
      */
     public static function newest(int $count): array
     {
-        return self::named(ListArticles::run(app(Collections::class)->firstOrFail(), new ArticleFilter(perPage: $count))->articles);
+        return self::named(ListArticles::run(app(Collections::class)->firstOrFail(), new ArticleFilter(perPage: $count, selection: ArticleSelection::Newest))->articles);
+    }
+
+    /**
+     * The featured articles visitors see, newest first: for a strip of their own on another page, such as the home. All
+     * of them without a number; an editor may feature as many as they like.
+     *
+     * @return list<self>
+     *
+     * @throws UnknownCollection when the site defines no collection
+     * @throws MediaDiskNotUsable when an article has a photo and the media disk gives no url a visitor can open
+     */
+    public static function featured(?int $count = null): array
+    {
+        return self::named(ListArticles::run(
+            app(Collections::class)->firstOrFail(),
+            new ArticleFilter(perPage: $count ?? PHP_INT_MAX, selection: ArticleSelection::Featured),
+        )->articles);
     }
 
     /**
@@ -118,6 +139,7 @@ final readonly class Article implements Arrayable, JsonSerializable
             'photo' => $this->photo,
             'summary' => $this->summary,
             'words' => $this->words,
+            'featured' => $this->featured,
             'overview' => $this->overview,
         ];
     }
@@ -150,6 +172,7 @@ final readonly class Article implements Arrayable, JsonSerializable
             photo: $article->photo,
             summary: $article->summary,
             words: $article->words,
+            featured: $article->featured,
             overview: self::overview($article->overview),
         ), $articles);
     }

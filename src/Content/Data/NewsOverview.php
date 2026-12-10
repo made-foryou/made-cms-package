@@ -8,7 +8,7 @@ use Made\CmsPackage\Content\Enums\ArticleState;
 use Made\CmsPackage\Content\Models\Page;
 
 /**
- * The news screen (OpenNewsOverview): the overview page of the collection, its articles in two groups in their order,
+ * The news screen (OpenNewsOverview): the overview page of the collection, its articles in three groups in their order,
  * what they ask for attention, the options of the list Status over the whole collection, what the search finds and
  * the deleted articles that can come back.
  */
@@ -17,7 +17,8 @@ final readonly class NewsOverview
     /**
      * @param  Page|null  $overviewPage  the page that lists the articles on the site; null before a page has its type
      * @param  list<ListedArticle>  $upcoming  what is not on the site yet: planned by their moment, then drafts last changed first
-     * @param  list<ListedArticle>  $live  what is on the site, newest first
+     * @param  list<ListedArticle>  $featured  what is on the site and featured, newest first
+     * @param  list<ListedArticle>  $live  what else is on the site, newest first
      * @param  NewsSearch  $search  as it is applied: every status once, in the order of the options
      * @param  list<PageSearchOption>  $options  the options of the list Status, each with its articles over the whole collection
      * @param  list<ListedArticle>  $found  what the search finds, in the order of the groups; empty while it finds every article
@@ -26,6 +27,7 @@ final readonly class NewsOverview
     public function __construct(
         public ?Page $overviewPage,
         public array $upcoming,
+        public array $featured,
         public array $live,
         public PagesAttention $attention,
         public NewsSearch $search,
@@ -41,12 +43,12 @@ final readonly class NewsOverview
      */
     public function all(): array
     {
-        return [...$this->upcoming, ...$this->live];
+        return [...$this->upcoming, ...$this->featured, ...$this->live];
     }
 
     public function total(): int
     {
-        return count($this->upcoming) + count($this->live);
+        return count($this->upcoming) + count($this->featured) + count($this->live);
     }
 
     /**
@@ -55,6 +57,16 @@ final readonly class NewsOverview
     public function inState(ArticleState $state): array
     {
         return array_values(array_filter($this->all(), static fn (ListedArticle $article): bool => $article->state === $state));
+    }
+
+    /**
+     * The featured articles, also those not on the site yet: what the switch Uitgelicht finds.
+     *
+     * @return list<ListedArticle>
+     */
+    public function withFeatured(): array
+    {
+        return array_values(array_filter($this->all(), static fn (ListedArticle $article): bool => $article->featured));
     }
 
     /**

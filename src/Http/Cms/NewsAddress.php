@@ -8,13 +8,17 @@ use Made\CmsPackage\Content\Data\NewsSearch;
 use Made\CmsPackage\Content\Enums\ArticleState;
 
 /**
- * The address of the news screen, the one place that reads and writes it: `q`, `status[]`, `attention=1`,
- * `changes=1` and `shown`, in that order. A screen never refuses its address: what is no option is left out, a single
- * value counts as a list of one, and a number of articles that is no whole round shows one round.
+ * The address of the news screen, the one place that reads and writes it: `q`, `status[]`, `featured=1`,
+ * `attention=1`, `changes=1` and `shown`, in that order. A screen never refuses its address: what is no option is left
+ * out, a single value counts as a list of one, and a number of articles that is no whole round shows one round. A form
+ * of a row carries it under self::CARRIED, so its answer goes back to the list as it was.
  */
 final class NewsAddress
 {
     public const int MAX_SEARCH = 255;
+
+    /** The key under which a form of a row carries the address of the screen, apart from its own fields. */
+    public const string CARRIED = 'screen';
 
     /**
      * How many articles on the site, or found, the screen shows at a time (design: honderden berichten).
@@ -36,6 +40,7 @@ final class NewsAddress
             states: array_values(array_filter(array_map(ArticleState::tryFrom(...), AddressQuery::values($query, 'status')))),
             attention: AddressQuery::isOn($query, 'attention'),
             changes: AddressQuery::isOn($query, 'changes'),
+            featured: AddressQuery::isOn($query, 'featured'),
         );
     }
 
@@ -63,6 +68,7 @@ final class NewsAddress
         return AddressQuery::filled([
             'q' => $search->text,
             'status' => array_map(static fn (ArticleState $state): string => $state->value, $search->states),
+            'featured' => $search->featured ? '1' : '',
             'attention' => $search->attention ? '1' : '',
             'changes' => $search->changes ? '1' : '',
             'shown' => $shown > self::ROUND ? (string) $shown : '',
@@ -85,6 +91,34 @@ final class NewsAddress
         $query[$key] = is_array($current) && $value !== null ? array_values(array_diff($current, [$value])) : '';
 
         return self::index(AddressQuery::filled($query));
+    }
+
+    /**
+     * The search and its rounds as hidden fields of a form of a row, under self::CARRIED.
+     *
+     * @return list<array{name: string, value: string}>
+     */
+    public static function fields(NewsSearch $search, int $shown): array
+    {
+        $fields = [];
+
+        foreach (self::query($search, $shown) as $key => $value) {
+            foreach (is_array($value) ? $value : [$value] as $one) {
+                $fields[] = ['name' => self::CARRIED.'['.$key.']'.(is_array($value) ? '[]' : ''), 'value' => $one];
+            }
+        }
+
+        return $fields;
+    }
+
+    /**
+     * The address a form of a row carried (self::fields()), as the screen reads it: what is no option left out.
+     */
+    public static function carried(mixed $carried): string
+    {
+        $query = is_array($carried) ? $carried : [];
+
+        return self::url(self::read($query), self::shown($query));
     }
 
     /**

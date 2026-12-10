@@ -126,7 +126,7 @@ final class DuplicatePage
 
     /**
      * What the copy of an article holds besides a page: its collection, its writer, the photo and the summary; no date
-     * until it is published. Nothing for a page of the tree.
+     * until it is published, and never featured. Nothing for a page of the tree.
      *
      * @return array<string, mixed>
      */

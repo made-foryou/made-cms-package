@@ -17,12 +17,14 @@ final readonly class NewsSearch
      * @param  list<ArticleState>  $states  the word of the pill of an article
      * @param  bool  $attention  only the articles that ask attention
      * @param  bool  $changes  only the articles with changes in a draft
+     * @param  bool  $featured  only the featured articles, also those not on the site yet
      */
     public function __construct(
         public string $text = '',
         public array $states = [],
         public bool $attention = false,
         public bool $changes = false,
+        public bool $featured = false,
     ) {}
 
     /**
@@ -30,6 +32,6 @@ final readonly class NewsSearch
      */
     public function isFiltered(): bool
     {
-        return $this->text !== '' || $this->states !== [] || $this->attention || $this->changes;
+        return $this->text !== '' || $this->states !== [] || $this->attention || $this->changes || $this->featured;
     }
 }

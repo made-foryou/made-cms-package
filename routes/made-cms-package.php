@@ -81,6 +81,7 @@ use Made\CmsPackage\Http\Controllers\Content\RestorePageVersionController;
 use Made\CmsPackage\Http\Controllers\Content\RestoreStripController;
 use Made\CmsPackage\Http\Controllers\Content\SavePageTagsController;
 use Made\CmsPackage\Http\Controllers\Content\ScheduleArticleController;
+use Made\CmsPackage\Http\Controllers\Content\SetArticleFeaturedController;
 use Made\CmsPackage\Http\Controllers\Content\ShowArticleController;
 use Made\CmsPackage\Http\Controllers\Content\ShowDraftController;
 use Made\CmsPackage\Http\Controllers\Content\ShowMediaController;
@@ -179,7 +180,7 @@ Route::prefix($prefix)
             // Nieuws: every article of the collection of the site, in two groups that fold, with a search and filters that
             // live in the address, Nieuw bericht: one form in steps that creates a draft, and the screen of one article:
             // how it stands and its settings, a card each with a plain form, publishing, planning, taking it off the
-            // site and its date in the card Publiceren. Its text is written in the edit shell
+            // site and its date in the card Publiceren, and featuring it from its row or that card. Its text is written in the edit shell
             // (EnsurePageScreenAccess). A page of the tree is not an article (EnsurePageOfScreen).
             Route::middleware(EnsureScreenAccess::using(Screen::News))->group(function (): void {
                 Route::get('news', NewsController::class)->name('screens.news');
@@ -195,6 +196,7 @@ Route::prefix($prefix)
                     Route::delete('news/{page}/schedule', UnscheduleArticleController::class)->whereNumber('page')->name('news.unschedule');
                     Route::post('news/{page}/offline', TakeArticleOfflineController::class)->whereNumber('page')->name('news.offline');
                     Route::put('news/{page}/date', ChangeArticleDateController::class)->whereNumber('page')->name('news.date');
+                    Route::post('news/{page}/featured', SetArticleFeaturedController::class)->whereNumber('page')->name('news.featured');
                 });
             });
 

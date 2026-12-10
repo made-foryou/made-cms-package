@@ -209,6 +209,17 @@ it('refuses to bring back the overview page of a collection once another page li
         ->and(Page::query()->findOrFail($blog->id)->type)->toBe('nieuwsoverzicht');
 });
 
+it('brings a featured article back featured, as deleting is undone', function (): void {
+    useCollections();
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->published()->featured()->datedAt(now()->subWeek())->at('/nieuws/open-dag')->create(['slug' => 'open-dag']);
+    DeletePage::run($article, $overview->id);
+
+    RestorePage::run(Page::query()->withTrashed()->findOrFail($article->id));
+
+    expect(Page::query()->findOrFail($article->id)->featured)->toBeTrue();
+});
+
 it('brings back the overview page of a collection with its type while no other page has it', function (): void {
     useCollections();
     $overview = deletedPage(newsOverview());

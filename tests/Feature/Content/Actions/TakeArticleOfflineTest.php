@@ -25,6 +25,15 @@ function articleToTakeOff(): Page
         ->datedAt(CarbonImmutable::parse('2026-10-15 09:00:00'))->withStrips([storedStrip(id: 'live')])->create();
 }
 
+it('keeps an article featured, so it is at the top again once it is back', function (): void {
+    $article = articleToTakeOff();
+    $article->forceFill(['featured' => true])->save();
+
+    TakeArticleOffline::run($article);
+
+    expect(Page::query()->findOrFail($article->id)->featured)->toBeTrue();
+});
+
 it('takes a live article off the site and keeps what it holds, so it can come back', function (): void {
     $this->freezeSecond();
     $editor = Editor::factory()->create();

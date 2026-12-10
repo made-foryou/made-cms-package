@@ -346,14 +346,14 @@ it('gives the copy of the overview page of a collection no type and leaves the a
         ->and(Page::query()->where('parent_id', $copy->id)->count())->toBe(0);
 });
 
-it('copies an article into a draft of the same collection under its overview page, without its date', function (): void {
+it('copies an article into a draft of the same collection under its overview page, without its date and never featured', function (): void {
     useCollections();
     $author = Editor::factory()->create();
     $editor = Editor::factory()->create();
     $photo = Media::factory()->create();
     $share = Media::factory()->create();
     $overview = newsOverview();
-    $article = Page::factory()->article($overview)->published()->datedAt(now()->subWeek())->byAuthor($author, shown: false)
+    $article = Page::factory()->article($overview)->published()->featured()->datedAt(now()->subWeek())->byAuthor($author, shown: false)
         ->withPhoto($photo)->withShareImage($share)->withMeta('Open dag', 'Kom kijken.')->noindex()
         ->withStrips([storedStrip('hero', ['kop' => 'Welkom'], id: 'a')])->at('/nieuws/open-dag')
         ->create(['title' => 'Open *dag*', 'slug' => 'open-dag', 'summary' => 'Een dag vol voetbal.']);
@@ -366,6 +366,7 @@ it('copies an article into a draft of the same collection under its overview pag
         ->and($copy->route?->path)->toBe('/nieuws/open-dag-kopie')
         ->and($copy->status)->toBe(PageStatus::Draft)
         ->and($copy->dated_at)->toBeNull()
+        ->and($copy->featured)->toBeFalse()
         ->and($copy->author_id)->toBe($editor->id)
         ->and($copy->author_shown)->toBeFalse()
         ->and($copy->summary)->toBe('Een dag vol voetbal.')

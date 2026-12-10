@@ -36,6 +36,7 @@ it('gives the site an article with the name of its author, its address and the p
             'photo' => null,
             'summary' => 'Honderd bezoekers speelden mee.',
             'words' => 7,
+            'featured' => false,
             'overview' => ['id' => $this->overview->id, 'title' => 'Nieuws', 'href' => '/nieuws'],
         ]);
 });
@@ -116,6 +117,38 @@ it('gives the newest articles, for a strip on another page', function (): void {
         ->datedAt(now()->subDays($daysAgo))->create(), [4, 1, 3, 2]);
 
     expect(array_map(fn (Article $article): int => $article->id, Article::newest(3)))->toBe([$articles[1]->id, $articles[3]->id, $articles[2]->id]);
+});
+
+it('gives the newest articles also when others are featured', function (): void {
+    useCollections();
+    $overview = $this->overview;
+    $featured = Page::factory()->article($overview)->published()->featured()->datedAt(now()->subDays(10))->create();
+    $newest = Page::factory()->article($overview)->published()->datedAt(now()->subDay())->create();
+
+    expect(array_map(fn (Article $article): int => $article->id, Article::newest(2)))->toBe([$newest->id, $featured->id])
+        ->and(Article::newest(2)[1]->featured)->toBeTrue();
+});
+
+it('puts the featured articles first on a page of the overview', function (): void {
+    useCollections();
+    $overview = $this->overview;
+    $newest = Page::factory()->article($overview)->published()->datedAt(now()->subDay())->create();
+    $featured = Page::factory()->article($overview)->published()->featured()->datedAt(now()->subDays(10))->create();
+
+    expect(array_map(fn (Article $article): int => $article->id, Article::paginate()->items()))->toBe([$featured->id, $newest->id]);
+});
+
+it('gives the featured articles, newest first: all of them, or as many as the site asks for', function (): void {
+    useCollections();
+    $overview = $this->overview;
+    $articles = array_map(fn (int $daysAgo): Page => Page::factory()->article($overview)->published()->featured()
+        ->datedAt(now()->subDays($daysAgo))->create(), [20, 5, 13]);
+    Page::factory()->article($overview)->published()->datedAt(now()->subDay())->create();
+    Page::factory()->article($overview)->featured()->create();
+
+    expect(array_map(fn (Article $article): int => $article->id, Article::featured()))->toBe([$articles[1]->id, $articles[2]->id, $articles[0]->id])
+        ->and(array_map(fn (Article $article): int => $article->id, Article::featured(2)))->toBe([$articles[1]->id, $articles[2]->id])
+        ->and(Article::featured(2)[0]->toArray()['featured'])->toBeTrue();
 });
 
 it('names every author of a page of articles at once', function (): void {

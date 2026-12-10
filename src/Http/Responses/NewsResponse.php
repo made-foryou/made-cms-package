@@ -35,10 +35,11 @@ use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
 use Made\CmsPackage\Support\Locale;
 
 /**
- * The news screen (design 1.1 and 1.2): how the articles stand in four cards, the search, and the articles in two
- * groups that fold, what is not on the site yet and what is; a search or filter shows one list of what it finds
- * instead. The articles on the site and the found ones come a round at a time (NewsAddress::ROUND). Before a page
- * lists the articles, the screen says how to get one.
+ * The news screen (design 1.1 and 1.2): how the articles stand in four cards, the search, and the articles in groups
+ * that fold, what is not on the site yet, what is featured and what else is on the site; a search or filter shows one
+ * list of what it finds instead. The articles on the site and the found ones come a round at a time
+ * (NewsAddress::ROUND). The star of a row features an article and the notice under the filters says so once, with the
+ * way to undo it. Before a page lists the articles, the screen says how to get one.
  */
 final class NewsResponse
 {
@@ -48,7 +49,14 @@ final class NewsResponse
      */
     public const string UPCOMING = 'news_upcoming';
 
+    public const string FEATURED = 'news_featured';
+
     public const string LIVE = 'news_live';
+
+    /**
+     * Above this many featured articles, the group Uitgelicht warns that the newest news sinks away (design 1.1).
+     */
+    private const int FEATURED_MANY = 3;
 
     /**
      * @param  list<Screen>  $screens  the screens of the editor, in menu order (ListScreens)
@@ -62,7 +70,8 @@ final class NewsResponse
         $path = $overview->overviewPage?->route?->path;
         $groups = $filtered ? [] : [
             self::group(self::UPCOMING, 'upcoming', $overview->upcoming, null, $path, $overview, $locale),
-            self::group(self::LIVE, 'live', $overview->live, $shown, $path, $overview, $locale),
+            ...($overview->featured === [] ? [] : [self::group(self::FEATURED, 'featured', $overview->featured, null, $path, $overview, $locale)]),
+            self::group(self::LIVE, $overview->featured === [] ? 'live' : 'rest', $overview->live, $shown, $path, $overview, $locale),
         ];
         $found = $filtered ? self::group('news_found', 'found', $overview->found, $shown, $path, $overview, $locale) : null;
         $thumbs = self::thumbs([...array_merge(...array_map(static fn (array $group): array => $group['articles'], $groups)), ...($found['articles'] ?? [])]);
@@ -87,6 +96,9 @@ final class NewsResponse
             'filterBar' => NewsFilterBar::of($overview, $locale),
             // The address of what the screen shows, as the server reads it, for pages.js to put in the address bar.
             'address' => NewsAddress::url($overview->search, $shown),
+            // The search and its rounds, which the star of a row and the notice carry, so the list comes back as it was.
+            'carried' => NewsAddress::fields($overview->search, $shown),
+            'featuredNotice' => self::featuredNotice($overview, $path, $locale),
             'groups' => array_map(static fn (array $group): array => self::rows($group, $thumbs, $overview, $names, $locale), $groups),
             'foundList' => $found === null ? null : self::rows($found, $thumbs, $overview, $names, $locale),
             'deleted' => array_map(static fn (DeletedPage $article): array => [
@@ -168,13 +180,14 @@ final class NewsResponse
      * focus goes to when it comes in.
      *
      * @param  list<ListedArticle>  $articles
-     * @return array{key: string, id: string, name: string, count: int, articles: list<ListedArticle>, noun: string, hint: string, empty: string|null, more: array{url: string, label: string, focus: string, shown: string}|null}
+     * @return array{key: string, id: string, name: string, count: int, articles: list<ListedArticle>, noun: string, hint: string, warning: bool, empty: string|null, more: array{url: string, label: string, focus: string, shown: string}|null}
      */
     private static function group(string $key, string $kind, array $articles, ?int $shown, ?string $path, NewsOverview $overview, string $locale): array
     {
         $total = count($articles);
         $visible = $shown === null ? $articles : array_slice($articles, 0, $shown);
         $more = $shown !== null && $total > $shown;
+        $warning = $kind === 'featured' && $total > self::FEATURED_MANY;
 
         return [
             'key' => $key,
@@ -183,11 +196,15 @@ final class NewsResponse
             'count' => $total,
             'articles' => $visible,
             'noun' => trans_choice('made-cms-package::news.groups.articles', $total, [], $locale),
-            'hint' => match ($kind) {
-                'live' => $path === null ? self::text('groups.live_hint_no_page', [], $locale) : self::text('groups.live_hint', ['path' => $path], $locale),
+            'hint' => match (true) {
+                $warning => self::text('groups.featured_many', [], $locale),
+                $kind === 'featured' => self::text('groups.featured_hint', ['place' => self::place($path, $locale)], $locale),
+                $kind === 'live' => $path === null ? self::text('groups.live_hint_no_page', [], $locale) : self::text('groups.live_hint', ['path' => $path], $locale),
                 default => self::text('groups.'.$kind.'_hint', [], $locale),
             },
-            'empty' => $kind === 'found' ? null : self::text('groups.'.$kind.'_empty', [], $locale),
+            'warning' => $warning,
+            // A group of featured articles is there only while it has one, and a search shows that it found nothing.
+            'empty' => in_array($kind, ['found', 'featured'], true) ? null : self::text('groups.'.$kind.'_empty', [], $locale),
             'more' => ! $more ? null : [
                 'url' => NewsAddress::more($overview->search, (int) $shown),
                 'label' => self::text('index.more', [], $locale),
@@ -200,25 +217,29 @@ final class NewsResponse
     /**
      * A group with the rows of its articles in place of the articles.
      *
-     * @param  array{key: string, id: string, name: string, count: int, articles: list<ListedArticle>, noun: string, hint: string, empty: string|null, more: array{url: string, label: string, focus: string, shown: string}|null}  $group
+     * @param  array{key: string, id: string, name: string, count: int, articles: list<ListedArticle>, noun: string, hint: string, warning: bool, empty: string|null, more: array{url: string, label: string, focus: string, shown: string}|null}  $group
      * @param  array<int, string|null>  $thumbs  by the id of a file
      * @param  array<int, string>  $names
      * @return array<string, mixed>
      */
     private static function rows(array $group, array $thumbs, NewsOverview $overview, array $names, string $locale): array
     {
-        $rows = array_map(static fn (ListedArticle $article): array => self::row($article, $thumbs, $overview, $names, $locale), $group['articles']);
+        $inFeatured = $group['key'] === self::FEATURED;
+        $rows = array_map(static fn (ListedArticle $article): array => self::row($article, $inFeatured, $thumbs, $overview, $names, $locale), $group['articles']);
         unset($group['articles']);
 
         return [...$group, 'rows' => $rows];
     }
 
     /**
+     * A row of an article; outside the group Uitgelicht a featured article says so, and a draft that it is featured once
+     * it appears.
+     *
      * @param  array<int, string|null>  $thumbs
      * @param  array<int, string>  $names
      * @return array<string, mixed>
      */
-    private static function row(ListedArticle $article, array $thumbs, NewsOverview $overview, array $names, string $locale): array
+    private static function row(ListedArticle $article, bool $inFeatured, array $thumbs, NewsOverview $overview, array $names, string $locale): array
     {
         $title = Emphasis::plain($article->title);
         $path = $article->path?->value;
@@ -243,7 +264,50 @@ final class NewsResponse
                 : PageNote::changed($article->updatedAt, $article->updatedBy === null ? null : ($names[$article->updatedBy] ?? null), $locale),
             'editUrl' => PageLinks::edit($article->id),
             'editLabel' => self::text('index.edit_label', ['title' => $title], $locale),
+            'featured' => $article->featured,
+            'featuredLabel' => ! $article->featured || $inFeatured
+                ? null
+                : self::text($article->state->isOnSite() ? 'featured.label' : 'featured.label_coming', [], $locale),
+            'starUrl' => NewsLinks::featured($article->id),
+            'starValue' => $article->featured ? '0' : '1',
+            'starLabel' => self::text('featured.star', ['title' => $title], $locale),
+            'starTitle' => $article->featured
+                ? self::text('featured.star_on', [], $locale)
+                : self::text('featured.star_off', ['place' => self::place($overview->overviewPage?->route?->path, $locale)], $locale),
         ];
+    }
+
+    /**
+     * What the star of a row did right before, as the article stands now, with the value that undoes it; null when it
+     * did nothing, or the article is gone meanwhile.
+     *
+     * @return array{heading: string, text: string, url: string, value: string}|null
+     */
+    private static function featuredNotice(NewsOverview $overview, ?string $path, string $locale): ?array
+    {
+        $featured = ArticleRedirect::justFeatured(request());
+        $article = $featured === null ? null : array_find($overview->all(), static fn (ListedArticle $article): bool => $article->id === $featured['id']);
+
+        if ($featured === null || $article === null) {
+            return null;
+        }
+
+        $turn = $featured['featured'] ? 'on' : 'off';
+
+        return [
+            'heading' => self::text('featured.'.$turn, ['title' => Emphasis::plain($article->title)], $locale),
+            'text' => self::text('featured.'.$turn.'_'.($article->state->isOnSite() ? 'live' : 'coming'), ['place' => self::place($path, $locale)], $locale),
+            'url' => NewsLinks::featured($article->id),
+            'value' => $featured['featured'] ? '0' : '1',
+        ];
+    }
+
+    /**
+     * Where a featured article stands on the site: the address of the page that lists the articles, else its words.
+     */
+    private static function place(?string $path, string $locale): string
+    {
+        return $path ?? self::text('featured.place', [], $locale);
     }
 
     /**

@@ -200,7 +200,9 @@ class DatabaseSeeder extends Seeder
         // photo, so the site shows the opening of its text; the draft has no date until it is published. The news
         // screen (MADE-245) shows every state: "Merwestad 1 kampioen" is live with changes in its draft,
         // "Najaarscompetitie" is planned. On the site (MADE-249) Nieuws lists the four live articles three to a page,
-        // with "Najaarscompetitie" and its photo above them as "Binnenkort"; the draft never shows.
+        // with "Najaarscompetitie" and its photo above them as "Binnenkort"; the draft never shows. "Merwestad 1
+        // kampioen" is featured (MADE-250), so it stands above the newer "De *open* dag" on Nieuws, while the strip
+        // "Laatste nieuws" on the home keeps the newest first.
         $news = Page::factory()->published()->atPosition(8)->at('/nieuws')->withStrips([
             $this->strip('hero', ['kop' => 'Nieuws', 'intro' => '<p>Wat er speelt bij de club.</p>']),
         ])->create(['title' => 'Nieuws', 'slug' => 'nieuws', 'type' => 'nieuwsoverzicht']);
@@ -213,7 +215,7 @@ class DatabaseSeeder extends Seeder
                         .'Kinderen vanaf acht jaar zijn welkom, net als hun ouders. De koffie staat klaar vanaf tien uur.</p>',
                 ]),
             ])->create(['title' => 'De *open* dag', 'slug' => 'open-dag', 'summary' => 'Op zaterdag 14 maart staat de zaal open voor iedereen die een balletje wil slaan.']);
-        Page::factory()->article($news)->published()->at('/nieuws/kampioen')->byAuthor($this->editor, shown: false)
+        Page::factory()->article($news)->published()->featured()->at('/nieuws/kampioen')->byAuthor($this->editor, shown: false)
             ->datedAt(now()->subWeeks(2)->setTime(21, 30))->withStrips([
                 $this->strip('tekst', [
                     'kop' => ['text' => 'Na een spannende laatste avond', 'tag' => 'h2', 'style' => 'h2'],

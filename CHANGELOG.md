@@ -57,6 +57,7 @@
 ### Fixed
 
 - A restore on the pages screen that cannot go through comes back to Verwijderde pagina's, not to the top of the screen, where its reason stood out of sight below the tree (MADE-253). The block shows the reason also once no deleted page is left, and the reason names the page, and the address when another page took it. Hosts that published `lang/vendor/made-cms-package` add `:title` to `pages.errors.parent_deleted`, `restore_path_taken` (with `:path`), `restore_type_taken`, `restore_path_long` and `not_deleted`; their own texts keep working without the name.
+- Redirects, Media and the card Links of a page name an article without the asterisks of the emphasis in its title, "De open dag" instead of "De \*open\* dag" (MADE-274): Redirects as a destination, in the standing and origin of a redirect and in the pages whose links follow a dead door, Media in Waar gebruikt, which also sorts the pages by that title, and the card Links in the pages that link here. `MediaPlace::$pageTitle` keeps the stored title.
 
 ## [v0.5.0](https://github.com/made-foryou/made-cms-package/releases/tag/v0.5.0) - 2026-12-06
 

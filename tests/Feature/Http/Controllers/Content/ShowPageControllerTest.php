@@ -1238,6 +1238,17 @@ describe('the card of the links from and to the page', function (): void {
             ->toContain('<p class="kaart-tekst">1 pagina van je site linkt hierheen (Home). Eén redirect wijst hierheen: /teams-overzicht → /teams, 2 keer gebruikt in 30 dagen.</p>');
     });
 
+    it('names an article that links here without the asterisks of the emphasis in its title', function (): void {
+        $page = teamsWithLinks();
+        $overview = Page::factory()->published()->at('/nieuws')->create(['title' => 'Nieuws', 'slug' => 'nieuws']);
+        $article = Page::factory()->article($overview)->published()->withStrips([storedStrip('hero', id: 'h')])->create(['title' => 'De *open* dag']);
+        LinkUsage::factory()->create(['page_id' => $article->id, 'link_id' => Link::factory()->toPage($page)->create()->id, 'strip_id' => 'h']);
+
+        expect(pageScreen($page))
+            ->toContain('1 pagina van je site linkt hierheen (De open dag).')
+            ->not->toContain('*open*');
+    });
+
     it('sums the use of more redirects and names their addresses', function (): void {
         $page = teamsWithLinks();
         Redirect::factory()->at('/teams-overzicht')->toPage($page)->create();

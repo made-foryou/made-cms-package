@@ -104,7 +104,7 @@
             <span class="publiceer-kop" id="made-cms-uitgelicht">{{ $featured['label'] }}</span>
             <span class="veld-hint" id="made-cms-uitgelicht-hint">{{ $featured['hint'] }}</span>
         </span>
-        <form class="publiceer-actie" method="post" action="{{ $featured['url'] }}">
+        <form class="publiceer-uitgelicht" method="post" action="{{ $featured['url'] }}">
             @csrf
             <input type="hidden" name="featured" value="{{ $featured['value'] }}">
             <input type="hidden" name="back" value="article">

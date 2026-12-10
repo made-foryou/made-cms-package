@@ -483,7 +483,7 @@ it('features the article at once with a switch, which says where that puts it', 
     expect(publishCard($article))
         ->toContain('<span class="publiceer-kop" id="made-cms-uitgelicht">Uitgelicht</span>')
         ->toContain('<span class="veld-hint" id="made-cms-uitgelicht-hint">Aan betekent: bovenaan op /nieuws, boven nieuwere berichten.</span>')
-        ->toContain('<form class="publiceer-actie" method="post" action="/made-cms/news/'.$id.'/featured">')
+        ->toContain('<form class="publiceer-uitgelicht" method="post" action="/made-cms/news/'.$id.'/featured">')
         ->toContain('<input type="hidden" name="featured" value="1">')
         ->toContain('<input type="hidden" name="back" value="article">')
         ->toContain('<button type="submit" class="schakel" role="switch" aria-checked="false" aria-labelledby="made-cms-uitgelicht" aria-describedby="made-cms-uitgelicht-hint"></button>');

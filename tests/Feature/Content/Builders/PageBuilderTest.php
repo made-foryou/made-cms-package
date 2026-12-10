@@ -280,6 +280,25 @@ it('orders articles newest first by their date, then by the highest id, one with
     expect(Page::query()->articles()->newestFirst()->pluck('id')->all())->toBe([$sameSecond->id, $sameFirst->id, $older->id, $undated->id]);
 });
 
+it('puts the featured articles first and keeps the order that follows among them', function (): void {
+    $overview = Page::factory()->create();
+    $newest = Page::factory()->article($overview)->published()->datedAt(CarbonImmutable::parse('2026-11-30 09:00:00'))->create();
+    $featuredOld = Page::factory()->article($overview)->published()->featured()->datedAt(CarbonImmutable::parse('2026-10-01 09:00:00'))->create();
+    $older = Page::factory()->article($overview)->published()->datedAt(CarbonImmutable::parse('2026-11-01 09:00:00'))->create();
+    $featuredNew = Page::factory()->article($overview)->published()->featured()->datedAt(CarbonImmutable::parse('2026-11-15 09:00:00'))->create();
+
+    expect(Page::query()->articles()->featuredFirst()->newestFirst()->pluck('id')->all())
+        ->toBe([$featuredNew->id, $featuredOld->id, $newest->id, $older->id]);
+});
+
+it('finds only the featured articles', function (): void {
+    $overview = Page::factory()->create();
+    $featured = Page::factory()->article($overview)->featured()->create();
+    Page::factory()->article($overview)->create();
+
+    expect(Page::query()->featured()->pluck('id')->all())->toBe([$featured->id]);
+});
+
 it('finds exactly the pages an article calls planned', function (): void {
     $moment = CarbonImmutable::parse('2026-12-20 09:00:00');
     $planned = Page::factory()->scheduledAt($moment)->create();

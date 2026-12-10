@@ -117,6 +117,23 @@ final class PageBuilder extends Builder
     }
 
     /**
+     * The articles an editor put at the top of the overview (SetArticleFeatured).
+     */
+    public function featured(): self
+    {
+        return $this->where('featured', true);
+    }
+
+    /**
+     * The featured articles before the others, each part in the order that follows (newestFirst() on the site). The
+     * column is never null, so a descending order puts them first on every database alike.
+     */
+    public function featuredFirst(): self
+    {
+        return $this->orderByDesc('featured');
+    }
+
+    /**
      * Articles newest first by the day they appeared, then the highest id; one without that date last, on every database
      * alike (PostgreSQL puts null first in a descending order). The order of the news on the site (ListArticles).
      */

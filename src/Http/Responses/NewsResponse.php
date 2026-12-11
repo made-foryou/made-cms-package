@@ -110,6 +110,10 @@ final class NewsResponse
             ], $overview->deleted->pages),
             'keepDays' => (int) config('made-cms-package.pages.keep_deleted_days', 30),
             'treeScript' => LauncherAssetController::url('pages.js'),
+            'categoriesLink' => [
+                'url' => NewsLinks::categories(),
+                'label' => (string) __('made-cms-package::news.categories.'.($overview->categories->isEmpty() ? 'set_up' : 'manage'), [], $locale),
+            ],
         ]);
     }
 

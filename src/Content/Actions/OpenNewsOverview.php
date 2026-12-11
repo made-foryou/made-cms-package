@@ -32,7 +32,7 @@ final class OpenNewsOverview
      * see them. The articles are read once with what they ask for attention, and the options of the list Status count the
      * whole collection. An article matches the search when every switch holds, it has one of the ticked statuses and its
      * title or its address holds the text, whatever the capitals; it is found in the order of the groups. The deleted articles of the collection come along apart from
-     * the search, with the address they get back (ListDeletedPages).
+     * the search, with the address they get back (ListDeletedPages), and so do the categories of the collection (ListCategories).
      */
     public function handle(Collection $collection, NewsSearch $search): NewsOverview
     {
@@ -76,6 +76,7 @@ final class OpenNewsOverview
                 ? array_values(array_filter([...$upcoming, ...$featured, ...$live], static fn (ListedArticle $article): bool => self::matches($article, $applied, $attention)))
                 : [],
             deleted: ListDeletedPages::run()->ofCollection($collection->key()),
+            categories: ListCategories::run($collection->key()),
         );
     }
 

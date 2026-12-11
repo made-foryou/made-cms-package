@@ -47,6 +47,9 @@
         <section class="blok" aria-labelledby="made-cms-alle" data-pages data-config="{}">
             <div class="sectiekop">
                 <h2 id="made-cms-alle">{{ $t('news.index.heading') }}</h2>
+                <span class="sectiekop-rechts">
+                    <a class="tekstlink klein" href="{{ $categoriesLink['url'] }}">{{ $categoriesLink['label'] }} <span aria-hidden="true">→</span></a>
+                </span>
             </div>
             @if ($cards === [])
                 <p class="leeg">{{ $t('news.index.empty') }}</p>

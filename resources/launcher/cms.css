@@ -2973,6 +2973,216 @@ button.schakel {
     gap: 12px;
 }
 
+/* The screen Categorieën under Nieuws (design Nieuws 7.1–7.12): a card per category with a grip, its name and number
+   of articles, and Hernoemen and Weghalen, which open a block under the head of the card; the buttons wait while it is
+   open. A moved card shows what happened and the hint of its grip (met-hint). */
+.ct-scherm {
+    gap: 14px;
+}
+
+.ct-inhoud {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ct-leeg strong {
+    color: var(--made-inhoud);
+}
+
+.ct-lijst {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ct-kaart {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 14px 18px;
+    border: 1.5px solid var(--made-rand);
+    border-radius: var(--made-radius-m);
+    background: var(--made-oppervlak-verhoogd);
+}
+
+.ct-kaart.open {
+    border-color: var(--made-rand-sterk);
+}
+
+.ct-kaart.sleept {
+    opacity: .35;
+}
+
+.ct-kop {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.ct-greep {
+    display: flex;
+    flex: 0 0 32px;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 40px;
+    margin-left: -8px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--made-radius-s);
+    background: transparent;
+    color: var(--made-inhoud-subtiel);
+    cursor: grab;
+    touch-action: none;
+}
+
+.ct-greep:hover,
+.ct-greep:focus-visible {
+    background: var(--made-rand);
+    color: var(--made-inhoud);
+}
+
+.ct-naam {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.ct-titel {
+    font: 700 17px/1.3 var(--font-kop);
+    overflow-wrap: anywhere;
+}
+
+.ct-aantal {
+    font-size: 13px;
+    color: var(--made-inhoud-zwak);
+}
+
+.ct-acties {
+    display: flex;
+    flex-shrink: 0;
+    gap: 8px;
+}
+
+.ct-hint {
+    display: none;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--made-inhoud-zwak);
+}
+
+.ct-kaart.met-hint .ct-hint,
+.ct-kaart:has(.ct-greep:focus-visible) .ct-hint {
+    display: block;
+}
+
+.ct-blok {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 14px;
+    border-top: 1px solid var(--made-rand);
+}
+
+.ct-rij {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px 14px;
+}
+
+.ct-rij.ct-midden {
+    align-items: center;
+}
+
+.ct-veld {
+    flex: 1 1 220px;
+    min-width: 0;
+}
+
+.ct-veld select {
+    max-width: 320px;
+}
+
+.ct-knoppen {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 52px;
+}
+
+.ct-blok p,
+.ct-nieuw p {
+    margin: 0;
+}
+
+.ct-vraag {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.ct-zin {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--made-inhoud-zwak);
+}
+
+.ct-melding {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--made-rand);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.ct-melding .bol {
+    flex-shrink: 0;
+    width: 9px;
+    height: 9px;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: var(--made-status);
+}
+
+.ct-plek {
+    left: 0;
+}
+
+.ct-nieuw {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 18px;
+    border: 1.5px dashed var(--made-rand-sterk);
+    border-radius: var(--made-radius-m);
+}
+
+@media (max-width: 720px) {
+    .ct-kop {
+        flex-wrap: wrap;
+    }
+
+    .ct-acties {
+        flex-basis: 100%;
+        padding-left: 36px;
+    }
+
+    .ct-kaart:not(:has(.ct-greep)) .ct-acties {
+        padding-left: 0;
+    }
+}
+
 .tagkaart-weg[open] summary {
     align-self: flex-start;
     margin-bottom: 0;

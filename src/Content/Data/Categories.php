@@ -26,4 +26,15 @@ final readonly class Categories
     {
         return $this->all === [];
     }
+
+    public function find(int $categoryId): ?CategorySummary
+    {
+        foreach ($this->all as $category) {
+            if ($category->id === $categoryId) {
+                return $category;
+            }
+        }
+
+        return null;
+    }
 }

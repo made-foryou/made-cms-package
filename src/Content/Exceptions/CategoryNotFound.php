@@ -11,8 +11,15 @@ use RuntimeException;
  */
 final class CategoryNotFound extends RuntimeException
 {
+    private function __construct(
+        public readonly int $categoryId,
+        string $message,
+    ) {
+        parent::__construct($message);
+    }
+
     public static function id(int $id): self
     {
-        return new self("There is no category [{$id}].");
+        return new self($id, "There is no category [{$id}].");
     }
 }

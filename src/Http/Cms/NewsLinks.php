@@ -99,13 +99,71 @@ final class NewsLinks
         return self::url('made-cms-package.news.store');
     }
 
+    /**
+     * The screen Categorieën, at a category when one is given, with what its card opens in the address when given.
+     *
+     * @param  array<string, int|string>  $query
+     */
+    public static function categories(?int $categoryId = null, array $query = []): string
+    {
+        return self::url('made-cms-package.news.categories.index', $query).($categoryId === null ? '' : '#'.self::categoryCard($categoryId));
+    }
+
+    /**
+     * The card of a category on the screen Categorieën, the place a change of it goes back to.
+     */
+    public static function categoryCard(int $categoryId): string
+    {
+        return 'made-cms-categorie-'.$categoryId;
+    }
+
+    /**
+     * The field of a new category on the screen Categorieën, the place a refusal of it goes back to.
+     */
+    public static function newCategoryField(): string
+    {
+        return 'made-cms-categorie-nieuw';
+    }
+
+    public static function storeCategory(): string
+    {
+        return self::url('made-cms-package.news.categories.store');
+    }
+
+    /**
+     * Where the screen Categorieën renames a category, or puts it together with the category of that name.
+     */
+    public static function renameCategory(int $categoryId): string
+    {
+        return self::url('made-cms-package.news.categories.update', ['category' => $categoryId]);
+    }
+
+    /**
+     * Where the list of the screen Categorieën puts a category at another place.
+     */
+    public static function moveCategory(int $categoryId): string
+    {
+        return self::url('made-cms-package.news.categories.position', ['category' => $categoryId]);
+    }
+
+    /**
+     * Where the screen Categorieën takes a category away.
+     */
+    public static function deleteCategory(int $categoryId): string
+    {
+        return self::url('made-cms-package.news.categories.destroy', ['category' => $categoryId]);
+    }
+
     private static function ofArticle(string $route, Page $article): string
     {
         return request()->getBaseUrl().route($route, ['page' => $article->id], false);
     }
 
-    private static function url(string $route): string
+    /**
+     * @param  array<string, int|string>  $parameters
+     */
+    private static function url(string $route, array $parameters = []): string
     {
-        return request()->getBaseUrl().route($route, [], false);
+        return request()->getBaseUrl().route($route, $parameters, false);
     }
 }

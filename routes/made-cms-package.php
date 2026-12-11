@@ -31,6 +31,7 @@ use Made\CmsPackage\Http\Controllers\Content\AltTextsController;
 use Made\CmsPackage\Http\Controllers\Content\ChangeArticleDateController;
 use Made\CmsPackage\Http\Controllers\Content\CreateMediaFolderController;
 use Made\CmsPackage\Http\Controllers\Content\CropMediaController;
+use Made\CmsPackage\Http\Controllers\Content\DeleteCategoryController;
 use Made\CmsPackage\Http\Controllers\Content\DeleteMediaController;
 use Made\CmsPackage\Http\Controllers\Content\DeleteMediaFolderController;
 use Made\CmsPackage\Http\Controllers\Content\DeletePageController;
@@ -52,6 +53,7 @@ use Made\CmsPackage\Http\Controllers\Content\MakeRedirectPermanentController;
 use Made\CmsPackage\Http\Controllers\Content\MediaLibraryController;
 use Made\CmsPackage\Http\Controllers\Content\MediaLinkController;
 use Made\CmsPackage\Http\Controllers\Content\MetaTagsController;
+use Made\CmsPackage\Http\Controllers\Content\MoveCategoryController;
 use Made\CmsPackage\Http\Controllers\Content\MoveManyMediaController;
 use Made\CmsPackage\Http\Controllers\Content\MoveMediaController;
 use Made\CmsPackage\Http\Controllers\Content\MovePageController;
@@ -59,6 +61,7 @@ use Made\CmsPackage\Http\Controllers\Content\MovePageInMenuController;
 use Made\CmsPackage\Http\Controllers\Content\MoveStripController;
 use Made\CmsPackage\Http\Controllers\Content\NewArticleController;
 use Made\CmsPackage\Http\Controllers\Content\NewPageController;
+use Made\CmsPackage\Http\Controllers\Content\NewsCategoriesController;
 use Made\CmsPackage\Http\Controllers\Content\NewsController;
 use Made\CmsPackage\Http\Controllers\Content\PagesController;
 use Made\CmsPackage\Http\Controllers\Content\PageTagsController;
@@ -70,6 +73,7 @@ use Made\CmsPackage\Http\Controllers\Content\RedirectsController;
 use Made\CmsPackage\Http\Controllers\Content\RememberMediaFolderController;
 use Made\CmsPackage\Http\Controllers\Content\RemovePageFromMenuController;
 use Made\CmsPackage\Http\Controllers\Content\RemoveStripController;
+use Made\CmsPackage\Http\Controllers\Content\RenameCategoryController;
 use Made\CmsPackage\Http\Controllers\Content\RenameMediaController;
 use Made\CmsPackage\Http\Controllers\Content\RenameMediaFolderController;
 use Made\CmsPackage\Http\Controllers\Content\RenameTagController;
@@ -92,6 +96,7 @@ use Made\CmsPackage\Http\Controllers\Content\ShowStripController;
 use Made\CmsPackage\Http\Controllers\Content\ShowStripsController;
 use Made\CmsPackage\Http\Controllers\Content\SitemapScreenController;
 use Made\CmsPackage\Http\Controllers\Content\StoreArticleController;
+use Made\CmsPackage\Http\Controllers\Content\StoreCategoryController;
 use Made\CmsPackage\Http\Controllers\Content\StorePageController;
 use Made\CmsPackage\Http\Controllers\Content\StoreRedirectController;
 use Made\CmsPackage\Http\Controllers\Content\StoreRobotsRuleController;
@@ -186,6 +191,14 @@ Route::prefix($prefix)
                 Route::get('news', NewsController::class)->name('screens.news');
                 Route::get('news/new', NewArticleController::class)->name('news.create');
                 Route::post('news', StoreArticleController::class)->name('news.store');
+
+                // Categorieën: the categories of the news in their own order, each renamed, merged, moved (pages.js, JSON)
+                // or taken away from its card.
+                Route::get('news/categories', NewsCategoriesController::class)->name('news.categories.index');
+                Route::post('news/categories', StoreCategoryController::class)->name('news.categories.store');
+                Route::put('news/categories/{category}', RenameCategoryController::class)->whereNumber('category')->name('news.categories.update');
+                Route::put('news/categories/{category}/position', MoveCategoryController::class)->whereNumber('category')->name('news.categories.position');
+                Route::delete('news/categories/{category}', DeleteCategoryController::class)->whereNumber('category')->name('news.categories.destroy');
 
                 Route::middleware(EnsurePageOfScreen::using(Screen::News))->group(function (): void {
                     Route::get('news/{page}', ShowArticleController::class)->whereNumber('page')->name('news.show');

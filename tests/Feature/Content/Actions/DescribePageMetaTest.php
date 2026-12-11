@@ -41,6 +41,18 @@ it('falls back to the name of the page and the site, and leaves the description 
     ));
 });
 
+it('gives an article its summary as the description, or the opening of its text', function (): void {
+    useStripTypes();
+    $overview = Page::factory()->published()->at('/nieuws')->create();
+    $summed = Page::factory()->article($overview)->published()->at('/nieuws/open-dag')->create(['summary' => 'Honderd bezoekers speelden mee.']);
+    $texted = Page::factory()->article($overview)->published()->at('/nieuws/toernooi')
+        ->withStrips([storedStrip('hero', ['intro' => 'Het toernooi trok spelers uit het hele land.'])])
+        ->create();
+
+    expect(DescribePageMeta::run($summed)->description)->toBe('Honderd bezoekers speelden mee.')
+        ->and(DescribePageMeta::run($texted)->description)->toBe('Het toernooi trok spelers uit het hele land.');
+});
+
 it('says when google may not show the page', function (): void {
     $page = Page::factory()->noindex()->at('/bedankt')->create();
 

@@ -27,6 +27,7 @@ use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Console\Commands\CheckLinksCommand;
 use Made\CmsPackage\Console\Commands\CreateEditorCommand;
 use Made\CmsPackage\Console\Commands\LinksCommand;
+use Made\CmsPackage\Console\Commands\MediaSvgsCommand;
 use Made\CmsPackage\Console\Commands\MediaThumbnailsCommand;
 use Made\CmsPackage\Console\Commands\MediaUsageCommand;
 use Made\CmsPackage\Console\Commands\MediaVariantsCommand;
@@ -185,6 +186,7 @@ class CmsPackageServiceProvider extends ServiceProvider
             NoteVersionCommand::class,
             SitemapCommand::class,
             MediaUsageCommand::class,
+            MediaSvgsCommand::class,
             MediaThumbnailsCommand::class,
             MediaVariantsCommand::class,
             LinksCommand::class,

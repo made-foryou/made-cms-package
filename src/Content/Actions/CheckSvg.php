@@ -9,8 +9,9 @@ use Dom\Node;
 use Dom\ProcessingInstruction;
 use Dom\XMLDocument;
 use DOMException;
-use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Made\CmsPackage\Content\Enums\SvgRefusal;
+use Made\CmsPackage\Content\Exceptions\SvgRefused;
 use ValueError;
 
 final class CheckSvg
@@ -53,27 +54,27 @@ final class CheckSvg
      *
      * @return string the drawing as the check read it, in UTF-8
      *
-     * @throws ValidationException keyed by "file"
+     * @throws SvgRefused
      */
     public function handle(string $contents): string
     {
         if (! $this->inUtf8($contents)) {
-            throw self::refusal('svg_encoding');
+            throw SvgRefused::because(SvgRefusal::Encoding);
         }
 
         $document = $this->parse($contents);
         $root = $document->documentElement;
 
         if ($root === null || $root->localName !== 'svg' || $root->namespaceURI !== self::SVG) {
-            throw self::refusal('unreadable');
+            throw SvgRefused::because(SvgRefusal::Unreadable);
         }
 
         // The DOCTYPE drawing programs write is harmless; one with declarations of its own can define entities.
         if (trim((string) $document->doctype?->internalSubset) !== '' || ! $this->draws($document)) {
-            throw self::refusal('svg_unsafe');
+            throw SvgRefused::because(SvgRefusal::Unsafe);
         }
 
-        return $document->saveXml() ?: throw self::refusal('unreadable');
+        return $document->saveXml() ?: throw SvgRefused::because(SvgRefusal::Unreadable);
     }
 
     /**
@@ -101,7 +102,7 @@ final class CheckSvg
             // declaration says, as a browser reads it.
             return XMLDocument::createFromString($contents, LIBXML_NONET, 'UTF-8');
         } catch (DOMException|ValueError) {
-            throw self::refusal('unreadable');
+            throw SvgRefused::because(SvgRefusal::Unreadable);
         } finally {
             libxml_clear_errors();
             libxml_use_internal_errors($previous);
@@ -178,10 +179,5 @@ final class CheckSvg
         }
 
         return preg_match('/url\(\s*+[\'"]?+\s*+(?!#)/', $css) !== 1;
-    }
-
-    private static function refusal(string $error): ValidationException
-    {
-        return ValidationException::withMessages(['file' => (string) __('made-cms-package::media.errors.'.$error)]);
     }
 }

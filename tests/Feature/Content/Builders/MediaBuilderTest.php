@@ -56,6 +56,15 @@ it('returns the photos that were scaled down, and those of them without a thumbn
         ->and(Media::query()->withoutThumbnail()->pluck('id')->all())->toBe([$withoutThumbnail->id]);
 });
 
+it('returns the drawings of the library', function (): void {
+    $first = Media::factory()->create(['mime' => 'image/svg+xml', 'original_path' => null, 'thumb_path' => null]);
+    $second = Media::factory()->create(['mime' => 'image/svg+xml', 'original_path' => null, 'thumb_path' => null]);
+    Media::factory()->create();
+    Media::factory()->document()->create();
+
+    expect(Media::query()->drawings()->orderBy('id')->pluck('id')->all())->toBe([$first->id, $second->id]);
+});
+
 it('finds files by their name or alt text, whatever the capitals', function (): void {
     $byName = Media::factory()->create(['name' => 'teamfoto-merwestad-4']);
     $byAlt = Media::factory()->withAlt('Het Merwestad-team op het veld')->create(['name' => 'veld']);

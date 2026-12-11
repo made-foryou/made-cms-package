@@ -9,6 +9,7 @@ use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Content\Data\CheckedMedia;
 use Made\CmsPackage\Content\Enums\MediaKind;
+use Made\CmsPackage\Content\Exceptions\SvgRefused;
 
 final class CheckUploadedMedia
 {
@@ -56,7 +57,11 @@ final class CheckUploadedMedia
         }
 
         if ($mime === self::SVG) {
-            $drawing = CheckSvg::run((string) file_get_contents($path));
+            try {
+                $drawing = CheckSvg::run((string) file_get_contents($path));
+            } catch (SvgRefused $refused) {
+                throw self::refusal($refused->reason->value);
+            }
 
             return new CheckedMedia($mime, MediaKind::fromMime($mime), $extension, strlen($drawing), $drawing);
         }

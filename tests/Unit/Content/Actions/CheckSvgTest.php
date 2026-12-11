@@ -2,22 +2,25 @@
 
 declare(strict_types=1);
 
-use Illuminate\Validation\ValidationException;
 use Made\CmsPackage\Content\Actions\CheckSvg;
+use Made\CmsPackage\Content\Exceptions\SvgRefused;
 
 function svgDrawing(string $body, string $attributes = ''): string
 {
     return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 10 10"'.$attributes.'>'.$body.'</svg>';
 }
 
+/**
+ * The message an editor gets for the refusal of the drawing, or null when it is taken.
+ */
 function svgRefusal(string $contents): ?string
 {
     try {
         CheckSvg::run($contents);
 
         return null;
-    } catch (ValidationException $exception) {
-        return $exception->errors()['file'][0] ?? '';
+    } catch (SvgRefused $refused) {
+        return __('made-cms-package::media.errors.'.$refused->reason->value);
     }
 }
 

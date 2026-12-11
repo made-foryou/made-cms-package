@@ -64,6 +64,14 @@ final class MediaBuilder extends Builder
     }
 
     /**
+     * The svgs of the library, which the library stores as the check read them (CheckSvg).
+     */
+    public function drawings(): self
+    {
+        return $this->where('mime', 'image/svg+xml');
+    }
+
+    /**
      * The photos that were scaled down but whose narrower sizes were not made yet.
      */
     public function withoutVariants(): self

@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Made\CmsPackage\Content\Actions\ListPlannedArticles;
 use Made\CmsPackage\Content\Data\PlannedArticleDescription;
+use Made\CmsPackage\Content\Models\Category;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Tests\Fixtures\Collections\Valid\News;
@@ -41,7 +42,7 @@ it('lists an article taken off the site that is planned again, and no other arti
     expect(array_map(fn (PlannedArticleDescription $article): int => $article->id, ListPlannedArticles::run(new News)))->toBe([$again->id]);
 });
 
-it('gives only the title, the moment and the photo, never the text', function (): void {
+it('gives only the title, the moment, the photo and the category, never the text', function (): void {
     Storage::fake('public');
     $photo = Media::factory()->withAlt('De sporthal')->create(['path' => 'media/01k9/sporthal.webp', 'width' => 1600, 'height' => 1000]);
     Page::factory()->article($this->overview)->scheduledAt($this->moment)->withPhoto($photo)
@@ -50,7 +51,7 @@ it('gives only the title, the moment and the photo, never the text', function ()
 
     $planned = ListPlannedArticles::run(new News)[0];
 
-    expect(array_keys(get_object_vars($planned)))->toBe(['id', 'title', 'publishAt', 'photo'])
+    expect(array_keys(get_object_vars($planned)))->toBe(['id', 'title', 'publishAt', 'photo', 'category'])
         ->and($planned->title)->toBe('De *najaarscompetitie*')
         ->and($planned->photo['url'] ?? null)->toBe(Storage::disk('public')->url('media/01k9/sporthal.webp'))
         ->and($planned->photo['alt'] ?? null)->toBe('De sporthal');
@@ -69,4 +70,29 @@ it('finds the photos of every planned article at once', function (): void {
 
     expect(array_filter($planned, fn (PlannedArticleDescription $article): bool => $article->photo !== null))->toHaveCount(3)
         ->and($media)->toHaveCount(1);
+});
+
+it('gives each planned article its category', function (): void {
+    $youth = Category::factory()->named('Jeugd')->create();
+    Page::factory()->article($this->overview)->scheduledAt($this->moment)->create(['category_id' => $youth->id]);
+    Page::factory()->article($this->overview)->scheduledAt($this->moment->addDay())->create();
+
+    $planned = ListPlannedArticles::run(new News);
+
+    expect($planned[0]->category?->id)->toBe($youth->id)
+        ->and($planned[0]->category?->slug)->toBe('jeugd')
+        ->and($planned[0]->category?->name)->toBe('Jeugd')
+        ->and($planned[1]->category)->toBeNull();
+});
+
+it('lists the planned articles of one category, and all of them for a category that is not there', function (): void {
+    $youth = Category::factory()->named('Jeugd')->create();
+    $camp = Page::factory()->article($this->overview)->scheduledAt($this->moment)->create(['category_id' => $youth->id]);
+    $other = Page::factory()->article($this->overview)->scheduledAt($this->moment->addDay())->create();
+
+    $ids = fn (?string $category): array => array_map(fn (PlannedArticleDescription $article): int => $article->id, ListPlannedArticles::run(new News, $category));
+
+    expect($ids('jeugd'))->toBe([$camp->id])
+        ->and($ids('weg'))->toBe([$camp->id, $other->id])
+        ->and($ids(null))->toBe([$camp->id, $other->id]);
 });

@@ -161,6 +161,18 @@ it('offers to set up categories while there are none, and to manage them once th
         ->not->toContain('Categorieën instellen');
 });
 
+it('manages the categories from the window Categorie once there are articles, not beside the heading', function (): void {
+    useCollections();
+    Page::factory()->article(newsOverview())->at('/nieuws/kamp')->create();
+    Category::factory()->named('Jeugd')->create();
+
+    $html = newsScreen();
+
+    expect(str($html)->after('data-filter-popover="category"')->before('</details>')->value())
+        ->toContain('<a class="tekstlink klein" href="/made-cms/news/categories">Categorieën beheren</a>')
+        ->and(str($html)->after('<h2 id="made-cms-alle">')->before('</div>')->value())->not->toContain('Categorieën beheren');
+});
+
 it('offers a new article once a page lists the articles, also while that page is a draft', function (): void {
     useCollections();
     Page::factory()->at('/nieuws')->create(['title' => 'Nieuws', 'slug' => 'nieuws', 'type' => 'nieuwsoverzicht']);
@@ -395,6 +407,80 @@ describe('with articles', function (): void {
         'a round that is none' => ['?shown=abc'],
         'too many rounds' => ['?shown=999999999'],
     ]);
+});
+
+describe('with categories', function (): void {
+    beforeEach(function (): void {
+        useCollections();
+        $this->overview = newsOverview();
+        $this->club = Category::factory()->named('Clubnieuws')->atPosition(0)->create();
+        $this->youth = Category::factory()->named('Jeugd')->atPosition(1)->create();
+        $this->camp = liveArticle($this->overview, 'kamp', 'Zomerkamp', CarbonImmutable::parse('2026-10-15 12:00'));
+        $this->camp->update(['category_id' => $this->youth->id]);
+        $this->evening = liveArticle($this->overview, 'ledenavond', 'Ledenavond', CarbonImmutable::parse('2026-10-10 12:00'));
+        $this->evening->update(['category_id' => $this->club->id]);
+        $this->loose = liveArticle($this->overview, 'los', 'Los bericht', CarbonImmutable::parse('2026-10-05 12:00'));
+    });
+
+    it('offers the categories in their order with their articles, Zonder categorie last', function (): void {
+        $window = str(newsScreen())->after('data-filter-popover="category"')->before('</details>')->value();
+        preg_match_all('/name="category\[\]" value="([^"]+)"><span class="tagkeuze-naam">([^<]+)<\/span><span class="tagkeuze-aantal">(\d+)/', $window, $options);
+
+        expect($window)->toContain('<summary class="filter"><span data-swap="filter-label-category">Categorie</span>')
+            ->and($options[1])->toBe(['clubnieuws', 'jeugd', 'no_category'])
+            ->and($options[2])->toBe(['Clubnieuws', 'Jeugd', 'Zonder categorie'])
+            ->and($options[3])->toBe(['1', '1', '1']);
+    });
+
+    it('leaves Zonder categorie out while every article has a category', function (): void {
+        $this->loose->update(['category_id' => $this->club->id]);
+
+        expect(str(newsScreen())->after('data-filter-popover="category"')->before('</details>')->value())
+            ->not->toContain('no_category');
+    });
+
+    it('finds the articles of a category, or without one, with a chip and the name in the window', function (): void {
+        $html = newsScreen('?category[]=jeugd&category[]=no_category');
+        $list = str($html)->after('data-swap="list"')->value();
+
+        expect(articleTitlesIn($list))->toBe(['Zomerkamp', 'Los bericht'])
+            ->and($html)->toContain('<span data-swap="filter-label-category">Categorie: 2 gekozen</span>')
+            ->and($list)->toContain('<a class="filterchip" href="/made-cms/news?category%5B%5D=no_category" aria-label="Filter Jeugd weghalen" data-filter-link>Jeugd')
+            ->toContain('<a class="filterchip" href="/made-cms/news?category%5B%5D=jeugd" aria-label="Filter Zonder categorie weghalen" data-filter-link>Zonder categorie')
+            ->and(newsScreen('?category[]=jeugd'))->toContain('<span data-swap="filter-label-category">Categorie: Jeugd</span>');
+    });
+
+    it('finds an article by the name of its category, and says so in the search field', function (): void {
+        $html = newsScreen('?q=clubnieuws');
+
+        expect(articleTitlesIn(str($html)->after('data-swap="list"')->value()))->toBe(['Ledenavond'])
+            ->and($html)->toContain('placeholder="Zoek op titel, adres of categorie"');
+    });
+
+    it('names the category in the row, a link that turns its filter on and off', function (): void {
+        expect(articleRow(newsScreen(), $this->camp))
+            ->toContain('<a class="boomrij-tag" id="made-cms-bericht-'.$this->camp->id.'-categorie" href="/made-cms/news?category%5B%5D=jeugd" title="Filter op Jeugd" data-filter-link>Jeugd</a>')
+            ->and(articleRow(newsScreen('?category[]=jeugd'), $this->camp))
+            ->toContain('<a class="boomrij-tag aan" id="made-cms-bericht-'.$this->camp->id.'-categorie" href="/made-cms/news" title="Filter op Jeugd weghalen" data-filter-link>Jeugd</a>')
+            ->and(articleRow(newsScreen(), $this->loose))->not->toContain('boomrij-tag');
+    });
+
+    it('never refuses a category that is gone', function (): void {
+        $html = newsScreen('?category[]=weg');
+
+        expect($html)->toContain('<span data-swap="filter-label-category">Categorie</span>')
+            ->and(articleTitlesIn(str($html)->after('data-swap="list"')->value()))->toBe(['Zomerkamp', 'Ledenavond', 'Los bericht']);
+    });
+});
+
+it('has no window Categorie and searches no category without categories', function (): void {
+    useCollections();
+    liveArticle(newsOverview(), 'kamp', 'Zomerkamp', CarbonImmutable::parse('2026-10-15 12:00'));
+    $html = newsScreen();
+
+    expect($html)->not->toContain('data-filter-popover="category"')
+        ->toContain('placeholder="Zoek op titel of adres"')
+        ->not->toContain('boomrij-tag');
 });
 
 describe('in rounds', function (): void {

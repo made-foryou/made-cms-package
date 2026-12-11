@@ -33,6 +33,7 @@ use Made\CmsPackage\Content\Enums\HitOutcome;
 use Made\CmsPackage\Content\Enums\RedirectType;
 use Made\CmsPackage\Content\Enums\VisitSource;
 use Made\CmsPackage\Content\Models\AddressHit;
+use Made\CmsPackage\Content\Models\Category;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\NotFoundPath;
@@ -202,7 +203,13 @@ class DatabaseSeeder extends Seeder
         // "Najaarscompetitie" is planned. On the site (MADE-249) Nieuws lists the four live articles three to a page,
         // with "Najaarscompetitie" and its photo above them as "Binnenkort"; the draft never shows. "Merwestad 1
         // kampioen" is featured (MADE-250), so it stands above the newer "De *open* dag" on Nieuws, while the strip
-        // "Laatste nieuws" on the home keeps the newest first.
+        // "Laatste nieuws" on the home keeps the newest first. Categories (MADE-251): Clubnieuws, Jeugd and Competitie
+        // have articles, Sponsors has none, so the site leaves it out of its filter, and "Nieuwe tafels in de zaal" has
+        // no category.
+        $club = Category::factory()->named('Clubnieuws')->atPosition(0)->create();
+        $youth = Category::factory()->named('Jeugd')->atPosition(1)->create();
+        $competition = Category::factory()->named('Competitie')->atPosition(2)->create();
+        Category::factory()->named('Sponsors')->atPosition(3)->create();
         $news = Page::factory()->published()->atPosition(8)->at('/nieuws')->withStrips([
             $this->strip('hero', ['kop' => 'Nieuws', 'intro' => '<p>Wat er speelt bij de club.</p>']),
         ])->create(['title' => 'Nieuws', 'slug' => 'nieuws', 'type' => 'nieuwsoverzicht']);
@@ -214,7 +221,7 @@ class DatabaseSeeder extends Seeder
                         .'<p>Onze trainers laten zien hoe je een bal met effect slaat, en wie wil speelt een partijtje tegen een van de teams. '
                         .'Kinderen vanaf acht jaar zijn welkom, net als hun ouders. De koffie staat klaar vanaf tien uur.</p>',
                 ]),
-            ])->create(['title' => 'De *open* dag', 'slug' => 'open-dag', 'summary' => 'Op zaterdag 14 maart staat de zaal open voor iedereen die een balletje wil slaan.']);
+            ])->create(['title' => 'De *open* dag', 'slug' => 'open-dag', 'summary' => 'Op zaterdag 14 maart staat de zaal open voor iedereen die een balletje wil slaan.', 'category_id' => $club->id]);
         Page::factory()->article($news)->published()->featured()->at('/nieuws/kampioen')->byAuthor($this->editor, shown: false)
             ->datedAt(now()->subWeeks(2)->setTime(21, 30))->withStrips([
                 $this->strip('tekst', [
@@ -226,7 +233,7 @@ class DatabaseSeeder extends Seeder
                     'kop' => ['text' => 'Na een spannende laatste avond', 'tag' => 'h2', 'style' => 'h2'],
                     'tekst' => '<p>Merwestad 1 werd kampioen in de derde divisie en speelt volgend seizoen een klasse hoger. Het feest is op vrijdag.</p>',
                 ]),
-            ])->create(['title' => 'Merwestad 1 kampioen', 'slug' => 'kampioen']);
+            ])->create(['title' => 'Merwestad 1 kampioen', 'slug' => 'kampioen', 'category_id' => $competition->id]);
         Page::factory()->article($news)->published()->at('/nieuws/nieuwe-tafels')->byAuthor($this->editor)
             ->datedAt(now()->subWeeks(5)->setTime(19, 0))->withStrips([
                 $this->strip('tekst', [
@@ -240,20 +247,20 @@ class DatabaseSeeder extends Seeder
                     'kop' => ['text' => 'Drie dagen tafeltennis', 'tag' => 'h2', 'style' => 'h2'],
                     'tekst' => '<p>In de herfstvakantie ging de jeugd drie dagen op kamp. Er werd getraind, gezwommen en tot laat gespeeld.</p>',
                 ]),
-            ])->create(['title' => 'Jeugdkamp in de herfstvakantie', 'slug' => 'jeugdkamp']);
+            ])->create(['title' => 'Jeugdkamp in de herfstvakantie', 'slug' => 'jeugdkamp', 'category_id' => $youth->id]);
         Page::factory()->article($news)->at('/nieuws/najaarscompetitie')->byAuthor($this->editor)->withPhoto($photo)
             ->scheduledAt(now()->addDays(4)->setTime(9, 0), $this->editor)->withDraft([
                 $this->strip('tekst', [
                     'kop' => ['text' => 'Zes teams doen mee', 'tag' => 'h2', 'style' => 'h2'],
                     'tekst' => '<p>In september begint de najaarscompetitie. Merwestad speelt met zes teams.</p>',
                 ]),
-            ])->create(['title' => 'Najaarscompetitie', 'slug' => 'najaarscompetitie', 'updated_by' => $this->editor]);
+            ])->create(['title' => 'Najaarscompetitie', 'slug' => 'najaarscompetitie', 'updated_by' => $this->editor, 'category_id' => $competition->id]);
         Page::factory()->article($news)->at('/nieuws/zomertoernooi')->byAuthor($this->editor)->withPhoto($tournament)->withDraft([
             $this->strip('tekst', [
                 'kop' => ['text' => 'Schrijf je in', 'tag' => 'h2', 'style' => 'h2'],
                 'tekst' => '<p>Het zomertoernooi is in juli, voor leden en hun vrienden.</p>',
             ]),
-        ])->create(['title' => 'Zomertoernooi', 'slug' => 'zomertoernooi', 'summary' => 'In juli spelen leden en hun vrienden het zomertoernooi.']);
+        ])->create(['title' => 'Zomertoernooi', 'slug' => 'zomertoernooi', 'summary' => 'In juli spelen leden en hun vrienden het zomertoernooi.', 'category_id' => $club->id]);
 
         // The factories write the strips without the Actions, so the library learns from them where its photo is.
         RebuildMediaUsage::run();

@@ -88,6 +88,7 @@ class Page extends Model
         'author_shown',
         'summary',
         'photo_id',
+        'category_id',
         'position',
         'in_menu',
         'hidden',

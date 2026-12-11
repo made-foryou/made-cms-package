@@ -11,7 +11,8 @@
     The overview page of the news (MADE-249) shows its own strips and below them the articles the route hands it
     ($news, a paginator of Http\Site\Article): on its first page the planned ones as "Binnenkort" (title, moment and
     photo, never a link), then a card per article, a featured one (MADE-250) first and marked, and the way to the newer
-    and the older articles.
+    and the older articles. Above the list a pill per category that has articles filters it (MADE-251, ?categorie=,
+    Http\Site\Category), and an article names its category, a link to the list filtered on it.
 --}}
 @php
     $showMenus = app(\Made\CmsPackage\Content\Menus\Menus::class)->has('footer');
@@ -21,6 +22,7 @@
     $current = $article?->overview['id'] ?? $page->id;
     $news ??= null;
     $planned ??= [];
+    $categories = array_values(array_filter($categories ?? [], static fn (\Made\CmsPackage\Http\Site\Category $category): bool => $category->articles > 0));
 @endphp
 <!DOCTYPE html>
 <html lang="nl">
@@ -68,6 +70,11 @@
         .nieuws__datum, .nieuws__binnenkort { color: #5e5b4f; font-size: .9em; }
         .nieuws__uitgelicht { margin-right: .6em; color: #b4532a; font-size: .9em; font-weight: 600; }
         .nieuws__paginas { display: flex; gap: 1.2em; margin: 2em 0; }
+        .nieuws__filter ul { display: flex; flex-wrap: wrap; gap: .5em; margin: 0 0 1.5em; padding: 0; list-style: none; }
+        .nieuws__filter a { display: inline-block; padding: .3em .9em; border: 1px solid #dedbcd; border-radius: 999px; color: inherit; text-decoration: none; }
+        .nieuws__filter a[aria-current="page"] { border-color: #b4532a; background: #b4532a; color: #fff; }
+        .nieuws__categorie { margin-right: .6em; color: #b4532a; font-size: .9em; font-weight: 600; text-decoration: none; }
+        .bericht__gegevens .nieuws__categorie { margin-right: 0; }
         .menu [aria-current="page"] { font-weight: 700; }
     </style>
 </head>
@@ -107,6 +114,9 @@
                 @endif
                 <h1 class="bericht__titel"><x-made-cms::emphasis :text="$article->title" /></h1>
                 <p class="bericht__gegevens">
+                    @if ($article->category !== null)
+                        @if ($article->category['href'] !== null)<a class="nieuws__categorie" href="{{ $article->category['href'] }}">{{ $article->category['name'] }}</a>@else<span class="nieuws__categorie">{{ $article->category['name'] }}</span>@endif ·
+                    @endif
                     @if ($article->date !== null)
                         <time datetime="{{ $article->date->toIso8601String() }}">{{ $article->date->locale('nl')->isoFormat('D MMMM YYYY') }}</time> ·
                     @endif
@@ -137,6 +147,9 @@
                                 @if ($soon->photo !== null)
                                     <img class="nieuws__foto" src="{{ $soon->photo['url'] }}" @if ($soon->photo['srcset'] !== null) srcset="{{ $soon->photo['srcset'] }}" sizes="(min-width: 800px) 240px, 100vw" @endif alt="{{ $soon->photo['alt'] }}" width="{{ $soon->photo['width'] }}" height="{{ $soon->photo['height'] }}" loading="lazy">
                                 @endif
+                                @if ($soon->category !== null)
+                                    <span class="nieuws__categorie">{{ $soon->category['name'] }}</span>
+                                @endif
                                 <h3 class="nieuws__titel"><x-made-cms::emphasis :text="$soon->title" /></h3>
                                 <p class="nieuws__binnenkort">Verschijnt op <time datetime="{{ $soon->date->toIso8601String() }}">{{ $soon->date->locale('nl')->isoFormat('D MMMM [om] HH:mm') }}</time></p>
                             </li>
@@ -147,6 +160,16 @@
 
             <section aria-labelledby="berichten">
                 <h2 id="berichten">Berichten</h2>
+                @if ($categories !== [])
+                    <nav class="nieuws__filter" aria-label="Filter op categorie">
+                        <ul>
+                            <li><a href="{{ $news->path() }}"{!! collect($categories)->contains('current', true) ? '' : ' aria-current="page"' !!}>Alle</a></li>
+                            @foreach ($categories as $category)
+                                <li><a href="{{ $category->href }}"{!! $category->current ? ' aria-current="page"' : '' !!}>{{ $category->name }}</a></li>
+                            @endforeach
+                        </ul>
+                    </nav>
+                @endif
                 @if ($news->isEmpty())
                     <p>Nog geen berichten.</p>
                 @else
@@ -158,6 +181,9 @@
                                 @endif
                                 @if ($item->featured)
                                     <span class="nieuws__uitgelicht">Uitgelicht</span>
+                                @endif
+                                @if ($item->category !== null && $item->category['href'] !== null)
+                                    <a class="nieuws__categorie" href="{{ $item->category['href'] }}">{{ $item->category['name'] }}</a>
                                 @endif
                                 @if ($item->date !== null)
                                     <time class="nieuws__datum" datetime="{{ $item->date->toIso8601String() }}">{{ $item->date->locale('nl')->isoFormat('D MMMM YYYY') }}</time>

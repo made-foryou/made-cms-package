@@ -12,6 +12,7 @@ use Made\CmsPackage\Content\Data\NewArticle;
 use Made\CmsPackage\Content\Data\NewPage;
 use Made\CmsPackage\Content\Exceptions\ArticlePhotoRefused;
 use Made\CmsPackage\Content\Exceptions\ArticleSummaryTooLong;
+use Made\CmsPackage\Content\Exceptions\CategoryNotFound;
 use Made\CmsPackage\Content\Exceptions\InvalidPageSlug;
 use Made\CmsPackage\Content\Exceptions\OverviewPageMissing;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
@@ -31,11 +32,12 @@ final class CreateArticle
     /**
      * Creates an article as a draft under the page that lists the articles of its collection, at the address of that
      * page plus its slug, written by the editor who creates it, with the strips its collection starts with, and its
-     * photo and summary when the editor gave them. It is the one way an article comes to be.
+     * category, photo and summary when the editor gave them. It is the one way an article comes to be.
      *
      * Everything happens in one transaction, all or nothing. CreatePage makes the page and its address, as for any
      * page; the page then becomes an article and is saved at once, because ChangeDraft and UpdateArticleListing read
-     * the row again and UpdateArticleListing refuses a page that is no article. The draft comes from StartDraft and the
+     * the row again and UpdateArticleListing refuses a page that is no article; CheckArticleCategory reads the category
+     * after the article, as every change of a category locks. The draft comes from StartDraft and the
      * photo and the summary from UpdateArticleListing, so their rules are never a second copy. PageCreated waits for
      * the commit and then holds the article.
      *
@@ -47,6 +49,7 @@ final class CreateArticle
      * @throws PagePathTaken
      * @throws ArticleSummaryTooLong
      * @throws ArticlePhotoRefused when the file is gone, is no image or is an svg
+     * @throws CategoryNotFound when the category is gone or of another collection
      */
     public function handle(NewArticle $new): Page
     {
@@ -63,8 +66,11 @@ final class CreateArticle
                     editorId: $new->editorId,
                 ));
 
+                CheckArticleCategory::run($collection->key(), $new->categoryId);
+
                 $article->collection = $collection->key();
                 $article->author_id = $new->editorId;
+                $article->category_id = $new->categoryId;
                 $article->save();
 
                 StartDraft::run($article, $collection, $new->editorId);

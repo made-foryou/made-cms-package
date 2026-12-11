@@ -7,6 +7,7 @@ use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\CreateArticle;
 use Made\CmsPackage\Content\Data\NewArticle;
+use Made\CmsPackage\Content\Models\Category;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Tests\Fixtures\Collections\InlineCollection;
@@ -30,9 +31,9 @@ function newArticleScreen(array $session = []): string
 /**
  * An article the steps just created, as CreateArticle makes it.
  */
-function createdArticle(?int $photoId = null, ?string $summary = null): Page
+function createdArticle(?int $photoId = null, ?string $summary = null, ?int $categoryId = null): Page
 {
-    return CreateArticle::run(new NewArticle('nieuws', 'De *open* dag', null, $photoId, $summary, test()->editor->id));
+    return CreateArticle::run(new NewArticle('nieuws', 'De *open* dag', null, $photoId, $summary, $categoryId, test()->editor->id));
 }
 
 it('opens Nieuw bericht at its own address', function (): void {
@@ -92,6 +93,47 @@ it('asks the title and the address, then the photo and the summary, in two steps
         ->toContain('<button type="submit" class="knop" data-slot="share-save">Bericht aanmaken</button>')
         ->toContain('Je maakt een concept. Bezoekers zien nog niets.')
         ->not->toContain('Categorie');
+});
+
+it('asks the category in the first step, the one used most chosen and none last', function (): void {
+    $club = Category::factory()->named('Clubnieuws')->atPosition(1)->create();
+    $youth = Category::factory()->named('Jeugd')->atPosition(2)->create();
+    Page::factory()->article($this->overview)->inCategory($youth)->count(2)->create();
+    Page::factory()->article($this->overview)->inCategory($club)->create();
+
+    $html = newArticleScreen();
+    $step = str($html)->between('data-stap="1"', 'data-stap="2"')->toString();
+    preg_match_all('/<input type="radio" name="category" value="([^"]*)"( checked)?>\s*<span>([^<]*)<\/span>/', $step, $choices);
+
+    expect($step)
+        ->toContain('<legend>Categorie</legend>')
+        ->toContain('Bezoekers zien de categorie bij het bericht. Jeugd staat voor, omdat je die het meest gebruikt. Veranderen kan later altijd nog.')
+        ->and($choices[1])->toBe([(string) $club->id, (string) $youth->id, 'none'])
+        ->and($choices[3])->toBe(['Clubnieuws', 'Jeugd', 'Geen categorie'])
+        ->and($choices[2])->toBe(['', ' checked', '']);
+});
+
+it('chooses the first category while none has articles, without saying it is used most', function (): void {
+    $club = Category::factory()->named('Clubnieuws')->atPosition(1)->create();
+    Category::factory()->named('Jeugd')->atPosition(2)->create();
+
+    expect(newArticleScreen())
+        ->toContain('<input type="radio" name="category" value="'.$club->id.'" checked>')
+        ->toContain('Bezoekers zien de categorie bij het bericht. Veranderen kan later altijd nog.')
+        ->not->toContain('omdat je die het meest gebruikt');
+});
+
+it('keeps the category the editor chose after a refusal, and its error in the first step', function (): void {
+    Category::factory()->named('Clubnieuws')->create();
+    $this->actingAs($this->editor, 'made-cms')->from('/made-cms/news/new')
+        ->post('made-cms/news', ['title' => 'Open dag', 'category' => 'none', 'summary' => str_repeat('a', 156)]);
+
+    expect(newArticleScreen())->toContain('<input type="radio" name="category" value="none" checked>');
+
+    $this->from('/made-cms/news/new')->post('made-cms/news', ['title' => 'Open dag', 'category' => (string) missingId()]);
+
+    expect(str(newArticleScreen())->between('data-stap="1"', 'data-stap="2"')->toString())
+        ->toContain('<p class="veld-fout" id="made-cms-category-fout">Die categorie is er niet meer. Kies een andere.</p>');
 });
 
 it('shows a sketch of the article in the list, which follows the title and the summary', function (): void {
@@ -182,6 +224,14 @@ it('shows Klaar once, right after the steps created the article', function (): v
         ->and(strpos($html, 'Nu schrijven op de site'))->toBeLessThan(strpos($html, 'Naar het bericht'))
         ->and(strpos($html, 'Naar het bericht'))->toBeLessThan(strpos($html, '>Later</a>'))
         ->and((string) $this->get('made-cms/news/new')->getContent())->toContain('Hoe heet het bericht?');
+});
+
+it('says on Klaar the category the article got', function (): void {
+    $youth = Category::factory()->named('Jeugd')->create();
+    $article = createdArticle(categoryId: $youth->id);
+
+    expect(newArticleScreen(['made-cms-package.article_created' => $article->id]))
+        ->toContain('“De open dag” staat als concept op /nieuws/de-open-dag, in de categorie Jeugd. Bezoekers zien het pas als je het publiceert of inplant.');
 });
 
 it('says on Klaar what the list misses without a photo or a summary', function (?bool $photo, ?bool $summary, ?string $missing): void {

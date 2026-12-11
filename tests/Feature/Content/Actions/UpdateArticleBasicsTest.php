@@ -8,8 +8,10 @@ use Made\CmsPackage\Content\Actions\UpdateArticleBasics;
 use Made\CmsPackage\Content\Data\ArticleBasics;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Enums\RedirectOrigin;
+use Made\CmsPackage\Content\Exceptions\CategoryNotFound;
 use Made\CmsPackage\Content\Exceptions\NotAnArticle;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
+use Made\CmsPackage\Content\Models\Category;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Redirect;
 
@@ -97,6 +99,38 @@ it('refuses a page of the tree, which has no author', function (): void {
         ->toThrow(NotAnArticle::class)
         ->and(Page::query()->findOrFail($page->id)->author_id)->toBeNull();
 });
+
+it('gives an article another category, or takes it off, with who changed it', function (): void {
+    $youth = Category::factory()->named('Jeugd')->create();
+    $club = Category::factory()->named('Clubnieuws')->create();
+    $editor = Editor::factory()->create();
+    $article = Page::factory()->article($this->overview)->inCategory($youth)->at('/nieuws/open-dag')->create(['title' => 'Open dag', 'slug' => 'open-dag']);
+
+    UpdateArticleBasics::run($article, new ArticleBasics(title: 'Open dag', slug: 'open-dag', authorId: null, authorShown: true, categoryId: $club->id, editorId: $editor->id));
+    $moved = Page::query()->findOrFail($article->id);
+
+    UpdateArticleBasics::run($article, new ArticleBasics(title: 'Open dag', slug: 'open-dag', authorId: null, authorShown: true));
+
+    expect($moved->category_id)->toBe($club->id)
+        ->and($moved->updated_by)->toBe($editor->id)
+        ->and(Page::query()->findOrFail($article->id)->category_id)->toBeNull();
+});
+
+it('refuses a category that is gone or of another collection, and changes nothing', function (Closure $category): void {
+    $youth = Category::factory()->named('Jeugd')->create();
+    $article = Page::factory()->article($this->overview)->inCategory($youth)->at('/nieuws/open-dag')->create(['title' => 'Open dag', 'slug' => 'open-dag']);
+
+    expect(fn () => UpdateArticleBasics::run($article, new ArticleBasics(title: 'Open huis', slug: 'open-dag', authorId: null, authorShown: true, categoryId: $category())))
+        ->toThrow(CategoryNotFound::class);
+
+    $stored = Page::query()->findOrFail($article->id);
+
+    expect($stored->title)->toBe('Open dag')
+        ->and($stored->category_id)->toBe($youth->id);
+})->with([
+    'gone' => [fn (): int => missingId()],
+    'of another collection' => [fn (): int => Category::factory()->inCollection('blog')->create()->id],
+]);
 
 it('writes nothing when nothing changes', function (): void {
     $author = Editor::factory()->create();

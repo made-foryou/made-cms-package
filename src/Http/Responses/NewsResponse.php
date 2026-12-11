@@ -110,10 +110,12 @@ final class NewsResponse
             ], $overview->deleted->pages),
             'keepDays' => (int) config('made-cms-package.pages.keep_deleted_days', 30),
             'treeScript' => LauncherAssetController::url('pages.js'),
-            'categoriesLink' => [
+            // The window Categorie leads to the categories once it is there; beside the heading only without it.
+            'categoriesLink' => $overview->categoryOptions !== [] && $overview->total() > 0 ? null : [
                 'url' => NewsLinks::categories(),
                 'label' => (string) __('made-cms-package::news.categories.'.($overview->categories->isEmpty() ? 'set_up' : 'manage'), [], $locale),
             ],
+            'searchPlaceholder' => self::text($overview->categories->isEmpty() ? 'index.search_placeholder' : 'index.search_placeholder_categories', [], $locale),
         ]);
     }
 
@@ -269,6 +271,7 @@ final class NewsResponse
             'editUrl' => PageLinks::edit($article->id),
             'editLabel' => self::text('index.edit_label', ['title' => $title], $locale),
             'featured' => $article->featured,
+            'category' => self::category($article, $overview, $locale),
             'featuredLabel' => ! $article->featured || $inFeatured
                 ? null
                 : self::text($article->state->isOnSite() ? 'featured.label' : 'featured.label_coming', [], $locale),
@@ -278,6 +281,31 @@ final class NewsResponse
             'starTitle' => $article->featured
                 ? self::text('featured.star_on', [], $locale)
                 : self::text('featured.star_off', ['place' => self::place($overview->overviewPage?->route?->path, $locale)], $locale),
+        ];
+    }
+
+    /**
+     * The label of the category of a row (design 1.1): a link that turns its filter on, or off when it is on; null
+     * without a category.
+     *
+     * @return array{id: string, name: string, url: string, on: bool, title: string}|null
+     */
+    private static function category(ListedArticle $article, NewsOverview $overview, string $locale): ?array
+    {
+        $category = $article->categoryId === null ? null : $overview->categories->find($article->categoryId);
+
+        if ($category === null) {
+            return null;
+        }
+
+        $on = in_array($category->slug, $overview->search->categories, true);
+
+        return [
+            'id' => 'made-cms-bericht-'.$article->id.'-categorie',
+            'name' => $category->name,
+            'url' => NewsAddress::withCategory($overview->search, $category->slug),
+            'on' => $on,
+            'title' => self::text($on ? 'index.category_unfilter' : 'index.category_filter', ['name' => $category->name], $locale),
         ];
     }
 

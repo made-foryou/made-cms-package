@@ -10,10 +10,10 @@ use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Data\Categories;
 use Made\CmsPackage\Content\Data\CategoryName;
 use Made\CmsPackage\Content\Data\CategorySummary;
+use Made\CmsPackage\Http\Cms\CategoryChoice;
 use Made\CmsPackage\Http\Cms\NewsLinks;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
-use Made\CmsPackage\Http\Requests\Content\DeleteCategoryRequest;
 use Made\CmsPackage\Support\Locale;
 
 /**
@@ -142,7 +142,7 @@ final class CategoriesResponse
         $others = array_values(array_filter($categories->all, static fn (CategorySummary $other): bool => $other->id !== $category->id));
         $last = $others === [];
         $options = array_map(static fn (CategorySummary $other): array => ['value' => (string) $other->id, 'label' => $other->name, 'chosen' => false], $others);
-        $options[] = ['value' => DeleteCategoryRequest::NONE, 'label' => $text('none'), 'chosen' => $last];
+        $options[] = ['value' => CategoryChoice::NONE, 'label' => $text('none'), 'chosen' => $last];
         $empty = $category->articles === 0;
 
         return [

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Carbon\CarbonImmutable;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Models\Category;
 use Made\CmsPackage\Content\Models\Page;
 
 beforeEach(function (): void {
@@ -131,4 +132,59 @@ it('shows the newest articles in a strip on the home page', function (): void {
         ->assertSee('data-cms-strip="nieuws"', false)
         ->assertSeeInOrder(['Laatste nieuws', 'href="/nieuws/bericht-1"', 'href="/nieuws/bericht-2"', 'href="/nieuws/bericht-3"'], false)
         ->assertDontSee('href="/nieuws/bericht-4"', false);
+});
+
+it('filters the articles on a category, with a pill for every category that has articles and links that keep it', function (): void {
+    $youth = Category::factory()->named('Jeugd')->atPosition(1)->create();
+    $club = Category::factory()->named('Clubnieuws')->atPosition(0)->create();
+    Category::factory()->named('Sponsors')->atPosition(2)->create();
+    foreach (range(1, 5) as $daysAgo) {
+        workbenchArticle($this->overview, 'bericht-'.$daysAgo, 'Bericht '.$daysAgo, $daysAgo)
+            ->update(['category_id' => $daysAgo === 2 ? $club->id : $youth->id]);
+    }
+
+    $this->get('/nieuws')
+        ->assertOk()
+        ->assertSee('<nav class="nieuws__filter" aria-label="Filter op categorie">', false)
+        ->assertSeeInOrder(['<a href="/nieuws" aria-current="page">Alle</a>', '<a href="/nieuws?categorie=clubnieuws">Clubnieuws</a>', '<a href="/nieuws?categorie=jeugd">Jeugd</a>'], false)
+        ->assertDontSeeText('Sponsors');
+
+    $this->get('/nieuws?categorie=jeugd')
+        ->assertOk()
+        ->assertSee('<a href="/nieuws">Alle</a>', false)
+        ->assertSee('<a href="/nieuws?categorie=jeugd" aria-current="page">Jeugd</a>', false)
+        ->assertSeeInOrder(['Bericht 1', 'Bericht 3', 'Bericht 4'])
+        ->assertDontSeeText('Bericht 2')
+        ->assertSee('<a href="/nieuws?categorie=jeugd&amp;page=2" rel="next">Oudere berichten</a>', false);
+
+    $this->get('/nieuws?categorie=jeugd&page=2')
+        ->assertOk()
+        ->assertSeeText('Bericht 5')
+        ->assertDontSeeText('Bericht 4');
+});
+
+it('names the category of an article, a link to the overview filtered on it', function (): void {
+    $youth = Category::factory()->named('Jeugd')->create();
+    workbenchArticle($this->overview, 'jeugdkamp', 'Jeugdkamp', 1)->update(['category_id' => $youth->id]);
+    workbenchArticle($this->overview, 'los', 'Los bericht', 2);
+
+    $this->get('/nieuws')
+        ->assertOk()
+        ->assertSee('<a class="nieuws__categorie" href="/nieuws?categorie=jeugd">Jeugd</a>', false);
+
+    $this->get('/nieuws/jeugdkamp')
+        ->assertOk()
+        ->assertSee('<a class="nieuws__categorie" href="/nieuws?categorie=jeugd">Jeugd</a>', false);
+
+    $this->get('/nieuws/los')
+        ->assertOk()
+        ->assertDontSee('class="nieuws__categorie"', false);
+});
+
+it('shows no filter without categories', function (): void {
+    workbenchArticle($this->overview, 'open-dag', 'De open dag', 1);
+
+    $this->get('/nieuws')
+        ->assertOk()
+        ->assertDontSee('<nav class="nieuws__filter"', false);
 });

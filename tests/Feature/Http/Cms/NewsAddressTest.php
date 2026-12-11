@@ -84,3 +84,20 @@ it('carries the search and its rounds as hidden fields of a form of its own, and
         ->toBe('/made-cms/news?q=open&status%5B%5D=live&featured=1&shown=100')
         ->and(NewsAddress::carried('nee'))->toBe('/made-cms/news');
 });
+
+it('reads the categories of the address as they come, a single one as a list of one', function (): void {
+    expect(NewsAddress::read(['category' => ['jeugd', 'no_category', ['x']]])->categories)->toBe(['jeugd', 'no_category'])
+        ->and(NewsAddress::read(['category' => 'jeugd'])->categories)->toBe(['jeugd']);
+});
+
+it('writes the categories after the statuses', function (): void {
+    expect(NewsAddress::url(new NewsSearch(states: [ArticleState::Live], featured: true, categories: ['jeugd', NewsSearch::NO_CATEGORY])))
+        ->toBe('/made-cms/news?status%5B%5D=live&category%5B%5D=jeugd&category%5B%5D=no_category&featured=1');
+});
+
+it('turns a category of the search on, or off when it is on, back at the first round', function (): void {
+    $search = new NewsSearch(text: 'kamp', categories: ['clubnieuws']);
+
+    expect(NewsAddress::withCategory($search, 'jeugd'))->toBe('/made-cms/news?q=kamp&category%5B%5D=clubnieuws&category%5B%5D=jeugd')
+        ->and(NewsAddress::withCategory($search, 'clubnieuws'))->toBe('/made-cms/news?q=kamp');
+});

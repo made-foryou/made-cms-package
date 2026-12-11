@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Exceptions\UnknownCollection;
+use Made\CmsPackage\Content\Models\Category;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Http\Site\Article;
 
@@ -37,8 +38,18 @@ it('gives the site an article with the name of its author, its address and the p
             'summary' => 'Honderd bezoekers speelden mee.',
             'words' => 7,
             'featured' => false,
+            'category' => null,
             'overview' => ['id' => $this->overview->id, 'title' => 'Nieuws', 'href' => '/nieuws'],
         ]);
+});
+
+it('gives the category of an article with the address of its overview page filtered on it', function (): void {
+    $youth = Category::factory()->named('Jeugd')->create();
+    $article = Page::factory()->article($this->overview)->published()->create(['category_id' => $youth->id]);
+    $closed = Page::factory()->article(Page::factory()->at('/blog')->create())->create(['category_id' => $youth->id]);
+
+    expect(Article::of($article)->toArray()['category'])->toBe(['key' => 'jeugd', 'name' => 'Jeugd', 'href' => '/nieuws?categorie=jeugd'])
+        ->and(Article::of($closed)->toArray()['category'])->toBe(['key' => 'jeugd', 'name' => 'Jeugd', 'href' => null]);
 });
 
 it('gives no name for an author visitors do not see or who left', function (): void {
@@ -149,6 +160,52 @@ it('gives the featured articles, newest first: all of them, or as many as the si
     expect(array_map(fn (Article $article): int => $article->id, Article::featured()))->toBe([$articles[1]->id, $articles[2]->id, $articles[0]->id])
         ->and(array_map(fn (Article $article): int => $article->id, Article::featured(2)))->toBe([$articles[1]->id, $articles[2]->id])
         ->and(Article::featured(2)[0]->toArray()['featured'])->toBeTrue();
+});
+
+describe('filtered on a category', function (): void {
+    beforeEach(function (): void {
+        useCollections();
+        $this->youth = Category::factory()->named('Jeugd')->create();
+        $this->articles = array_map(fn (int $daysAgo): Page => Page::factory()->article($this->overview)->published()
+            ->datedAt(now()->subDays($daysAgo))->create(['category_id' => $daysAgo % 2 === 1 ? $this->youth->id : null]), [1, 2, 3, 4, 5]);
+    });
+
+    it('gives a page of the articles of the category in the address, which its links keep and nothing else', function (): void {
+        servePages(fn (Page $page) => response()->json(Article::paginate(1)));
+
+        $response = $this->get('/nieuws?categorie=jeugd&page=2&made-cms=preview&utm_source=nieuwsbrief')->assertOk();
+
+        expect(array_column($response->json('data'), 'id'))->toBe([$this->articles[2]->id])
+            ->and($response->json('total'))->toBe(3)
+            ->and($response->json('prev_page_url'))->toBe('/nieuws?categorie=jeugd&page=1')
+            ->and($response->json('next_page_url'))->toBe('/nieuws?categorie=jeugd&page=3');
+    });
+
+    it('filters nothing on a category that is not there, or on a value that is no text', function (string $query): void {
+        servePages(fn (Page $page) => response()->json(Article::paginate(1)));
+
+        $response = $this->get('/nieuws?'.$query.'&page=2')->assertOk();
+
+        expect($response->json('total'))->toBe(5)
+            ->and($response->json('next_page_url'))->toBe('/nieuws?page=3');
+    })->with([
+        'gone' => 'categorie=weg',
+        'a list' => 'categorie[]=jeugd',
+        'empty' => 'categorie=',
+    ]);
+
+    it('never filters the newest or the featured articles', function (): void {
+        $this->articles[1]->forceFill(['featured' => true])->save();
+        servePages(fn (Page $page) => response()->json([
+            'newest' => array_column(array_map(fn (Article $article): array => $article->toArray(), Article::newest(5)), 'id'),
+            'featured' => array_column(array_map(fn (Article $article): array => $article->toArray(), Article::featured()), 'id'),
+        ]));
+
+        $response = $this->get('/nieuws?categorie=jeugd')->assertOk();
+
+        expect($response->json('newest'))->toBe(array_map(fn (Page $page): int => $page->id, $this->articles))
+            ->and($response->json('featured'))->toBe([$this->articles[1]->id]);
+    });
 });
 
 it('names every author of a page of articles at once', function (): void {

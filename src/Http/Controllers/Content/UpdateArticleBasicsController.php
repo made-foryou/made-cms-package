@@ -6,11 +6,13 @@ namespace Made\CmsPackage\Http\Controllers\Content;
 
 use Illuminate\Http\RedirectResponse;
 use Made\CmsPackage\Content\Actions\UpdateArticleBasics;
+use Made\CmsPackage\Content\Exceptions\CategoryNotFound;
 use Made\CmsPackage\Content\Exceptions\InvalidPageSlug;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\PageSlugTooLong;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Http\Cms\CategoryChoice;
 use Made\CmsPackage\Http\Requests\Content\UpdateArticleBasicsRequest;
 use Made\CmsPackage\Http\Responses\ArticleRedirect;
 
@@ -32,6 +34,8 @@ final class UpdateArticleBasicsController
             $request->rejectTakenPath('slug', $taken, 'path_taken_proposed', 'path_taken');
         } catch (PagePathTooLong) {
             $request->reject('slug', 'path_long');
+        } catch (CategoryNotFound) {
+            $request->reject(CategoryChoice::FIELD, 'category_gone');
         }
 
         return ArticleRedirect::basicsSaved($updated);

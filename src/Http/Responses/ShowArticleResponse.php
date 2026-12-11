@@ -11,6 +11,7 @@ use Made\CmsPackage\Access\Data\ScreenEditor;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Data\ArticleSummary;
+use Made\CmsPackage\Content\Data\Categories;
 use Made\CmsPackage\Content\Data\EditableStrip;
 use Made\CmsPackage\Content\Data\EditableStrips;
 use Made\CmsPackage\Content\Data\MediaFile;
@@ -32,6 +33,7 @@ use Made\CmsPackage\Http\Cms\AddressHint;
 use Made\CmsPackage\Http\Cms\ArticleSketch;
 use Made\CmsPackage\Http\Cms\AttentionCard;
 use Made\CmsPackage\Http\Cms\CardWords;
+use Made\CmsPackage\Http\Cms\CategoryChoice;
 use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\GoogleCard;
 use Made\CmsPackage\Http\Cms\NewsLinks;
@@ -86,6 +88,7 @@ final class ShowArticleResponse
      * @param  RestoredVersion|null  $restored  what putting a version back did right before
      * @param  array<int, string>  $names  the names of the author, of the editors who published and of who planned it, by id (NameEditors)
      * @param  PublicationChange|null  $publication  what the card "Publiceren" did right before
+     * @param  Categories  $categories  the categories of its collection (ListCategories); none asks no category
      */
     public static function make(
         Editor $editor,
@@ -116,6 +119,7 @@ final class ShowArticleResponse
         ?RestoredVersion $restored,
         array $names,
         ?PublicationChange $publication,
+        Categories $categories,
     ): Response {
         $words = CardWords::article();
         $state = ArticleState::of($article->status, $article->publish_at);
@@ -145,6 +149,7 @@ final class ShowArticleResponse
                 'url' => NewsLinks::update($article),
                 'title' => $article->title,
                 'slug' => $article->slug,
+                'categories' => self::categories($article, $categories),
                 'writers' => self::writers($article, $writers, $words),
                 'authorShown' => $article->author_shown,
                 'saved' => $basicsSaved,
@@ -156,18 +161,18 @@ final class ShowArticleResponse
             'share' => ShareCard::make($article, $screens, $meta, $share, $folder, $shareSaved, $words),
             'versions' => VersionsCard::make($article, $history, $restored, $names, $words),
             'removal' => RemovalCard::make($article, $removal, $removalStep, $removalChoice, $words),
-            'summary' => self::summary($article, $state, $strips, $names, $stored, $words),
+            'summary' => self::summary($article, $state, $strips, $names, $stored, $categories, $words),
         ], $pages);
     }
 
     /**
      * The column "In het kort" (design 3.1–3.3): where the article stands in one sentence, then its status, when it
-     * appeared or appears, its writer, whether it is featured, its photo and its strips.
+     * appeared or appears, its category while it has one, its writer, whether it is featured, its photo and its strips.
      *
      * @param  array<int, string>  $names
      * @return array{line: string, facts: list<array{label: string, value: string}>, note: string}
      */
-    private static function summary(Page $article, ArticleState $state, EditableStrips $strips, array $names, ?MediaFile $photo, CardWords $words): array
+    private static function summary(Page $article, ArticleState $state, EditableStrips $strips, array $names, ?MediaFile $photo, Categories $categories, CardWords $words): array
     {
         $locale = Locale::launcher();
         $appeared = $article->dated_at ?? $article->published_at;
@@ -177,6 +182,7 @@ final class ShowArticleResponse
         // An article taken off the site keeps the day it appeared, also when it is planned to come back.
         $takenOff = ArticleState::takenOff($article->status, $article->dated_at);
         $dated = [$words->text('summary.dated'), $appeared === null ? $words->text('summary.unknown') : Day::date($appeared, $locale)];
+        $category = $article->category_id === null ? null : $categories->find($article->category_id);
 
         [$line, $when] = match (true) {
             $state === ArticleState::Live => [
@@ -197,6 +203,7 @@ final class ShowArticleResponse
             'facts' => [
                 ['label' => $words->text('summary.state'), 'value' => (string) __('made-cms-package::news.state.'.$state->value, [], $locale)],
                 ['label' => $when[0], 'value' => $when[1]],
+                ...($category === null ? [] : [['label' => $words->text('summary.category'), 'value' => $category->name]]),
                 ['label' => $words->text('summary.author.label'), 'value' => match (true) {
                     $author === null => $words->text('summary.author.none'),
                     $article->author_shown => $author,
@@ -273,6 +280,23 @@ final class ShowArticleResponse
             'summaryLimit' => ArticleSummary::maxLength(),
             'saved' => $saved,
         ];
+    }
+
+    /**
+     * The choice of a category in "De basis" (design 3.1): the categories in their order and "Geen categorie" last, the
+     * one chosen before a refusal, else that of the article; null without a category, so the card asks none.
+     *
+     * @return list<array{value: string, label: string, chosen: bool}>|null
+     */
+    private static function categories(Page $article, Categories $categories): ?array
+    {
+        if ($categories->isEmpty()) {
+            return null;
+        }
+
+        $old = old(CategoryChoice::FIELD);
+
+        return CategoryChoice::options($categories, is_string($old) ? $old : CategoryChoice::value($article->category_id), Locale::launcher());
     }
 
     /**

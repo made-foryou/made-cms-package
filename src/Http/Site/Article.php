@@ -29,13 +29,15 @@ use Made\CmsPackage\Http\Cms\Day;
  * An article as the site shows it, next to its strips (DescribeArticles), with the name of its author: a view prints
  * it, an Inertia page gets toArray() (or the json of it). The date is the moment the article first appeared, in the
  * timezone of the app. Featured is whether it stands at the top of the overview, so a site may draw it apart. The
- * overview is the page it hangs under, for the breadcrumb and the item of the menu; a visitor
- * may follow it only while it is published, so its href is null before.
+ * category has its key, its name and the address of the overview page filtered on it. The overview is the page it
+ * hangs under, for the breadcrumb and the item of the menu; a visitor may follow it, and its category, only while it
+ * is published, so their href is null before.
  *
  * @phpstan-import-type RenderedImage from MediaFile
+ * @phpstan-import-type CategoryLink from CategoryAddress
  *
  * @phpstan-type ArticleOverview array{id: int, title: string, href: string|null}
- * @phpstan-type ArticleArray array{id: int, title: string, href: string|null, date: string|null, author: string|null, photo: RenderedImage|null, summary: string|null, words: int, featured: bool, overview: ArticleOverview|null}
+ * @phpstan-type ArticleArray array{id: int, title: string, href: string|null, date: string|null, author: string|null, photo: RenderedImage|null, summary: string|null, words: int, featured: bool, category: CategoryLink|null, overview: ArticleOverview|null}
  *
  * @implements Arrayable<string, mixed>
  */
@@ -44,6 +46,7 @@ final readonly class Article implements Arrayable, JsonSerializable
     /**
      * @param  string|null  $href  the address of the article; null for a deleted one
      * @param  RenderedImage|null  $photo
+     * @param  CategoryLink|null  $category
      * @param  ArticleOverview|null  $overview
      */
     public function __construct(
@@ -56,6 +59,7 @@ final readonly class Article implements Arrayable, JsonSerializable
         public ?string $summary,
         public int $words,
         public bool $featured,
+        public ?array $category,
         public ?array $overview,
     ) {}
 
@@ -71,10 +75,12 @@ final readonly class Article implements Arrayable, JsonSerializable
     }
 
     /**
-     * One page of the articles visitors see, the featured first and then the newest (ListArticles), as Laravel's paginator: links() for a view,
-     * the json of it for an Inertia page. The page comes from the address (?page=2, or the name the site gives) unless
-     * the site gives one. The links lead to the address of the request without its query, so never to the edit mode;
-     * withQueryString() takes a filter of the site along. A page past the last is empty: the site answers it.
+     * One page of the articles visitors see, the featured first and then the newest (ListArticles), as Laravel's
+     * paginator: links() for a view, the json of it for an Inertia page. The page comes from the address (?page=2, or
+     * the name the site gives) unless the site gives one; the category from ?categorie=, where one that is not there
+     * filters nothing. The links lead to the address of the request with only the category it filtered on, so never to
+     * the edit mode; withQueryString() takes a filter of the site along. A page past the last is empty: the site
+     * answers it.
      *
      * @return LengthAwarePaginator<int, self>
      *
@@ -85,18 +91,26 @@ final readonly class Article implements Arrayable, JsonSerializable
     {
         $list = ListArticles::run(
             app(Collections::class)->firstOrFail(),
-            new ArticleFilter(page: $page ?? Paginator::resolveCurrentPage($pageName), perPage: $perPage, selection: ArticleSelection::Overview),
+            new ArticleFilter(
+                page: $page ?? Paginator::resolveCurrentPage($pageName),
+                perPage: $perPage,
+                selection: ArticleSelection::Overview,
+                category: CategoryAddress::requested(),
+            ),
         );
 
-        return new LengthAwarePaginator(self::named($list->articles), $list->total, $list->perPage, $list->page, [
+        $paginator = new LengthAwarePaginator(self::named($list->articles), $list->total, $list->perPage, $list->page, [
             'path' => '/'.ltrim(request()->path(), '/'),
             'pageName' => $pageName,
         ]);
+
+        return $list->category === null ? $paginator : $paginator->appends(CategoryAddress::PARAMETER, $list->category);
     }
 
     /**
      * The newest articles visitors see, as many as the site asks for: for a strip on another page, such as the home.
-     * Always the newest: a featured article stands first only on the overview.
+     * Always the newest: a featured article stands first only on the overview, and the category of the address never
+     * filters them.
      *
      * @return list<self>
      *
@@ -140,6 +154,7 @@ final readonly class Article implements Arrayable, JsonSerializable
             'summary' => $this->summary,
             'words' => $this->words,
             'featured' => $this->featured,
+            'category' => $this->category,
             'overview' => $this->overview,
         ];
     }
@@ -173,6 +188,7 @@ final readonly class Article implements Arrayable, JsonSerializable
             summary: $article->summary,
             words: $article->words,
             featured: $article->featured,
+            category: CategoryAddress::link($article->category, self::overview($article->overview)['href'] ?? null),
             overview: self::overview($article->overview),
         ), $articles);
     }

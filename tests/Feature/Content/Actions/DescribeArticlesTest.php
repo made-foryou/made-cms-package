@@ -9,6 +9,7 @@ use Made\CmsPackage\Content\Data\ArticleDescription;
 use Made\CmsPackage\Content\Data\EditMode;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Exceptions\NotAnArticle;
+use Made\CmsPackage\Content\Models\Category;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 
@@ -97,4 +98,23 @@ it('describes no articles without asking the database', function (): void {
 
     expect(DescribeArticles::run([]))->toBe([])
         ->and(DB::getQueryLog())->toBe([]);
+});
+
+it('gives each article its category, read at once', function (): void {
+    $youth = Category::factory()->named('Jeugd')->create();
+    $club = Category::factory()->named('Clubnieuws')->create();
+    $articles = Page::factory()->count(3)->article($this->overview)->published()
+        ->sequence(['category_id' => $youth->id], ['category_id' => $club->id], ['category_id' => null])
+        ->create()->all();
+    $articles = Page::query()->whereKey(array_map(fn (Page $page): int => $page->id, $articles))->orderBy('id')->get()->all();
+    DB::enableQueryLog();
+
+    $described = DescribeArticles::run($articles);
+
+    $categories = array_filter(DB::getQueryLog(), fn (array $query): bool => str_contains($query['query'], quoted('cms_categories')));
+
+    expect(array_map(fn (ArticleDescription $article): ?string => $article->category?->name, $described))->toBe(['Jeugd', 'Clubnieuws', null])
+        ->and($described[0]->category?->slug)->toBe('jeugd')
+        ->and($described[0]->category?->id)->toBe($youth->id)
+        ->and($categories)->toHaveCount(1);
 });

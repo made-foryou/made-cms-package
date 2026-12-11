@@ -122,3 +122,42 @@ it('leaves out a size or an alt text of the default it cannot read', function ()
     expect(DescribeShareImage::run(Page::factory()->create())->fallback)
         ->toEqual(new ShareImage('https://example.com/images/deel.jpg', null, null, null));
 });
+
+it('shares the photo of an article without a share image of its own, before the default of the site', function (): void {
+    config(['made-cms-package.meta.share_image' => 'https://cdn.example.net/deel.jpg']);
+    $photo = UploadMedia::run(new UploadedMedia(photo(1600, 840), 'open dag.jpg'));
+    $photo->update(['alt' => 'Bezoekers op de open dag']);
+    $article = Page::factory()->article(newsOverview())->withPhoto($photo)->create();
+
+    $description = DescribeShareImage::run($article);
+
+    expect($description->own)->toBeNull()
+        ->and($description->file)->toBeNull()
+        ->and($description->photo)->toEqual(new ShareImage('https://example.com/storage/'.$photo->path, 1600, 840, 'Bezoekers op de open dag'))
+        ->and($description->shown())->toBe($description->photo);
+});
+
+it('shares the share image of an article before its photo', function (): void {
+    $photo = UploadMedia::run(new UploadedMedia(photo(1600, 840), 'open dag.jpg'));
+    $share = UploadMedia::run(new UploadedMedia(photo(1200, 630), 'deel.jpg'));
+    $article = Page::factory()->article(newsOverview())->withPhoto($photo)->withShareImage($share)->create();
+
+    $description = DescribeShareImage::run($article);
+
+    expect($description->shown()?->url)->toBe('https://example.com/storage/'.$share->path)
+        ->and($description->photo?->url)->toBe('https://example.com/storage/'.$photo->path);
+});
+
+it('passes over a photo of an article a shared link cannot show, and the photo field of a page', function (): void {
+    config(['made-cms-package.meta.share_image' => 'https://cdn.example.net/deel.jpg']);
+    $svg = Media::factory()->create(['kind' => 'image', 'mime' => 'image/svg+xml']);
+    $photo = UploadMedia::run(new UploadedMedia(photo(1600, 840), 'open dag.jpg'));
+
+    $article = DescribeShareImage::run(Page::factory()->article(newsOverview())->withPhoto($svg)->create());
+    $page = DescribeShareImage::run(Page::factory()->create(['photo_id' => $photo->id]));
+
+    expect($article->photo)->toBeNull()
+        ->and($article->shown()?->url)->toBe('https://cdn.example.net/deel.jpg')
+        ->and($page->photo)->toBeNull()
+        ->and($page->shown()?->url)->toBe('https://cdn.example.net/deel.jpg');
+});

@@ -151,7 +151,7 @@ it('shows a sketch of the article in the list, which follows the title and the s
     expect($config['submit'])->toBe('always')
         ->and($config['follow'])->toBe(['title' => 'title', 'description' => 'summary', 'emphasis' => '\*([^\s*](?:[^*]*[^\s*])?)\*'])
         ->and($config['focal'])->toBeTrue()
-        ->and($config['fit'])->toBeNull()
+        ->and($config['fit'])->toMatchArray(['width' => 1200, 'height' => 630])
         ->and($config['value'])->toBeNull();
 });
 
@@ -169,6 +169,15 @@ it('gives the photo field of the media library, with the picker and the crop ste
         ->toContain('/share.js')
         ->and(strpos($html, 'data-media-picker'))->toBeGreaterThan((int) strpos($html, '</form>'))
         ->and(shareConfigIn($html)['texts']['place'])->toBe('Nieuw bericht');
+});
+
+it('says what a shared link shows without a photo, measuring a photo as a link shows it', function (): void {
+    config(['made-cms-package.meta.share_image' => 'http://localhost/standaard.jpg']);
+    $html = newArticleScreen();
+
+    expect($html)->toContain('<span class="melding-tekst">Zonder foto toont een gedeelde link de standaardafbeelding van de site.</span>')
+        ->and(shareConfigIn($html))->toMatchArray(['fallback' => null, 'fallback_notice' => 'default'])
+        ->and(shareConfigIn($html)['fit'])->toMatchArray(['width' => 1200, 'height' => 630]);
 });
 
 it('counts the summary against what Google shows of a description', function (): void {

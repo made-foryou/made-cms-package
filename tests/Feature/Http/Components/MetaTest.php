@@ -2,7 +2,11 @@
 
 declare(strict_types=1);
 
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Storage;
+use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Actions\DescribeShareImage;
+use Made\CmsPackage\Content\Models\Category;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 
@@ -173,3 +177,82 @@ it('writes a name with emphasis without its asterisks, for Google, a shared link
         ->toContain('<meta name="made-cms:page" content="De open dag">')
         ->not->toContain('*');
 });
+
+describe('an article', function (): void {
+    beforeEach(function (): void {
+        $this->writer = Editor::factory()->create(['name' => 'Muriël de Graaf']);
+        $this->category = Category::factory()->create(['name' => 'Jeugd', 'slug' => 'jeugd']);
+    });
+
+    it('tells Google and an app it is an article, when it appeared and was changed, and in which category', function (): void {
+        config(['app.timezone' => 'Europe/Amsterdam']);
+        $article = Page::factory()->article(newsOverview())->published()->datedAt(CarbonImmutable::parse('2026-10-15 08:12:00', 'UTC'))
+            ->byAuthor($this->writer)->inCategory($this->category)->at('/nieuws/open-dag')
+            ->create(['title' => 'De *open* dag', 'summary' => 'Kom kijken.', 'published_at' => CarbonImmutable::parse('2026-10-20 06:30:00', 'UTC')]);
+
+        expect(metaHtml($article))
+            ->toContain('<meta name="robots" content="max-image-preview:large">')
+            ->toContain('<meta property="og:type" content="article">')
+            ->toContain('<meta property="article:published_time" content="2026-10-15T10:12:00+02:00">')
+            ->toContain('<meta property="article:modified_time" content="2026-10-20T08:30:00+02:00">')
+            ->toContain('<meta property="article:section" content="Jeugd">')
+            ->not->toContain('og:type" content="website"')
+            ->and(structuredData(metaHtml($article)))->toBe([
+                '@context' => 'https://schema.org',
+                '@type' => 'Article',
+                'headline' => 'De open dag',
+                'datePublished' => '2026-10-15T10:12:00+02:00',
+                'dateModified' => '2026-10-20T08:30:00+02:00',
+                'author' => [['@type' => 'Person', 'name' => 'Muriël de Graaf']],
+                'publisher' => ['@type' => 'Organization', 'name' => 'TTV Merwestad Dordrecht'],
+                'mainEntityOfPage' => 'https://ttvmerwestad.nl/nieuws/open-dag',
+            ]);
+    });
+
+    it('leaves out an author the editor hid, the dates of an article that never appeared and the section without a category', function (): void {
+        $article = Page::factory()->article(newsOverview())->byAuthor($this->writer, shown: false)->at('/nieuws/concept')->create(['title' => 'Concept']);
+
+        $html = metaHtml($article);
+
+        expect($html)->not->toContain('article:published_time')
+            ->not->toContain('article:modified_time')
+            ->not->toContain('article:section')
+            ->and(structuredData($html))->not->toHaveKeys(['author', 'datePublished', 'dateModified'])
+            ->toMatchArray(['publisher' => ['@type' => 'Organization', 'name' => 'TTV Merwestad Dordrecht']]);
+    });
+
+    it('gives the image a shared link shows, and keeps a headline within the 110 characters Google reads', function (): void {
+        Storage::fake('public', ['url' => '/storage']);
+        $photo = Media::factory()->create();
+        $article = Page::factory()->article(newsOverview())->published()->withPhoto($photo)->at('/nieuws/lang')
+            ->create(['title' => str_repeat('Tafeltennis ', 12)]);
+
+        $data = structuredData(metaHtml($article));
+
+        expect($data['image'] ?? null)->toBe([DescribeShareImage::run($article)->shown()?->url])
+            ->and(mb_strlen((string) ($data['headline'] ?? '')))->toBeLessThanOrEqual(110)
+            ->and($data['headline'] ?? '')->toEndWith('…');
+    });
+
+    it('keeps a title that closes the script in its block of data', function (): void {
+        $article = Page::factory()->article(newsOverview())->published()->at('/nieuws/script')
+            ->create(['title' => 'Uitslag </script><script>alert(1)</script> & meer']);
+
+        $html = metaHtml($article);
+
+        expect(substr_count($html, '</script>'))->toBe(1)
+            ->and(structuredData($html)['headline'] ?? null)->toBe('Uitslag </script><script>alert(1)</script> & meer');
+    });
+});
+
+/**
+ * The block of structured data in the head, read back.
+ *
+ * @return array<string, mixed>
+ */
+function structuredData(string $html): array
+{
+    preg_match('#<script type="application/ld\+json">(.*?)</script>#s', $html, $match);
+
+    return json_decode($match[1] ?? 'null', true, flags: JSON_THROW_ON_ERROR) ?? [];
+}

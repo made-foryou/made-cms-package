@@ -163,6 +163,21 @@ it('filters the articles on a category, with a pill for every category that has 
         ->assertDontSeeText('Bericht 4');
 });
 
+it('keeps the canonical address and the title of the overview page on a later page and a category', function (): void {
+    $youth = Category::factory()->named('Jeugd')->create();
+    foreach (range(1, 4) as $daysAgo) {
+        workbenchArticle($this->overview, 'bericht-'.$daysAgo, 'Bericht '.$daysAgo, $daysAgo)->update(['category_id' => $youth->id]);
+    }
+
+    foreach (['/nieuws?page=2', '/nieuws?categorie=jeugd', '/nieuws?categorie=jeugd&page=2'] as $address) {
+        $this->get($address)
+            ->assertOk()
+            ->assertSee('<link rel="canonical" href="http://127.0.0.1:8000/nieuws">', false)
+            ->assertSee('<title>Nieuws · Made CMS Workbench</title>', false)
+            ->assertDontSee('noindex', false);
+    }
+});
+
 it('names the category of an article, a link to the overview filtered on it', function (): void {
     $youth = Category::factory()->named('Jeugd')->create();
     workbenchArticle($this->overview, 'jeugdkamp', 'Jeugdkamp', 1)->update(['category_id' => $youth->id]);

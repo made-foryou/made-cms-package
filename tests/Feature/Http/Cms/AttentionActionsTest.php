@@ -95,11 +95,11 @@ it('points a planned publication of an article that is late at its card Publicer
     expect(AttentionActions::url(attentionItem(AttentionReason::PublicationOverdue), $article, [Screen::News]))->toBe('#made-cms-publiceren');
 });
 
-it('points the photo and the summary of an article at its card In de lijst', function (AttentionReason $reason): void {
+it('points the photo, the summary and a missing description of an article at its card In de lijst', function (AttentionReason $reason): void {
     $article = Page::factory()->article(newsOverview())->create();
 
     expect(AttentionActions::url(attentionItem($reason), $article, [Screen::News]))->toBe('#made-cms-lijst');
-})->with([AttentionReason::ArticlePhotoMissing, AttentionReason::ArticleSummaryMissing]);
+})->with([AttentionReason::ArticlePhotoMissing, AttentionReason::ArticleSummaryMissing, AttentionReason::MetaDescriptionMissing]);
 
 it('points the photo of an article without an alt text where its alt text holds everywhere, else at In de lijst', function (): void {
     $article = Page::factory()->article(newsOverview())->create();

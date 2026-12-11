@@ -41,6 +41,7 @@ return [
             'reasons' => [
                 'image_without_alt' => 'photos in the text without an alt text',
                 'article_photo_without_alt' => 'photo without an alt text',
+                'meta_description_missing' => 'summary and text empty',
             ],
         ],
         // The block below the list.
@@ -172,6 +173,11 @@ return [
             'remove' => 'Remove the photo',
             'cancel' => 'Cancel',
             'notices' => [
+                'default' => 'Without a photo a shared link shows the default image of the site.',
+                'none' => 'Without a photo a shared link shows no image: the site has no default image.',
+                'small_title' => 'This photo is small.',
+                'small' => 'It is :width × :height px; 1200 × 630 is recommended for a shared link. Below ± 600 px wide it is often shown small or not at all there. You can choose it anyway.',
+                'go_on' => 'You can choose it anyway.',
                 'unusable_title' => 'This photo cannot go with the article.',
                 'alt_title' => 'The alt text is missing.',
                 'alt' => 'Fill it in under Media, then it holds everywhere.',
@@ -361,9 +367,15 @@ return [
                     'action_list' => 'See the photo below',
                     'short' => 'photo without an alt text',
                 ],
+                'meta_description_missing' => [
+                    'title' => 'No summary and no text',
+                    'meta' => 'Google and a shared link show the summary, else the start of the text. Now Google picks something itself.',
+                    'action' => 'Write a summary below',
+                    'short' => 'summary and text empty',
+                ],
                 'article_summary_missing' => [
                     'title' => 'No summary yet',
-                    'meta' => 'The list on the site shows the start of the text instead.',
+                    'meta' => 'The list on the site, Google and a shared link show the start of the text instead.',
                     'action' => 'Write one below',
                     'short' => 'summary empty',
                 ],
@@ -385,6 +397,7 @@ return [
             'heading' => 'How Google sees it',
             'preview' => 'How Google shows the article, roughly',
             'preview_empty' => 'Google now picks a piece of text from the article itself, because the description is empty.',
+            'count_fallback_description' => ':count of :limit characters · from the article',
             'description' => [
                 'placeholder' => 'Two sentences about this article, with the words people search for.',
             ],
@@ -398,6 +411,7 @@ return [
             'noindex' => 'Sharing works even when Google may not show this article. The switch in How Google sees it is about search results only.',
             'notices' => [
                 'default' => 'This article uses the default image of the site. Choose an image of its own to change that.',
+                'photo' => 'This article shares the photo of In the list. Choose an image of its own to change that.',
                 'none' => 'This article has no image and the site has no default image. A shared link then shows only the title and the description, without a picture. Choose an image to change that.',
                 'failed' => 'The image of this article did not change.',
             ],

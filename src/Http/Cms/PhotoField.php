@@ -61,7 +61,12 @@ final class PhotoField
      * @param  list<Screen>  $screens  the screens of the editor: the alt text and moving in the crop step follow them
      * @param  bool  $measures  whether it warns as a shared link shows the photo: too small or cut away
      *                          (MeasureShareImage), and without a photo, what a link shows instead
-     * @param  string|null  $fallback  the address of the default image of the site a shared link shows without one
+     * @param  string|null  $fallback  the address of the image its preview shows without one: what a shared link shows
+     *                                 instead, where the preview is that link; null for none
+     * @param  string|null  $fallbackNotice  the key in `notices` of what a field that measures says without a photo,
+     *                                       also when its preview shows nothing of it (the photo of an article,
+     *                                       which a shared link shows without a share image); null: `default` with
+     *                                       a fallback, else `none`
      * @return Photo
      */
     public static function make(
@@ -76,11 +81,13 @@ final class PhotoField
         array $screens,
         bool $measures = false,
         ?string $fallback = null,
+        ?string $fallbackNotice = null,
     ): array {
         $details = $file === null ? null : MediaDetails::of($file);
         $words = self::texts($texts, $place);
         $altWhere = MissingAltLinks::screen($screens);
         $altUrl = MissingAltLinks::pattern($screens);
+        $instead = $fallbackNotice ?? ($fallback === null ? null : 'default');
 
         return [
             'name' => $name,
@@ -89,7 +96,7 @@ final class PhotoField
             'file' => $details,
             'shown' => $details !== null && $refusal === null,
             'texts' => $words,
-            'notices' => self::notices($file, $details, $refusal, $measures, $fallback !== null, $altWhere, $altUrl, $words),
+            'notices' => self::notices($file, $details, $refusal, $measures, $instead, $altWhere, $altUrl, $words),
             'upload' => UploadField::image($folder, crop: true),
             'picker' => MediaBrowser::picker($folder),
             'crop' => CropStep::make(moves: in_array(Screen::Media, $screens, true)),
@@ -99,6 +106,7 @@ final class PhotoField
                 'file' => $details,
                 'refusal' => $refusal?->value,
                 'fallback' => $fallback,
+                'fallback_notice' => $instead,
                 'alt_where' => $altWhere?->value,
                 'alt_url' => $altUrl,
                 'fit' => $measures ? [
@@ -135,13 +143,13 @@ final class PhotoField
     /**
      * What the field warns about, in the order share.js gives it: a file that cannot be the photo; else, when it
      * measures, a small image or how much of another shape a link cuts away; and a missing alt text. Without a photo it
-     * warns only when it measures: the default of the site, or that a link shows none.
+     * warns only when it measures: what a link shows instead (`$instead`, a key of its notices), or that it shows none.
      *
      * @param  array<string, mixed>|null  $details
      * @param  array<string, string>  $texts
      * @return list<Notice>
      */
-    private static function notices(?MediaFile $file, ?array $details, ?ShareImageRefusal $refusal, bool $measures, bool $fallback, ?Screen $altWhere, ?string $altUrl, array $texts): array
+    private static function notices(?MediaFile $file, ?array $details, ?ShareImageRefusal $refusal, bool $measures, ?string $instead, ?Screen $altWhere, ?string $altUrl, array $texts): array
     {
         if ($refusal !== null) {
             return [self::notice('let', $texts['unusable_title'], $texts['refusal_'.$refusal->value])];
@@ -150,7 +158,7 @@ final class PhotoField
         if ($file === null || $details === null) {
             return match (true) {
                 ! $measures => [],
-                $fallback => [self::notice('', '', $texts['default'])],
+                $instead !== null => [self::notice('', '', $texts[$instead] ?? '')],
                 default => [self::notice('let', '', $texts['none'])],
             };
         }

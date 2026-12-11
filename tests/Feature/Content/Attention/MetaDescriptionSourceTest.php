@@ -30,3 +30,23 @@ it('leaves a page alone that Google does not show', function (Closure $page): vo
     'noindex' => [static fn (): Page => Page::factory()->published()->create(['indexable' => false])],
     'hidden' => [static fn (): Page => Page::factory()->published()->hidden()->create()],
 ]);
+
+it('leaves an article alone that Google gives its summary or the opening of its text', function (): void {
+    useStripTypes();
+    $overview = newsOverview();
+    $summed = Page::factory()->article($overview)->published()->at('/nieuws/open-dag')->create(['summary' => 'Kom kijken op de open dag.']);
+    $texted = Page::factory()->article($overview)->published()->at('/nieuws/toernooi')
+        ->withStrips([storedStrip('hero', ['intro' => 'Het toernooi trok spelers uit het hele land.'])])
+        ->create();
+
+    expect((new MetaDescriptionSource)->items($summed, new AttentionContext))->toBe([])
+        ->and((new MetaDescriptionSource)->items($texted, new AttentionContext))->toBe([]);
+});
+
+it('asks for a description of an article on the site without a summary or a text', function (): void {
+    $article = Page::factory()->article(newsOverview())->published()->at('/nieuws/open-dag')->create();
+
+    expect((new MetaDescriptionSource)->items($article, new AttentionContext))->toEqual([
+        new AttentionItem(AttentionReason::MetaDescriptionMissing, AttentionSeverity::High),
+    ]);
+});

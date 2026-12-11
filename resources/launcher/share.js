@@ -19,7 +19,8 @@
  * with a link.
  *
  * Its config is JSON on the element with data-share: the stored id and file, why that file cannot be the photo, the
- * default image of the site, where a missing alt text is filled in, the measures, what to follow and the texts.
+ * image its preview shows without one and the key of the notice that says what a link shows instead, where a missing
+ * alt text is filled in, the measures, what to follow and the texts.
  */
 
 function format(text, values = {}) {
@@ -186,7 +187,7 @@ function share(root) {
                 return [];
             }
 
-            return [config.fallback ? notice('', '', texts.default) : notice('let', '', texts.none)];
+            return [config.fallback_notice ? notice('', '', texts[config.fallback_notice] ?? '') : notice('let', '', texts.none)];
         }
 
         const file = state.file;

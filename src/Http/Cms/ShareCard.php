@@ -13,8 +13,8 @@ use Made\CmsPackage\Content\Models\Page;
 /**
  * The card "Hoe je link gedeeld wordt" on the screen of a page or of an article: the shared link as an app shows it
  * (the image that is shared, the domain, the title and the description from Google) and the share image of the page
- * in the photo field, which measures as a link shows it and follows the card of Google (made-cms:meta). Saving sends
- * only a changed choice.
+ * in the photo field, which measures as a link shows it, says what a link shows without one (the photo of an article,
+ * the default of the site) and follows the card of Google (made-cms:meta). Saving sends only a changed choice.
  */
 final class ShareCard
 {
@@ -39,7 +39,12 @@ final class ShareCard
             folder: $folder,
             screens: $screens,
             measures: true,
-            fallback: $share->fallback?->url,
+            fallback: self::instead($share),
+            fallbackNotice: match (true) {
+                $share->photo !== null => 'photo',
+                $share->fallback !== null => 'default',
+                default => null,
+            },
         );
 
         return [
@@ -56,8 +61,8 @@ final class ShareCard
     }
 
     /**
-     * The image the preview shows: what a shared link shows now, small (the thumbnail of the share image, else the
-     * default of the site); null for none.
+     * The image the preview shows: what a shared link shows now, small (the thumbnail of the share image, else what a
+     * link shows without one); null for none.
      *
      * @param  array<string, mixed>|null  $file
      */
@@ -67,6 +72,19 @@ final class ShareCard
             $thumb = $file['thumb'] ?? null;
 
             return is_string($thumb) ? $thumb : $share->own->url;
+        }
+
+        return self::instead($share);
+    }
+
+    /**
+     * What a shared link shows without a share image, small: the thumbnail of the photo of an article, else the
+     * default of the site; null for none.
+     */
+    private static function instead(ShareImageDescription $share): ?string
+    {
+        if ($share->photo !== null) {
+            return $share->photoFile->thumb ?? $share->photo->url;
         }
 
         return $share->fallback?->url;

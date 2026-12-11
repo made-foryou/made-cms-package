@@ -9,6 +9,7 @@ use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Actions\FindMedia;
 use Made\CmsPackage\Content\Actions\SyncLinkUsage;
 use Made\CmsPackage\Content\Actions\SyncMediaUsage;
 use Made\CmsPackage\Content\Actions\TakeArticleOffline;
@@ -36,6 +37,22 @@ function articleScreen(Page $article): string
 /**
  * A published article with a photo with an alt text and a summary, so it asks for nothing of its own.
  */
+/**
+ * The card "In de lijst" of the screen of an article.
+ */
+function listingCard(string $html): string
+{
+    return str($html)->after('<section class="kaart" aria-labelledby="made-cms-lijst">')->before('<section class="kaart"')->value();
+}
+
+/**
+ * The card "Hoe je link gedeeld wordt" of the screen of an article.
+ */
+function shareCard(string $html): string
+{
+    return str($html)->after('id="made-cms-share"')->before('<section class="kaart"')->value();
+}
+
 function settledArticle(Page $overview, array $attributes = []): Page
 {
     $article = Page::factory()->article($overview)->published()->datedAt(CarbonImmutable::parse('2026-10-15 10:12'))
@@ -233,6 +250,29 @@ describe('the card "In de lijst"', function (): void {
             ->and(strpos($html, 'aria-labelledby="made-cms-lijst"'))->toBeLessThan(strpos($html, '<h2 id="made-cms-inhoud">'));
     });
 
+    it('measures the photo as a shared link shows it while the article has no share image of its own', function (): void {
+        config(['made-cms-package.meta.share_image' => 'http://localhost/standaard.jpg']);
+        $small = Page::factory()->article($this->overview)->withPhoto(Media::factory()->create(['width' => 400, 'height' => 300]))
+            ->at('/nieuws/klein')->create(['title' => 'Klein']);
+        $none = Page::factory()->article($this->overview)->at('/nieuws/leeg')->create(['title' => 'Leeg']);
+        $shared = Page::factory()->article($this->overview)->withPhoto(Media::factory()->create(['width' => 400, 'height' => 300]))
+            ->withShareImage(Media::factory()->create())->at('/nieuws/eigen')->create(['title' => 'Eigen']);
+
+        expect(listingCard(articleScreen($small)))->toContain('<strong>Deze foto is klein.</strong>')
+            ->and(listingCard(articleScreen($none)))->toContain('<span class="melding-tekst">Zonder foto toont een gedeelde link de standaardafbeelding van de site.</span>')
+            ->not->toContain('src="http://localhost/standaard.jpg"')
+            ->and(listingCard(articleScreen($shared)))->not->toContain('<strong>Deze foto is klein.</strong>')
+            ->toContain('&quot;fit&quot;:null');
+    });
+
+    it('says a shared link shows no image without a photo when the site has no default', function (): void {
+        config(['made-cms-package.meta.share_image' => null]);
+        $none = Page::factory()->article($this->overview)->at('/nieuws/leeg')->create(['title' => 'Leeg']);
+
+        expect(listingCard(articleScreen($none)))
+            ->toContain('<span class="melding-tekst">Zonder foto staat er in een gedeelde link geen plaatje: de site heeft geen standaardafbeelding.</span>');
+    });
+
     it('says when a draft and a planned article appear', function (): void {
         $draft = Page::factory()->article($this->overview)->at('/nieuws/concept')->create(['title' => 'Concept']);
         $planned = Page::factory()->article($this->overview)->scheduledAt(CarbonImmutable::parse('2026-11-01 09:00'))
@@ -273,6 +313,26 @@ describe('the cards of Google and of a shared link', function (): void {
             ->toContain('Mag Google het tonen');
     });
 
+    it('follows the summary in google while the article has no description of its own', function (): void {
+        $article = settledArticle($this->overview, ['meta_description' => null, 'summary' => 'Honderd bezoekers speelden mee.']);
+        $html = articleScreen($article);
+
+        expect($html)
+            ->toContain('placeholder="Honderd bezoekers speelden mee."')
+            ->toContain('data-meta-count="description">31 van 155 tekens · uit het bericht</p>')
+            ->toContain('<span class="google-tekst" data-meta-preview="description">Honderd bezoekers speelden mee.</span>')
+            ->and(json_decode(html_entity_decode((string) preg_replace('/.*<form class="formulier" method="post" action="[^"]*\\/meta" data-meta data-config="([^"]*)".*/s', '$1', $html)), true))
+            ->toMatchArray(['descriptionFallback' => 'Honderd bezoekers speelden mee.']);
+    });
+
+    it('counts the description of its own when the article has one', function (): void {
+        $html = articleScreen(settledArticle($this->overview));
+
+        expect($html)
+            ->toContain('data-meta-count="description">43 van 155 tekens</p>')
+            ->toContain('placeholder="Schrijf je in."');
+    });
+
     it('leaves the switch of the sitemap out but sends its value along, so saving keeps it', function (bool $inSitemap): void {
         $article = settledArticle($this->overview, ['in_sitemap' => $inSitemap]);
 
@@ -286,8 +346,21 @@ describe('the cards of Google and of a shared link', function (): void {
 
         expect(articleScreen($article))
             ->toContain('id="made-cms-share"')
-            ->toContain('action="/made-cms/pages/'.$article->id.'/share-image"')
-            ->toContain('Dit bericht gebruikt de standaardafbeelding van de site.');
+            ->toContain('action="/made-cms/pages/'.$article->id.'/share-image"');
+    });
+
+    it('shares the photo of the article while it has no share image of its own, and says so', function (): void {
+        config(['made-cms-package.meta.share_image' => 'http://localhost/standaard.jpg']);
+        $article = settledArticle($this->overview);
+        $plain = Page::factory()->article($this->overview)->at('/nieuws/zonder-foto')->create(['title' => 'Zonder foto']);
+        $photo = FindMedia::run([(int) $article->photo_id])->find((int) $article->photo_id);
+
+        expect(shareCard(articleScreen($article)))
+            ->toContain('<span class="melding-tekst">Dit bericht deelt de foto uit In de lijst. Kies een eigen afbeelding om dat te veranderen.</span>')
+            ->toContain('src="'.$photo?->thumb.'"')
+            ->and(shareCard(articleScreen($plain)))
+            ->toContain('<span class="melding-tekst">Dit bericht gebruikt de standaardafbeelding van de site. Kies een eigen afbeelding om dat te veranderen.</span>')
+            ->toContain('src="http://localhost/standaard.jpg"');
     });
 });
 

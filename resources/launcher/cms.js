@@ -291,7 +291,8 @@ document.querySelectorAll('form[data-unsaved]').forEach((form) => {
  * The card "Hoe Google hem ziet" on the screen of a page (design 15.2) and the panel of the Meta-overzicht (design
  * 9.1): the counters under the title and the description, the result in Google and the hint of the sitemap switch
  * follow what the editor types. The server counts the same way (MeasureMeta): the text on one line, in characters,
- * missing before too long before near the limit (config.warn, from MetaField::warnAbove()) before the default title.
+ * missing before too long before near the limit (config.warn, from MetaField::warnAbove()) before the default title,
+ * and an empty description shows what Google gets without one (config.descriptionFallback, the summary of an article).
  * The panel also has a bar per field ([data-meta-bar], its fill an attribute of the svg) with its words
  * ([data-meta-said]), and a proposed description that "Gebruik dit voorstel" puts in the field. Without this script
  * the form shows what is stored and saves the same. The texts come from data-config. Every change is told as
@@ -323,7 +324,8 @@ if (metaForm) {
         const missing = length === 0;
         const tooLong = length > limit;
         const near = !tooLong && config.warn?.[name] !== undefined && length > config.warn[name];
-        const template = (missing && texts.missing) || (tooLong && texts.long) || (fallback && texts.fallback) || texts.count || '';
+        const followed = name === 'description' ? texts.description_fallback : texts.fallback;
+        const template = (missing && texts.missing) || (tooLong && texts.long) || (fallback && followed) || texts.count || '';
 
         counter.textContent = fill(template, { count: length, limit });
         counter.classList.toggle('ontbreekt', missing);
@@ -353,10 +355,11 @@ if (metaForm) {
     const sync = () => {
         const own = oneLine(title.value);
         const shown = own || config.fallback || '';
-        const about = oneLine(description.value);
+        const ownAbout = oneLine(description.value);
+        const about = ownAbout || config.descriptionFallback || '';
 
         count('title', shown, own === '');
-        count('description', about, false);
+        count('description', about, ownAbout === '' && about !== '');
 
         titlePreview.textContent = shown;
         descriptionPreview.textContent = about || texts.empty || '';

@@ -19,7 +19,8 @@ final class DescribePageMeta
     ) {}
 
     /**
-     * What the head of a page tells Google and an app that shows a shared link to it. The canonical address comes from the url of the site, never from the Host of
+     * What the head of a page tells Google and an app that shows a shared link to it: the title of MakeGoogleTitle and
+     * the description of MakeGoogleDescription (an article without one of its own follows its summary). The canonical address comes from the url of the site, never from the Host of
      * the request, so every form of the address (with or without www, http) leads Google to the same one. The page the
      * request serves keeps the prefix of its route group in it ("/nl/over-ons"). A hidden page is never for Google,
      * whatever its own switch says; the switch counts again once visitors see the page. The image of a shared link
@@ -31,7 +32,7 @@ final class DescribePageMeta
 
         return new PageMeta(
             title: MakeGoogleTitle::run($page),
-            description: $page->meta_description,
+            description: MakeGoogleDescription::run($page),
             canonical: $path === null ? null : Site::url($path),
             indexable: $page->indexable && ! $page->hidden,
             image: DescribeShareImage::run($page)->shown(),

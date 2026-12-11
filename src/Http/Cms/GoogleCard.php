@@ -24,36 +24,44 @@ final class GoogleCard
      * @param  list<Screen>  $screens
      * @param  PageMeta  $meta  what the head of the page tells Google now (DescribePageMeta)
      * @param  string  $fallbackTitle  the title in Google while the page has none of its own (MakeFallbackTitle)
+     * @param  string|null  $fallbackDescription  the description in Google while the page has none of its own
+     *                                            (MakeFallbackDescription: the summary of an article), null for none
      * @param  bool  $saved  the card was saved right before
      * @param  CarbonImmutable|null  $googleSeen  the last day Googlebot fetched the page (FindGooglebotVisit)
      * @param  bool  $sitemap  whether it shows the switch of the sitemap; without it the card sends the stored value, so
      *                         saving keeps it (an article, until the sitemap lists articles)
      * @return array<string, mixed>
      */
-    public static function make(Page $page, array $screens, PageMeta $meta, string $fallbackTitle, bool $saved, ?CarbonImmutable $googleSeen, CardWords $words, bool $sitemap = true): array
+    public static function make(Page $page, array $screens, PageMeta $meta, string $fallbackTitle, bool $saved, ?CarbonImmutable $googleSeen, CardWords $words, bool $sitemap = true, ?string $fallbackDescription = null): array
     {
+        $followsDescription = $page->meta_description === null && $fallbackDescription !== null;
+
         return [
             'sitemap' => $sitemap,
             'title' => $page->meta_title,
             'description' => $page->meta_description,
             'fallback' => $fallbackTitle,
+            'descriptionFallback' => $fallbackDescription,
             'shownTitle' => $meta->title,
+            'shownDescription' => $meta->description,
             'inSitemap' => $page->in_sitemap,
             'indexable' => $page->indexable,
             'hidden' => $page->hidden,
             'googleSeen' => $googleSeen === null ? null : $words->text('meta.in_sitemap.seen', ['when' => Day::ago($googleSeen, Locale::launcher())]),
             'address' => GoogleResult::address($meta->canonical),
-            'titleCount' => self::counter(MeasureMeta::run(MetaField::Title, $meta->title), fallback: $page->meta_title === null),
-            'descriptionCount' => self::counter(MeasureMeta::run(MetaField::Description, $meta->description), fallback: false),
+            'titleCount' => self::counter(MeasureMeta::run(MetaField::Title, $meta->title), $page->meta_title === null ? 'count_fallback' : null),
+            'descriptionCount' => self::counter(MeasureMeta::run(MetaField::Description, $meta->description), $followsDescription ? 'count_fallback_description' : null),
             'url' => PageLinks::meta($page),
             'overviewUrl' => in_array(Screen::MetaTags, $screens, true) ? Menu::url(Screen::MetaTags) : null,
             'saved' => $saved,
             'config' => [
                 'fallback' => $fallbackTitle,
+                'descriptionFallback' => $fallbackDescription,
                 'limits' => ['title' => MetaField::Title->limit(), 'description' => MetaField::Description->limit()],
                 'texts' => [
                     'count' => $words->text('meta.count'),
                     'fallback' => $words->text('meta.count_fallback'),
+                    'description_fallback' => $words->text('meta.count_fallback_description'),
                     'missing' => $words->text('meta.count_missing'),
                     'long' => $words->text('meta.count_long'),
                     'empty' => $words->text('meta.preview_empty'),
@@ -65,16 +73,18 @@ final class GoogleCard
     }
 
     /**
-     * The text under a field and its state, in the order cms.js follows: missing, too long, the default title.
+     * The text under a field and its state, in the order cms.js follows: missing, too long, the text Google gets
+     * without one of its own (the default title, the summary of an article).
      *
+     * @param  'count_fallback'|'count_fallback_description'|null  $fallback  the text of a field that follows its fallback
      * @return array{key: string, replace: array{count: int, limit: int}, state: 'ontbreekt'|'te-lang'|null}
      */
-    private static function counter(MetaLength $length, bool $fallback): array
+    private static function counter(MetaLength $length, ?string $fallback): array
     {
         [$key, $state] = match (true) {
             $length->missing => ['count_missing', 'ontbreekt'],
             $length->tooLong => ['count_long', 'te-lang'],
-            $fallback => ['count_fallback', null],
+            $fallback !== null => [$fallback, null],
             default => ['count', null],
         };
 

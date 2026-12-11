@@ -28,7 +28,7 @@
         @include('made-cms-package-launcher::cms.partials.google-result', [
             'address' => $meta['address'],
             'title' => $meta['shownTitle'],
-            'description' => $meta['description'],
+            'description' => $meta['shownDescription'],
             'empty' => $words->text('meta.preview_empty'),
             'caption' => $words->text('meta.preview'),
             'captionShown' => false,
@@ -44,7 +44,7 @@
             </div>
             <div @class(['veld', 'fout' => $errors->has('meta_description')])>
                 <label for="made-cms-meta_description">{{ $words->text('meta.description.label') }}</label>
-                <textarea id="made-cms-meta_description" name="meta_description" rows="3" placeholder="{{ $words->text('meta.description.placeholder') }}" aria-describedby="made-cms-meta_description-teller{{ $errors->has('meta_description') ? ' made-cms-meta_description-fout' : '' }}"@error('meta_description') aria-invalid="true"@enderror data-meta-field="description">{{ $descriptionValue }}</textarea>
+                <textarea id="made-cms-meta_description" name="meta_description" rows="3" placeholder="{{ $meta['descriptionFallback'] ?? $words->text('meta.description.placeholder') }}" aria-describedby="made-cms-meta_description-teller{{ $errors->has('meta_description') ? ' made-cms-meta_description-fout' : '' }}"@error('meta_description') aria-invalid="true"@enderror data-meta-field="description">{{ $descriptionValue }}</textarea>
                 <p class="{{ $counter($meta['descriptionCount']) }}" id="made-cms-meta_description-teller" data-meta-count="description">{{ $words->text('meta.'.$meta['descriptionCount']['key'], $meta['descriptionCount']['replace']) }}</p>
                 @error('meta_description')
                     <p class="veld-fout" id="made-cms-meta_description-fout">{{ $message }}</p>

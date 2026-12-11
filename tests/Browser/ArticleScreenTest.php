@@ -114,6 +114,24 @@ it('follows the summary in the sketch and the counter, and puts a photo from the
     $screen->assertNoJavaScriptErrors();
 });
 
+it('shows the summary in google while the description is empty, and the description once it is typed', function (): void {
+    $screen = visit('/made-cms/news/'.$this->article->id)->resize(1280, 900);
+
+    $screen->assertSeeIn('[data-meta-preview="description"]', 'Kom langs.')
+        ->assertSeeIn('[data-meta-count="description"]', '10 van 155 tekens · uit het bericht')
+        ->assertSeeIn('#made-cms-share [data-slot="share-description"]', 'Kom langs.');
+
+    $screen->type('#made-cms-meta_description', 'Zondag open dag bij de club.')
+        ->assertSeeIn('[data-meta-preview="description"]', 'Zondag open dag bij de club.')
+        ->assertSeeIn('[data-meta-count="description"]', '28 van 155 tekens')
+        ->assertSeeIn('#made-cms-share [data-slot="share-description"]', 'Zondag open dag bij de club.');
+
+    $screen->clear('#made-cms-meta_description')
+        ->assertSeeIn('[data-meta-preview="description"]', 'Kom langs.')
+        ->assertSeeIn('[data-meta-count="description"]', '10 van 155 tekens · uit het bericht')
+        ->assertNoJavaScriptErrors();
+});
+
 it('uploads a photo for the list through the crop step and saves it', function (): void {
     $screen = visit('/made-cms/news/'.$this->article->id)->resize(1280, 900);
 

@@ -23,6 +23,7 @@ use Made\CmsPackage\Content\Actions\ListPageAttention;
 use Made\CmsPackage\Content\Actions\ListPageMedia;
 use Made\CmsPackage\Content\Actions\ListPages;
 use Made\CmsPackage\Content\Actions\ListPageVersions;
+use Made\CmsPackage\Content\Actions\MakeFallbackDescription;
 use Made\CmsPackage\Content\Actions\MakeFallbackTitle;
 use Made\CmsPackage\Content\Collections\Collections;
 use Made\CmsPackage\Content\Models\Page;
@@ -75,6 +76,7 @@ final class ShowArticleController
             meta: DescribePageMeta::run($article),
             googleSeen: FindGooglebotVisit::run($article),
             fallbackTitle: MakeFallbackTitle::run($article),
+            fallbackDescription: MakeFallbackDescription::run($article),
             metaSaved: PageRedirect::justSavedMeta($request, $article),
             share: DescribeShareImage::run($article),
             folder: FindMediaFolder::run(MediaFolderMemory::of($request)->id()),

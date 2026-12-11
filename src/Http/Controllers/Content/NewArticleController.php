@@ -9,6 +9,7 @@ use Illuminate\Http\Response;
 use Made\CmsPackage\Access\Actions\ListScreens;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Content\Actions\FindArticle;
+use Made\CmsPackage\Content\Actions\FindDefaultShareImage;
 use Made\CmsPackage\Content\Actions\FindMediaFolder;
 use Made\CmsPackage\Content\Actions\FindOverviewPage;
 use Made\CmsPackage\Content\Actions\ListCategories;
@@ -51,6 +52,6 @@ final class NewArticleController
             return ArticleCreatedResponse::make($editor, $screens, $article, ListEditableStrips::run($article), $categories);
         }
 
-        return NewArticleResponse::make($editor, $screens, $overview, $request->chosenPhoto(), FindMediaFolder::run($request->folderId()), $categories);
+        return NewArticleResponse::make($editor, $screens, $overview, $request->chosenPhoto(), FindMediaFolder::run($request->folderId()), $categories, FindDefaultShareImage::run());
     }
 }

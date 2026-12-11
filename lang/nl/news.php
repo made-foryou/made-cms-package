@@ -41,6 +41,7 @@ return [
             'reasons' => [
                 'image_without_alt' => 'foto’s in de tekst zonder alt-tekst',
                 'article_photo_without_alt' => 'foto zonder alt-tekst',
+                'meta_description_missing' => 'samenvatting en tekst leeg',
             ],
         ],
         // The block below the list.
@@ -172,6 +173,11 @@ return [
             'remove' => 'Foto weghalen',
             'cancel' => 'Annuleren',
             'notices' => [
+                'default' => 'Zonder foto toont een gedeelde link de standaardafbeelding van de site.',
+                'none' => 'Zonder foto staat er in een gedeelde link geen plaatje: de site heeft geen standaardafbeelding.',
+                'small_title' => 'Deze foto is klein.',
+                'small' => 'Hij is :width × :height px; voor een gedeelde link is 1200 × 630 aanbevolen. Onder ± 600 px breed wordt hij daar vaak klein of niet getoond. Je kunt hem gewoon kiezen.',
+                'go_on' => 'Je kunt hem gewoon kiezen.',
                 'unusable_title' => 'Deze foto kan niet bij het bericht.',
                 'alt_title' => 'Alt-tekst ontbreekt.',
                 'alt' => 'Vul die in Media in, dan geldt hij overal.',
@@ -361,9 +367,15 @@ return [
                     'action_list' => 'Bekijk de foto hieronder',
                     'short' => 'foto zonder alt-tekst',
                 ],
+                'meta_description_missing' => [
+                    'title' => 'Geen samenvatting en geen tekst',
+                    'meta' => 'Google en een gedeelde link tonen de samenvatting, anders het begin van de tekst. Nu kiest Google zelf.',
+                    'action' => 'Schrijf een samenvatting hieronder',
+                    'short' => 'samenvatting en tekst leeg',
+                ],
                 'article_summary_missing' => [
                     'title' => 'Nog geen samenvatting',
-                    'meta' => 'De lijst op de site toont dan het begin van de tekst.',
+                    'meta' => 'De lijst op de site, Google en een gedeelde link tonen dan het begin van de tekst.',
                     'action' => 'Schrijf er een hieronder',
                     'short' => 'samenvatting leeg',
                 ],
@@ -385,6 +397,7 @@ return [
             'heading' => 'Hoe Google het ziet',
             'preview' => 'Zo toont Google het bericht, ongeveer',
             'preview_empty' => 'Google kiest nu zelf een stukje tekst van het bericht, omdat de omschrijving leeg is.',
+            'count_fallback_description' => ':count van :limit tekens · uit het bericht',
             'description' => [
                 'placeholder' => 'Twee zinnen over dit bericht, met de woorden waarop mensen zoeken.',
             ],
@@ -398,6 +411,7 @@ return [
             'noindex' => 'Delen werkt ook als Google dit bericht niet toont. De schakelaar bij Hoe Google het ziet gaat alleen over zoekresultaten.',
             'notices' => [
                 'default' => 'Dit bericht gebruikt de standaardafbeelding van de site. Kies een eigen afbeelding om dat te veranderen.',
+                'photo' => 'Dit bericht deelt de foto uit In de lijst. Kies een eigen afbeelding om dat te veranderen.',
                 'none' => 'Dit bericht heeft geen afbeelding en de site heeft geen standaardafbeelding. In een gedeelde link staan dan alleen de titel en de omschrijving, zonder plaatje. Kies een afbeelding om dat te veranderen.',
                 'failed' => 'De afbeelding van dit bericht is niet veranderd.',
             ],

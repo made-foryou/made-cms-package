@@ -25,6 +25,7 @@ final readonly class ListedArticle
      * @param  int|null  $authorId  the editor who wrote it, also when visitors do not see the name; null without one
      * @param  int|null  $photoId  the file of its photo; null without one
      * @param  bool  $featured  whether it stands at the top of the overview of the site once it is there
+     * @param  int|null  $categoryId  its category; null without one
      */
     public function __construct(
         public int $id,
@@ -42,5 +43,6 @@ final readonly class ListedArticle
         public ?int $authorId,
         public ?int $photoId,
         public bool $featured,
+        public ?int $categoryId,
     ) {}
 }

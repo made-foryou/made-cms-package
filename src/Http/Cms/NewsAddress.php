@@ -8,8 +8,8 @@ use Made\CmsPackage\Content\Data\NewsSearch;
 use Made\CmsPackage\Content\Enums\ArticleState;
 
 /**
- * The address of the news screen, the one place that reads and writes it: `q`, `status[]`, `featured=1`,
- * `attention=1`, `changes=1` and `shown`, in that order. A screen never refuses its address: what is no option is left
+ * The address of the news screen, the one place that reads and writes it: `q`, `status[]`, `category[]` (the slugs of
+ * categories, or `no_category`), `featured=1`, `attention=1`, `changes=1` and `shown`, in that order. A screen never refuses its address: what is no option is left
  * out, a single value counts as a list of one, and a number of articles that is no whole round shows one round. A form
  * of a row carries it under self::CARRIED, so its answer goes back to the list as it was.
  */
@@ -41,6 +41,7 @@ final class NewsAddress
             attention: AddressQuery::isOn($query, 'attention'),
             changes: AddressQuery::isOn($query, 'changes'),
             featured: AddressQuery::isOn($query, 'featured'),
+            categories: AddressQuery::values($query, 'category'),
         );
     }
 
@@ -68,6 +69,7 @@ final class NewsAddress
         return AddressQuery::filled([
             'q' => $search->text,
             'status' => array_map(static fn (ArticleState $state): string => $state->value, $search->states),
+            'category' => $search->categories,
             'featured' => $search->featured ? '1' : '',
             'attention' => $search->attention ? '1' : '',
             'changes' => $search->changes ? '1' : '',
@@ -91,6 +93,26 @@ final class NewsAddress
         $query[$key] = is_array($current) && $value !== null ? array_values(array_diff($current, [$value])) : '';
 
         return self::index(AddressQuery::filled($query));
+    }
+
+    /**
+     * The address of a search with a category on, or off when it is on already: the label of a row. It starts at the
+     * first round again, as every other search does.
+     */
+    public static function withCategory(NewsSearch $search, string $slug): string
+    {
+        $categories = in_array($slug, $search->categories, true)
+            ? array_values(array_diff($search->categories, [$slug]))
+            : [...$search->categories, $slug];
+
+        return self::url(new NewsSearch(
+            text: $search->text,
+            states: $search->states,
+            attention: $search->attention,
+            changes: $search->changes,
+            featured: $search->featured,
+            categories: $categories,
+        ));
     }
 
     /**

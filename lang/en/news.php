@@ -13,6 +13,9 @@ return [
         'heading' => 'All articles',
         'search' => 'Find an article',
         'search_placeholder' => 'Search by title or address',
+        'search_placeholder_categories' => 'Search by title, address or category',
+        'category_filter' => 'Filter on :name',
+        'category_unfilter' => 'Remove the filter :name',
         'empty' => 'There are no articles yet.',
         'edit_label' => 'Edit :title on the site',
         'when' => 'Appeared or changed:',
@@ -79,7 +82,9 @@ return [
     'filters' => [
         'lists' => [
             'status' => 'Status',
+            'category' => 'Category',
         ],
+        'without_category' => 'Without a category',
         'switches' => [
             'featured' => 'Featured',
         ],

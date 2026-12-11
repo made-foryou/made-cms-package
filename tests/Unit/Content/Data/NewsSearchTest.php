@@ -17,4 +17,6 @@ it('shows less than every article with a text, a status or a switch', function (
     'what asks attention' => fn (): NewsSearch => new NewsSearch(attention: true),
     'changes in a draft' => fn (): NewsSearch => new NewsSearch(changes: true),
     'the featured articles' => fn (): NewsSearch => new NewsSearch(featured: true),
+    'a category' => fn (): NewsSearch => new NewsSearch(categories: ['jeugd']),
+    'no category' => fn (): NewsSearch => new NewsSearch(categories: [NewsSearch::NO_CATEGORY]),
 ]);

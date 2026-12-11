@@ -159,7 +159,8 @@ it('gives the facts of an article that a row shows', function (): void {
         ->and($listed->authorId)->toBe($author->id)
         ->and($listed->updatedBy)->toBe($editor->id)
         ->and($listed->photoId)->toBe($photo->id)
-        ->and($listed->featured)->toBeFalse();
+        ->and($listed->featured)->toBeFalse()
+        ->and($listed->categoryId)->toBeNull();
 });
 
 it('says which article not on the site was taken off it', function (): void {
@@ -284,4 +285,72 @@ it('holds the categories of the news in their own order, without those of anothe
 
     expect(array_map(static fn (CategorySummary $category): array => [$category->name, $category->articles], $categories->all))
         ->toBe([['Clubnieuws', 0], ['Jeugd', 1]]);
+});
+
+it('gives the category of an article', function (): void {
+    $page = newsOverview();
+    $youth = Category::factory()->named('Jeugd')->create();
+    Page::factory()->article($page)->inCategory($youth)->at('/nieuws/kamp')->create();
+
+    expect(OpenNewsOverview::run(new News, new NewsSearch)->upcoming[0]->categoryId)->toBe($youth->id);
+});
+
+it('counts the articles of every category in their order, and those without one last while there are any', function (): void {
+    $page = newsOverview();
+    $youth = Category::factory()->named('Jeugd')->atPosition(1)->create();
+    Category::factory()->named('Clubnieuws')->atPosition(0)->create();
+    Page::factory()->article($page)->inCategory($youth)->count(2)->sequence(['slug' => 'a'], ['slug' => 'b'])->create();
+
+    $options = static fn (): array => array_map(
+        static fn (PageSearchOption $option): array => [$option->value, $option->pages],
+        OpenNewsOverview::run(new News, new NewsSearch)->categoryOptions,
+    );
+
+    expect($options())->toBe([['clubnieuws', 0], ['jeugd', 2]]);
+
+    Page::factory()->article($page)->at('/nieuws/zonder')->create();
+
+    expect($options())->toBe([['clubnieuws', 0], ['jeugd', 2], [NewsSearch::NO_CATEGORY, 1]]);
+});
+
+it('offers no category to filter on without categories', function (): void {
+    $page = newsOverview();
+    Page::factory()->article($page)->at('/nieuws/zonder')->create();
+
+    expect(OpenNewsOverview::run(new News, new NewsSearch)->categoryOptions)->toBe([]);
+});
+
+it('finds the articles of the ticked categories, or without one', function (): void {
+    $page = newsOverview();
+    $youth = Category::factory()->named('Jeugd')->atPosition(0)->create();
+    $club = Category::factory()->named('Clubnieuws')->atPosition(1)->create();
+    Page::factory()->article($page)->published()->inCategory($youth)->at('/nieuws/kamp')->datedAt(now()->subDay())->create(['title' => 'Kamp']);
+    Page::factory()->article($page)->published()->inCategory($club)->at('/nieuws/ledenavond')->datedAt(now()->subDays(2))->create(['title' => 'Ledenavond']);
+    Page::factory()->article($page)->published()->at('/nieuws/zomer')->datedAt(now()->subDays(3))->create(['title' => 'Zomer']);
+
+    $found = static fn (array $categories): array => articleTitles(OpenNewsOverview::run(new News, new NewsSearch(categories: $categories))->found);
+
+    expect($found(['jeugd']))->toBe(['Kamp'])
+        ->and($found([NewsSearch::NO_CATEGORY]))->toBe(['Zomer'])
+        ->and($found(['clubnieuws', NewsSearch::NO_CATEGORY]))->toBe(['Ledenavond', 'Zomer']);
+});
+
+it('finds the articles whose category holds the text, whatever the capitals', function (): void {
+    $page = newsOverview();
+    $youth = Category::factory()->named('Jeugd')->create();
+    Page::factory()->article($page)->published()->inCategory($youth)->at('/nieuws/kamp')->datedAt(now()->subDay())->create(['title' => 'Kamp']);
+    Page::factory()->article($page)->published()->at('/nieuws/zomer')->datedAt(now()->subDays(2))->create(['title' => 'Zomer']);
+
+    expect(articleTitles(OpenNewsOverview::run(new News, new NewsSearch(text: 'JEUGD'))->found))->toBe(['Kamp']);
+});
+
+it('applies the categories of the search each once in the order of the options, leaving out what is none', function (): void {
+    newsOverview();
+    Category::factory()->named('Clubnieuws')->atPosition(0)->create();
+    Category::factory()->named('Jeugd')->atPosition(1)->create();
+
+    $search = OpenNewsOverview::run(new News, new NewsSearch(categories: ['jeugd', 'weg', 'clubnieuws', 'jeugd', NewsSearch::NO_CATEGORY]))->search;
+
+    expect($search->categories)->toBe(['clubnieuws', 'jeugd'])
+        ->and(OpenNewsOverview::run(new News, new NewsSearch(categories: ['weg']))->search->isFiltered())->toBeFalse();
 });

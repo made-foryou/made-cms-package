@@ -11,8 +11,8 @@ use Made\CmsPackage\Content\Enums\ArticleState;
 
 /**
  * The search of the news screen (design 1.1), in the shape of PageFilterBar so the same windows and chips draw it: the
- * window Status with its options and their articles over the whole collection, the switches, a chip for everything the
- * search holds with the address without it, and how many articles it shows.
+ * windows Status and Categorie (only with a category) with their options and their articles over the whole collection,
+ * the switches, a chip for everything the search holds with the address without it, and how many articles it shows.
  */
 final class NewsFilterBar
 {
@@ -32,10 +32,15 @@ final class NewsFilterBar
         $total = $overview->total();
         $chosen = array_map(static fn (ArticleState $state): string => $state->value, $search->states);
         $list = self::text('filters.lists.status', [], $locale);
+        $categories = self::categoryNames($overview, $locale);
         $chips = array_map(
             static fn (ArticleState $state): array => FilterWindow::chip(self::state($state->value, $locale), NewsAddress::without($search, 'status', $state->value), $locale),
             $search->states,
         );
+
+        foreach ($search->categories as $value) {
+            $chips[] = FilterWindow::chip($categories[$value]['name'] ?? $value, NewsAddress::without($search, 'category', $value), $locale);
+        }
 
         foreach (self::switches($overview, $locale) as $switch) {
             if ($switch['on']) {
@@ -62,7 +67,7 @@ final class NewsFilterBar
                 ], $overview->options),
                 'note' => self::text('filters.notes.status', [], $locale),
                 'manage' => null,
-            ]],
+            ], ...self::categoryList($overview, $categories, $locale)],
             'switches' => self::switches($overview, $locale),
             'chips' => $chips,
             'filtered' => $search->isFiltered(),
@@ -71,6 +76,55 @@ final class NewsFilterBar
                 : trans_choice('made-cms-package::news.filters.all', $total, ['total' => $total], $locale),
             'clear' => NewsAddress::url(new NewsSearch),
         ];
+    }
+
+    /**
+     * The window Categorie: the categories in their order and Zonder categorie last, each with its articles over the
+     * whole collection, and the way to the screen Categorieën in its foot; none without a category.
+     *
+     * @param  array<string, array{name: string, fixed: bool}>  $names
+     * @return list<array{key: string, label: string, title: string, options: list<array{id: string, value: string, name: string, count: int, pages: string, on: bool}>, note: string|null, manage: array{url: string, label: string}|null}>
+     */
+    private static function categoryList(NewsOverview $overview, array $names, string $locale): array
+    {
+        if ($overview->categoryOptions === []) {
+            return [];
+        }
+
+        $list = self::text('filters.lists.category', [], $locale);
+        $chosen = $overview->search->categories;
+
+        return [[
+            'key' => 'category',
+            'label' => FilterWindow::label($list, array_map(static fn (string $value): array => $names[$value] ?? ['name' => $value, 'fixed' => false], $chosen), $locale),
+            'title' => FilterWindow::title($list, $locale),
+            'options' => array_map(static fn (PageSearchOption $option): array => [
+                'id' => 'made-cms-filter-category-'.$option->value,
+                'value' => $option->value,
+                'name' => $names[$option->value]['name'] ?? $option->value,
+                'count' => $option->pages,
+                'pages' => trans_choice('made-cms-package::news.groups.articles', $option->pages, [], $locale),
+                'on' => in_array($option->value, $chosen, true),
+            ], $overview->categoryOptions),
+            'note' => null,
+            'manage' => ['url' => NewsLinks::categories(), 'label' => self::text('categories.manage', [], $locale)],
+        ]];
+    }
+
+    /**
+     * The name of every option of the window Categorie by its value; Zonder categorie is a fixed word of the CMS.
+     *
+     * @return array<string, array{name: string, fixed: bool}>
+     */
+    private static function categoryNames(NewsOverview $overview, string $locale): array
+    {
+        $names = [NewsSearch::NO_CATEGORY => ['name' => self::text('filters.without_category', [], $locale), 'fixed' => true]];
+
+        foreach ($overview->categories->all as $category) {
+            $names[$category->slug] = ['name' => $category->name, 'fixed' => false];
+        }
+
+        return $names;
     }
 
     /**

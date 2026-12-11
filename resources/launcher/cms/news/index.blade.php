@@ -47,9 +47,11 @@
         <section class="blok" aria-labelledby="made-cms-alle" data-pages data-config="{}">
             <div class="sectiekop">
                 <h2 id="made-cms-alle">{{ $t('news.index.heading') }}</h2>
-                <span class="sectiekop-rechts">
-                    <a class="tekstlink klein" href="{{ $categoriesLink['url'] }}">{{ $categoriesLink['label'] }} <span aria-hidden="true">→</span></a>
-                </span>
+                @if ($categoriesLink !== null)
+                    <span class="sectiekop-rechts">
+                        <a class="tekstlink klein" href="{{ $categoriesLink['url'] }}">{{ $categoriesLink['label'] }} <span aria-hidden="true">→</span></a>
+                    </span>
+                @endif
             </div>
             @if ($cards === [])
                 <p class="leeg">{{ $t('news.index.empty') }}</p>
@@ -59,7 +61,7 @@
                     <div class="zoek paginazoek-veld">
                         <label class="sr-only" for="made-cms-bericht-zoek">{{ $t('news.index.search') }}</label>
                         <span class="zoek-icoon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
-                        <input class="zoekveld" id="made-cms-bericht-zoek" type="search" name="q" value="{{ $search }}" autocomplete="off" placeholder="{{ $t('news.index.search_placeholder') }}">
+                        <input class="zoekveld" id="made-cms-bericht-zoek" type="search" name="q" value="{{ $search }}" autocomplete="off" placeholder="{{ $searchPlaceholder }}">
                     </div>
                     <noscript><button type="submit" class="knop klein">{{ $t('pages.filters.show') }}</button></noscript>
                     <div class="paginafilters" role="group" aria-label="{{ $t('pages.filters.label') }}" data-swap="filters">

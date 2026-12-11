@@ -9,8 +9,8 @@ use Made\CmsPackage\Content\Models\Page;
 
 /**
  * The news screen (OpenNewsOverview): the overview page of the collection, its articles in three groups in their order,
- * what they ask for attention, the options of the list Status over the whole collection, what the search finds and
- * the deleted articles that can come back.
+ * what they ask for attention, the options of the lists Status and Categorie over the whole collection, what the
+ * search finds, the deleted articles that can come back and the categories.
  */
 final readonly class NewsOverview
 {
@@ -24,6 +24,9 @@ final readonly class NewsOverview
      * @param  list<ListedArticle>  $found  what the search finds, in the order of the groups; empty while it finds every article
      * @param  DeletedPages  $deleted  the deleted articles of the collection, whatever the search
      * @param  Categories  $categories  the categories of the collection in their own order, with their articles
+     * @param  list<PageSearchOption>  $categoryOptions  the options of the list Categorie: the slugs of the categories in
+     *                                                   their order, then NewsSearch::NO_CATEGORY while articles have none;
+     *                                                   empty without a category
      */
     public function __construct(
         public ?Page $overviewPage,
@@ -36,6 +39,7 @@ final readonly class NewsOverview
         public array $found,
         public DeletedPages $deleted,
         public Categories $categories,
+        public array $categoryOptions,
     ) {}
 
     /**

@@ -1,4 +1,4 @@
-{{-- An article in a list of the news screen (design 1.1): its photo small, its title, whether it is featured and its short address, what asks attention or how it stands, when it appeared or changed and by whom, its pill, the star that features it and Bewerken. The star carries the search, so the list comes back as it was. --}}
+{{-- An article in a list of the news screen (design 1.1): its photo small, its title, whether it is featured, its category (a link that filters on it) and its short address, what asks attention or how it stands, when it appeared or changed and by whom, its pill, the star that features it and Bewerken. The star carries the search, so the list comes back as it was. --}}
 <li @class(['boomrij', 'berichtrij', 'concept' => ! $row['live']]) id="{{ $row['rowId'] }}" data-page="{{ $row['id'] }}">
     <span @class(['berichtrij-beeld', 'leeg' => $row['thumb'] === null]) aria-hidden="true">
         @if ($row['thumb'] !== null)
@@ -13,6 +13,7 @@
         </span>
         <span class="boomrij-regel">
             @if ($row['featuredLabel'] !== null)<span class="berichtrij-uit">{{ $row['featuredLabel'] }}</span>@endif
+            @if ($row['category'] !== null)<a @class(['boomrij-tag', 'aan' => $row['category']['on']]) id="{{ $row['category']['id'] }}" href="{{ $row['category']['url'] }}" title="{{ $row['category']['title'] }}" data-filter-link>{{ $row['category']['name'] }}</a>@endif
             <span class="boomrij-pad"@if ($row['path'] !== null) title="{{ $row['path'] }}"@endif>{{ $row['shortPath'] ?? '–' }}</span>
         </span>
     </span>

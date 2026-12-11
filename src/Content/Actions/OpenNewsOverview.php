@@ -7,6 +7,8 @@ namespace Made\CmsPackage\Content\Actions;
 use Carbon\CarbonImmutable;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Content\Collections\Collection;
+use Made\CmsPackage\Content\Data\Categories;
+use Made\CmsPackage\Content\Data\CategorySummary;
 use Made\CmsPackage\Content\Data\ListedArticle;
 use Made\CmsPackage\Content\Data\NewsOverview;
 use Made\CmsPackage\Content\Data\NewsSearch;
@@ -29,10 +31,12 @@ final class OpenNewsOverview
      * The news screen: the overview page of the collection and every article of it, in three groups. What is not on the
      * site yet comes first, the planned articles by their moment and then the drafts last changed first; what is on the
      * site follows, the featured articles apart, each newest first by the date of the article and then by id, as visitors
-     * see them. The articles are read once with what they ask for attention, and the options of the list Status count the
-     * whole collection. An article matches the search when every switch holds, it has one of the ticked statuses and its
-     * title or its address holds the text, whatever the capitals; it is found in the order of the groups. The deleted articles of the collection come along apart from
-     * the search, with the address they get back (ListDeletedPages), and so do the categories of the collection (ListCategories).
+     * see them. The articles are read once with what they ask for attention, and the options of the lists Status and
+     * Categorie count the whole collection. An article matches the search when every switch holds, it has one of the
+     * ticked statuses and one of the ticked categories, and its title, its address or the name of its category holds
+     * the text, whatever the capitals; it is found in the order of the groups. The deleted articles of the collection
+     * come along apart from the search, with the address they get back (ListDeletedPages), and so do the categories of
+     * the collection (ListCategories).
      */
     public function handle(Collection $collection, NewsSearch $search): NewsOverview
     {
@@ -49,6 +53,8 @@ final class OpenNewsOverview
 
         $featured = array_values(array_filter($onSite, static fn (ListedArticle $article): bool => $article->featured));
         $live = array_values(array_filter($onSite, static fn (ListedArticle $article): bool => ! $article->featured));
+        $categories = ListCategories::run($collection->key());
+        $categoryOptions = self::categoryOptions($categories);
 
         $applied = new NewsSearch(
             text: $search->text,
@@ -56,6 +62,10 @@ final class OpenNewsOverview
             attention: $search->attention,
             changes: $search->changes,
             featured: $search->featured,
+            categories: array_values(array_filter(
+                array_map(static fn (PageSearchOption $option): string => $option->value, $categoryOptions),
+                static fn (string $value): bool => in_array($value, $search->categories, true),
+            )),
         );
 
         return new NewsOverview(
@@ -73,10 +83,11 @@ final class OpenNewsOverview
                 self::STATES,
             ),
             found: $applied->isFiltered()
-                ? array_values(array_filter([...$upcoming, ...$featured, ...$live], static fn (ListedArticle $article): bool => self::matches($article, $applied, $attention)))
+                ? array_values(array_filter([...$upcoming, ...$featured, ...$live], static fn (ListedArticle $article): bool => self::matches($article, $applied, $attention, $categories)))
                 : [],
             deleted: ListDeletedPages::run()->ofCollection($collection->key()),
-            categories: ListCategories::run($collection->key()),
+            categories: $categories,
+            categoryOptions: $categoryOptions,
         );
     }
 
@@ -98,7 +109,25 @@ final class OpenNewsOverview
             authorId: $page->author_id,
             photoId: $page->photo_id,
             featured: $page->featured,
+            categoryId: $page->category_id,
         );
+    }
+
+    /**
+     * The options of the list Categorie: every category in its order with its articles, then the articles without one
+     * while there are any. Without a category there is nothing to filter on.
+     *
+     * @return list<PageSearchOption>
+     */
+    private static function categoryOptions(Categories $categories): array
+    {
+        if ($categories->isEmpty()) {
+            return [];
+        }
+
+        $options = array_map(static fn (CategorySummary $category): PageSearchOption => new PageSearchOption($category->slug, $category->articles), $categories->all);
+
+        return $categories->withoutCategory === 0 ? $options : [...$options, new PageSearchOption(NewsSearch::NO_CATEGORY, $categories->withoutCategory)];
     }
 
     /**
@@ -119,14 +148,18 @@ final class OpenNewsOverview
             <=> [$a->datedAt !== null, $a->datedAt?->getTimestamp() ?? 0, $a->id];
     }
 
-    private static function matches(ListedArticle $article, NewsSearch $search, PagesAttention $attention): bool
+    private static function matches(ListedArticle $article, NewsSearch $search, PagesAttention $attention, Categories $categories): bool
     {
+        $category = $article->categoryId === null ? null : $categories->find($article->categoryId);
+
         return ($search->states === [] || in_array($article->state, $search->states, true))
+            && ($search->categories === [] || in_array($category->slug ?? NewsSearch::NO_CATEGORY, $search->categories, true))
             && (! $search->attention || ! $attention->of($article->id)->isEmpty())
             && (! $search->changes || $article->hasDraft)
             && (! $search->featured || $article->featured)
             && ($search->text === ''
                 || mb_stripos($article->title, $search->text) !== false
-                || ($article->path !== null && mb_stripos($article->path->value, $search->text) !== false));
+                || ($article->path !== null && mb_stripos($article->path->value, $search->text) !== false)
+                || ($category !== null && mb_stripos($category->name, $search->text) !== false));
     }
 }

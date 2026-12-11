@@ -13,6 +13,9 @@ return [
         'heading' => 'Alle berichten',
         'search' => 'Zoek een bericht',
         'search_placeholder' => 'Zoek op titel of adres',
+        'search_placeholder_categories' => 'Zoek op titel, adres of categorie',
+        'category_filter' => 'Filter op :name',
+        'category_unfilter' => 'Filter op :name weghalen',
         'empty' => 'Er zijn nog geen berichten.',
         'edit_label' => ':title bewerken op de site',
         'when' => 'Verschenen of gewijzigd:',
@@ -79,7 +82,9 @@ return [
     'filters' => [
         'lists' => [
             'status' => 'Status',
+            'category' => 'Categorie',
         ],
+        'without_category' => 'Zonder categorie',
         'switches' => [
             'featured' => 'Uitgelicht',
         ],

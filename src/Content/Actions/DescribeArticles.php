@@ -76,7 +76,7 @@ final class DescribeArticles
             title: $page->title,
             path: self::path($page),
             datedAt: $page->dated_at,
-            authorId: $page->author_shown ? $page->author_id : null,
+            authorId: FindShownAuthor::run($page),
             photo: $page->photo_id === null ? null : $photos->image($page->photo_id)?->image(),
             summary: $page->summary ?? TakeOpeningSentences::run($strips, ArticleSummary::maxLength()),
             words: self::words($strips),

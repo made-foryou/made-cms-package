@@ -51,7 +51,7 @@ final class MetaTagsResponse
 
         return Shell::respond('made-cms-package-launcher::cms.meta.index', $editor, $screens, Screen::MetaTags, [
             'screen' => Screen::MetaTags,
-            'intro' => self::intro($overview),
+            'intro' => self::intro($overview, $words),
             'workUrl' => $round === [] ? null : MetaLinks::screen($overview->filter, $round[0]->id, panel: true, kind: $overview->kind),
             'workLabel' => self::choice('work', count($round)),
             'screenUrl' => Menu::url(Screen::MetaTags),
@@ -80,7 +80,11 @@ final class MetaTagsResponse
                 'empty' => self::text('list.empty'.($words === '_article' ? $words : '')),
             ],
             'legend' => self::text('list.legend', self::limits()),
-            'limits' => self::limits(),
+            'finishedWords' => [
+                'heading' => self::text('finished.heading'.$words),
+                'text' => self::text('finished.text'.$words, self::limits()),
+                'hint' => self::text('finished.hint'.$words),
+            ],
             'panel' => $overview->panel === null ? null : self::panel($overview, $overview->panel),
             'next' => self::nextSteps($screens),
             'saved' => $saved === null ? null : self::text('panel.saved', ['title' => $saved]),
@@ -123,14 +127,14 @@ final class MetaTagsResponse
     }
 
     /**
-     * The intro under the heading: what the screen is for, and how far the site is.
+     * The intro under the heading: what the screen is for, and how far the site is, in the words of the list.
      */
-    private static function intro(MetaOverview $overview): string
+    private static function intro(MetaOverview $overview, string $words): string
     {
         return self::text('intro.lead').' '.match (true) {
-            $overview->shown() === 0 => self::text('intro.none'),
-            $overview->finished() => self::choice('intro.finished', $overview->shown()),
-            default => self::choice('intro.points', $overview->points()),
+            $overview->shown() === 0 => self::text('intro.none'.$words),
+            $overview->finished() => self::choice('intro.finished'.$words, $overview->shown()),
+            default => self::choice('intro.points'.$words, $overview->points()),
         };
     }
 

@@ -395,6 +395,7 @@ return [
         ],
         'meta' => [
             'heading' => 'How Google sees it',
+            'overview' => 'All articles in the meta overview',
             'preview' => 'How Google shows the article, roughly',
             'preview_empty' => 'Google now picks a piece of text from the article itself, because the description is empty.',
             'count_fallback_description' => ':count of :limit characters · from the article',

@@ -9878,6 +9878,19 @@ button.tekstlink.alarm {
     margin-bottom: 28px;
 }
 
+/* The choice between the pages and the articles and the filters below it are one block, so the gap of the screen does
+   not part them. */
+.metafilters {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 28px;
+}
+
+.metafilters .metastand {
+    margin-bottom: 0;
+}
+
 .metastand-klaar {
     font-size: 14px;
     color: var(--made-inhoud-zwak);

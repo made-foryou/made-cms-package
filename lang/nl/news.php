@@ -395,6 +395,7 @@ return [
         ],
         'meta' => [
             'heading' => 'Hoe Google het ziet',
+            'overview' => 'Alle berichten in Meta-overzicht',
             'preview' => 'Zo toont Google het bericht, ongeveer',
             'preview_empty' => 'Google kiest nu zelf een stukje tekst van het bericht, omdat de omschrijving leeg is.',
             'count_fallback_description' => ':count van :limit tekens · uit het bericht',

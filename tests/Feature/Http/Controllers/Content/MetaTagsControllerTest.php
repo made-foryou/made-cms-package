@@ -154,6 +154,46 @@ it('narrows the list to the articles, newest first, named after their collection
         ->and($names[1])->toBe(['Nieuws › De open dag', 'Nieuws › Weg', 'Nieuws › Oud']);
 });
 
+it('speaks of the articles in the intro once the list holds only articles', function (): void {
+    metaScreenArticles();
+
+    expect(metaScreen('?soort=berichten'))->toContain(
+        'Elk bericht hoort er één van elk te hebben, kort genoeg om niet afgekapt te worden. Eén bericht haalt dat nu niet; je loopt het hier af.',
+    );
+});
+
+it('speaks of the articles in the finished panel once every article Google shows is in order', function (): void {
+    useCollections();
+    $overview = newsOverview();
+    Page::factory()->article($overview)->published()->at('/nieuws/oud')->datedAt(CarbonImmutable::parse('2026-10-01 10:00:00'))->create(['title' => 'Oud', 'summary' => 'Wat er in oktober gebeurde.']);
+
+    expect(metaScreen('?soort=berichten'))->toContain(
+        'Het bericht dat Google toont heeft er een van elk, kort genoeg om niet afgekapt te worden.',
+        '<h2 id="made-cms-meta-klaar">Elk bericht heeft een titel en een omschrijving die passen.</h2>',
+        'Maak je een nieuw bericht of verander je een titel, dan zie je het hier vanzelf weer terug.',
+        'Wil je toch iets aanpassen? Klik een bericht in de lijst.',
+    );
+});
+
+it('speaks of the pages and the articles in the intro while the list holds both', function (): void {
+    metaScreenSite();
+    metaScreenArticles();
+
+    expect(metaScreen())->toContain('Elke pagina en elk bericht hoort er één van elk te hebben')
+        ->toContain('ervan halen dat nu niet; je loopt ze hier af, eerst de pagina’s in de volgorde van het menu, dan de berichten.')
+        ->not->toContain('pagina’s halen dat nu niet');
+});
+
+it('names no article in the intro and the finished panel of a site without articles', function (): void {
+    Page::factory()->published()->at('/')->withMeta('Home', 'Welkom bij de club.')->create(['title' => 'Home']);
+
+    expect(metaScreen())->toContain(
+        'De pagina die Google toont heeft er een van elk',
+        '<h2 id="made-cms-meta-klaar">Elke pagina heeft een titel en een omschrijving die passen.</h2>',
+        'Wil je toch iets aanpassen? Klik een pagina in de lijst.',
+    );
+});
+
 it('opens an article with its own description apart from the summary Google gets without one', function (): void {
     ['old' => $old] = metaScreenArticles();
 

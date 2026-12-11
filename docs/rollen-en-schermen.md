@@ -89,6 +89,7 @@ Sommige handelingen hebben geen eigen scherm. Ze vallen onder het scherm waar ze
 | Een publicatie plannen of toch nu publiceren (de schakelaar "Publiceren op een moment" in De basis, `POST made-cms/pages/{page}/publish-now` voor "Toch nu publiceren", en "Gepland · …" in de balk van de bewerkschil) | `Screen::Pages` | Publiceren op een moment is publiceren zoals met de knop in de bewerkschil, alleen later. Het concept gaat dan live in naam van wie het plande. | #60, #70 |
 | Een redirect bij het weghalen van een pagina | `Screen::Pages`, `Screen::News` voor een bericht | Hoort bij verwijderen. | #94, MADE-253 |
 | Een pagina tags geven (het venster in haar rij, `PUT made-cms/pages/{page}/tags`, en de lijst in De basis) en de tags beheren: hernoemen, samenvoegen en weghalen (`GET made-cms/pages/tags`, `PUT` en `DELETE made-cms/pages/tags/{tag}`) | `Screen::Pages` | Tags zijn er alleen in het CMS, om pagina's terug te vinden. Ze horen bij het overzicht van de pagina's, dus wie Pagina's opent, geeft tags en beheert ze. Tags beheren is een scherm onder Pagina's, zonder eigen `Screen`-case. | MADE-260 |
+| De categorieën van het nieuws beheren: toevoegen, hernoemen, samenvoegen, verplaatsen en weghalen (`GET` en `POST made-cms/news/categories`, `PUT` en `DELETE made-cms/news/categories/{category}`, `PUT made-cms/news/categories/{category}/position`) | `Screen::News` | Categorieën delen berichten in, en bezoekers filteren erop. Ze horen bij Nieuws, dus wie Nieuws opent, beheert ze. Het is een scherm onder Nieuws, zonder eigen `Screen`-case, net als Tags onder Pagina's. | MADE-251 (besluit 10) |
 | Automatisch doorsturen bij verhuizen | geen | Een Content-Action doet dit; Content kijkt nooit naar rollen. | #94 |
 | Robots-regels toevoegen en weghalen (`POST made-cms/sitemap/robots`, `DELETE made-cms/sitemap/robots/{rule}`) | `Screen::Sitemap` | Staan in het scherm Sitemap. Het CMS weigert een regel voor alle zoekmachines of Googlebot die de hele site, een pagina of de sitemap blokkeert; een andere bot mag je overal weren. | #97 (gebouwd) |
 | De scan | Admin, alleen bij `APP_ENV=local` (`EnsureScanAccess`, `CheckScanAccess`) | Schrijft code en inhoud in de site. | #28, #31 |
@@ -141,6 +142,7 @@ Sommige handelingen hebben geen eigen scherm. Ze vallen onder het scherm waar ze
 | 2026-12-09 | Een bericht heeft een eigen scherm onder Nieuws. De kaarten die het met een pagina deelt (Google, Delen, versies) volgen het scherm van de pagina. Als schrijver kies je iemand die Nieuws opent. | MADE-247 |
 | 2026-12-09 | Publiceren, inplannen, van de site halen en de datum van een bericht staan open voor wie Nieuws opent, net als De basis: er is geen aparte rol om te publiceren. | MADE-248 |
 | 2026-12-09 | Dupliceren, verwijderen en terugzetten volgen het scherm van de pagina, zoals de gedeelde kaarten. Verwijderde berichten staan onderaan Nieuws, zodat wie Pagina's opent maar geen Nieuws ze niet ziet. | MADE-253 |
+| 2026-12-10 | Categorieën beheren valt onder Nieuws, voor wie Nieuws opent. Het is een scherm onder Nieuws, zonder eigen `Screen`-case. | MADE-251 (besluit 10) |
 
 ## Bijwerken
 

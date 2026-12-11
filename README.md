@@ -564,6 +564,7 @@ The overview page shows its own strips and, below them, the articles visitors se
 
 ```php
 use Made\CmsPackage\Http\Site\Article;
+use Made\CmsPackage\Http\Site\Category;
 use Made\CmsPackage\Http\Site\PlannedArticle;
 
 Route::madeCms(function (Page $page) {
@@ -578,20 +579,33 @@ Route::madeCms(function (Page $page) {
         'page' => $page,
         'articles' => $articles,
         'planned' => $articles->onFirstPage() ? PlannedArticle::all() : [],
+        'categories' => Category::all(),
     ]);
 });
 ```
 
 - **The articles.** `Article::paginate($perPage = 12)` gives one page of the published articles, the featured ones first and then the others, each newest first by their date, as Laravel's `LengthAwarePaginator` of `Article`s, each with the fields of `Article::of()`. Mark a featured article with `$article->featured` if you like. The page comes from `?page=2`; pass `pageName:` for a name of your own or `page:` to choose it. A draft, a planned article and one taken off the site never show.
 - **In the edit mode** only the strips of the overview page follow the draft: the list stays what visitors see, with the published summary and words of each article.
-- **The links** of the paginator (`links()`, `nextPageUrl()`) lead to the address of the request without its query string, relative (`/nieuws?page=2`), so never to the edit mode; `withQueryString()` takes a filter of your own along. A page past the last is empty: answer it with a 404, as above.
-- **Binnenkort.** `PlannedArticle::all()` gives every planned article, the first moment first, with only its `id`, `title`, `date` (the moment it appears, in `app.timezone`) and `photo`: never its text, its summary or its author. Do not link it: its address answers 404 until the moment. Leave it out when your site announces nothing.
+- **The links** of the paginator (`links()`, `nextPageUrl()`) lead to the address of the request with only the category it filters on, relative (`/nieuws?categorie=jeugd&page=2`), so never to the edit mode; `withQueryString()` takes a filter of your own along. A page past the last is empty: answer it with a 404, as above.
+- **Categories.** `/nieuws?categorie=jeugd` shows only the articles of [a category](#categorieën); `Article::paginate()` and `PlannedArticle::all()` read it themselves, and a key that is not there (a category taken away or merged) filters nothing. `Category::all()` gives the categories in the order of the editors, each with its `key`, `name`, `href` (the overview page filtered on it, null while visitors cannot open that page), `current` (whether the address filters on it) and `articles` (the articles visitors see in it); leave out one without articles if you like, and link "Alle" to the overview page itself. An article and a planned article have `category`: `{key, name, href}`, or null. The name of the parameter is fixed, so these addresses always match. `Article::newest()` and `Article::featured()` never filter.
+- **Binnenkort.** `PlannedArticle::all()` gives every planned article, the first moment first, with only its `id`, `title`, `date` (the moment it appears, in `app.timezone`), `photo` and `category`: never its text, its summary or its author. Do not link it: its address answers 404 until the moment. Leave it out when your site announces nothing.
 - **The newest few** on another page, such as the home, come from a strip type of your site: `with()` returns `['berichten' => Article::newest((int) $values['aantal'])]` and the view of the strip draws them. `newest()` is always the newest, featured or not.
 - **The featured articles** on another page, such as a strip on the home with the news an editor put up front, come from `Article::featured()`, every featured article visitors see newest first, or `Article::featured(3)` for the first three.
 - **The menu** marks the overview page on an article too: compare `$item->id` with `$article?->overview['id'] ?? $page->id`.
 
 ```blade
 <x-made-cms::strips :page="$page" />
+
+@if ($categories !== [])
+    <nav aria-label="Filter op categorie">
+        <a href="/{{ request()->path() }}" @if (! collect($categories)->contains('current', true)) aria-current="page" @endif>Alle</a>
+        @foreach ($categories as $category)
+            @if ($category->articles > 0)
+                <a href="{{ $category->href }}" @if ($category->current) aria-current="page" @endif>{{ $category->name }}</a>
+            @endif
+        @endforeach
+    </nav>
+@endif
 
 @if ($planned !== [])
     <h2>Binnenkort</h2>
@@ -607,6 +621,7 @@ Route::madeCms(function (Page $page) {
         @if ($article->photo)
             <img src="{{ $article->photo['url'] }}" srcset="{{ $article->photo['srcset'] }}" sizes="(min-width: 60em) 33vw, 100vw" alt="{{ $article->photo['alt'] }}" width="{{ $article->photo['width'] }}" height="{{ $article->photo['height'] }}">
         @endif
+        @if ($article->category) <a href="{{ $article->category['href'] }}">{{ $article->category['name'] }}</a> @endif
         @if ($article->date) <time datetime="{{ $article->date->toIso8601String() }}">{{ $article->date->isoFormat('D MMMM YYYY') }}</time> @endif
         <h2><a href="{{ $article->href }}"><x-made-cms::emphasis :text="$article->title" /></a></h2>
         <p>{{ $article->summary }}</p>
@@ -616,7 +631,7 @@ Route::madeCms(function (Page $page) {
 {{ $articles->links() }}
 ```
 
-With Inertia, hand the paginator and the planned articles to the page as props, next to `meta` and `strips` (see [Serving pages](#serving-pages)): `'articles' => $articles` gives `{data, current_page, last_page, prev_page_url, next_page_url, …}` with each article as `Article::of()->toArray()`, and `'planned' => PlannedArticle::all()` a list of `{id, title, date, photo}`. `Emphasis` stands for the words between asterisks printed as in [Emphasis](#emphasis):
+With Inertia, hand the paginator, the planned articles and the categories to the page as props, next to `meta` and `strips` (see [Serving pages](#serving-pages)): `'articles' => $articles` gives `{data, current_page, last_page, prev_page_url, next_page_url, …}` with each article as `Article::of()->toArray()`, `'planned' => PlannedArticle::all()` a list of `{id, title, date, photo, category}` and `'categories' => Category::all()` a list of `{key, name, href, current, articles}`. `Emphasis` stands for the words between asterisks printed as in [Emphasis](#emphasis):
 
 ```tsx
 {planned.length > 0 && (
@@ -658,16 +673,16 @@ With Inertia, hand the paginator and the planned articles to the page as props, 
 </nav>
 ```
 
-`ListArticles::run($collection, new ArticleFilter(page: 2, perPage: 12))` (`selection:` `ArticleSelection::Overview`, the default, `Newest` or `Featured`) and `ListPlannedArticles::run($collection)` give the same with ids and facts instead of names and dates in `app.timezone`; `Collections::firstOrFail()` gives the collection of the site.
+`ListArticles::run($collection, new ArticleFilter(page: 2, perPage: 12, category: 'jeugd'))` (`selection:` `ArticleSelection::Overview`, the default, `Newest` or `Featured`; `category:` a key, and `$list->category` the one it filtered on), `ListPlannedArticles::run($collection, 'jeugd')` and `ListSiteCategories::run($collection)` give the same with ids and facts instead of names and dates in `app.timezone`; `Collections::firstOrFail()` gives the collection of the site.
 
 ### The news screen
 
-The news screen at `/made-cms/news` lists every article of the collection, for every editor who opens `Screen::News` (the menu lists it under "Verzamelingen", without a number). A site without a collection still shows "komt eraan" there. Beside the heading of the list, "Categorieën instellen" leads to [Categorieën](#categorieën).
+The news screen at `/made-cms/news` lists every article of the collection, for every editor who opens `Screen::News` (the menu lists it under "Verzamelingen", without a number). A site without a collection still shows "komt eraan" there. Beside the heading of the list, "Categorieën instellen" leads to [Categorieën](#categorieën); once there are categories and articles, "Categorieën beheren" sits at the foot of the window Categorie instead.
 
 - **How the news stands**: four cards above the list count the live articles (and the day the latest appeared), the planned ones (and when the next appears), the ones with changes in a draft (split in never published, live with changes and taken off the site) and the ones that ask for attention (with why).
-- **The groups**: "Nog niet op de site", the planned articles by the moment they appear and then the drafts, last changed first; "Uitgelicht", the featured articles on the site, only while there is one; and "Op de site", newest first by the date of the article, as the overview page shows them ("Verder op de site" below Uitgelicht). Each group opens and closes; the browser remembers it next to the blocks of the pages screen. A row shows the photo of the article small, its title (which opens [the screen of the article](#the-screen-of-an-article)), its address short (`…/open-dag`, the whole address on hover), what it asks for attention or how it stands ("verschijnt op 1 november om 09:00", "nog leeg, nooit gepubliceerd", "concept sinds 5 dec", "van de site gehaald", "komt terug op 3 november om 09:00"), when it appeared and its author or when it changed and by whom, its pill (Live, Ingepland or Concept), a star and "Bewerken". The CMS counts no visitors per article; they come with the statistics of Google.
+- **The groups**: "Nog niet op de site", the planned articles by the moment they appear and then the drafts, last changed first; "Uitgelicht", the featured articles on the site, only while there is one; and "Op de site", newest first by the date of the article, as the overview page shows them ("Verder op de site" below Uitgelicht). Each group opens and closes; the browser remembers it next to the blocks of the pages screen. A row shows the photo of the article small, its title (which opens [the screen of the article](#the-screen-of-an-article)), its address short (`…/open-dag`, the whole address on hover), what it asks for attention or how it stands ("verschijnt op 1 november om 09:00", "nog leeg, nooit gepubliceerd", "concept sinds 5 dec", "van de site gehaald", "komt terug op 3 november om 09:00"), when it appeared and its author or when it changed and by whom, its category (a link that filters the list on it, or takes that filter away again), its pill (Live, Ingepland or Concept), a star and "Bewerken". The CMS counts no visitors per article; they come with the statistics of Google.
 - **Uitlichten**: the star of a row puts an article at the top of the overview page, above newer articles, at once and outside its draft; the row of a featured article outside the group Uitgelicht says "Uitgelicht", or "Wordt uitgelicht" while it is not on the site, where it stays featured until it is back. A notice under the filters says what happened, with "Ongedaan maken", and the list comes back with its search. Above three featured articles the group warns that the newest news sinks away; there is no limit. The switch "Uitgelicht" in the card Publiceren of [the screen of the article](#the-screen-of-an-article) does the same, and so does `SetArticleFeatured::run($article, new ArticleFeaturing(featured: true, editorId: $editor->id))`, which refuses a page of the tree (`NotAnArticle`). Taking an article off the site, deleting and restoring it keep it featured; a copy is not.
-- **Search and filters**: "Zoek een bericht" finds an article by a piece of its title or address; the window Status (Live, Ingepland, Concept) and the switches "Uitgelicht", "Vraagt aandacht" and "Wijzigingen in concept" narrow it, each with its number of articles over the whole collection. The list then shows one list "Gevonden", what is not on the site yet first, with a chip per choice and "Wis filters". It works as on the pages screen, also without a script, and lives in the address: `?q=open&status[]=live&status[]=planned&featured=1&attention=1&changes=1`.
+- **Search and filters**: "Zoek een bericht" finds an article by a piece of its title, its address or the name of its category; the window Status (Live, Ingepland, Concept), the window Categorie (only with categories: each in their order, and "Zonder categorie" last while an article has none) and the switches "Uitgelicht", "Vraagt aandacht" and "Wijzigingen in concept" narrow it, each with its number of articles over the whole collection. The list then shows one list "Gevonden", what is not on the site yet first, with a chip per choice and "Wis filters". It works as on the pages screen, also without a script, and lives in the address: `?q=open&status[]=live&status[]=planned&category[]=jeugd&category[]=no_category&featured=1&attention=1&changes=1`. A category that is gone is left out of the search.
 - **Hundreds of articles**: what is not on the site yet always shows whole; the articles on the site and what a search finds come 50 at a time, with "Meer tonen" (`?shown=100`, the focus on the first article that came in). The counts and the search cover every article.
 - **Before the overview page exists** the screen says how to get it: "Nieuwe pagina" opens the wizard with the overview type chosen (`/made-cms/pages/new?type=nieuwsoverzicht`; `?type=` chooses any type the wizard offers), and "Naar Pagina’s" leads to a page that exists, to give it the type in its basics. Once the overview page is published, "Nieuws op de site" opens it.
 - **Verwijderde berichten**: below the list, whatever the search, every deleted article with the address it gets back, the day it was deleted and "Terugzetten", until `pages.keep_deleted_days` (30) have passed and `made-cms:prune` removes it. It comes back under the overview page there is then, as a draft or live as it was; without an overview page the row says to make or restore that page first. A restore that cannot go through comes back to this block and says why, naming the article, and the address when another page or article took it.
@@ -677,6 +692,9 @@ The news screen at `/made-cms/news` lists every article of the collection, for e
 ### Categorieën
 
 "Categorieën instellen" on the news screen, "Categorieën beheren" once there are some, opens `/made-cms/news/categories`, for every editor who opens the news screen. With categories the editors divide the articles; an article holds at most one. Without categories nothing asks for one, and nothing changes for visitors.
+
+- **Choosing**: [Nieuw bericht](#nieuw-bericht) asks for the category in its first step, with the one used most chosen and "Geen categorie" last; De basis on [the screen of an article](#the-screen-of-an-article) changes it, and In het kort names it. A copy keeps the category of the article.
+- **Filtering**: the window Categorie and the label in a row on [the news screen](#the-news-screen), and `?categorie=` on [the site](#the-news-on-the-site).
 
 - **Adding**: "Nieuwe categorie" at the bottom adds one at the end of the list. A name holds at most 40 characters and is one name in any capitals: "jeugd" is refused while "Jeugd" is there. The articles that are there stay without a category.
 - **Renaming**: "Hernoemen" on a card. Visitors see the new name at once; the key in the address of the site stays what the first name made of it, so a link to `/nieuws?categorie=jeugd` keeps working. A name another category has asks to merge the two: the articles go to that category, which keeps its own name, and the first one goes.
@@ -701,15 +719,18 @@ MoveCategory::run($youth->id, 0); // the first place
 DeleteCategory::run($club->id, CategoryDestination::category($youth->id)); // or CategoryDestination::none()
 
 $categories = ListCategories::run('nieuws'); // in their order, each with its articles, and the articles without one
+
+// The category of an article: chosen when it comes to be, changed with its basics (null for none).
+CreateArticle::run(new NewArticle(collection: 'nieuws', title: 'Jeugdkamp', slug: null, photoId: null, summary: null, categoryId: $youth->id, editorId: $editor->id));
 ```
 
-They refuse a name another category has (`CategoryNameTaken`), an empty name (`InvalidCategoryName`), one that is too long (`CategoryNameTooLong`), a place outside the list (`InvalidCategoryPosition`), a category or destination that is not there (`CategoryNotFound`) and taking away a category with articles without saying where they go (`CategoryDestinationMissing`).
+They refuse a name another category has (`CategoryNameTaken`), an empty name (`InvalidCategoryName`), one that is too long (`CategoryNameTooLong`), a place outside the list (`InvalidCategoryPosition`), a category or destination that is not there (`CategoryNotFound`) and taking away a category with articles without saying where they go (`CategoryDestinationMissing`). `CreateArticle` and `UpdateArticleBasics` refuse a category of another collection or one that is gone (`CategoryNotFound`).
 
 ### Nieuw bericht
 
 "Nieuw bericht" on the news screen, and the chip "Nieuwsbericht" on the start page, open `/made-cms/news/new` for every editor who opens the news screen, once a page lists the articles (before that the address leads to the news screen, which says how to make one). One form asks in two steps:
 
-1. **The title and the address.** The address follows the title under the overview page (`/nieuws/de-open-dag`, the asterisks of emphasis left out); "Zelf aanpassen" opens the last part of it.
+1. **The title and the address.** The address follows the title under the overview page (`/nieuws/de-open-dag`, the asterisks of emphasis left out); "Zelf aanpassen" opens the last part of it. With [categories](#categorieën) the category comes below them, the one used most chosen and "Geen categorie" last.
 2. **What visitors see in the list**: a photo and a summary, both optional, beside a sketch of the article in the list that follows the title, the photo and the summary as the editor types. The sketch is roughly what the site shows: how the list really looks is up to the site. The photo is chosen from Media, uploaded or dragged onto the field, and goes through the crop step for its shape and its alt text; a counter keeps the summary within 155 characters.
 
 "Bericht aanmaken" creates a draft that nobody sees yet, written by the editor, with the strips its collection starts with (`defaults()`). Klaar says what the list still misses (a photo, a summary, which the editor adds on the screen of the article under "In de lijst") and offers "Nu schrijven op de site", the edit shell of the article, "Naar het bericht", [its screen](#the-screen-of-an-article), or "Later", its row on the news screen. When the address is taken, the steps go back to the address with the first free one filled in (`open-dag-2`, then `open-dag-3`), and the photo and the summary stay. "Nieuwe pagina" proposes a free address the same way. Without a script both steps show at once and the form works the same.
@@ -720,8 +741,8 @@ In code an article comes to be only through `CreateArticle`, all or nothing, as 
 use Made\CmsPackage\Content\Actions\CreateArticle;
 use Made\CmsPackage\Content\Data\NewArticle;
 
-// The slug, the photo and the summary are optional; a null slug makes it from the title.
-$article = CreateArticle::run(new NewArticle(collection: 'nieuws', title: 'De *open* dag', slug: null, photoId: $media->id, summary: 'Kom een balletje slaan.', editorId: $editor->id));
+// The slug, the photo, the summary and the category are optional; a null slug makes it from the title.
+$article = CreateArticle::run(new NewArticle(collection: 'nieuws', title: 'De *open* dag', slug: null, photoId: $media->id, summary: 'Kom een balletje slaan.', categoryId: $club->id, editorId: $editor->id));
 ```
 
 It refuses what a page or the fields of an article refuse (`InvalidPageSlug`, `PageSlugTooLong`, `PagePathTooLong`, `PagePathTaken` with the address in `$path`, `ArticleSummaryTooLong`, `ArticlePhotoRefused`), throws `OverviewPageMissing` while no page lists the articles and `UnknownCollection` for a key the site does not define. A redirect at the address makes way, as for a new page, and `PageCreated` is dispatched once, after the commit.
@@ -733,11 +754,11 @@ It refuses what a page or the fields of an article refuse (`InvalidPageSlug`, `P
 - **The head**: the title without its asterisks, the pill (Live, Ingepland, Concept), the address and, for a live article, "Bekijk op de site", with "Dupliceren" before "Bewerken op de site". Duplicating makes a draft "Open dag (kopie)" under the overview page at its address plus `-kopie`, with the strips as an editor works on them, the photo, the summary, whether the writer is shown, the meta and the share image; the editor who copies it is its writer, and it gets its date at its first publication. The screen of the copy opens.
 - **Publiceren**: when visitors see the article, with what can be done now; every button works at once. A draft has "Publiceren" and "Inplannen", a planned article "Nu publiceren", "Moment wijzigen" and "Planning weghalen", a live one "Van de site halen", after a confirmation that says what visitors get and how many pages link to it and redirects send to it, which work again once it is back. Planning and changing the moment open a field for the day and the time in the card, in `app.timezone`. A live article with changes in its draft publishes them in the edit shell; "Moment wijzigen" in the bar of the edit shell and a late plan lead to this card. Below, the date of the article, with "Wijzigen" once it appeared, and the switch "Uitgelicht", which puts the article at the top of the overview page at once (see Uitlichten on [the news screen](#the-news-screen)). Each form works without a script and goes back to the card, which says once what happened (`POST /made-cms/news/{id}/publish`, `PUT` and `DELETE /made-cms/news/{id}/schedule`, `POST /made-cms/news/{id}/offline`, `PUT /made-cms/news/{id}/date`, `POST /made-cms/news/{id}/featured`).
 - **Hoe het ervoor staat**: what the article asks for attention, each point with the way to fix it. Next to the points of a page an article asks for a photo and a summary (both only here, not in the list of the news screen) and for an alt text of its photo, and a live article with changes in its draft says so at once; after five days that becomes "Het concept staat al 5 dagen open", in the list too.
-- **De basis**: the title (with its emphasis), the address (a live article leaves a redirect at the old one), the writer, chosen from the editors who open the news (the writer it has stays in the list, also one who no longer opens it), and whether visitors see the name. `ListScreenEditors::run(Screen::News, keep: $article->author_id)` gives that list.
+- **De basis**: the title (with its emphasis), the address (a live article leaves a redirect at the old one), the category (only with [categories](#categorieën), "Geen categorie" last), the writer, chosen from the editors who open the news (the writer it has stays in the list, also one who no longer opens it), and whether visitors see the name. `ListScreenEditors::run(Screen::News, keep: $article->author_id)` gives that list.
 - **In de lijst**: the photo and the summary beside a sketch of the article in the list of the site, as in [Nieuw bericht](#nieuw-bericht).
 - **Wat erin staat**, **Hoe Google het ziet**, **Hoe je link gedeeld wordt** and **Wat er eerder gebeurde**: the strips, the meta of Google (without the switch of the sitemap: articles are not in it yet, and the value stored stays), the share image and the versions, as for a page. Their routes (`pages/{page}/meta`, `pages/{page}/share-image`, `pages/{page}/versions/{n}/restore`) open by the screen of the page and go back to it.
 - **Verwijderen**, the last card: what deleting does. An article that is live or was taken off the site may be in Google or shared, so the CMS first asks where its visitors go: the overview page (the proposal; the page above it while the overview page is a draft), another page or article, or nowhere (a dead end). The redirect it leaves takes the links on the site along, as for a page. A draft or a planned article goes with one confirmation, and its plan lapses. The news screen then says what happened, with "Terugzetten". The routes are those of a page (`POST pages/{id}/duplicate`, `DELETE pages/{id}`, `POST pages/{id}/restore`), which open by the screen of the page.
-- **In het kort**: the article in one sentence ("Live en uitgelicht sinds 15 oktober."), its status, when it appeared or appears, its writer, whether it is featured, its photo and its strips. An article taken off the site keeps the day it appeared, also when it is planned to come back.
+- **In het kort**: the article in one sentence ("Live en uitgelicht sinds 15 oktober."), its status, when it appeared or appears, its category, its writer, whether it is featured, its photo and its strips. An article taken off the site keeps the day it appeared, also when it is planned to come back.
 
 De basis and In de lijst each save on their own with a plain form (`PUT /made-cms/news/{id}`, `PUT /made-cms/news/{id}/listing`); while what a card holds differs from what it showed, it says "Niet opgeslagen", and right after saving "Opgeslagen". A refusal goes back to the card with what was typed, a taken address with a free one filled in.
 

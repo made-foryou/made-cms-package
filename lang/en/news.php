@@ -41,6 +41,7 @@ return [
             'reasons' => [
                 'image_without_alt' => 'photos in the text without an alt text',
                 'article_photo_without_alt' => 'photo without an alt text',
+                'meta_description_missing' => 'summary and text empty',
             ],
         ],
         // The block below the list.
@@ -361,9 +362,15 @@ return [
                     'action_list' => 'See the photo below',
                     'short' => 'photo without an alt text',
                 ],
+                'meta_description_missing' => [
+                    'title' => 'No summary and no text',
+                    'meta' => 'Google and a shared link show the summary, else the start of the text. Now Google picks something itself.',
+                    'action' => 'Write a summary below',
+                    'short' => 'summary and text empty',
+                ],
                 'article_summary_missing' => [
                     'title' => 'No summary yet',
-                    'meta' => 'The list on the site shows the start of the text instead.',
+                    'meta' => 'The list on the site, Google and a shared link show the start of the text instead.',
                     'action' => 'Write one below',
                     'short' => 'summary empty',
                 ],

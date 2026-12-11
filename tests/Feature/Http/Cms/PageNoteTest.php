@@ -37,7 +37,7 @@ it('says the points of an article in the words of the news', function (): void {
     ]);
 
     expect(PageNote::of($attention, false, false, null, CardWords::article(), 'nl'))
-        ->toBe(['foto zonder alt-tekst', '2 foto’s in de tekst zonder alt-tekst', 'omschrijving leeg']);
+        ->toBe(['foto zonder alt-tekst', '2 foto’s in de tekst zonder alt-tekst', 'samenvatting en tekst leeg']);
 });
 
 it('says whether a page that was never published is still empty', function (): void {

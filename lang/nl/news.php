@@ -41,6 +41,7 @@ return [
             'reasons' => [
                 'image_without_alt' => 'foto’s in de tekst zonder alt-tekst',
                 'article_photo_without_alt' => 'foto zonder alt-tekst',
+                'meta_description_missing' => 'samenvatting en tekst leeg',
             ],
         ],
         // The block below the list.
@@ -361,9 +362,15 @@ return [
                     'action_list' => 'Bekijk de foto hieronder',
                     'short' => 'foto zonder alt-tekst',
                 ],
+                'meta_description_missing' => [
+                    'title' => 'Geen samenvatting en geen tekst',
+                    'meta' => 'Google en een gedeelde link tonen de samenvatting, anders het begin van de tekst. Nu kiest Google zelf.',
+                    'action' => 'Schrijf een samenvatting hieronder',
+                    'short' => 'samenvatting en tekst leeg',
+                ],
                 'article_summary_missing' => [
                     'title' => 'Nog geen samenvatting',
-                    'meta' => 'De lijst op de site toont dan het begin van de tekst.',
+                    'meta' => 'De lijst op de site, Google en een gedeelde link tonen dan het begin van de tekst.',
                     'action' => 'Schrijf er een hieronder',
                     'short' => 'samenvatting leeg',
                 ],

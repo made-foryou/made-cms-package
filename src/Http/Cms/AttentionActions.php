@@ -20,7 +20,8 @@ final class AttentionActions
      * The content of a page leads to its edit shell, for whoever opens the screen of the page (PageScreen::of()). A
      * photo without an alt text leads where its alt text holds everywhere (MissingAltLinks): Alt-teksten with the first
      * photo open, else Media with the one photo chosen or the photos without one; the photo of an article else to its
-     * card In de lijst, where the crop step asks for it. More than one h1 leads to the overview Koppen of the edit shell,
+     * card In de lijst, where the crop step asks for it; so does the description of an article, which follows its
+     * summary. More than one h1 leads to the overview Koppen of the edit shell,
      * only for an editor who chooses the level of a heading (Meta-overzicht). A broken link leads where it is mended
      * (BrokenLinkLinks): Links, else the strip that holds the first. A late planned publication leads to where it is
      * planned on the screen itself: the card De basis of a page, the card Publiceren of an article.
@@ -32,7 +33,8 @@ final class AttentionActions
         $own = PageScreen::of($page);
 
         [$url, $needs] = match ($item->reason) {
-            AttentionReason::MetaDescriptionMissing, AttentionReason::MetaTitleTooLong, AttentionReason::MetaDescriptionTooLong, AttentionReason::MetaTitleShared => ['#made-cms-google', []],
+            AttentionReason::MetaDescriptionMissing => [$own === Screen::Pages ? '#made-cms-google' : '#made-cms-lijst', []],
+            AttentionReason::MetaTitleTooLong, AttentionReason::MetaDescriptionTooLong, AttentionReason::MetaTitleShared => ['#made-cms-google', []],
             AttentionReason::PublicationOverdue => ['#'.($own === Screen::Pages ? 'made-cms-basis' : PageScreen::PUBLICATION), []],
             AttentionReason::StaleDraft, AttentionReason::UnpublishedChanges, AttentionReason::Empty, AttentionReason::PublicationFailed => [PageLinks::edit($page), [$own]],
             AttentionReason::ImageWithoutAlt => [

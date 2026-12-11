@@ -220,7 +220,7 @@ describe('with articles', function (): void {
             ->toContain('met wijzigingen in concept')
             ->toContain('1 nog nooit gepubliceerd, 1 live met wijzigingen')
             ->toContain('vraagt aandacht')
-            ->toContain('omschrijving leeg');
+            ->toContain('samenvatting en tekst leeg');
     });
 
     it('lists what is not on the site yet and what is, each in its own group that remembers whether it is open', function (): void {
@@ -309,7 +309,7 @@ describe('with articles', function (): void {
         $html = newsScreen();
 
         expect(articleRow($html, $this->clubkampioen))->toContain('<span class="boomrij-stip" aria-hidden="true"></span>')
-            ->toContain('omschrijving leeg, concept sinds vandaag')
+            ->toContain('samenvatting en tekst leeg, concept sinds vandaag')
             ->toContain('2 okt')
             ->and(articleRow($html, $this->planned))->toContain('verschijnt op 1 november om 09:00')
             ->toContain('vandaag · Joost Bakker')

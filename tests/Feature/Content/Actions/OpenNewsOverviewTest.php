@@ -5,10 +5,12 @@ declare(strict_types=1);
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\DeletePage;
 use Made\CmsPackage\Content\Actions\OpenNewsOverview;
+use Made\CmsPackage\Content\Data\CategorySummary;
 use Made\CmsPackage\Content\Data\ListedArticle;
 use Made\CmsPackage\Content\Data\NewsSearch;
 use Made\CmsPackage\Content\Data\PageSearchOption;
 use Made\CmsPackage\Content\Enums\ArticleState;
+use Made\CmsPackage\Content\Models\Category;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Tests\Fixtures\Collections\Valid\News;
@@ -269,4 +271,17 @@ it('names every editor a row of the screen may name: the authors and who changed
     Page::factory()->article($page)->published()->featured()->at('/nieuws/c')->datedAt(now()->subDays(2))->byAuthor($writer)->create(['updated_by' => null]);
 
     expect(OpenNewsOverview::run(new News, new NewsSearch)->editors())->toEqualCanonicalizing([$author->id, $editor->id, $writer->id]);
+});
+
+it('holds the categories of the news in their own order, without those of another collection', function (): void {
+    $overview = newsOverview();
+    $youth = Category::factory()->named('Jeugd')->atPosition(1)->create();
+    Category::factory()->named('Clubnieuws')->atPosition(0)->create();
+    Category::factory()->named('Agenda')->inCollection('agenda')->create();
+    Page::factory()->article($overview)->inCategory($youth)->create();
+
+    $categories = OpenNewsOverview::run(new News, new NewsSearch)->categories;
+
+    expect(array_map(static fn (CategorySummary $category): array => [$category->name, $category->articles], $categories->all))
+        ->toBe([['Clubnieuws', 0], ['Jeugd', 1]]);
 });

@@ -35,6 +35,7 @@ use Made\CmsPackage\Database\Factories\Content\PageFactory;
  * @property bool $featured whether an article stands at the top of the overview of the site, above newer articles (SetArticleFeatured); it holds at once and stays when the article is taken off the site or deleted
  * @property string|null $summary one or two sentences of an article for the list of articles (ArticleSummary); null for none
  * @property int|null $photo_id the file of the media library an article shows as its photo; null for none
+ * @property int|null $category_id the one category of an article (Category); null for none and for a page of the tree
  * @property int $position the place among the pages with the same parent, 0 for the first
  * @property bool $in_menu
  * @property bool $hidden whether visitors only reach the page through its address, outside the menu, the sitemap and Google
@@ -151,6 +152,14 @@ class Page extends Model
     public function route(): MorphOne
     {
         return $this->morphOne(Route::class, 'routable');
+    }
+
+    /**
+     * @return BelongsTo<Category, $this>
+     */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class, 'category_id');
     }
 
     /**

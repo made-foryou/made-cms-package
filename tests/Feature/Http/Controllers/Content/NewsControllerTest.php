@@ -12,6 +12,7 @@ use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\DeletePage;
+use Made\CmsPackage\Content\Models\Category;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 
@@ -145,6 +146,19 @@ it('links to the news on the site once its page is published, and says there are
         ->not->toContain('Eerst een pagina voor je nieuws')
         ->not->toContain('data-pages-filters')
         ->not->toContain('pages.js');
+});
+
+it('offers to set up categories while there are none, and to manage them once there are', function (): void {
+    useCollections();
+    newsOverview();
+
+    expect(newsScreen())->toContain('href="/made-cms/news/categories">Categorieën instellen <span aria-hidden="true">→</span></a>')
+        ->not->toContain('Categorieën beheren');
+
+    Category::factory()->named('Jeugd')->create();
+
+    expect(newsScreen())->toContain('href="/made-cms/news/categories">Categorieën beheren <span aria-hidden="true">→</span></a>')
+        ->not->toContain('Categorieën instellen');
 });
 
 it('offers a new article once a page lists the articles, also while that page is a draft', function (): void {

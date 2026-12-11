@@ -12,6 +12,11 @@ namespace Made\CmsPackage\Http\Cms;
 final class AddressQuery
 {
     /**
+     * The most of a typed name an address carries back.
+     */
+    private const int MAX_NAME = 255;
+
+    /**
      * The text of a key without the spaces around it, at most a number of characters; empty for anything else.
      *
      * @param  array<array-key, mixed>  $query
@@ -44,6 +49,35 @@ final class AddressQuery
         $value = $query[$key] ?? [];
 
         return array_values(array_unique(array_filter(is_array($value) ? $value : [$value], is_string(...))));
+    }
+
+    /**
+     * The id under a key: a whole number of digits only, above zero; null for anything else.
+     *
+     * @param  array<array-key, mixed>  $query
+     */
+    public static function id(array $query, string $key): ?int
+    {
+        $id = $query[$key] ?? null;
+
+        return is_string($id) && ctype_digit($id) && (int) $id > 0 ? (int) $id : null;
+    }
+
+    /**
+     * The question of a card whose new name another one has, on the screens Tags and Categorieën
+     * (`?merge={id}&into={other}&name={typed}`): the one that would go, the name typed and the one that has it. No
+     * question without a name, or into itself.
+     *
+     * @param  array<array-key, mixed>  $query
+     * @return array{id: int, name: string, into: int}|null
+     */
+    public static function mergeQuestion(array $query): ?array
+    {
+        $id = self::id($query, 'merge');
+        $into = self::id($query, 'into');
+        $name = self::text($query, 'name', self::MAX_NAME);
+
+        return $id === null || $into === null || $name === '' || $id === $into ? null : ['id' => $id, 'name' => $name, 'into' => $into];
     }
 
     /**

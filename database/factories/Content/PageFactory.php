@@ -11,6 +11,7 @@ use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Data\Strip;
 use Made\CmsPackage\Content\Data\TagName;
 use Made\CmsPackage\Content\Enums\PageStatus;
+use Made\CmsPackage\Content\Models\Category;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MenuItem;
 use Made\CmsPackage\Content\Models\Page;
@@ -175,6 +176,11 @@ final class PageFactory extends Factory
     public function featured(): self
     {
         return $this->state(fn (): array => ['featured' => true]);
+    }
+
+    public function inCategory(Category $category): self
+    {
+        return $this->state(fn (): array => ['category_id' => $category->id]);
     }
 
     public function outOfSitemap(): self

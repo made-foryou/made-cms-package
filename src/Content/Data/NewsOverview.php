@@ -23,6 +23,7 @@ final readonly class NewsOverview
      * @param  list<PageSearchOption>  $options  the options of the list Status, each with its articles over the whole collection
      * @param  list<ListedArticle>  $found  what the search finds, in the order of the groups; empty while it finds every article
      * @param  DeletedPages  $deleted  the deleted articles of the collection, whatever the search
+     * @param  Categories  $categories  the categories of the collection in their own order, with their articles
      */
     public function __construct(
         public ?Page $overviewPage,
@@ -34,6 +35,7 @@ final readonly class NewsOverview
         public array $options,
         public array $found,
         public DeletedPages $deleted,
+        public Categories $categories,
     ) {}
 
     /**

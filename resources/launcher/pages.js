@@ -24,6 +24,9 @@
 //
 // A block opens and closes without this script (details); the browser remembers per site what an editor closed.
 //
+// The screen Categorieën under Nieuws uses it to move a category in its one flat list (data-categories), by its grip
+// or with the arrows, and reads the screen again after every move as the tree does.
+//
 // The news screen uses this script too, for its search, its filters, its groups and its rounds of articles: it has the
 // same markup (data-pages, data-swap, data-block) and no list to move a page in (data-tree). The keys of its groups hold
 // an underscore (NewsResponse::UPCOMING, LIVE), which no key of a menu holds, so their state never meets a block's.
@@ -693,6 +696,11 @@ if (host !== null) {
         return parseFloat(getComputedStyle(tree).getPropertyValue('--boom-inspring')) || 26;
     }
 
+    /* How fast the window scrolls along while dragging near its top or bottom: faster the closer the pointer comes. */
+    const edgeSpeed = (y) => (y < EDGE
+        ? -Math.ceil((EDGE - y) / 4)
+        : (y > window.innerHeight - EDGE ? Math.ceil((y - window.innerHeight + EDGE) / 4) : 0));
+
     /* The gap the pointer is in: before the first row that shows whose middle lies below it. */
     function gapAt(others, y) {
         const index = others.findIndex((item) => {
@@ -784,11 +792,9 @@ if (host !== null) {
             show(tree, line, others, gap, to);
         };
 
-        /* Near the top or the bottom of the window the page scrolls along, faster the closer the pointer comes. */
+        /* Near the top or the bottom of the window the page scrolls along. */
         const scroll = () => {
-            const speed = pointer.y < EDGE
-                ? -Math.ceil((EDGE - pointer.y) / 4)
-                : (pointer.y > window.innerHeight - EDGE ? Math.ceil((pointer.y - window.innerHeight + EDGE) / 4) : 0);
+            const speed = edgeSpeed(pointer.y);
 
             if (speed === 0) {
                 scrolling = 0;
@@ -858,6 +864,191 @@ if (host !== null) {
 
         if (grip !== null && listOf(grip) !== null) {
             drag(event, grip);
+        }
+    });
+
+    /* ---------------------------------------------------------------------------------------------------------------
+     * The categories of the news (screen Categorieën): one flat list in its own order. The grip of a card moves it,
+     * dragged or with the arrows up and down: one PUT …/position, then the list read again, as the tree. What a move
+     * says shows on the card (template[data-category-moved]) and is told to a screen reader; the focus goes back to the
+     * grip, whose hint then shows.
+     * ------------------------------------------------------------------------------------------------------------ */
+
+    const categoryList = () => host.querySelector('[data-categories]');
+    const categoryCards = () => [...(categoryList()?.querySelectorAll(':scope > [data-category]') ?? [])];
+
+    async function moveCategory(card, position) {
+        if (busy) {
+            return;
+        }
+
+        const id = card.dataset.category;
+
+        busy = true;
+        host.setAttribute('aria-busy', 'true');
+        notice(null);
+
+        const { status, data } = await request(card.dataset.move, { position }).catch(() => ({ status: 0, data: null }));
+        const reloaded = await reload();
+
+        busy = false;
+        host.removeAttribute('aria-busy');
+
+        const moved = categoryCards().find((item) => item.dataset.category === id) ?? null;
+
+        moved?.querySelector('[data-category-grip]')?.focus();
+
+        if (status !== 204) {
+            notice(problem(status, data));
+
+            return;
+        }
+
+        if (! reloaded || moved === null) {
+            notice(texts.failed);
+
+            return;
+        }
+
+        const all = categoryCards();
+        const text = format(categoryList().dataset.moved, { name: moved.dataset.name, n: all.indexOf(moved) + 1, m: all.length });
+        const box = host.querySelector('template[data-category-moved]').content.firstElementChild.cloneNode(true);
+
+        box.querySelector('[data-slot="category-moved-text"]').textContent = text;
+        moved.append(box);
+        moved.classList.add('met-hint');
+        announce(text);
+    }
+
+    function dragCategory(event, grip) {
+        if (event.button !== 0 || busy || dragging !== null) {
+            return;
+        }
+
+        const list = categoryList();
+        const card = grip.closest('[data-category]');
+        const from = categoryCards().indexOf(card);
+        const others = categoryCards().filter((item) => item !== card).map((el) => ({ el, shown: true }));
+        const line = host.querySelector('template[data-tree-place]').content.firstElementChild.cloneNode(true);
+        const start = { x: event.clientX, y: event.clientY };
+        let pointer = start;
+        let moved = false;
+        let gap = from;
+        let scrolling = 0;
+
+        event.preventDefault();
+
+        /* The line sits in the middle of the space between two cards, or under the last one. */
+        const update = () => {
+            gap = gapAt(others, pointer.y);
+
+            if (gap === from) {
+                line.remove();
+
+                return;
+            }
+
+            const next = others[gap]?.el ?? null;
+            const previous = others[gap - 1]?.el ?? null;
+            const space = parseFloat(getComputedStyle(list).rowGap) || 0;
+
+            line.style.top = (next !== null ? next.offsetTop - space / 2 : previous.offsetTop + previous.offsetHeight + space / 2) + 'px';
+
+            if (line.parentElement !== list) {
+                list.append(line);
+            }
+        };
+
+        const scroll = () => {
+            const speed = edgeSpeed(pointer.y);
+
+            if (speed === 0) {
+                scrolling = 0;
+
+                return;
+            }
+
+            window.scrollBy(0, speed);
+            update();
+            scrolling = window.requestAnimationFrame(scroll);
+        };
+
+        const onMove = (moveEvent) => {
+            pointer = { x: moveEvent.clientX, y: moveEvent.clientY };
+
+            if (! moved && Math.hypot(pointer.x - start.x, pointer.y - start.y) < 4) {
+                return;
+            }
+
+            if (! moved) {
+                moved = true;
+                document.documentElement.dataset.boomSleept = '';
+                card.classList.add('sleept');
+            }
+
+            update();
+
+            if (scrolling === 0) {
+                scrolling = window.requestAnimationFrame(scroll);
+            }
+        };
+
+        const stop = (drop) => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onCancel);
+            window.removeEventListener('keydown', onKey, true);
+            window.cancelAnimationFrame(scrolling);
+            delete document.documentElement.dataset.boomSleept;
+            card.classList.remove('sleept');
+            line.remove();
+            dragging = null;
+
+            if (drop && moved && gap !== from) {
+                moveCategory(card, gap);
+            }
+        };
+
+        const onUp = () => stop(true);
+        const onCancel = () => stop(false);
+        const onKey = (keyEvent) => {
+            if (keyEvent.key === 'Escape') {
+                keyEvent.preventDefault();
+                stop(false);
+            }
+        };
+
+        dragging = card;
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onCancel);
+        window.addEventListener('keydown', onKey, true);
+    }
+
+    host.addEventListener('pointerdown', (event) => {
+        const grip = event.target.closest('[data-category-grip]');
+
+        if (grip !== null) {
+            dragCategory(event, grip);
+        }
+    });
+
+    /* The arrows up and down on a grip move its card one place; at the top or the bottom they do nothing. */
+    host.addEventListener('keydown', (event) => {
+        const grip = event.target.closest?.('[data-category-grip]');
+
+        if (grip === null || grip === undefined || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) {
+            return;
+        }
+
+        event.preventDefault();
+
+        const card = grip.closest('[data-category]');
+        const all = categoryCards();
+        const to = all.indexOf(card) + (event.key === 'ArrowUp' ? -1 : 1);
+
+        if (to >= 0 && to < all.length) {
+            moveCategory(card, to);
         }
     });
 

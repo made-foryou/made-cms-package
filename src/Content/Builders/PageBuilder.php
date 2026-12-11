@@ -117,6 +117,22 @@ final class PageBuilder extends Builder
     }
 
     /**
+     * The articles of one category.
+     */
+    public function inCategory(int $categoryId): self
+    {
+        return $this->where('category_id', $categoryId);
+    }
+
+    /**
+     * The articles without a category.
+     */
+    public function withoutCategory(): self
+    {
+        return $this->whereNull('category_id');
+    }
+
+    /**
      * The articles an editor put at the top of the overview (SetArticleFeatured).
      */
     public function featured(): self
@@ -236,5 +252,15 @@ final class PageBuilder extends Builder
         $query = $this->withTrashed();
 
         return $query->whereKey(array_values(array_unique($ids)))->orderBy('id')->lockForUpdate();
+    }
+
+    /**
+     * The ids of these pages, in the order of the query.
+     *
+     * @return list<int>
+     */
+    public function ids(): array
+    {
+        return array_values($this->pluck('id')->map(intval(...))->all());
     }
 }

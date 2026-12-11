@@ -662,7 +662,7 @@ With Inertia, hand the paginator and the planned articles to the page as props, 
 
 ### The news screen
 
-The news screen at `/made-cms/news` lists every article of the collection, for every editor who opens `Screen::News` (the menu lists it under "Verzamelingen", without a number). A site without a collection still shows "komt eraan" there.
+The news screen at `/made-cms/news` lists every article of the collection, for every editor who opens `Screen::News` (the menu lists it under "Verzamelingen", without a number). A site without a collection still shows "komt eraan" there. Beside the heading of the list, "Categorieën instellen" leads to [Categorieën](#categorieën).
 
 - **How the news stands**: four cards above the list count the live articles (and the day the latest appeared), the planned ones (and when the next appears), the ones with changes in a draft (split in never published, live with changes and taken off the site) and the ones that ask for attention (with why).
 - **The groups**: "Nog niet op de site", the planned articles by the moment they appear and then the drafts, last changed first; "Uitgelicht", the featured articles on the site, only while there is one; and "Op de site", newest first by the date of the article, as the overview page shows them ("Verder op de site" below Uitgelicht). Each group opens and closes; the browser remembers it next to the blocks of the pages screen. A row shows the photo of the article small, its title (which opens [the screen of the article](#the-screen-of-an-article)), its address short (`…/open-dag`, the whole address on hover), what it asks for attention or how it stands ("verschijnt op 1 november om 09:00", "nog leeg, nooit gepubliceerd", "concept sinds 5 dec", "van de site gehaald", "komt terug op 3 november om 09:00"), when it appeared and its author or when it changed and by whom, its pill (Live, Ingepland or Concept), a star and "Bewerken". The CMS counts no visitors per article; they come with the statistics of Google.
@@ -673,6 +673,37 @@ The news screen at `/made-cms/news` lists every article of the collection, for e
 - **Verwijderde berichten**: below the list, whatever the search, every deleted article with the address it gets back, the day it was deleted and "Terugzetten", until `pages.keep_deleted_days` (30) have passed and `made-cms:prune` removes it. It comes back under the overview page there is then, as a draft or live as it was; without an overview page the row says to make or restore that page first. A restore that cannot go through comes back to this block and says why, naming the article, and the address when another page or article took it.
 
 `OpenNewsOverview::run($collection, new NewsSearch(text: 'open', states: [ArticleState::Live], attention: true))` gives the same overview: the overview page, both groups in their order, what the search finds (`$found`), the options of Status with their counts, what each article asks for attention and the deleted articles (`$deleted`). `ArticleState::of($page->status, $page->publish_at)` is the word of an article, and `ListAttentionByPage::run('nieuws')` what every article of a collection asks for attention. Until an article has a description of its own for Google, every live article asks for one.
+
+### Categorieën
+
+"Categorieën instellen" on the news screen, "Categorieën beheren" once there are some, opens `/made-cms/news/categories`, for every editor who opens the news screen. With categories the editors divide the articles; an article holds at most one. Without categories nothing asks for one, and nothing changes for visitors.
+
+- **Adding**: "Nieuwe categorie" at the bottom adds one at the end of the list. A name holds at most 40 characters and is one name in any capitals: "jeugd" is refused while "Jeugd" is there. The articles that are there stay without a category.
+- **Renaming**: "Hernoemen" on a card. Visitors see the new name at once; the key in the address of the site stays what the first name made of it, so a link to `/nieuws?categorie=jeugd` keeps working. A name another category has asks to merge the two: the articles go to that category, which keeps its own name, and the first one goes.
+- **The order**: drag a category by its grip, or give the grip the focus and use the arrows up and down. The list is the order of the filter on the site. The card says where it went, and so does a screen reader.
+- **Taking away**: "Weghalen" on a card asks where its articles go, live, planned and drafts alike: another category, or "Geen categorie". A category without articles goes after one confirmation.
+
+Every step works at once, without a script too except moving, and says once what happened. In code:
+
+```php
+use Made\CmsPackage\Content\Actions\CreateCategory;
+use Made\CmsPackage\Content\Actions\DeleteCategory;
+use Made\CmsPackage\Content\Actions\ListCategories;
+use Made\CmsPackage\Content\Actions\MoveCategory;
+use Made\CmsPackage\Content\Actions\RenameCategory;
+use Made\CmsPackage\Content\Data\CategoryDestination;
+use Made\CmsPackage\Content\Data\NewCategory;
+
+$youth = CreateCategory::run(new NewCategory(collection: 'nieuws', name: 'Jeugd'));
+RenameCategory::run($youth->id, 'Jeugdnieuws');
+RenameCategory::run($results->id, 'jeugdnieuws', merge: true); // puts Uitslagen together with Jeugdnieuws
+MoveCategory::run($youth->id, 0); // the first place
+DeleteCategory::run($club->id, CategoryDestination::category($youth->id)); // or CategoryDestination::none()
+
+$categories = ListCategories::run('nieuws'); // in their order, each with its articles, and the articles without one
+```
+
+They refuse a name another category has (`CategoryNameTaken`), an empty name (`InvalidCategoryName`), one that is too long (`CategoryNameTooLong`), a place outside the list (`InvalidCategoryPosition`), a category or destination that is not there (`CategoryNotFound`) and taking away a category with articles without saying where they go (`CategoryDestinationMissing`).
 
 ### Nieuw bericht
 

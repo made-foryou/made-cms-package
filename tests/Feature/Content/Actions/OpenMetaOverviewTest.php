@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Made\CmsPackage\Content\Actions\ListAttentionByPage;
 use Made\CmsPackage\Content\Actions\OpenMetaOverview;
@@ -11,6 +12,7 @@ use Made\CmsPackage\Content\Data\MetaRow;
 use Made\CmsPackage\Content\Data\MetaSearch;
 use Made\CmsPackage\Content\Enums\AttentionReason;
 use Made\CmsPackage\Content\Enums\MetaFilter;
+use Made\CmsPackage\Content\Enums\PageKind;
 use Made\CmsPackage\Content\Models\Page;
 
 beforeEach(function (): void {
@@ -136,6 +138,52 @@ it('gives the open page its own title, the title without one and what Google sho
         ->and($a?->meta->title)->toBe('A · TTV Merwestad');
 });
 
+it('narrows the list, the filters, the round and their counts to the kind asked for', function (): void {
+    useCollections();
+    ['a' => $a] = metaSite();
+    $overview = newsOverview();
+    $overview->update(['meta_description' => 'Een omschrijving van het overzicht.']);
+    $x = Page::factory()->article($overview)->published()->at('/nieuws/x')->datedAt(CarbonImmutable::parse('2026-12-08 10:00:00'))->create(['title' => 'X']);
+    Page::factory()->article($overview)->published()->at('/nieuws/y')->datedAt(CarbonImmutable::parse('2026-12-01 10:00:00'))->create(['title' => 'Y', 'summary' => 'Wat er gebeurde.']);
+
+    $articles = OpenMetaOverview::run(new MetaSearch(kind: PageKind::Article));
+    $everything = OpenMetaOverview::run(new MetaSearch);
+
+    expect($articles->kind)->toBe(PageKind::Article)
+        ->and(array_map(static fn (MetaRow $row): string => $row->name, $articles->listed()))->toBe(['X'])
+        ->and($articles->count(MetaFilter::All))->toBe(2)
+        ->and($articles->points())->toBe(1)
+        ->and($articles->panel?->row->id)->toBe($x->id)
+        ->and($articles->panel?->place)->toEqual(new MetaRoundPlace(position: 1, total: 1, done: 0, next: null))
+        ->and($articles->countKind(PageKind::Page))->toBe(5)
+        ->and($articles->countKind(PageKind::Article))->toBe(2)
+        ->and($everything->kind)->toBeNull()
+        ->and($everything->points())->toBe(4)
+        ->and($everything->panel?->row->id)->toBe($a->id);
+});
+
+it('gives way to every page when the kind asked for counts none', function (): void {
+    metaSite();
+
+    $overview = OpenMetaOverview::run(new MetaSearch(kind: PageKind::Article));
+
+    expect($overview->kind)->toBeNull()
+        ->and($overview->countKind(PageKind::Article))->toBe(0)
+        ->and($overview->count(MetaFilter::All))->toBe(4);
+});
+
+it('opens an article with its own description apart from the one Google gets without', function (): void {
+    useCollections();
+    $article = Page::factory()->article(newsOverview())->published()->at('/nieuws/y')->create(['title' => 'Y', 'summary' => 'Wat er gebeurde.']);
+
+    $panel = OpenMetaOverview::run(new MetaSearch(pageId: $article->id))->panel;
+
+    expect($panel?->row->id)->toBe($article->id)
+        ->and($panel?->ownDescription)->toBeNull()
+        ->and($panel?->fallbackDescription)->toBe('Wat er gebeurde.')
+        ->and($panel?->meta->description)->toBe('Wat er gebeurde.');
+});
+
 it('proposes a description only when the open page needs one', function (): void {
     useStripTypes();
     $strips = [storedStrip('hero', ['intro' => 'We trainen op dinsdag en donderdag in Mountain Network.'])];
@@ -163,13 +211,17 @@ it('counts as points exactly the pages that ask attention for their title or des
     expect($points)->toEqualCanonicalizing($asking)->toHaveCount(4);
 });
 
-it('reads a fixed number of times, however many pages there are', function (int $count): void {
+it('reads a fixed number of times, however many pages and articles there are', function (int $count): void {
+    useCollections();
+    $overview = newsOverview();
+
     for ($i = 0; $i < $count; $i++) {
         Page::factory()->published()->at('/pagina-'.$i)->create();
+        Page::factory()->article($overview)->published()->at('/nieuws/bericht-'.$i)->create();
     }
 
     DB::enableQueryLog();
     OpenMetaOverview::run(new MetaSearch);
 
-    expect(DB::getQueryLog())->toHaveCount(6);
+    expect(DB::getQueryLog())->toHaveCount(8);
 })->with([3, 30]);

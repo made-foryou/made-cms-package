@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Event;
 use Made\CmsPackage\Content\Actions\UpdatePageMetaInRound;
 use Made\CmsPackage\Content\Data\MetaRoundStep;
 use Made\CmsPackage\Content\Data\PageMetaChanges;
+use Made\CmsPackage\Content\Enums\PageKind;
 use Made\CmsPackage\Content\Events\PageMetaUpdated;
 use Made\CmsPackage\Content\Models\Page;
 
@@ -22,6 +24,18 @@ it('puts a point in order and gives the next one', function (): void {
 
     expect($step)->toEqual(new MetaRoundStep(inRound: true, settled: true, next: $c->id))
         ->and($a->refresh()->meta_description)->toBe('Een omschrijving van A.');
+});
+
+it('gives the next point of the kind the round follows', function (): void {
+    useCollections();
+    $overview = newsOverview();
+    $first = Page::factory()->article($overview)->published()->at('/nieuws/a')->datedAt(CarbonImmutable::parse('2026-12-02 10:00:00'))->create(['title' => 'A']);
+    $page = Page::factory()->published()->at('/contact')->create(['title' => 'Contact']);
+    $second = Page::factory()->article($overview)->published()->at('/nieuws/b')->datedAt(CarbonImmutable::parse('2026-12-01 10:00:00'))->create(['title' => 'B']);
+
+    expect(UpdatePageMetaInRound::run($first, new PageMetaChanges(title: null, description: 'Een omschrijving van A.'), PageKind::Article)->next)->toBe($second->id)
+        ->and(UpdatePageMetaInRound::run($page, new PageMetaChanges(title: null, description: 'Een omschrijving van Contact.'), PageKind::Page)->next)->toBeNull()
+        ->and(UpdatePageMetaInRound::run($overview, new PageMetaChanges(title: null, description: 'Een omschrijving van Nieuws.'))->next)->toBe($second->id);
 });
 
 it('keeps a point that is still too long in the round', function (): void {

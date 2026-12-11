@@ -254,6 +254,16 @@ it('reads only what the measure of a page in Google needs, with its address', fu
         ->and($page->route?->path)->toBe('/teams');
 });
 
+it('reads of an article what its measure in Google needs, its published strips but never its draft', function (): void {
+    useCollections();
+    Page::factory()->article(newsOverview())->published()->at('/nieuws/open-dag')->withStrips([storedStrip()])->withDraft([storedStrip()])->create();
+
+    $article = Page::query()->articles()->forArticleMeta()->sole();
+
+    expect(array_keys($article->getAttributes()))->toEqualCanonicalizing(['id', 'title', 'collection', 'status', 'hidden', 'indexable', 'meta_title', 'meta_description', 'summary', 'strips', 'dated_at'])
+        ->and($article->relationLoaded('route'))->toBeTrue();
+});
+
 it('reads only what says whether a page is in the sitemap, and what names an article there', function (): void {
     Page::factory()->published()->at('/teams')->withStrips([storedStrip()])->withDraft([storedStrip()])->create();
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Content\Data;
 
 use Made\CmsPackage\Content\Enums\MetaFilter;
+use Made\CmsPackage\Content\Enums\PageKind;
 
 /**
  * The Meta-overzicht (OpenMetaOverview): every page with how it does in Google, the filter of the list, the page open
@@ -12,12 +13,24 @@ use Made\CmsPackage\Content\Enums\MetaFilter;
  */
 final readonly class MetaOverview
 {
+    /**
+     * @param  MetaRows  $rows  the rows of the kind shown
+     * @param  PageKind|null  $kind  the kind shown, null for both
+     * @param  array{page: int, article: int}  $kinds  how many rows of each kind there are, whatever is shown
+     */
     public function __construct(
         public MetaRows $rows,
         public MetaFilter $filter,
         public ?MetaPanel $panel,
         public int $done,
+        public ?PageKind $kind = null,
+        public array $kinds = ['page' => 0, 'article' => 0],
     ) {}
+
+    public function countKind(PageKind $kind): int
+    {
+        return $this->kinds[$kind->value];
+    }
 
     public function count(MetaFilter $filter): int
     {

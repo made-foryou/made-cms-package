@@ -68,6 +68,16 @@ final class PageBuilder extends Builder
     }
 
     /**
+     * The articles with what the measure of an article in Google needs and their addresses: the description it gets
+     * without one of its own is its summary, else the opening of its published text (MakeFallbackDescription), so
+     * unlike forMeta() this reads the published strips, never the draft.
+     */
+    public function forArticleMeta(): self
+    {
+        return $this->select(['id', 'title', 'collection', 'status', 'hidden', 'indexable', 'meta_title', 'meta_description', 'summary', 'strips', 'dated_at'])->with('route');
+    }
+
+    /**
      * The pages with only their names and their addresses, for the rules of robots.txt that may not keep Google away
      * from a page (FindRobotsRuleConflicts).
      */

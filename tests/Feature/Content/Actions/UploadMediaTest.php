@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Actions\CheckSvg;
 use Made\CmsPackage\Content\Actions\UploadMedia;
 use Made\CmsPackage\Content\Data\UploadedMedia;
 use Made\CmsPackage\Content\Enums\MediaFileRole;
@@ -178,11 +179,23 @@ it('keeps a file that is no photo exactly as it came in', function (Closure $fil
         ->and(Storage::disk('public')->get($media->path))->toBe(file_get_contents($path))
         ->and(mediaOnDisk())->toHaveCount(1);
 })->with([
-    'an svg' => [fn (): string => mediaFixture('logo.svg'), 'logo.svg', MediaKind::Image, 'image/svg+xml', null],
     'a pdf' => [fn (): string => mediaFixture('wedstrijdschema.pdf'), 'wedstrijdschema.pdf', MediaKind::Document, 'application/pdf', null],
     'an mp4' => [fn (): string => mediaFixture('samenvatting.mp4'), 'samenvatting.mp4', MediaKind::Video, 'video/mp4', null],
     'an animated gif' => [fn (): string => animatedGif(), 'laden.gif', MediaKind::Image, 'image/gif', [40, 30]],
 ]);
+
+it('stores an svg as the check read it, so the disk holds exactly what was checked', function (): void {
+    $drawing = CheckSvg::run((string) file_get_contents(mediaFixture('logo.svg')));
+
+    $media = upload(mediaFixture('logo.svg'));
+
+    expect($media->mime)->toBe('image/svg+xml')
+        ->and($media->path)->toMatch('#^media/[0-9a-z]{26}/logo\.svg$#')
+        ->and($media->original_path)->toBeNull()
+        ->and($media->size)->toBe(strlen($drawing))
+        ->and(Storage::disk('public')->get($media->path))->toBe($drawing)
+        ->and(mediaOnDisk())->toHaveCount(1);
+});
 
 it('writes the original private and the photo, its thumbnail and their folder public, whatever the disk says', function (array $config): void {
     Storage::fake('public', $config);
@@ -301,6 +314,7 @@ it('refuses a file that is too large, of an unknown type or unreadable, and stor
     'an unknown type' => [fn (): string => uploadable('logo-nieuw.psd', "8BPS\x00\x01".str_repeat("\x00", 40)), 'type_unknown'],
     'a broken photo' => [fn (): string => uploadable('kapot.jpg', "\xFF\xD8\xFF\xE0".str_repeat('kapot', 200)), 'unreadable'],
     'an svg with a script' => [fn (): string => uploadable('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'), 'svg_unsafe'],
+    'an svg that hides a script in UTF-7' => [fn (): string => utf7Svg(), 'svg_encoding'],
 ]);
 
 it('refuses a folder that does not exist, and stores nothing', function (): void {

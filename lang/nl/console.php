@@ -43,6 +43,15 @@ return [
         'pages' => '{0} geen pagina’s|{1} 1 pagina|[2,*] :count pagina’s',
         'places' => '{0} geen bestanden in gebruik|{1} 1 plek met een bestand|[2,*] :count plekken met een bestand',
     ],
+    'media_svgs' => [
+        'passed' => ':checked; de controle neemt ze allemaal aan.',
+        'refused' => ':checked; de controle weigert er :refused. Vervang of verwijder ze in Media.',
+        'count' => '{0} Geen svg’s gecontroleerd|{1} 1 svg gecontroleerd|[2,*] :count svg’s gecontroleerd',
+        'missing' => ':name (#:id): het bestand staat niet op de media-disk.',
+        'svg_encoding' => ':name (#:id): staat niet in UTF-8.',
+        'svg_unsafe' => ':name (#:id): bevat code die de site niet toelaat.',
+        'unreadable' => ':name (#:id): is geen svg die te lezen is.',
+    ],
     'media_thumbnails' => [
         'made' => ':made; :had.',
         'count' => '{0} Geen miniaturen gemaakt|{1} 1 miniatuur gemaakt|[2,*] :count miniaturen gemaakt',

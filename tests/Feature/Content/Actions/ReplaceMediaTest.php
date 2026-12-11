@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Actions\CheckSvg;
 use Made\CmsPackage\Content\Actions\ReplaceMedia;
 use Made\CmsPackage\Content\Actions\UploadMedia;
 use Made\CmsPackage\Content\Data\MediaVersion;
@@ -109,6 +110,32 @@ it('takes an svg or an animated gif for a photo, as they came in', function (): 
         ->and($stored->thumb_path)->toBeNull()
         ->and($stored->variants)->toBeNull()
         ->and(MediaVersion::waiting($stored)?->variantPaths())->toBe(["media/{$stored->ulid}/480w.webp"]);
+});
+
+it('stores a new svg as the check read it', function (): void {
+    $media = libraryFile(mediaFixture('logo.svg'));
+
+    replaceWith($media, mediaFixture('logo.svg', 'Logo nieuw.svg'));
+
+    $stored = Media::query()->findOrFail($media->id);
+
+    expect(Storage::disk('public')->get($stored->path))->toBe(CheckSvg::run((string) file_get_contents(mediaFixture('logo.svg'))))
+        ->and($stored->version)->toBe(2);
+});
+
+it('refuses a new version that hides a script in UTF-7, and stores nothing', function (): void {
+    $media = libraryFile(mediaFixture('logo.svg'));
+    $before = Storage::disk('public')->allFiles();
+
+    try {
+        replaceWith($media, utf7Svg());
+        test()->fail('The file was replaced.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors()['file'][0] ?? null)->toBe(__('made-cms-package::media.errors.svg_encoding'));
+    }
+
+    expect(Storage::disk('public')->allFiles())->toEqualCanonicalizing($before)
+        ->and(Media::query()->findOrFail($media->id)->version)->toBe(1);
 });
 
 it('numbers each version the highest so far plus one and pushes the oldest off the disk', function (): void {

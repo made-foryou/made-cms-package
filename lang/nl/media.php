@@ -18,6 +18,7 @@ return [
         'too_large' => 'Te groot: een bestand mag :max zijn.',
         'too_large_video' => 'Te groot: een bestand mag :max zijn. Zet de video op YouTube of Vimeo en plak de link in een videoblok; dat laadt voor bezoekers ook sneller.',
         'type_unknown' => 'Dit type kent de site niet. Sla het op als :types en probeer het opnieuw.',
+        'svg_encoding' => 'Deze svg staat niet in UTF-8. Sla hem op als UTF-8 en probeer het nog eens.',
         'svg_unsafe' => 'Deze svg bevat code die de site niet toelaat, zoals een script of een link naar buiten. Exporteer hem opnieuw als gewone tekening en probeer het nog eens.',
         'unreadable' => 'Dit bestand kunnen we niet lezen. Misschien is het beschadigd; sla het opnieuw op en probeer het nog eens.',
         'alt_long' => 'Een alt-tekst mag hoogstens :max tekens zijn.',

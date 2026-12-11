@@ -126,6 +126,10 @@ it('refuses a file the library does not take, in the words of the check', functi
         fn (): string => uploadable('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'),
         'Deze svg bevat code die de site niet toelaat, zoals een script of een link naar buiten. Exporteer hem opnieuw als gewone tekening en probeer het nog eens.',
     ],
+    'an svg that hides a script in UTF-7' => [
+        fn (): string => utf7Svg(),
+        'Deze svg staat niet in UTF-8. Sla hem op als UTF-8 en probeer het nog eens.',
+    ],
 ]);
 
 it('goes by the contents of the file, never by the name the browser gives', function (): void {

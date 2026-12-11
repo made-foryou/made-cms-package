@@ -194,6 +194,10 @@ it('registers the command that builds the usage of media again', function (): vo
     expect(Artisan::all())->toHaveKey('made-cms:media-usage');
 });
 
+it('registers the command that checks the svgs of the media library again', function (): void {
+    expect(Artisan::all())->toHaveKey('made-cms:media-svgs');
+});
+
 it('registers the command that makes the missing thumbnails', function (): void {
     expect(Artisan::all())->toHaveKey('made-cms:media-thumbnails');
 });

@@ -9,6 +9,7 @@ use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Content\Data\CheckedMedia;
 use Made\CmsPackage\Content\Enums\MediaKind;
+use Made\CmsPackage\Content\Exceptions\SvgRefused;
 
 final class CheckUploadedMedia
 {
@@ -24,8 +25,9 @@ final class CheckUploadedMedia
 
     /**
      * Reads what an upload is from its contents, never from its name, and refuses it when the library does not take
-     * it: larger than media.max_upload_kb, of a type outside media.allowed_mimes, or an svg that does more than draw.
-     * The size goes first, so a video that is too large gets the advice for videos whatever its type.
+     * it: larger than media.max_upload_kb, of a type outside media.allowed_mimes, or an svg that does more than draw
+     * or is not in UTF-8. The size goes first, so a video that is too large gets the advice for videos whatever its
+     * type. An svg comes back as the check read it, which is what the library stores.
      *
      * @throws ValidationException keyed by "file"
      */
@@ -55,7 +57,13 @@ final class CheckUploadedMedia
         }
 
         if ($mime === self::SVG) {
-            CheckSvg::run((string) file_get_contents($path));
+            try {
+                $drawing = CheckSvg::run((string) file_get_contents($path));
+            } catch (SvgRefused $refused) {
+                throw self::refusal($refused->reason->value);
+            }
+
+            return new CheckedMedia($mime, MediaKind::fromMime($mime), $extension, strlen($drawing), $drawing);
         }
 
         return new CheckedMedia($mime, MediaKind::fromMime($mime), $extension, $size);

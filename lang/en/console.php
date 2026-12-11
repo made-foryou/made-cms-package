@@ -43,6 +43,15 @@ return [
         'pages' => '{0} no pages|{1} 1 page|[2,*] :count pages',
         'places' => '{0} no files in use|{1} 1 place with a file|[2,*] :count places with a file',
     ],
+    'media_svgs' => [
+        'passed' => ':checked; the check takes them all.',
+        'refused' => ':checked; the check refuses :refused of them. Replace or delete them in Media.',
+        'count' => '{0} Checked no svgs|{1} Checked 1 svg|[2,*] Checked :count svgs',
+        'missing' => ':name (#:id): the file is not on the media disk.',
+        'svg_encoding' => ':name (#:id): is not in UTF-8.',
+        'svg_unsafe' => ':name (#:id): holds code the site does not allow.',
+        'unreadable' => ':name (#:id): is no svg that can be read.',
+    ],
     'media_thumbnails' => [
         'made' => ':made; :had.',
         'count' => '{0} Made no thumbnails|{1} Made 1 thumbnail|[2,*] Made :count thumbnails',

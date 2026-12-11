@@ -401,6 +401,10 @@ return [
             'description' => [
                 'placeholder' => 'Two sentences about this article, with the words people search for.',
             ],
+            'in_sitemap' => [
+                'hint' => 'Off means: not in the sitemap. The article stays reachable and Google still finds it through links.',
+                'noindex' => 'An article Google may not show never goes into the sitemap.',
+            ],
             'indexable' => [
                 'label' => 'Google may show it',
                 'hint' => 'Off means noindex: the article stays reachable, but leaves the search results.',

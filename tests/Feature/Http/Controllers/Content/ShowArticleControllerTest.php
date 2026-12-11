@@ -333,13 +333,19 @@ describe('the cards of Google and of a shared link', function (): void {
             ->toContain('placeholder="Schrijf je in."');
     });
 
-    it('leaves the switch of the sitemap out but sends its value along, so saving keeps it', function (bool $inSitemap): void {
+    it('shows the switch of the sitemap in the words of an article', function (bool $inSitemap): void {
         $article = settledArticle($this->overview, ['in_sitemap' => $inSitemap]);
 
         expect(articleScreen($article))
-            ->not->toContain('id="made-cms-in_sitemap"')
-            ->toContain('<input type="hidden" name="in_sitemap" value="'.($inSitemap ? 1 : 0).'">');
+            ->toContain('id="made-cms-in_sitemap" name="in_sitemap" value="1"'.($inSitemap ? ' checked' : ''))
+            ->toContain('<span class="veld-hint" id="made-cms-in_sitemap-hint">Uit betekent: niet in de sitemap. Het bericht blijft bereikbaar en Google vindt het nog via links.</span>');
     })->with([true, false]);
+
+    it('says an article Google may not show never goes into the sitemap', function (): void {
+        $article = settledArticle($this->overview, ['indexable' => false]);
+
+        expect(articleScreen($article))->toContain('Een bericht dat Google niet mag tonen, komt nooit in de sitemap.');
+    });
 
     it('shows how a shared link shows the article, with its share image in the photo field', function (): void {
         $article = settledArticle($this->overview);

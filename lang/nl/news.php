@@ -401,6 +401,10 @@ return [
             'description' => [
                 'placeholder' => 'Twee zinnen over dit bericht, met de woorden waarop mensen zoeken.',
             ],
+            'in_sitemap' => [
+                'hint' => 'Uit betekent: niet in de sitemap. Het bericht blijft bereikbaar en Google vindt het nog via links.',
+                'noindex' => 'Een bericht dat Google niet mag tonen, komt nooit in de sitemap.',
+            ],
             'indexable' => [
                 'label' => 'Mag Google het tonen',
                 'hint' => 'Uit betekent noindex: het bericht blijft bereikbaar, maar verdwijnt uit de zoekresultaten.',

@@ -28,16 +28,13 @@ final class GoogleCard
      *                                            (MakeFallbackDescription: the summary of an article), null for none
      * @param  bool  $saved  the card was saved right before
      * @param  CarbonImmutable|null  $googleSeen  the last day Googlebot fetched the page (FindGooglebotVisit)
-     * @param  bool  $sitemap  whether it shows the switch of the sitemap; without it the card sends the stored value, so
-     *                         saving keeps it (an article, until the sitemap lists articles)
      * @return array<string, mixed>
      */
-    public static function make(Page $page, array $screens, PageMeta $meta, string $fallbackTitle, bool $saved, ?CarbonImmutable $googleSeen, CardWords $words, bool $sitemap = true, ?string $fallbackDescription = null): array
+    public static function make(Page $page, array $screens, PageMeta $meta, string $fallbackTitle, bool $saved, ?CarbonImmutable $googleSeen, CardWords $words, ?string $fallbackDescription = null): array
     {
         $followsDescription = $page->meta_description === null && $fallbackDescription !== null;
 
         return [
-            'sitemap' => $sitemap,
             'title' => $page->meta_title,
             'description' => $page->meta_description,
             'fallback' => $fallbackTitle,

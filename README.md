@@ -53,7 +53,7 @@ php artisan migrate
 
 Do the same after every update of the package: a change of the database comes as a new migration, so the ones you ran stay as they are and `migrate` runs only what is new. Publishing skips every migration you have already, whatever date it got when you published it; `--force` overwrites one where it is, never as a copy under a new date.
 
-A site that already had pages before it got the table `cms_media_usages` runs `php artisan made-cms:media-usage` once after migrating, so the media library knows where its files are used (see [Where a file is used](#where-a-file-is-used)). A site that already had photos before the library made thumbnails runs `php artisan made-cms:media-thumbnails` once (see [Thumbnails](#thumbnails)), and a site that had photos before the library made narrower sizes runs `php artisan made-cms:media-variants` once (see [Narrower sizes](#narrower-sizes)). A site that had links before they were destinations runs `php artisan made-cms:links` once (see [Links](#links)).
+A site that already had pages before it got the table `cms_media_usages` runs `php artisan made-cms:media-usage` once after migrating, so the media library knows where its files are used (see [Where a file is used](#where-a-file-is-used)). A site that had svgs in its media library before the check read them as UTF-8 only runs `php artisan made-cms:media-svgs` once and replaces or deletes the svgs it names (see [Media](#media)). A site that already had photos before the library made thumbnails runs `php artisan made-cms:media-thumbnails` once (see [Thumbnails](#thumbnails)), and a site that had photos before the library made narrower sizes runs `php artisan made-cms:media-variants` once (see [Narrower sizes](#narrower-sizes)). A site that had links before they were destinations runs `php artisan made-cms:links` once (see [Links](#links)).
 
 ### Scheduler
 
@@ -1584,8 +1584,18 @@ The library writes every file with a visibility of its own, whatever the `visibi
 An upload is checked before anything is stored. The type is read from the contents, never from the name; a file larger than `media.max_upload_kb` (default 25 MB) or of a type outside `media.allowed_mimes` (jpg, png, webp, gif, svg, pdf and mp4) is refused with a message for the editor. Each file gets a folder of its own, `media/{ulid}/`:
 
 - A photo (jpg, png, webp or a gif that does not move) is turned upright by its EXIF orientation, scaled down to at most `media.image.max_width` (1920 px, never up) and stored as `media.image.format` (webp) at `media.image.quality` (82), without the metadata of the camera. The upload is kept next to it under a name nobody can guess from the url of the photo, because it still holds the full size and that metadata; a later crop starts from it. A thumbnail for the tiles of the CMS goes next to them (see [Thumbnails](#thumbnails)), and so do its narrower sizes for a `srcset` (see [Narrower sizes](#narrower-sizes)).
-- An svg is stored exactly as it came in, but only when it does nothing but draw. One with a script, an event attribute, html, an entity, a reference outside the drawing or a style that loads something is refused, because whoever opens its url would run it on the domain of your site.
+- An svg is stored as the check read it, in UTF-8, and only when it does nothing but draw. One with a script, an event attribute, html, an entity, a reference outside the drawing or a style that loads something is refused, because whoever opens its url would run it on the domain of your site. So is one that is not in UTF-8 or whose declaration names another encoding, such as UTF-7: a browser reads it as UTF-8 and could find a script the check did not see. A new version of a file goes through the same check.
 - An animated gif, a pdf and an mp4 are stored exactly as they came in.
+
+An svg uploaded before the check read every svg as UTF-8 may hide a script. Check the svgs of the library again once with:
+
+```bash
+php artisan made-cms:media-svgs
+```
+
+It names every svg the check refuses now, with its number and the reason, and fails when it names one; it changes nothing, so no page loses an image. Replace or delete the svgs it names in Media. An svg it does not name is safe as it is. `CheckStoredSvgs::run()` does the same in code.
+
+Serve the svgs of the media disk with `Content-Security-Policy: script-src 'none'` (or `sandbox`) as well, so a browser runs no script from them whatever they hold. The package cannot add that header: the lasting link of a file sends the browser on to the disk, which serves it. For the `public` disk that is a rule of the web server for `/storage/*.svg`; for a Space, a header on the bucket or the CDN.
 
 Photos are scaled in the request with [Intervention Image](https://image.intervention.io) and `media.image.driver` (env `MADE_CMS_IMAGE_DRIVER`: `gd`, the default, or `imagick`).
 

@@ -109,6 +109,21 @@ it('asks nothing for an anchor and leaves it unchecked', function (): void {
     Http::assertNothingSent();
 });
 
+it('never asks an address on the server itself or a network behind it, however it is written', function (string $url): void {
+    Http::fake();
+    $link = usedAddress($url);
+
+    CheckLinks::run();
+
+    expect($link->refresh()->check_reason)->toBe(LinkProblem::Blocked)
+        ->and($link->http_status)->toBeNull();
+
+    Http::assertNothingSent();
+})->with([
+    'shortened' => ['http://127.1:6379/'],
+    'one number' => ['http://2130706433/'],
+]);
+
 it('asks nothing when the site uses no address', function (): void {
     Http::fake();
     Link::factory()->toPage(Page::factory()->published()->create())->create();

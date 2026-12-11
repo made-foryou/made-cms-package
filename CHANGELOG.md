@@ -78,6 +78,7 @@
 ### Security
 
 - An svg whose declaration names another encoding than UTF-8, such as UTF-7, could hide a script from the check of an upload, because the check followed the declaration and a browser does not (MADE-276). The check now reads every svg as UTF-8 and refuses one that is not in UTF-8 or names another encoding ("Deze svg staat niet in UTF-8."), also for a new version of a file. Run `php artisan made-cms:media-svgs` once to find an svg that came in before.
+- The nightly check of the links could still ask an address on the server itself or a network behind it (MADE-277): an IP address written otherwise (`127.1`, one number such as `2130706433`, octal or hexadecimal), a name that points at such an address, or either of them at the end of a redirect. The check now looks up the addresses of every host, refuses one on the server or a private network ("ligt op een eigen netwerk en wordt niet gecontroleerd", as before), connects to exactly the addresses it checked and follows redirects itself, checking every step. An address of the site counts as the site itself only on the port of `app.url`, or on 80 or 443 when the site runs on one of those.
 
 ## [v0.5.0](https://github.com/made-foryou/made-cms-package/releases/tag/v0.5.0) - 2026-12-06
 

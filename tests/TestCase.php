@@ -8,6 +8,7 @@ use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Foundation\Application;
 use Lorisleiva\Actions\ActionServiceProvider;
 use Made\CmsPackage\CmsPackageServiceProvider;
+use Made\CmsPackage\Support\HostAddresses;
 use Made\CmsPackage\Tests\Fixtures\Database\TestDatabase;
 use Orchestra\Testbench\TestCase as Orchestra;
 
@@ -18,6 +19,24 @@ abstract class TestCase extends Orchestra
      * The application takes it when it is (re)created.
      */
     public static ?string $databasePath = null;
+
+    /**
+     * No test looks up a real name: every name stands for one public address, as no test sends a real request
+     * (Http::preventStrayRequests()). A test that needs another answer sets its own (HostAddresses::resolveUsing()).
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        HostAddresses::resolveUsing(static fn (): array => ['93.184.216.34']);
+    }
+
+    protected function tearDown(): void
+    {
+        HostAddresses::resolveUsing(null);
+
+        parent::tearDown();
+    }
 
     /**
      * @param  Application  $app

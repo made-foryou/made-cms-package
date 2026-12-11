@@ -31,5 +31,5 @@
         @endif
     @endif
 
-    @include('made-cms-package-launcher::cms.sitemap.partials.list', ['rows' => $rows])
+    @include('made-cms-package-launcher::cms.sitemap.partials.list', ['rows' => $rows, 'articleGroups' => $articleGroups])
 @endsection

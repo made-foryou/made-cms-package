@@ -10811,6 +10811,12 @@ a.sitemaprij-elders {
     text-underline-offset: 3px;
 }
 
+/* The heading of the articles of a collection, under the pages: a smaller step than the heading of the list. */
+.sitemaplijst-groep {
+    margin: 8px 0 0;
+    font: 600 16px/1.3 var(--font-kop);
+}
+
 .sitemaplijst-noot {
     margin: 0;
     font-size: 13px;

@@ -78,11 +78,11 @@ final class PageBuilder extends Builder
 
     /**
      * The pages with only what their place in the sitemap needs (ListSitemapRows) and their last publication, its
-     * lastmod: the tree of the pages has their addresses already.
+     * lastmod; an article its title, collection and date too, as the tree of the pages gives those of a page.
      */
     public function forSitemap(): self
     {
-        return $this->select(['id', 'status', 'hidden', 'indexable', 'in_sitemap', 'published_at']);
+        return $this->select(['id', 'title', 'collection', 'status', 'hidden', 'indexable', 'in_sitemap', 'published_at', 'dated_at']);
     }
 
     /**

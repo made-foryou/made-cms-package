@@ -266,6 +266,68 @@ it('lists every page in menu order with when it changed and why it is in the sit
         ->toContain('<span class="sitemaprij-datum"><span class="sr-only">Gewijzigd </span>nog nooit</span>');
 });
 
+it('lists the articles after the pages as a group of their own, newest first, without the asterisks of their titles', function (): void {
+    useCollections();
+    Page::factory()->published()->at('/')->atPosition(0)->create(['title' => 'Home']);
+    $overview = newsOverview();
+    Page::factory()->article($overview)->at('/nieuws/oud')->datedAt(CarbonImmutable::parse('2026-10-01 10:00:00'))->create(['title' => 'Oud nieuws']);
+    $open = Page::factory()->article($overview)->published()->at('/nieuws/open-dag')->datedAt(CarbonImmutable::parse('2026-11-20 10:00:00'))->create(['title' => 'De *open* dag', 'published_at' => CarbonImmutable::parse('2026-11-20 10:00:00')]);
+    Page::factory()->article($overview)->at('/nieuws/concept')->create(['title' => 'Concept']);
+    servePages();
+
+    $screen = sitemapScreen();
+    $articles = str($screen)->after('<h3 class="sitemaplijst-groep" id="made-cms-sitemap-nieuws">Nieuwsberichten</h3>')->before('</section>')->toString();
+
+    preg_match_all('/<span class="sitemaprij-naam">(.*?)<\/span>/', $articles, $names);
+    preg_match_all('/<span class="sitemaprij-reden"><span class="bol \w+" aria-hidden="true"><\/span>(.*?)<\/span>/', $articles, $reasons);
+
+    expect($screen)->toContain('<h3 class="sitemaplijst-groep" id="made-cms-sitemap-nieuws">Nieuwsberichten</h3>')
+        ->and($names[1])->toBe(['De open dag', 'Oud nieuws', 'Concept'])
+        ->and($reasons[1])->toBe(['Staat erin', 'Niet erin: van de site gehaald', 'Niet erin: nog niet gepubliceerd'])
+        ->and($articles)->toContain('aria-label="De open dag in de sitemap"')
+        ->toContain('action="/made-cms/sitemap/'.$open->id.'"')
+        ->toContain('<span class="sitemaprij-pad">/nieuws/open-dag</span>')
+        ->toContain('<span class="sitemaprij-datum"><span class="sr-only">Gewijzigd </span>20 nov</span>')
+        ->not->toContain('data-diepte');
+});
+
+it('lists no group of articles while there are none', function (): void {
+    useCollections();
+    newsOverview();
+    servePages();
+
+    expect(sitemapScreen())->not->toContain('sitemaplijst-groep');
+});
+
+it('points at the screen of an article for what the switch does not decide, for an editor who opens the news', function (Role $role, bool $linked): void {
+    useCollections();
+    $article = Page::factory()->article(newsOverview())->published()->hidden()->at('/nieuws/open-dag')->create(['title' => 'De *open* dag']);
+    servePages();
+
+    $screen = sitemapScreen(role: $role);
+
+    expect($screen)->toContain($linked
+        ? '<a class="sitemaprij-elders" href="/made-cms/news/'.$article->id.'" aria-label="Verander dit bij het bericht De open dag">bij het bericht</a>'
+        : '<span class="sitemaprij-elders">bij het bericht</span>');
+})->with([
+    'the admin' => [Role::Admin, true],
+    'the SEO specialist' => [Role::SeoSpecialist, false],
+]);
+
+it('names an article kept out of the sitemap or left out of the file without the asterisks of its title', function (): void {
+    useCollections();
+    config(['made-cms-package.sitemap.robots' => ['*' => ['/nieuws/zoeken']]]);
+    $overview = newsOverview();
+    Page::factory()->article($overview)->published()->outOfSitemap()->at('/nieuws/open-dag')->create(['title' => 'De *open* dag']);
+    Page::factory()->article($overview)->published()->at('/nieuws/zoeken')->create(['title' => 'Het *zoeken*']);
+    servePages();
+    builtSitemap(SitemapCause::Command);
+
+    expect(sitemapScreen())
+        ->toContain('<span class="standkaart-sub">De open dag</span>')
+        ->toContain('<li><span class="sitemapbestand-fout-naam">Het zoeken</span> <span class="adres">/nieuws/zoeken</span> · geblokkeerd door robots.txt</li>');
+});
+
 it('offers the switch only where it decides, and points elsewhere for the rest', function (): void {
     $site = sitemapScreenSite();
     servePages();

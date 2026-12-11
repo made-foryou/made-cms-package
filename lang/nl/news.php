@@ -392,6 +392,7 @@ return [
             'heading' => 'Hoe Google het ziet',
             'preview' => 'Zo toont Google het bericht, ongeveer',
             'preview_empty' => 'Google kiest nu zelf een stukje tekst van het bericht, omdat de omschrijving leeg is.',
+            'count_fallback_description' => ':count van :limit tekens · uit het bericht',
             'description' => [
                 'placeholder' => 'Twee zinnen over dit bericht, met de woorden waarop mensen zoeken.',
             ],

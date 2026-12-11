@@ -559,6 +559,7 @@ return [
             ],
             'count' => ':count of :limit characters',
             'count_fallback' => ':count of :limit characters · default title',
+            'count_fallback_description' => ':count of :limit characters · from the page',
             'count_missing' => 'Missing · :count of :limit characters',
             'count_long' => ':count of :limit characters · Google cuts it off',
             'in_sitemap' => [

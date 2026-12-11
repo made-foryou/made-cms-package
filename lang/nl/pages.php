@@ -559,6 +559,7 @@ return [
             ],
             'count' => ':count van :limit tekens',
             'count_fallback' => ':count van :limit tekens · standaardtitel',
+            'count_fallback_description' => ':count van :limit tekens · uit de pagina',
             'count_missing' => 'Ontbreekt · :count van :limit tekens',
             'count_long' => ':count van :limit tekens · Google kapt hem af',
             'in_sitemap' => [

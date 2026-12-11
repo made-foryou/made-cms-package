@@ -80,6 +80,8 @@ final class ShowArticleResponse
      * @param  PageMeta  $meta  what the head of the article tells Google now (DescribePageMeta)
      * @param  CarbonImmutable|null  $googleSeen  the last day Googlebot fetched the article (FindGooglebotVisit)
      * @param  string  $fallbackTitle  the title in Google while the article has none of its own (MakeFallbackTitle)
+     * @param  string|null  $fallbackDescription  the description in Google while the article has none of its own: its
+     *                                            summary, else the opening of its text (MakeFallbackDescription)
      * @param  bool  $metaSaved  the card of Google was saved right before
      * @param  ShareImageDescription  $share  the image a shared link to the article shows now (DescribeShareImage)
      * @param  MediaFolder|null  $folder  the folder the picker and the upload field start in (MediaFolderMemory)
@@ -111,6 +113,7 @@ final class ShowArticleResponse
         PageMeta $meta,
         ?CarbonImmutable $googleSeen,
         string $fallbackTitle,
+        ?string $fallbackDescription,
         bool $metaSaved,
         ShareImageDescription $share,
         ?MediaFolder $folder,
@@ -157,7 +160,7 @@ final class ShowArticleResponse
             'listing' => self::listing($article, $state, $screens, $photoId, $chosen, $folder, $listingSaved, $words),
             'strips' => StripsCard::make($article, $strips),
             'stripsIntro' => $words->text('strips.intro'),
-            'meta' => GoogleCard::make($article, $screens, $meta, $fallbackTitle, $metaSaved, $googleSeen, $words, sitemap: false),
+            'meta' => GoogleCard::make($article, $screens, $meta, $fallbackTitle, $metaSaved, $googleSeen, $words, sitemap: false, fallbackDescription: $fallbackDescription),
             'share' => ShareCard::make($article, $screens, $meta, $share, $folder, $shareSaved, $words),
             'versions' => VersionsCard::make($article, $history, $restored, $names, $words),
             'removal' => RemovalCard::make($article, $removal, $removalStep, $removalChoice, $words),

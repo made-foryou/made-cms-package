@@ -273,6 +273,26 @@ describe('the cards of Google and of a shared link', function (): void {
             ->toContain('Mag Google het tonen');
     });
 
+    it('follows the summary in google while the article has no description of its own', function (): void {
+        $article = settledArticle($this->overview, ['meta_description' => null, 'summary' => 'Honderd bezoekers speelden mee.']);
+        $html = articleScreen($article);
+
+        expect($html)
+            ->toContain('placeholder="Honderd bezoekers speelden mee."')
+            ->toContain('data-meta-count="description">31 van 155 tekens · uit het bericht</p>')
+            ->toContain('<span class="google-tekst" data-meta-preview="description">Honderd bezoekers speelden mee.</span>')
+            ->and(json_decode(html_entity_decode((string) preg_replace('/.*<form class="formulier" method="post" action="[^"]*\\/meta" data-meta data-config="([^"]*)".*/s', '$1', $html)), true))
+            ->toMatchArray(['descriptionFallback' => 'Honderd bezoekers speelden mee.']);
+    });
+
+    it('counts the description of its own when the article has one', function (): void {
+        $html = articleScreen(settledArticle($this->overview));
+
+        expect($html)
+            ->toContain('data-meta-count="description">43 van 155 tekens</p>')
+            ->toContain('placeholder="Schrijf je in."');
+    });
+
     it('leaves the switch of the sitemap out but sends its value along, so saving keeps it', function (bool $inSitemap): void {
         $article = settledArticle($this->overview, ['in_sitemap' => $inSitemap]);
 

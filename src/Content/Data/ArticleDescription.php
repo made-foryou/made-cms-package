@@ -22,6 +22,7 @@ final readonly class ArticleDescription
      * @param  string|null  $summary  its own, else the opening of its text; null for neither
      * @param  int  $words  of the running text a visitor sees, for the time it takes to read
      * @param  bool  $featured  whether it stands at the top of the overview, above newer articles
+     * @param  CategoryDescription|null  $category  null for none
      * @param  OverviewPage|null  $overview  the page it hangs under; null once that page is gone
      */
     public function __construct(
@@ -34,6 +35,7 @@ final readonly class ArticleDescription
         public ?string $summary,
         public int $words,
         public bool $featured,
+        public ?CategoryDescription $category,
         public ?OverviewPage $overview,
     ) {}
 }

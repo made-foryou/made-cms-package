@@ -54,6 +54,24 @@ final class CategoryBuilder extends Builder
     }
 
     /**
+     * Counts per category the articles visitors see (PageBuilder::onSite()), as `articles_count`.
+     */
+    public function withArticlesOnSite(): self
+    {
+        return $this->withCount(['articles' => static fn (PageBuilder $articles): PageBuilder => $articles->onSite()]);
+    }
+
+    /**
+     * The id of the category with this slug, null while there is none.
+     */
+    public function idWithSlug(string $slug): ?int
+    {
+        $id = $this->withSlug($slug)->value('id');
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /**
      * The slugs these categories hold.
      *
      * @return list<string>

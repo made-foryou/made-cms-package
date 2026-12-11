@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Content\Data\ArticleDescription;
 use Made\CmsPackage\Content\Data\ArticleSummary;
+use Made\CmsPackage\Content\Data\CategoryDescription;
 use Made\CmsPackage\Content\Data\MediaFiles;
 use Made\CmsPackage\Content\Data\OverviewPage;
 use Made\CmsPackage\Content\Data\PagePath;
@@ -31,8 +32,9 @@ final class DescribeArticles
      * hands its one article here). Each has its title, its address, the moment it first appeared, its author (an
      * editor id, none when visitors do not see the name), its photo as an Image field renders it, its summary, the
      * number of words of its running text, from which the site works out the time it takes to read, and the page it
-     * hangs under. Without a summary of its own an article shows the opening of its text, in as many characters as a
-     * summary takes. The addresses, the pages above and the photos are read at once, however many articles there are.
+     * hangs under and its category. Without a summary of its own an article shows the opening of its text, in as many
+     * characters as a summary takes. The addresses, the pages above, the photos and the categories are read at once,
+     * however many articles there are.
      *
      * The text is the published version, also in the edit mode: a list shows what visitors see, never the drafts of
      * the articles in it. Only the article the request serves follows the edit mode (followEditMode, PickStripVersion).
@@ -57,11 +59,15 @@ final class DescribeArticles
 
         (new Collection($pages))->loadMissing(['route', 'parent.route']);
         $photos = FindMedia::run(array_values(array_filter(array_map(fn (Page $page): ?int => $page->photo_id, $pages))));
+        $categories = DescribeCategories::run(array_map(fn (Page $page): ?int => $page->category_id, $pages));
 
-        return array_map(fn (Page $page): ArticleDescription => self::describe($page, $photos, $followEditMode), $pages);
+        return array_map(fn (Page $page): ArticleDescription => self::describe($page, $photos, $categories, $followEditMode), $pages);
     }
 
-    private static function describe(Page $page, MediaFiles $photos, bool $followEditMode): ArticleDescription
+    /**
+     * @param  array<int, CategoryDescription>  $categories
+     */
+    private static function describe(Page $page, MediaFiles $photos, array $categories, bool $followEditMode): ArticleDescription
     {
         $strips = $followEditMode ? PickStripVersion::run($page) : PageStrips::fromArray($page->strips);
 
@@ -75,6 +81,7 @@ final class DescribeArticles
             summary: $page->summary ?? TakeOpeningSentences::run($strips, ArticleSummary::maxLength()),
             words: self::words($strips),
             featured: $page->featured,
+            category: $page->category_id === null ? null : $categories[$page->category_id] ?? null,
             overview: $page->parent === null ? null : new OverviewPage(
                 id: $page->parent->id,
                 title: $page->parent->title,

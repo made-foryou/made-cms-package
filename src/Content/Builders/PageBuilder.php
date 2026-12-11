@@ -26,6 +26,15 @@ final class PageBuilder extends Builder
     }
 
     /**
+     * The articles a visitor finds in a list of the site (ListArticles, ListSiteCategories): published and not hidden.
+     * "On the site" is the status, never the date: an article taken off the site keeps its date.
+     */
+    public function onSite(): self
+    {
+        return $this->published()->visible();
+    }
+
+    /**
      * The pages visitors see: in the menu, the sitemap and Google as far as their other switches go.
      */
     public function visible(): self
@@ -181,7 +190,7 @@ final class PageBuilder extends Builder
      */
     public function forPlannedList(): self
     {
-        return $this->select(['id', 'title', 'publish_at', 'photo_id']);
+        return $this->select(['id', 'title', 'publish_at', 'photo_id', 'category_id']);
     }
 
     /**

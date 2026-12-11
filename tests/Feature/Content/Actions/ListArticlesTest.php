@@ -13,6 +13,7 @@ use Made\CmsPackage\Content\Data\ArticleFilter;
 use Made\CmsPackage\Content\Data\ArticleList;
 use Made\CmsPackage\Content\Data\EditMode;
 use Made\CmsPackage\Content\Enums\ArticleSelection;
+use Made\CmsPackage\Content\Models\Category;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Tests\Fixtures\Collections\Valid\News;
@@ -201,4 +202,34 @@ it('asks the database as often for four articles as for one', function (): void 
     $article(4);
 
     expect($count())->toBe($one);
+});
+
+it('lists the articles of one category, counts only those and says which it filtered on', function (): void {
+    $youth = Category::factory()->named('Jeugd')->create();
+    $club = Category::factory()->named('Clubnieuws')->create();
+    $first = articleOnSite($this->overview, 1);
+    $first->update(['category_id' => $youth->id]);
+    articleOnSite($this->overview, 2)->update(['category_id' => $club->id]);
+    $third = articleOnSite($this->overview, 3);
+    $third->update(['category_id' => $youth->id]);
+    articleOnSite($this->overview, 4);
+
+    $list = ListArticles::run(new News, new ArticleFilter(category: 'jeugd'));
+
+    expect(listedArticleIds($list))->toBe([$first->id, $third->id])
+        ->and($list->total)->toBe(2)
+        ->and($list->category)->toBe('jeugd')
+        ->and(ListArticles::run(new News, new ArticleFilter)->category)->toBeNull();
+});
+
+it('filters nothing on a category that is not there or sorts another collection', function (): void {
+    Category::factory()->named('Jeugd')->inCollection('blog')->create();
+    $articles = [articleOnSite($this->overview, 1), articleOnSite($this->overview, 2)];
+
+    foreach (['weg', 'jeugd'] as $slug) {
+        $list = ListArticles::run(new News, new ArticleFilter(category: $slug));
+
+        expect(listedArticleIds($list))->toBe([$articles[0]->id, $articles[1]->id])
+            ->and($list->category)->toBeNull();
+    }
 });

@@ -330,8 +330,17 @@ it('reads only what a planned article may show, never its text', function (): vo
 
     $page = Page::query()->articles()->forPlannedList()->sole();
 
-    expect(array_keys($page->getAttributes()))->toEqualCanonicalizing(['id', 'title', 'publish_at', 'photo_id'])
+    expect(array_keys($page->getAttributes()))->toEqualCanonicalizing(['id', 'title', 'publish_at', 'photo_id', 'category_id'])
         ->and($page->relationLoaded('route'))->toBeFalse();
+});
+
+it('reads the articles visitors find in a list: published and not hidden', function (): void {
+    $overview = Page::factory()->create();
+    $live = Page::factory()->article($overview)->published()->create();
+    Page::factory()->article($overview)->create();
+    Page::factory()->article($overview)->published()->hidden()->create();
+
+    expect(Page::query()->articles()->onSite()->pluck('id')->all())->toBe([$live->id]);
 });
 
 it('reads the articles of a category, and those without one', function (): void {

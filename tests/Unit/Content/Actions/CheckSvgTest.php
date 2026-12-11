@@ -70,3 +70,40 @@ it('refuses a file it cannot read as a drawing', function (string $contents): vo
     'another root' => ['<html xmlns="http://www.w3.org/1999/xhtml"><svg xmlns="http://www.w3.org/2000/svg"/></html>'],
     'an svg outside its namespace' => ['<svg viewBox="0 0 10 10"/>'],
 ]);
+
+it('refuses a drawing that is not in UTF-8, which a browser could read otherwise than the check', function (string $contents): void {
+    expect(svgRefusal($contents))->toBe(__('made-cms-package::media.errors.svg_encoding'));
+})->with([
+    'UTF-7 that hides a script from the check' => ['<?xml version="1.0" encoding="UTF-7"?>'."\n".'<svg xmlns="http://www.w3.org/2000/svg"><text>+ADwAIQAtAC0-</text><script>alert(document.domain)</script><text>+AC0ALQA+-</text></svg>'],
+    'UTF-7 in single quotes and small letters' => ["<?xml version='1.0' encoding='utf-7'?>".svgDrawing('<rect/>')],
+    'another encoding named' => ['<?xml version="1.0" encoding="ISO-8859-1"?>'.svgDrawing('<rect/>')],
+    'UTF-16 named' => ['<?xml version="1.0" encoding="UTF-16"?>'.svgDrawing('<rect/>')],
+    'bytes that are no UTF-8' => [svgDrawing("<title>caf\xE9</title>")],
+    'UTF-16 bytes' => ["\xFF\xFE".mb_convert_encoding(svgDrawing('<rect/>'), 'UTF-16LE', 'UTF-8')],
+]);
+
+it('accepts UTF-8 however the drawing names it', function (string $contents): void {
+    expect(svgRefusal($contents))->toBeNull();
+})->with([
+    'in small letters' => ['<?xml version="1.0" encoding="utf-8"?>'.svgDrawing('<rect/>')],
+    'without the dash' => ['<?xml version="1.0" encoding="UTF8"?>'.svgDrawing('<rect/>')],
+    'with standalone after it' => ['<?xml version="1.0" encoding="UTF-8" standalone="no"?>'.svgDrawing('<rect/>')],
+    'after a byte order mark' => ["\xEF\xBB\xBF".'<?xml version="1.0" encoding="UTF-8"?>'.svgDrawing('<rect/>')],
+    'a declaration without an encoding' => ['<?xml version="1.0"?>'.svgDrawing('<rect/>')],
+    'text beyond ASCII' => [svgDrawing('<title>Café ☕</title>')],
+]);
+
+it('gives the drawing as the check read it, in UTF-8', function (): void {
+    $drawing = CheckSvg::run((string) file_get_contents(__DIR__.'/../../../Fixtures/Media/logo.svg'));
+
+    expect($drawing)->toStartWith('<?xml version="1.0" encoding="UTF-8"?>'."\n".'<!DOCTYPE svg PUBLIC')
+        ->and($drawing)->toContain('<style>.cls-1{fill:url(#verloop);}')
+        ->and(CheckSvg::run($drawing))->toBe($drawing);
+});
+
+it('keeps text, character data and entities of the drawing as they are', function (): void {
+    $drawing = CheckSvg::run(svgDrawing('<title>Café &amp; thee</title><style><![CDATA[.a{fill:red}]]></style>'));
+
+    expect($drawing)->toStartWith('<?xml version="1.0" encoding="UTF-8"?>')
+        ->and($drawing)->toContain('<title>Café &amp; thee</title><style><![CDATA[.a{fill:red}]]></style>');
+});

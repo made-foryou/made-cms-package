@@ -45,13 +45,22 @@ final class CheckSvg
      * Refuses an svg that does more than draw. Shown in an img an svg cannot run code, but whoever opens its url
      * runs it on the domain of the site, next to the session of the CMS. So it may hold no script, no event
      * attribute, no html, no processing instruction, no entity, no reference outside the drawing (a photo may be
-     * embedded as a data url) and no style that loads something from elsewhere. A drawing that passes is stored
-     * exactly as it came in.
+     * embedded as a data url) and no style that loads something from elsewhere.
+     *
+     * The drawing is read as UTF-8 only, the one encoding a browser and the check read alike: a file in another one
+     * (UTF-7 could hide a script from the check as a comment) is refused. What passes is given back as the check
+     * read it, and that is what the library stores, so the disk holds exactly what was checked.
+     *
+     * @return string the drawing as the check read it, in UTF-8
      *
      * @throws ValidationException keyed by "file"
      */
-    public function handle(string $contents): void
+    public function handle(string $contents): string
     {
+        if (! $this->inUtf8($contents)) {
+            throw self::refusal('svg_encoding');
+        }
+
         $document = $this->parse($contents);
         $root = $document->documentElement;
 
@@ -63,6 +72,24 @@ final class CheckSvg
         if (trim((string) $document->doctype?->internalSubset) !== '' || ! $this->draws($document)) {
             throw self::refusal('svg_unsafe');
         }
+
+        return $document->saveXml();
+    }
+
+    /**
+     * Whether the bytes are UTF-8 and the XML declaration, if it names an encoding, names UTF-8 too.
+     */
+    private function inUtf8(string $contents): bool
+    {
+        if (! mb_check_encoding($contents, 'UTF-8')) {
+            return false;
+        }
+
+        if (preg_match('/\A(?:\xEF\xBB\xBF)?<\?xml\s[^>]*?\bencoding\s*+=\s*+(["\'])([^"\']*+)\1/', $contents, $match) !== 1) {
+            return true;
+        }
+
+        return in_array(strtolower($match[2]), ['utf-8', 'utf8'], true);
     }
 
     private function parse(string $contents): XMLDocument
@@ -70,8 +97,9 @@ final class CheckSvg
         $previous = libxml_use_internal_errors(true);
 
         try {
-            // No network and no entity substitution: the parser never reaches outside the file.
-            return XMLDocument::createFromString($contents, LIBXML_NONET);
+            // No network and no entity substitution: the parser never reaches outside the file. UTF-8 whatever the
+            // declaration says, as a browser reads it.
+            return XMLDocument::createFromString($contents, LIBXML_NONET, 'UTF-8');
         } catch (DOMException|ValueError) {
             throw self::refusal('unreadable');
         } finally {

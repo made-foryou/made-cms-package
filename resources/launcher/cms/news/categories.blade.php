@@ -72,7 +72,7 @@
                                     <div class="ct-rij">
                                         <div @class(['veld', 'ct-veld', 'fout' => $cardErrors->has('name')])>
                                             <label for="{{ $category['renameField'] }}">{{ $t('news.categories.name') }}</label>
-                                            <input id="{{ $category['renameField'] }}" type="text" name="name" value="{{ $cardErrors->any() ? old('name', $category['name']) : $category['name'] }}" maxlength="{{ $maxName }}" autocomplete="off" required @if ($cardErrors->has('name')) aria-invalid="true" aria-describedby="{{ $category['renameField'] }}-fout" @endif>
+                                            <input id="{{ $category['renameField'] }}" type="text" name="name" value="{{ $cardErrors->any() ? old('name', $category['name']) : $category['name'] }}" maxlength="{{ $maxName }}" autocomplete="off" required @if ($cardErrors->has('name')) aria-invalid="true" aria-describedby="{{ $category['renameField'] }}-fout" @endif data-refocus>
                                         </div>
                                         <span class="ct-knoppen">
                                             <button type="submit" class="knop">{{ $t('news.categories.save') }}</button>
@@ -115,7 +115,7 @@
                                     @else
                                         <div @class(['veld', 'ct-veld', 'fout' => $cardErrors->has('to')])>
                                             <label class="ct-vraag" for="{{ $delete['field'] }}">{{ $delete['question'] }}</label>
-                                            <select id="{{ $delete['field'] }}" name="to" @if ($cardErrors->has('to')) aria-invalid="true" aria-describedby="{{ $delete['field'] }}-fout" @endif>
+                                            <select id="{{ $delete['field'] }}" name="to" @if ($cardErrors->has('to')) aria-invalid="true" aria-describedby="{{ $delete['field'] }}-fout" @endif data-refocus>
                                                 @if ($delete['choose'])
                                                     <option value="">{{ $t('news.categories.choose') }}</option>
                                                 @endif
@@ -167,7 +167,7 @@
             <div class="ct-rij">
                 <div @class(['veld', 'ct-veld', 'fout' => $newErrors->has('name')])>
                     <label for="made-cms-nieuwe-categorie">{{ $t('news.categories.new') }}</label>
-                    <input id="made-cms-nieuwe-categorie" type="text" name="name" value="{{ $newErrors->any() ? old('name', '') : '' }}" maxlength="{{ $maxName }}" placeholder="{{ $newPlaceholder }}" autocomplete="off" required aria-describedby="made-cms-nieuwe-categorie-{{ $newErrors->has('name') ? 'fout' : 'hint' }}" @if ($newErrors->has('name')) aria-invalid="true" @endif>
+                    <input id="made-cms-nieuwe-categorie" type="text" name="name" value="{{ $newErrors->any() ? old('name', '') : '' }}" maxlength="{{ $maxName }}" placeholder="{{ $newPlaceholder }}" autocomplete="off" required aria-describedby="made-cms-nieuwe-categorie-{{ $newErrors->has('name') ? 'fout' : 'hint' }}" @if ($newErrors->has('name')) aria-invalid="true" @endif @if ($newErrors->any()) data-refocus @endif>
                 </div>
                 <span class="ct-knoppen"><button type="submit" class="knop">{{ $t('news.categories.add') }}</button></span>
             </div>

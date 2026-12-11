@@ -3103,7 +3103,8 @@ button.schakel {
     align-items: center;
 }
 
-.ct-veld {
+/* Beside its buttons it takes the room of the row; above them (Weghalen) it keeps its own height. */
+.ct-rij > .ct-veld {
     flex: 1 1 220px;
     min-width: 0;
 }

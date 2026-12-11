@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\Category;
@@ -64,6 +66,15 @@ it('says there are no categories yet and offers the first, which leaves the arti
         ->not->toContain('data-categories');
 });
 
+it('gives the field Nieuwe categorie the focus again after a refusal, and nothing the focus without one', function (): void {
+    expect(categoriesScreenAt())->not->toContain('data-refocus');
+
+    $errors = (new ViewErrorBag)->put('category-new', new MessageBag(['name' => 'Jeugd bestaat al. Hoofdletters tellen niet mee.']));
+
+    expect((string) $this->withSession(['errors' => $errors])->get('made-cms/news/categories')->getContent())
+        ->toMatch('/<input id="made-cms-nieuwe-categorie"[^>]*\sdata-refocus\s*>/');
+});
+
 it('lists the categories in their order, each with the articles that are not deleted', function (): void {
     [$club, $youth, $sponsors] = threeCategories();
 
@@ -109,6 +120,7 @@ it('opens the name of a category from the address, without its buttons', functio
         ->toContain('action="/made-cms/news/categories/'.$youth->id.'"')
         ->toContain('<input type="hidden" name="_method" value="PUT">')
         ->toContain('name="name" value="Jeugd"')
+        ->toMatch('/<input id="made-cms-categorienaam-'.$youth->id.'"[^>]*\sdata-refocus\s*>/')
         ->toContain('maxlength="40"')
         ->toContain('>Opslaan</button>')
         ->toContain('href="/made-cms/news/categories#made-cms-categorie-'.$youth->id.'">Annuleren</a>')
@@ -129,6 +141,7 @@ it('asks where the articles go when a category is taken away, the other categori
         ->toContain('<input type="hidden" name="_method" value="DELETE">')
         ->toContain('Dat geldt voor alle berichten: live, ingepland en concept. Daarna is Clubnieuws weg.')
         ->toContain('>Ja, weghalen</button>')
+        ->toMatch('/<select id="made-cms-categorie-naar-'.$club->id.'" name="to"\s+data-refocus\s*>/')
         ->not->toContain('disabled')
         ->and($options[1])->toBe(['', (string) $youth->id, (string) $sponsors->id, 'none'])
         ->and($options[2])->toBe(['Kies een categorie', 'Jeugd', 'Sponsors', 'Geen categorie']);
@@ -143,7 +156,8 @@ it('asks nothing to choose for a category without articles', function (): void {
         ->toContain('Sponsors weghalen?')
         ->toContain('Er staan geen berichten in. Bezoekers merken er niets van.')
         ->toContain('>Ja, weghalen</button>')
-        ->not->toContain('<select');
+        ->not->toContain('<select')
+        ->not->toContain('data-refocus');
 });
 
 it('offers only none for the last category, and says the filter leaves /nieuws', function (): void {

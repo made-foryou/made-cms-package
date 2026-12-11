@@ -114,6 +114,20 @@ it('lists the dead doors of the last 30 days, the urgent and the most visited fi
     ])->and($doors[0]->suggestion?->page?->path?->value)->toBe('/contact');
 });
 
+it('proposes the article an address moved to for a dead door below the former address of its overview', function (): void {
+    useCollections();
+    $overview = Page::factory()->published()->at('/actueel')->create(['title' => 'Actueel', 'slug' => 'actueel', 'type' => 'nieuwsoverzicht']);
+    $article = Page::factory()->article($overview)->published()->at('/actueel/open-dag')->create(['title' => 'Open dag', 'slug' => 'open-dag']);
+    Redirect::factory()->at('/nieuws-oud')->toPage($overview)->origin(RedirectOrigin::Moved)->fromPage($overview)->create();
+    NotFoundPath::factory()->at('/nieuws-oud/open-dag')->seen(CarbonImmutable::parse('2026-11-25 10:00:00'))->create();
+    AddressHit::factory()->at('/nieuws-oud/open-dag')->outcome(HitOutcome::NotFound)->daysAgo(3)->from(VisitSource::Google, '')->hits(4)->create();
+
+    $door = collect(openRedirects()->doors)->first(static fn (NotFoundDoor $door): bool => $door->path->value === '/nieuws-oud/open-dag');
+
+    expect($door?->suggestion?->reason)->toBe(RedirectSuggestionReason::FormerAddress)
+        ->and($door?->suggestion?->page?->id)->toBe($article->id);
+});
+
 it('lists the ignored addresses with how often they were asked for since', function (): void {
     $ignored = openRedirects()->ignored;
 

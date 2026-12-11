@@ -17,6 +17,12 @@ final class UpdateMetaTagsController
 {
     public function __invoke(UpdateMetaTagsRequest $request, Page $page): RedirectResponse
     {
-        return MetaRedirect::saved($page, UpdatePageMetaInRound::run($page, $request->toData()), $request->filter(), $request->done());
+        return MetaRedirect::saved(
+            $page,
+            UpdatePageMetaInRound::run($page, $request->toData(), $request->kind()),
+            $request->filter(),
+            $request->done(),
+            $request->kind(),
+        );
     }
 }

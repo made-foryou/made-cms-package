@@ -14,6 +14,9 @@ final readonly class MetaPanel
      * @param  string|null  $ownTitle  the title of the page itself, null when it gets the one without
      * @param  string  $fallbackTitle  the title it gets without one of its own (MakeFallbackTitle)
      * @param  PageMeta  $meta  what the head of the page tells Google (DescribePageMeta)
+     * @param  string|null  $ownDescription  the description of the page itself, null when it gets the one without
+     * @param  string|null  $fallbackDescription  the description it gets without one of its own (MakeFallbackDescription:
+     *                                            the summary of an article), null for none
      */
     public function __construct(
         public MetaRow $row,
@@ -22,5 +25,7 @@ final readonly class MetaPanel
         public PageMeta $meta,
         public ?DescriptionSuggestion $suggestion,
         public ?MetaRoundPlace $place,
+        public ?string $ownDescription = null,
+        public ?string $fallbackDescription = null,
     ) {}
 }

@@ -756,7 +756,7 @@ It refuses what a page or the fields of an article refuse (`InvalidPageSlug`, `P
 - **Hoe het ervoor staat**: what the article asks for attention, each point with the way to fix it. Next to the points of a page an article asks for a photo and a summary (both only here, not in the list of the news screen) and for an alt text of its photo, and a live article with changes in its draft says so at once; after five days that becomes "Het concept staat al 5 dagen open", in the list too.
 - **De basis**: the title (with its emphasis), the address (a live article leaves a redirect at the old one), the category (only with [categories](#categorieën), "Geen categorie" last), the writer, chosen from the editors who open the news (the writer it has stays in the list, also one who no longer opens it), and whether visitors see the name. `ListScreenEditors::run(Screen::News, keep: $article->author_id)` gives that list.
 - **In de lijst**: the photo and the summary beside a sketch of the article in the list of the site, as in [Nieuw bericht](#nieuw-bericht).
-- **Wat erin staat**, **Hoe Google het ziet**, **Hoe je link gedeeld wordt** and **Wat er eerder gebeurde**: the strips, the meta of Google (without the switch of the sitemap: articles are not in it yet, and the value stored stays), the share image and the versions, as for a page. Their routes (`pages/{page}/meta`, `pages/{page}/share-image`, `pages/{page}/versions/{n}/restore`) open by the screen of the page and go back to it.
+- **Wat erin staat**, **Hoe Google het ziet**, **Hoe je link gedeeld wordt** and **Wat er eerder gebeurde**: the strips, the meta of Google with the switch of the sitemap, the share image and the versions, as for a page. Their routes (`pages/{page}/meta`, `pages/{page}/share-image`, `pages/{page}/versions/{n}/restore`) open by the screen of the page and go back to it.
 - **Verwijderen**, the last card: what deleting does. An article that is live or was taken off the site may be in Google or shared, so the CMS first asks where its visitors go: the overview page (the proposal; the page above it while the overview page is a draft), another page or article, or nowhere (a dead end). The redirect it leaves takes the links on the site along, as for a page. A draft or a planned article goes with one confirmation, and its plan lapses. The news screen then says what happened, with "Terugzetten". The routes are those of a page (`POST pages/{id}/duplicate`, `DELETE pages/{id}`, `POST pages/{id}/restore`), which open by the screen of the page.
 - **In het kort**: the article in one sentence ("Live en uitgelicht sinds 15 oktober."), its status, when it appeared or appears, its category, its writer, whether it is featured, its photo and its strips. An article taken off the site keeps the day it appeared, also when it is planned to come back.
 
@@ -1040,6 +1040,8 @@ The apps that show a shared link (WhatsApp, LinkedIn, Facebook) read the HTML th
 
 The Meta-overzicht at `/made-cms/meta-tags` is where the SEO specialist (and the admin) works through the titles and descriptions of every page in Google at once. It lists every page in the order of the menu with two bars, for the title Google shows (its own, or "{name} · {site}" without one) against 60 characters and for the description against 155: red when it is missing or too long, amber above nine tenths of the limit. The filters "zonder omschrijving", "te lang" and "in orde" count only the pages Google shows (published, indexable, not hidden), the same pages the attention points count; "Alle pagina's" adds the others with why Google does not show them.
 
+The articles of a collection come after the pages, newest first, each named after its collection ("Nieuws › De open dag"); an article without a description of its own is measured by the one Google gets, its summary or else the opening of its text, which the panel shows as the placeholder. Once the site has articles, a choice above the filters ("Alles · 6 pagina’s · 3 berichten") narrows the list, the filters and the round to the pages or the articles (`?soort=paginas` or `?soort=berichten`). Who opens the Meta-overzicht changes the title and the description of an article here without opening the news.
+
 "Werk de n punten af" opens the pages that need work one by one beside the list, in the order of the menu: what Google shows of it, the title and the description with bars that follow the typing, a description proposed from the text of the page, and "Opslaan en volgende" or "Overslaan". The address holds where the editor is (`?filter=missing&page=12&done=2`), so skipping holds only for this round. Saving puts the title and the description live at once and leaves the switches of the page as they are; the sitemap follows.
 
 ```php
@@ -1047,9 +1049,11 @@ use Made\CmsPackage\Content\Actions\MeasurePageMeta;
 use Made\CmsPackage\Content\Actions\OpenMetaOverview;
 use Made\CmsPackage\Content\Actions\SuggestPageDescription;
 use Made\CmsPackage\Content\Data\MetaSearch;
+use Made\CmsPackage\Content\Enums\PageKind;
 
 MeasurePageMeta::run($page)->standing();          // MetaStanding::Missing, Long or Ok; null when Google does not show it
-OpenMetaOverview::run(new MetaSearch());          // every page with its measure, the filter and the page to work on
+OpenMetaOverview::run(new MetaSearch());          // every page and article with its measure, the filter and the page to work on
+OpenMetaOverview::run(new MetaSearch(kind: PageKind::Article)); // only the articles
 SuggestPageDescription::run($page)?->text;        // "We trainen op dinsdag en donderdag in Mountain Network."
 ```
 
@@ -1057,7 +1061,7 @@ The proposal takes the first whole sentences, up to 155 characters, of the first
 
 ## Alt-teksten
 
-Alt-teksten at `/made-cms/alt-texts` is where the SEO specialist (and the admin) works through the alt texts of the images, one by one. The images on the most pages come first, then by their first page in the order of the menu; the images on no page come last. Beside the photo it shows the pages it is on and the text around it on its first page; the panel holds the alt text with a meter against 125 characters (longer is amber, a screen reader reads it all; more than 255 is refused), a proposal from the name of the file, and "Deze afbeelding is decoratief" for a mood picture or a pattern. Saving holds on every page the image is on at once, the published ones too.
+Alt-teksten at `/made-cms/alt-texts` is where the SEO specialist (and the admin) works through the alt texts of the images, one by one. The images on the most pages come first, then by their first page in the order of the menu (an article right after the page that lists the articles, named "Nieuws › De open dag"); the images on no page come last. Beside the photo it shows the pages it is on and the text around it on its first page; the panel holds the alt text with a meter against 125 characters (longer is amber, a screen reader reads it all; more than 255 is refused), a proposal from the name of the file, and "Deze afbeelding is decoratief" for a mood picture or a pattern. Saving holds on every page the image is on at once, the published ones too.
 
 The rounds are filters: "zonder alt-tekst", "met alleen de bestandsnaam" (an alt text that looks like the name of the file: no spaces, and the same slug as its name, such as `IMG_4821.jpg` for `img-4821`), and once nothing is left "met alt-tekst", "decoratief" and "Alle afbeeldingen" to look over. The address holds where the editor is (`?filter=missing&file=12&done=2`). A screen that misses an alt text sends the editor here for whoever opens Alt-teksten, else to Media.
 
@@ -1079,7 +1083,7 @@ The proposal comes from sources (`Content\Suggestions\AltTextSource`, listed in 
 
 `Route::madeCms()` serves the sitemap and robots.txt of the site as well, so there is nothing to set up. **Delete `public/sitemap.xml` and `public/robots.txt`**: the web server serves those files before Laravel, so robots would never read the ones of the CMS. `CheckPublicSiteFiles::run()` tells whether they are still there.
 
-- `/sitemap.xml` lists every published page visitors see whose "Mag Google hem tonen" and "Staat in de sitemap" are on, at its canonical address (absolute from `app.url`, with the prefix of the route group), with `lastmod` the moment it was last published. A page under a hidden page is listed when its own switches say so, as its meta does. The answer is `application/xml; charset=UTF-8` with `Last-Modified`; a robot that has it already gets a 304.
+- `/sitemap.xml` lists every published page and article visitors see whose "Mag Google hem tonen" and "Staat in de sitemap" are on, at its canonical address (absolute from `app.url`, with the prefix of the route group), with `lastmod` the moment it was last published. A page under a hidden page is listed when its own switches say so, as its meta does. The answer is `application/xml; charset=UTF-8` with `Last-Modified`; a robot that has it already gets a 304.
 - The sitemap is stored (`cms_sitemaps`, the last 10 of each route group), so it survives a deploy and every server serves the same one. It is built again after every change of a page that can change it, once the answer is sent (Laravel's `defer()`), and at the first request when there is none yet. After an import that did not go through the Actions of the CMS, run `php artisan made-cms:sitemap`.
 - What belongs in it but stays out is stored as an error with its path and reason: a page without an address (`no_address`), a page a rule of robots.txt for `*` or Googlebot keeps away (`blocked`), and the addresses after the 50,000 or 50 MB Google reads in one sitemap (`full`).
 - `/robots.txt` lets every robot in and names the sitemap of every route group at the bottom. Add rules of your own in config, per user agent, with `*` and `$` as Google reads them:
@@ -1110,7 +1114,7 @@ Sitemap: https://ttvmerwestad.nl/sitemap.xml
 - Keep a page out of Google with its own switch ("Mag Google hem tonen", noindex), never with a Disallow: Google has to read a page to see its noindex.
 - In a route group with a prefix the sitemap lives under the prefix (`/nl/sitemap.xml`, one per group), but robots.txt does not: robots only read the one at the root. A site that serves its pages only under a prefix serves its own `robots.txt` at the root, with a `Sitemap:` line for `https://…/nl/sitemap.xml`.
 - A route of the site for `sitemap.xml` or `robots.txt` above `Route::madeCms()` stays the site's own.
-- Another source of addresses (a collection, later) implements `Content\Sitemap\SitemapSource`; the package binds the sources in `SitemapSources`.
+- The articles of a collection come with the pages. Another source of addresses implements `Content\Sitemap\SitemapSource`; the package binds the sources in `SitemapSources`.
 
 ## Sitemap screen
 
@@ -1120,7 +1124,7 @@ The screen Sitemap at `/made-cms/sitemap` (the admin and the SEO specialist) sho
 - **The file itself:** how it starts, what belongs in it but is left out (no address, blocked by robots.txt, past 50,000 addresses), and "Opnieuw genereren", which makes the sitemap of every route group again by hand.
 - **Warnings:** a `public/sitemap.xml` or a `public/robots.txt` without the `Sitemap:` line of the CMS goes before the files of the CMS, and a rule of the developer keeps Google away from a page; the screen says so when it opens, with an instruction for the developer to copy.
 - **What search engines skip:** the rules of robots.txt, the developer's fixed and your own with "Weghalen", a form to add one and robots.txt as robots read it (see [Sitemap and robots.txt](#sitemap-and-robotstxt)). It shows only when a route group at the root serves robots.txt.
-- **What is on it:** every page in the order of the menu, with its last publication and why it is in the sitemap or not. The switch "in sitemap" saves at once; the other reasons (a draft, hidden, noindex) change at the page itself.
+- **What is on it:** every page in the order of the menu, with its last publication and why it is in the sitemap or not, then the articles of each collection as a group of their own ("Nieuwsberichten"), newest first. The switch "in sitemap" saves at once, for an article too, without opening the news; the other reasons (a draft, hidden, noindex, taken off the site) change at the page or the article itself.
 
 A site with more than one route group of `Route::madeCms()` chooses the group at the top (`?groep=nl`).
 

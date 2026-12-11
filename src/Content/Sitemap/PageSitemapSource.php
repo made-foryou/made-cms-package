@@ -8,15 +8,16 @@ use Made\CmsPackage\Content\Data\SitemapCandidate;
 use Made\CmsPackage\Content\Models\Page;
 
 /**
- * The pages of the tree in the sitemap: published, seen by visitors, shown by Google and kept in the sitemap by their switch, each
- * by itself (a page under a hidden page is still for Google, as its meta says), in the order of their addresses.
+ * The pages of the site in the sitemap, the articles of a collection too: published, seen by visitors, shown by Google and kept in
+ * the sitemap by their switch, each by itself (a page under a hidden page, or an article without an overview page, is still for
+ * Google, as its meta says), in the order of their addresses. The label is the stored title: whoever shows it takes the asterisks of
+ * its emphasis away.
  */
 final readonly class PageSitemapSource implements SitemapSource
 {
     public function candidates(): iterable
     {
         $pages = Page::query()
-            ->inTree()
             ->published()
             ->visible()
             ->indexable()

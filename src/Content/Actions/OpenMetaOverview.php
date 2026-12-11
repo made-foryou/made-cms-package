@@ -12,6 +12,7 @@ use Made\CmsPackage\Content\Data\MetaRow;
 use Made\CmsPackage\Content\Data\MetaRows;
 use Made\CmsPackage\Content\Data\MetaSearch;
 use Made\CmsPackage\Content\Enums\MetaFilter;
+use Made\CmsPackage\Content\Enums\PageKind;
 use Made\CmsPackage\Content\Models\Page;
 
 final class OpenMetaOverview
@@ -19,14 +20,17 @@ final class OpenMetaOverview
     use AsAction;
 
     /**
-     * The Meta-overzicht as asked, never refused: a filter that counts nothing gives way to the first that does, a
-     * page that is not there to the first point, and the points done this round count at most every page. A point
-     * opens at its place in the round ("k van n": those done, those passed by and this one, of those done and those
-     * left); any other page opens on its own.
+     * The Meta-overzicht as asked, never refused: a kind that counts nothing gives way to both, a filter that counts
+     * nothing to the first that does, a page that is not there (or not of the kind) to the first point, and the points
+     * done this round count at most every page. A point opens at its place in the round ("k van n": those done, those
+     * passed by and this one, of those done and those left); any other page opens on its own.
      */
     public function handle(MetaSearch $search): MetaOverview
     {
-        $rows = ListMetaRows::run();
+        $all = ListMetaRows::run();
+        $kinds = ['page' => $all->countKind(PageKind::Page), 'article' => $all->countKind(PageKind::Article)];
+        $kind = $search->kind !== null && $kinds[$search->kind->value] > 0 ? $search->kind : null;
+        $rows = $all->ofKind($kind);
         $done = min(max(0, $search->done), count($rows->rows));
         $row = ($search->pageId === null ? null : $rows->find($search->pageId)) ?? ($rows->round()[0] ?? null);
 
@@ -35,6 +39,8 @@ final class OpenMetaOverview
             filter: $this->filter($rows, $search->filter),
             panel: $row === null ? null : $this->panel($rows, $row, $done),
             done: $done,
+            kind: $kind,
+            kinds: $kinds,
         );
     }
 
@@ -70,6 +76,8 @@ final class OpenMetaOverview
             meta: DescribePageMeta::run($page),
             suggestion: $description->missing || $description->tooLong ? SuggestPageDescription::run($page) : null,
             place: $this->place($rows, $row, $done),
+            ownDescription: $page->meta_description,
+            fallbackDescription: MakeFallbackDescription::run($page),
         );
     }
 

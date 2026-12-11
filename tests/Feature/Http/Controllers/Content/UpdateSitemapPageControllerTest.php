@@ -82,6 +82,32 @@ it('opens only for whoever opens the screen of the sitemap', function (): void {
     expect($page->refresh()->in_sitemap)->toBeTrue();
 });
 
+it('takes an article out of the sitemap for the SEO specialist and the admin, who need not open the news', function (Role $role): void {
+    useCollections();
+    $editor = Editor::factory()->withRoles($role)->create();
+    $article = Page::factory()->article(newsOverview())->published()->at('/nieuws/open-dag')->create(['title' => 'De *open* dag']);
+
+    $this->actingAs($editor, 'made-cms')
+        ->put('made-cms/sitemap/'.$article->id, ['in_sitemap' => '0'])
+        ->assertRedirect('/made-cms/sitemap#made-cms-sitemap-'.$article->id);
+
+    $article->refresh();
+
+    expect($article->in_sitemap)->toBeFalse()
+        ->and($article->updated_by)->toBe($editor->id);
+})->with([Role::SeoSpecialist, Role::Admin]);
+
+it('keeps the switch of an article from whoever opens the news but not the sitemap', function (): void {
+    useCollections();
+    $article = Page::factory()->article(newsOverview())->published()->at('/nieuws/open-dag')->create();
+
+    $this->actingAs(Editor::factory()->withRoles(Role::ContentManager)->create(), 'made-cms')
+        ->put('made-cms/sitemap/'.$article->id, ['in_sitemap' => '0'])
+        ->assertForbidden();
+
+    expect($article->refresh()->in_sitemap)->toBeTrue();
+});
+
 it('sends a guest to the login', function (): void {
     $page = Page::factory()->published()->at('/privacy')->create();
     auth('made-cms')->logout();

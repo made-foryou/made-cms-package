@@ -395,11 +395,16 @@ return [
         ],
         'meta' => [
             'heading' => 'How Google sees it',
+            'overview' => 'All articles in the meta overview',
             'preview' => 'How Google shows the article, roughly',
             'preview_empty' => 'Google now picks a piece of text from the article itself, because the description is empty.',
             'count_fallback_description' => ':count of :limit characters · from the article',
             'description' => [
                 'placeholder' => 'Two sentences about this article, with the words people search for.',
+            ],
+            'in_sitemap' => [
+                'hint' => 'Off means: not in the sitemap. The article stays reachable and Google still finds it through links.',
+                'noindex' => 'An article Google may not show never goes into the sitemap.',
             ],
             'indexable' => [
                 'label' => 'Google may show it',
@@ -585,6 +590,8 @@ return [
         'category_invalid' => 'Choose a category from the list.',
         'category_gone' => 'That category is no longer there. Choose another.',
     ],
+    // The name of an article in a list of pages and articles (CollectionName::page()).
+    'in_collection' => ':collection › :title',
     // The notices after copying, deleting and restoring an article: only those that differ from the notices of a page
     // (pages.notices), through PageScreen::text().
     'notices' => [

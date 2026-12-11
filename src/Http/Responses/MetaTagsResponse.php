@@ -10,6 +10,7 @@ use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\CountImagesWithoutAlt;
 use Made\CmsPackage\Content\Actions\CountNotFoundDoors;
 use Made\CmsPackage\Content\Actions\MeasureMeta;
+use Made\CmsPackage\Content\Collections\Collections;
 use Made\CmsPackage\Content\Data\MetaLength;
 use Made\CmsPackage\Content\Data\MetaOverview;
 use Made\CmsPackage\Content\Data\MetaPanel;
@@ -17,6 +18,9 @@ use Made\CmsPackage\Content\Data\MetaRoundPlace;
 use Made\CmsPackage\Content\Data\MetaRow;
 use Made\CmsPackage\Content\Enums\MetaField;
 use Made\CmsPackage\Content\Enums\MetaFilter;
+use Made\CmsPackage\Content\Enums\PageKind;
+use Made\CmsPackage\Content\Strips\Emphasis;
+use Made\CmsPackage\Http\Cms\CollectionName;
 use Made\CmsPackage\Http\Cms\GoogleResult;
 use Made\CmsPackage\Http\Cms\Menu;
 use Made\CmsPackage\Http\Cms\MetaLinks;
@@ -42,17 +46,22 @@ final class MetaTagsResponse
     public static function make(Editor $editor, array $screens, MetaOverview $overview, ?string $saved = null): Response
     {
         $round = $overview->rows->round();
+        $words = self::words($overview);
+        $collections = app(Collections::class);
 
         return Shell::respond('made-cms-package-launcher::cms.meta.index', $editor, $screens, Screen::MetaTags, [
             'screen' => Screen::MetaTags,
-            'intro' => self::intro($overview),
-            'workUrl' => $round === [] ? null : MetaLinks::screen($overview->filter, $round[0]->id, panel: true),
+            'intro' => self::intro($overview, $words),
+            'workUrl' => $round === [] ? null : MetaLinks::screen($overview->filter, $round[0]->id, panel: true, kind: $overview->kind),
             'workLabel' => self::choice('work', count($round)),
             'screenUrl' => Menu::url(Screen::MetaTags),
             'anchor' => MetaLinks::PANEL,
+            'kinds' => self::kinds($overview),
+            'kind' => MetaLinks::kindWord($overview->kind),
+            'filter' => $overview->filter->value,
             'filters' => array_map(static fn (MetaFilter $filter): array => [
                 'value' => $filter->value,
-                'label' => self::choice('filters.'.$filter->value, $overview->count($filter)),
+                'label' => self::choice('filters.'.$filter->value.($filter === MetaFilter::All ? $words : ''), $overview->count($filter)),
                 'pressed' => $filter === $overview->filter,
                 'dot' => match ($filter) {
                     MetaFilter::Missing => 'alarm',
@@ -64,9 +73,18 @@ final class MetaTagsResponse
             'openPage' => $overview->panel?->row->id,
             'done' => $overview->done,
             'finished' => $overview->finished(),
-            'rows' => array_map(static fn (MetaRow $row): array => self::row($row, $overview), $overview->listed()),
+            'rows' => array_map(static fn (MetaRow $row): array => self::row($row, $overview, $collections), $overview->listed()),
+            'list' => [
+                'heading' => self::text('list.heading'.$words),
+                'order' => self::text('list.order'.$words),
+                'empty' => self::text('list.empty'.($words === '_article' ? $words : '')),
+            ],
             'legend' => self::text('list.legend', self::limits()),
-            'limits' => self::limits(),
+            'finishedWords' => [
+                'heading' => self::text('finished.heading'.$words),
+                'text' => self::text('finished.text'.$words, self::limits()),
+                'hint' => self::text('finished.hint'.$words),
+            ],
             'panel' => $overview->panel === null ? null : self::panel($overview, $overview->panel),
             'next' => self::nextSteps($screens),
             'saved' => $saved === null ? null : self::text('panel.saved', ['title' => $saved]),
@@ -74,14 +92,49 @@ final class MetaTagsResponse
     }
 
     /**
-     * The intro under the heading: what the screen is for, and how far the site is.
+     * The words of the list: of the pages, of the articles, or of both once the site has articles and shows both; the
+     * suffix of their keys.
      */
-    private static function intro(MetaOverview $overview): string
+    private static function words(MetaOverview $overview): string
+    {
+        return match (true) {
+            $overview->kind === PageKind::Article => '_article',
+            $overview->kind === null && $overview->countKind(PageKind::Article) > 0 => '_mixed',
+            default => '',
+        };
+    }
+
+    /**
+     * The choice between the pages and the articles, offered only once the site has articles: both, or one kind with
+     * its number. Choosing keeps the filter and the open page and starts the round anew.
+     *
+     * @return list<array{value: string, label: string, pressed: bool}>|null
+     */
+    private static function kinds(MetaOverview $overview): ?array
+    {
+        if ($overview->countKind(PageKind::Article) === 0) {
+            return null;
+        }
+
+        return [
+            ['value' => 'alles', 'label' => self::text('kinds.all'), 'pressed' => $overview->kind === null],
+            ...array_map(static fn (PageKind $kind): array => [
+                'value' => (string) MetaLinks::kindWord($kind),
+                'label' => self::choice('kinds.'.$kind->value, $overview->countKind($kind)),
+                'pressed' => $overview->kind === $kind,
+            ], PageKind::cases()),
+        ];
+    }
+
+    /**
+     * The intro under the heading: what the screen is for, and how far the site is, in the words of the list.
+     */
+    private static function intro(MetaOverview $overview, string $words): string
     {
         return self::text('intro.lead').' '.match (true) {
-            $overview->shown() === 0 => self::text('intro.none'),
-            $overview->finished() => self::choice('intro.finished', $overview->shown()),
-            default => self::choice('intro.points', $overview->points()),
+            $overview->shown() === 0 => self::text('intro.none'.$words),
+            $overview->finished() => self::choice('intro.finished'.$words, $overview->shown()),
+            default => self::choice('intro.points'.$words, $overview->points()),
         };
     }
 
@@ -91,18 +144,32 @@ final class MetaTagsResponse
      *
      * @return array<string, mixed>
      */
-    private static function row(MetaRow $row, MetaOverview $overview): array
+    private static function row(MetaRow $row, MetaOverview $overview, Collections $collections): array
     {
         $measure = $row->measure;
 
         return [
-            'name' => $row->name,
+            'name' => CollectionName::page($collections, $row->name, $row->collection, Locale::launcher()),
             'path' => $row->path?->value,
-            'url' => MetaLinks::screen($overview->filter, $row->id, $overview->done, panel: true),
+            'url' => MetaLinks::screen($overview->filter, $row->id, $overview->done, panel: true, kind: $overview->kind),
             'open' => $overview->panel?->row->id === $row->id,
-            'absent' => $measure->notShown === null ? null : self::text('list.absent.'.$measure->notShown->value),
+            'absent' => self::absent($row, 'list.absent'),
             'bars' => $measure->shown() ? [self::bar('title', $measure->title), self::bar('description', $measure->description)] : [],
         ];
+    }
+
+    /**
+     * Why Google does not show a page or an article, under the key of the list or the panel; null while it shows it.
+     */
+    private static function absent(MetaRow $row, string $key): ?string
+    {
+        $reason = $row->measure->notShown;
+
+        return match (true) {
+            $reason === null => null,
+            $row->collection === null => self::text($key.'.'.$reason->value),
+            default => self::text($key.'_article.'.($row->takenOff ? 'taken_off' : $reason->value)),
+        };
     }
 
     /**
@@ -118,23 +185,27 @@ final class MetaTagsResponse
         $place = $panel->place;
         $limits = self::limits();
 
+        $followsDescription = $panel->ownDescription === null && $panel->fallbackDescription !== null;
+
         return [
-            'name' => $row->name,
+            'name' => Emphasis::plain($row->name),
             'place' => $place === null ? null : [
-                'label' => self::text('panel.place', ['position' => $place->position, 'total' => $place->total]),
+                'label' => self::text($overview->kind === PageKind::Article ? 'panel.place_article' : 'panel.place', ['position' => $place->position, 'total' => $place->total]),
                 'done' => self::text('panel.done', ['done' => $place->done, 'total' => $place->total]),
                 'segments' => $place->total <= self::SEGMENTS ? self::segments($place) : null,
                 'fill' => (int) round($place->done / $place->total * 100),
             ],
-            'single' => $place === null ? self::text('panel.single.'.($measure->notShown->value ?? 'ok')) : null,
+            'single' => $place === null ? (self::absent($row, 'panel.single') ?? self::text('panel.single.ok')) : null,
             'address' => GoogleResult::address($panel->meta->canonical),
             'shownTitle' => $panel->meta->title,
             'description' => $panel->meta->description,
             'ownTitle' => $panel->ownTitle,
+            'ownDescription' => $panel->ownDescription,
             'fallback' => $panel->fallbackTitle,
+            'descriptionFallback' => $panel->fallbackDescription,
             'fields' => [
                 'title' => self::field('title', $measure->title),
-                'description' => self::field('description', $measure->description),
+                'description' => self::field('description', $measure->description, $followsDescription),
             ],
             'suggestion' => $panel->suggestion === null ? null : [
                 'heading' => self::text('panel.suggestion.'.$panel->suggestion->origin->value),
@@ -144,6 +215,7 @@ final class MetaTagsResponse
                 ]),
             ],
             'url' => MetaLinks::update($row->id),
+            'kind' => MetaLinks::kindWord($overview->kind),
             'filter' => $overview->filter->value,
             'done' => $overview->done,
             'save' => self::text($place === null ? 'panel.save' : 'panel.save_next'),
@@ -152,9 +224,11 @@ final class MetaTagsResponse
                 $place->next,
                 $place->next === null ? 0 : $overview->done,
                 panel: true,
+                kind: $overview->kind,
             ),
             'config' => [
                 'fallback' => $panel->fallbackTitle,
+                'descriptionFallback' => $panel->fallbackDescription,
                 'limits' => $limits,
                 'warn' => [
                     'title' => MetaField::Title->warnAbove(),
@@ -162,6 +236,7 @@ final class MetaTagsResponse
                 ],
                 'texts' => [
                     'count' => self::text('panel.count'),
+                    'description_fallback' => self::text('panel.count_fallback_description'),
                     'empty' => self::text('panel.preview_empty'),
                     'fields' => ['title' => self::text('bar.title'), 'description' => self::text('bar.description')],
                     'said' => [
@@ -176,15 +251,16 @@ final class MetaTagsResponse
     }
 
     /**
-     * A field of the panel: its counter (":count / :limit", only for the eye) and its bar, which says it in words.
+     * A field of the panel: its counter (":count / :limit", only for the eye, with where the text comes from while it
+     * follows the summary of an article) and its bar, which says it in words.
      *
      * @param  'title'|'description'  $name
      * @return array<string, mixed>
      */
-    private static function field(string $name, MetaLength $length): array
+    private static function field(string $name, MetaLength $length, bool $follows = false): array
     {
         return [
-            'count' => self::text('panel.count', ['count' => $length->length, 'limit' => $length->limit]),
+            'count' => self::text($follows ? 'panel.count_fallback_description' : 'panel.count', ['count' => $length->length, 'limit' => $length->limit]),
             'state' => match (true) {
                 $length->missing => 'ontbreekt',
                 $length->tooLong => 'te-lang',

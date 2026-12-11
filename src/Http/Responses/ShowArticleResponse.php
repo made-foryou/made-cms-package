@@ -157,7 +157,7 @@ final class ShowArticleResponse
                 'authorShown' => $article->author_shown,
                 'saved' => $basicsSaved,
             ],
-            'listing' => self::listing($article, $state, $screens, $photoId, $chosen, $folder, $listingSaved, $words),
+            'listing' => self::listing($article, $state, $screens, $photoId, $chosen, $folder, $listingSaved, $share, $words),
             'strips' => StripsCard::make($article, $strips),
             'stripsIntro' => $words->text('strips.intro'),
             'meta' => GoogleCard::make($article, $screens, $meta, $fallbackTitle, $metaSaved, $googleSeen, $words, sitemap: false, fallbackDescription: $fallbackDescription),
@@ -236,7 +236,8 @@ final class ShowArticleResponse
     /**
      * The card "In de lijst" (design 3.1): a sketch of the article in the list of the site beside the photo field and
      * the summary. The sketch keeps the title the server drew, which is typed in "De basis"; its date line says when
-     * the article appeared, also one taken off the site, or will. The photo field does not measure yet (MADE-252).
+     * the article appeared, also one taken off the site, or will. While the article has no share image a shared link
+     * shows the photo, so the field measures it as a link shows it and says what a link shows without one.
      *
      * @param  list<Screen>  $screens
      * @return array{
@@ -247,20 +248,22 @@ final class ShowArticleResponse
      *     saved: bool,
      * }
      */
-    private static function listing(Page $article, ArticleState $state, array $screens, ?int $photoId, ?MediaFile $file, ?MediaFolder $folder, bool $saved, CardWords $words): array
+    private static function listing(Page $article, ArticleState $state, array $screens, ?int $photoId, ?MediaFile $file, ?MediaFolder $folder, bool $saved, ShareImageDescription $share, CardWords $words): array
     {
         $locale = Locale::launcher();
         $appeared = $article->dated_at ?? $article->published_at;
         $photo = PhotoField::make(
             name: 'photo',
             id: 'made-cms-foto',
-            texts: 'news.new.photo',
+            texts: ['news.new.photo', 'pages.show.share'],
             place: Emphasis::plain($article->title),
             value: $photoId,
             file: $file,
             refusal: $photoId === null ? null : ShareImageRefusal::of($file?->kind, $file?->mime),
             folder: $folder,
             screens: $screens,
+            measures: $share->own === null,
+            fallbackNotice: $share->fallback === null ? null : 'default',
         );
         $date = match (true) {
             $state === ArticleState::Live || $article->dated_at !== null => $appeared === null ? $words->text('summary.unknown') : Day::date($appeared, $locale),

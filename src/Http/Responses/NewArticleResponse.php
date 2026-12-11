@@ -9,6 +9,7 @@ use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Data\ArticleSummary;
 use Made\CmsPackage\Content\Data\Categories;
+use Made\CmsPackage\Content\Data\ShareImage;
 use Made\CmsPackage\Content\Enums\ShareImageRefusal;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
@@ -37,7 +38,7 @@ final class NewArticleResponse
      * @param  MediaFolder|null  $folder  the folder an upload goes into (MediaFolderMemory)
      * @param  Categories  $categories  the categories of the collection (ListCategories); none asks no category
      */
-    public static function make(Editor $editor, array $screens, Page $overview, ?int $photoId, ?MediaFolder $folder, Categories $categories): Response
+    public static function make(Editor $editor, array $screens, Page $overview, ?int $photoId, ?MediaFolder $folder, Categories $categories, ?ShareImage $siteImage): Response
     {
         $locale = Locale::launcher();
         $path = $overview->route?->path;
@@ -46,13 +47,15 @@ final class NewArticleResponse
         $photo = PhotoField::make(
             name: 'photo',
             id: 'made-cms-foto',
-            texts: 'news.new.photo',
+            texts: ['news.new.photo', 'pages.show.share'],
             place: (string) __('made-cms-package::news.new.title', [], $locale),
             value: $photoId,
             file: $file,
             refusal: $photoId === null ? null : ShareImageRefusal::of($file?->kind, $file?->mime),
             folder: $folder,
             screens: $screens,
+            measures: true,
+            fallbackNotice: $siteImage === null ? null : 'default',
         );
         $title = old('title');
         $summary = old('summary');

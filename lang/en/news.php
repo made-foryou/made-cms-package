@@ -173,6 +173,11 @@ return [
             'remove' => 'Remove the photo',
             'cancel' => 'Cancel',
             'notices' => [
+                'default' => 'Without a photo a shared link shows the default image of the site.',
+                'none' => 'Without a photo a shared link shows no image: the site has no default image.',
+                'small_title' => 'This photo is small.',
+                'small' => 'It is :width × :height px; 1200 × 630 is recommended for a shared link. Below ± 600 px wide it is often shown small or not at all there. You can choose it anyway.',
+                'go_on' => 'You can choose it anyway.',
                 'unusable_title' => 'This photo cannot go with the article.',
                 'alt_title' => 'The alt text is missing.',
                 'alt' => 'Fill it in under Media, then it holds everywhere.',
@@ -406,6 +411,7 @@ return [
             'noindex' => 'Sharing works even when Google may not show this article. The switch in How Google sees it is about search results only.',
             'notices' => [
                 'default' => 'This article uses the default image of the site. Choose an image of its own to change that.',
+                'photo' => 'This article shares the photo of In the list. Choose an image of its own to change that.',
                 'none' => 'This article has no image and the site has no default image. A shared link then shows only the title and the description, without a picture. Choose an image to change that.',
                 'failed' => 'The image of this article did not change.',
             ],

@@ -133,3 +133,23 @@ it('finds the file of a field, and none for no id, a file that is gone or a disk
     expect(PhotoField::file($media->id))->toBeNull()
         ->and($reported)->toHaveCount(1);
 });
+
+it('says what a shared link shows instead without a photo, also when its preview shows nothing of it', function (): void {
+    $field = PhotoField::make(
+        name: 'photo',
+        id: 'made-cms-foto',
+        texts: ['news.new.photo', 'pages.show.share'],
+        place: 'Nieuw bericht',
+        value: null,
+        file: null,
+        refusal: null,
+        folder: null,
+        screens: [Screen::News],
+        measures: true,
+        fallbackNotice: 'default',
+    );
+
+    expect(photoNotices($field))->toBe([__('made-cms-package::news.new.photo.notices.default')])
+        ->and($field['config'])->toMatchArray(['fallback' => null, 'fallback_notice' => 'default'])
+        ->and(photoField(null, measures: true)['config']['fallback_notice'])->toBeNull();
+});

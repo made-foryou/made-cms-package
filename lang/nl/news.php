@@ -173,6 +173,11 @@ return [
             'remove' => 'Foto weghalen',
             'cancel' => 'Annuleren',
             'notices' => [
+                'default' => 'Zonder foto toont een gedeelde link de standaardafbeelding van de site.',
+                'none' => 'Zonder foto staat er in een gedeelde link geen plaatje: de site heeft geen standaardafbeelding.',
+                'small_title' => 'Deze foto is klein.',
+                'small' => 'Hij is :width × :height px; voor een gedeelde link is 1200 × 630 aanbevolen. Onder ± 600 px breed wordt hij daar vaak klein of niet getoond. Je kunt hem gewoon kiezen.',
+                'go_on' => 'Je kunt hem gewoon kiezen.',
                 'unusable_title' => 'Deze foto kan niet bij het bericht.',
                 'alt_title' => 'Alt-tekst ontbreekt.',
                 'alt' => 'Vul die in Media in, dan geldt hij overal.',
@@ -406,6 +411,7 @@ return [
             'noindex' => 'Delen werkt ook als Google dit bericht niet toont. De schakelaar bij Hoe Google het ziet gaat alleen over zoekresultaten.',
             'notices' => [
                 'default' => 'Dit bericht gebruikt de standaardafbeelding van de site. Kies een eigen afbeelding om dat te veranderen.',
+                'photo' => 'Dit bericht deelt de foto uit In de lijst. Kies een eigen afbeelding om dat te veranderen.',
                 'none' => 'Dit bericht heeft geen afbeelding en de site heeft geen standaardafbeelding. In een gedeelde link staan dan alleen de titel en de omschrijving, zonder plaatje. Kies een afbeelding om dat te veranderen.',
                 'failed' => 'De afbeelding van dit bericht is niet veranderd.',
             ],

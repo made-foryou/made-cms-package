@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Content\Data;
 use Illuminate\Support\Str;
 use Made\CmsPackage\Content\Exceptions\InvalidTagName;
 use Made\CmsPackage\Content\Exceptions\TagNameTooLong;
+use Made\CmsPackage\Support\CaselessKey;
 
 /**
  * The name of a tag as an editor typed it, its spaces squished: at most 40 letters, the same tag in any capitals.
@@ -37,10 +38,10 @@ final readonly class TagName
     }
 
     /**
-     * What makes two names one tag: the name in lowercase, hashed, so every database compares it byte for byte.
+     * What makes two names one tag, in any capitals.
      */
     public function key(): string
     {
-        return hash('sha256', mb_strtolower($this->value));
+        return CaselessKey::of($this->value);
     }
 }

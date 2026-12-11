@@ -8,6 +8,7 @@ use Made\CmsPackage\Content\Builders\PageBuilder;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Enums\ArticleState;
 use Made\CmsPackage\Content\Enums\PageStatus;
+use Made\CmsPackage\Content\Models\Category;
 use Made\CmsPackage\Content\Models\Page;
 
 it('uses the custom builder for page queries', function (): void {
@@ -331,4 +332,14 @@ it('reads only what a planned article may show, never its text', function (): vo
 
     expect(array_keys($page->getAttributes()))->toEqualCanonicalizing(['id', 'title', 'publish_at', 'photo_id'])
         ->and($page->relationLoaded('route'))->toBeFalse();
+});
+
+it('reads the articles of a category, and those without one', function (): void {
+    $youth = Category::factory()->named('Jeugd')->create();
+    $overview = Page::factory()->create();
+    $inYouth = Page::factory()->article($overview)->inCategory($youth)->create();
+    $without = Page::factory()->article($overview)->create();
+
+    expect(Page::query()->articles()->inCategory($youth->id)->pluck('id')->all())->toBe([$inYouth->id])
+        ->and(Page::query()->articles()->withoutCategory()->pluck('id')->all())->toBe([$without->id]);
 });

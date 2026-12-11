@@ -125,8 +125,9 @@ final class DuplicatePage
     }
 
     /**
-     * What the copy of an article holds besides a page: its collection, its writer, the photo and the summary; no date
-     * until it is published, and never featured. Nothing for a page of the tree.
+     * What the copy of an article holds besides a page: its collection, its writer, the photo, the summary and the
+     * category; no date until it is published, and never featured. Nothing for a page of the tree. The category needs
+     * no lock of its own: the original is locked, and taking a category away locks its articles first.
      *
      * @return array<string, mixed>
      */
@@ -142,6 +143,7 @@ final class DuplicatePage
             'author_shown' => $original->author_shown,
             'summary' => $original->summary,
             'photo_id' => $original->photo_id,
+            'category_id' => $original->category_id,
         ];
     }
 

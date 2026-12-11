@@ -12,9 +12,11 @@ use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Events\PageCreated;
 use Made\CmsPackage\Content\Exceptions\ArticlePhotoRefused;
 use Made\CmsPackage\Content\Exceptions\ArticleSummaryTooLong;
+use Made\CmsPackage\Content\Exceptions\CategoryNotFound;
 use Made\CmsPackage\Content\Exceptions\OverviewPageMissing;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\UnknownCollection;
+use Made\CmsPackage\Content\Models\Category;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaUsage;
 use Made\CmsPackage\Content\Models\MenuItem;
@@ -32,9 +34,9 @@ beforeEach(function (): void {
 /**
  * A new article of the fixture collection "nieuws", by the editor of the test.
  */
-function newArticle(string $title = 'Open dag', ?string $slug = null, ?int $photoId = null, ?string $summary = null, string $collection = 'nieuws'): NewArticle
+function newArticle(string $title = 'Open dag', ?string $slug = null, ?int $photoId = null, ?string $summary = null, string $collection = 'nieuws', ?int $categoryId = null): NewArticle
 {
-    return new NewArticle($collection, $title, $slug, $photoId, $summary, test()->editor->id);
+    return new NewArticle($collection, $title, $slug, $photoId, $summary, $categoryId, test()->editor->id);
 }
 
 it('creates a draft article under the overview page, at its address, by the editor who creates it', function (): void {
@@ -101,6 +103,25 @@ it('gives the article its photo and its summary, the photo with its place in the
         ->and($stored->collection)->toBe('nieuws')
         ->and(array_column($stored->draft_strips ?? [], 'type'))->toBe(['hero']);
 });
+
+it('gives the article the category the editor chose, and none without a choice', function (): void {
+    $youth = Category::factory()->named('Jeugd')->create();
+
+    $article = CreateArticle::run(newArticle(categoryId: $youth->id));
+    $other = CreateArticle::run(newArticle('Uitslagen'));
+
+    expect(Page::query()->findOrFail($article->id)->category_id)->toBe($youth->id)
+        ->and(Page::query()->findOrFail($other->id)->category_id)->toBeNull();
+});
+
+it('refuses a category that is gone or of another collection, and stores nothing', function (Closure $category): void {
+    expect(fn () => CreateArticle::run(newArticle(categoryId: $category())))->toThrow(CategoryNotFound::class);
+
+    expect(Page::query()->count())->toBe(1);
+})->with([
+    'gone' => [fn (): int => missingId()],
+    'of another collection' => [fn (): int => Category::factory()->inCollection('blog')->create()->id],
+]);
 
 it('stays out of the tree and the menus, and leaves the places of the pages of the tree', function (): void {
     $agenda = Page::factory()->under($this->overview)->at('/nieuws/agenda')->create(['position' => 0]);

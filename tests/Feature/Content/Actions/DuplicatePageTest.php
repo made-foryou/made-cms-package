@@ -16,6 +16,7 @@ use Made\CmsPackage\Content\Events\PageDuplicated;
 use Made\CmsPackage\Content\Exceptions\OverviewPageMissing;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
+use Made\CmsPackage\Content\Models\Category;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaUsage;
 use Made\CmsPackage\Content\Models\MenuItem;
@@ -346,14 +347,15 @@ it('gives the copy of the overview page of a collection no type and leaves the a
         ->and(Page::query()->where('parent_id', $copy->id)->count())->toBe(0);
 });
 
-it('copies an article into a draft of the same collection under its overview page, without its date and never featured', function (): void {
+it('copies an article into a draft of the same collection under its overview page, in its category, without its date and never featured', function (): void {
     useCollections();
+    $youth = Category::factory()->named('Jeugd')->create();
     $author = Editor::factory()->create();
     $editor = Editor::factory()->create();
     $photo = Media::factory()->create();
     $share = Media::factory()->create();
     $overview = newsOverview();
-    $article = Page::factory()->article($overview)->published()->featured()->datedAt(now()->subWeek())->byAuthor($author, shown: false)
+    $article = Page::factory()->article($overview)->inCategory($youth)->published()->featured()->datedAt(now()->subWeek())->byAuthor($author, shown: false)
         ->withPhoto($photo)->withShareImage($share)->withMeta('Open dag', 'Kom kijken.')->noindex()
         ->withStrips([storedStrip('hero', ['kop' => 'Welkom'], id: 'a')])->at('/nieuws/open-dag')
         ->create(['title' => 'Open *dag*', 'slug' => 'open-dag', 'summary' => 'Een dag vol voetbal.']);
@@ -371,6 +373,7 @@ it('copies an article into a draft of the same collection under its overview pag
         ->and($copy->author_shown)->toBeFalse()
         ->and($copy->summary)->toBe('Een dag vol voetbal.')
         ->and($copy->photo_id)->toBe($photo->id)
+        ->and($copy->category_id)->toBe($youth->id)
         ->and($copy->share_image_id)->toBe($share->id)
         ->and($copy->meta_title)->toBe('Open dag')
         ->and($copy->meta_description)->toBe('Kom kijken.')

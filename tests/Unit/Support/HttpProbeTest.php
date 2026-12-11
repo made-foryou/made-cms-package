@@ -5,11 +5,10 @@ declare(strict_types=1);
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
-use GuzzleHttp\Psr7\Request as PsrRequest;
 use GuzzleHttp\Psr7\Response as PsrResponse;
-use GuzzleHttp\Psr7\Uri;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Made\CmsPackage\Support\HostAddresses;
 use Made\CmsPackage\Support\HttpAnswer;
 use Made\CmsPackage\Support\HttpProbe;
 
@@ -67,7 +66,6 @@ it('says what failed when no answer came, without asking again', function (strin
     'a connection that broke off' => ['cURL error 52: Empty reply from server', HttpAnswer::CONNECTION],
     'an invalid certificate' => ['cURL error 60: SSL certificate problem: certificate has expired', HttpAnswer::TLS],
     'a failed handshake' => ['cURL error 35: OpenSSL SSL_connect: Connection reset by peer', HttpAnswer::TLS],
-    'too many redirects' => ['cURL error 47: Maximum (10) redirects followed', HttpAnswer::REDIRECTS],
     'a message without cURL' => ['Connection refused', HttpAnswer::CONNECTION],
 ]);
 
@@ -126,17 +124,144 @@ it('never asks an address on this machine or a private network', function (strin
     'the metadata of a cloud server' => ['http://169.254.169.254/latest/meta-data'],
     'the loopback address of IPv6' => ['http://[::1]/'],
     'no host' => ['https:///pad'],
+    'the loopback address as one number' => ['http://2130706433/'],
+    'the loopback address shortened' => ['http://127.1:6379/'],
+    'the loopback address in hexadecimal' => ['http://0x7f.1/'],
+    'the loopback address in octal' => ['http://0177.0.0.1/'],
+    'zero' => ['http://0/'],
+    'the metadata of a cloud server as one number' => ['http://2852039166/latest/meta-data'],
+    'the loopback address mapped in IPv6' => ['http://[::ffff:127.0.0.1]/'],
 ]);
 
-it('asks its own site, also when that runs on this machine', function (string $site, string $url): void {
-    config(['app.url' => $site]);
-    Http::fake(['*' => Http::response('', 200)]);
+it('never asks a name that stands for this machine or a private network, also not next to a public address', function (string $url): void {
+    HostAddresses::resolveUsing(fn (string $name): array => match ($name) {
+        'intern.example' => ['127.0.0.1'],
+        'half.example' => ['93.184.216.34', '10.0.0.5'],
+        'zes.example' => ['::1'],
+        default => ['93.184.216.34'],
+    });
+    Http::fake();
 
-    expect(HttpProbe::probe([$url], 10, 5))->toEqual([new HttpAnswer(status: 200)]);
+    expect(HttpProbe::probe([$url], 10, 5))->toEqual([new HttpAnswer(failure: HttpAnswer::BLOCKED)]);
+
+    Http::assertNothingSent();
+})->with([
+    'a name for the loopback address' => ['http://intern.example/admin'],
+    'a name for a public and a private address' => ['https://half.example/'],
+    'a name for the loopback address of IPv6' => ['http://zes.example:6379/'],
+]);
+
+it('takes a name that stands for no address as a domain that does not exist, without asking it', function (): void {
+    HostAddresses::resolveUsing(fn (): array => []);
+    Http::fake();
+
+    expect(HttpProbe::probe(['https://oud-forum.example'], 10, 5))->toEqual([new HttpAnswer(failure: HttpAnswer::DNS)]);
+
+    Http::assertNothingSent();
+});
+
+it('connects to exactly the addresses it checked, and follows no redirect on its own', function (): void {
+    HostAddresses::resolveUsing(fn (): array => ['93.184.216.34', '2606:2800:220:1:248:1893:25c8:1946']);
+    $sent = [];
+    Http::fake(function (Request $request, array $options) use (&$sent) {
+        $sent[] = $options;
+
+        return Http::response('', 200);
+    });
+
+    HttpProbe::probe(['https://NTTB.example:8443/uitslagen', 'http://nttb.example./'], 10, 5);
+
+    expect($sent[0]['curl'][CURLOPT_RESOLVE])->toBe(['nttb.example:8443:93.184.216.34,[2606:2800:220:1:248:1893:25c8:1946]'])
+        ->and($sent[0]['allow_redirects'])->toBeFalse()
+        ->and($sent[1]['curl'][CURLOPT_RESOLVE])->toBe([
+            'nttb.example.:80:93.184.216.34,[2606:2800:220:1:248:1893:25c8:1946]',
+            'nttb.example:80:93.184.216.34,[2606:2800:220:1:248:1893:25c8:1946]',
+        ]);
+});
+
+it('checks every redirect before it follows it, and never asks a step on this machine or a private network', function (string $location): void {
+    HostAddresses::resolveUsing(fn (string $name): array => $name === 'intern.example' ? ['192.168.1.10'] : ['93.184.216.34']);
+    Http::fake(fn (Request $request) => Http::response('', 302, ['Location' => $location]));
+
+    expect(HttpProbe::probe(['https://kort.example/x'], 10, 5))->toEqual([new HttpAnswer(failure: HttpAnswer::BLOCKED)]);
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://kort.example/x');
+})->with([
+    'the loopback address as one number' => ['http://2130706433/'],
+    'the loopback address shortened' => ['http://127.1:6379/'],
+    'a name for a private network' => ['http://intern.example/admin'],
+    'the loopback address of IPv6' => ['http://[::1]/'],
+    'the metadata of a cloud server' => ['http://169.254.169.254/latest'],
+]);
+
+it('follows a redirect from the address it came from', function (): void {
+    Http::fake(function (Request $request) {
+        return match ($request->url()) {
+            'https://kort.example/x' => Http::response('', 301, ['Location' => '/nieuw?id=4']),
+            'https://kort.example/nieuw?id=4' => Http::response('', 302, ['Location' => 'https://nttb.example/uitslagen']),
+            default => Http::response('', 200),
+        };
+    });
+
+    expect(HttpProbe::probe(['https://kort.example/x'], 10, 5))->toEqual([new HttpAnswer(status: 200)]);
+
+    Http::assertSentCount(3);
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://nttb.example/uitslagen' && $request->method() === 'HEAD');
+});
+
+it('stops after the most redirects it follows', function (): void {
+    $asked = 0;
+    Http::fake(function () use (&$asked) {
+        $asked++;
+
+        return Http::response('', 301, ['Location' => "/lus-{$asked}"]);
+    });
+
+    expect(HttpProbe::probe(['https://lus.example'], 10, 5))
+        ->toEqual([new HttpAnswer(status: 301, failure: HttpAnswer::REDIRECTS)])
+        ->and($asked)->toBe(2 * (HttpProbe::MAX_REDIRECTS + 1));
+});
+
+it('takes a redirect to another protocol as a failed connection', function (): void {
+    Http::fake(fn () => Http::response('', 302, ['Location' => 'ftp://bestanden.example/uitslagen.pdf']));
+
+    expect(HttpProbe::probe(['https://kort.example/x'], 10, 5))->toEqual([new HttpAnswer(failure: HttpAnswer::CONNECTION)]);
+
+    Http::assertSentCount(1);
+});
+
+it('asks its own site as it is, also when that runs on this machine or a private network', function (string $site, string $url): void {
+    config(['app.url' => $site]);
+    HostAddresses::resolveUsing(fn (): array => ['10.0.0.2']);
+    $sent = [];
+    Http::fake(function (Request $request, array $options) use (&$sent) {
+        $sent[] = $options;
+
+        return Http::response('', 200);
+    });
+
+    expect(HttpProbe::probe([$url], 10, 5))->toEqual([new HttpAnswer(status: 200)])
+        ->and($sent[0])->not->toHaveKey('curl');
 })->with([
     'localhost' => ['http://localhost', 'http://localhost/competitie-2024'],
     'the workbench' => ['http://127.0.0.1:8000', 'http://127.0.0.1:8000/competitie-2024'],
     'with www' => ['https://ttvmerwestad.example', 'https://www.ttvmerwestad.example/lid-worden'],
+    'over http' => ['https://ttvmerwestad.example', 'http://ttvmerwestad.example/lid-worden'],
+]);
+
+it('takes only the port of its own site for the site itself', function (string $site, string $url): void {
+    config(['app.url' => $site]);
+    HostAddresses::resolveUsing(fn (): array => ['10.0.0.2']);
+    Http::fake();
+
+    expect(HttpProbe::probe([$url], 10, 5))->toEqual([new HttpAnswer(failure: HttpAnswer::BLOCKED)]);
+
+    Http::assertNothingSent();
+})->with([
+    'another port of the workbench' => ['http://127.0.0.1:8000', 'http://127.0.0.1:6379/'],
+    'the default port next to the workbench' => ['http://127.0.0.1:8000', 'http://127.0.0.1/'],
+    'another port of a site on a private network' => ['https://ttvmerwestad.example', 'https://ttvmerwestad.example:6379/'],
 ]);
 
 it('stops reading an answer once its headers are in, but follows a redirect', function (): void {
@@ -145,20 +270,4 @@ it('stops reading an answer once its headers are in, but follows a redirect', fu
     expect(fn () => $stop(new PsrResponse(200)))->toThrow(RuntimeException::class)
         ->and(fn () => $stop(new PsrResponse(404)))->toThrow(RuntimeException::class)
         ->and($stop(new PsrResponse(301)))->toBeNull();
-});
-
-it('refuses a redirect to this machine or a private network, but not to its own site', function (): void {
-    $refuse = HttpProbe::refuseBlockedRedirects();
-    $request = new PsrRequest('GET', 'https://kort.example/x');
-
-    expect(fn () => $refuse($request, new PsrResponse(302), new Uri('http://169.254.169.254/latest')))
-        ->toThrow(ConnectException::class, HttpProbe::REFUSED)
-        ->and($refuse($request, new PsrResponse(302), new Uri('https://nttb.example/uitslagen')))->toBeNull()
-        ->and($refuse($request, new PsrResponse(302), new Uri('https://ttvmerwestad.example/lid-worden')))->toBeNull();
-});
-
-it('takes a refused redirect as a blocked address', function (): void {
-    Http::fake(fn (Request $request) => failedProbeConnection($request, HttpProbe::REFUSED));
-
-    expect(HttpProbe::probe(['https://kort.example/x'], 10, 5))->toEqual([new HttpAnswer(failure: HttpAnswer::BLOCKED)]);
 });

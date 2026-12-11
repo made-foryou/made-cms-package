@@ -253,4 +253,14 @@ final class PageBuilder extends Builder
 
         return $query->whereKey(array_values(array_unique($ids)))->orderBy('id')->lockForUpdate();
     }
+
+    /**
+     * The ids of these pages, in the order of the query.
+     *
+     * @return list<int>
+     */
+    public function ids(): array
+    {
+        return array_values($this->pluck('id')->map(intval(...))->all());
+    }
 }

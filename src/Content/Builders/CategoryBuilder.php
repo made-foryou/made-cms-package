@@ -95,4 +95,14 @@ final class CategoryBuilder extends Builder
     {
         return $this->whereKey(array_values(array_unique($ids)))->orderBy('id')->sharedLock();
     }
+
+    /**
+     * The ids of these categories, in the order of the query.
+     *
+     * @return list<int>
+     */
+    public function ids(): array
+    {
+        return array_values($this->pluck('id')->map(intval(...))->all());
+    }
 }

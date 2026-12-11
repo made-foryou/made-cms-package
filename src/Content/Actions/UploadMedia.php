@@ -29,10 +29,10 @@ final class UploadMedia
      * name never clashes and renaming it later moves nothing. A photo is scaled down (ScaleImage) to
      * {name}.{format}, with the upload next to it under a name nobody guesses from the url of the photo, because it
      * still holds the full size and the metadata of the camera, and its thumbnail (MakeThumbnail) as
-     * thumb-{random}.{format} for the tiles of the CMS. Anything else (an svg, an animation, a document, a video) is
-     * stored as {name}.{extension} exactly as it came in. Each file is written as its role says (MediaFileRole): the
-     * original private, the rest public, whatever the disk says. The file is checked before anything is stored, and a
-     * row that cannot be stored takes its files off the disk again.
+     * thumb-{random}.{format} for the tiles of the CMS. An svg is stored as {name}.svg as the check read it (CheckSvg),
+     * and anything else (an animation, a document, a video) as {name}.{extension} exactly as it came in. Each file is
+     * written as its role says (MediaFileRole): the original private, the rest public, whatever the disk says. The
+     * file is checked before anything is stored, and a row that cannot be stored takes its files off the disk again.
      *
      * @throws ValidationException keyed by "file" for a file the library does not take
      * @throws MediaFolderNotFound

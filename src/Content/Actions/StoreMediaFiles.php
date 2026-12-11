@@ -24,7 +24,8 @@ final class StoreMediaFiles
      * Writes the files of an upload into a folder of the media disk and gives the columns that describe them, for a
      * new file (UploadMedia) and for a new version of one (ReplaceMedia). A photo that was scaled down becomes
      * {name}.{format}, with the upload next to it under a name nobody guesses from the url of the photo, its
-     * thumbnail (MakeThumbnail) and its narrower sizes for a srcset as {width}w.{format} (MakeImageVariants); anything
+     * thumbnail (MakeThumbnail) and its narrower sizes for a srcset as {width}w.{format} (MakeImageVariants); an svg
+     * is {name}.svg as the check read it (CheckedMedia::$drawing), so the disk holds exactly what was checked; anything
      * else is {name}.{extension} exactly as it came in, without sizes. Each file is written as its role says
      * (MediaFileRole). The caller takes the folder off the disk again when this or its row fails.
      *
@@ -37,8 +38,12 @@ final class StoreMediaFiles
     public function handle(Cloud $disk, string $directory, string $name, string $file, CheckedMedia $checked, ?ScaledImage $image): array
     {
         if ($image === null || $image->contents === null) {
+            $path = $checked->drawing === null
+                ? $this->put($disk, $directory, $file, "{$name}.{$checked->extension}", MediaFileRole::AsUploaded)
+                : $this->write($disk, "{$directory}/{$name}.{$checked->extension}", $checked->drawing, MediaFileRole::AsUploaded);
+
             return [
-                'path' => $this->put($disk, $directory, $file, "{$name}.{$checked->extension}", MediaFileRole::AsUploaded),
+                'path' => $path,
                 'original_path' => null,
                 'thumb_path' => null,
                 'variants' => null,

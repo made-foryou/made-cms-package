@@ -38,7 +38,7 @@ enum MediaFileRole: string
     /** The photo as it was uploaded, which a crop starts from. */
     case Original = 'original';
 
-    /** An svg, an animated gif, a document or a video, stored exactly as it came in. */
+    /** An svg as the check read it, or an animated gif, a document or a video exactly as it came in. */
     case AsUploaded = 'as_uploaded';
 
     /** A year, and never asked again: the file at an address never changes. */

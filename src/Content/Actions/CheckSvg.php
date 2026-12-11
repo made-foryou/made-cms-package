@@ -73,7 +73,7 @@ final class CheckSvg
             throw self::refusal('svg_unsafe');
         }
 
-        return $document->saveXml();
+        return $document->saveXml() ?: throw self::refusal('unreadable');
     }
 
     /**

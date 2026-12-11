@@ -1232,6 +1232,15 @@ function animatedGif(string $name = 'laden.gif'): string
 }
 
 /**
+ * An svg whose declaration says UTF-7, so a parser that follows it reads the script as a comment, while a browser reads
+ * the bytes as UTF-8 and runs it (MADE-276).
+ */
+function utf7Svg(string $name = 'logo.svg'): string
+{
+    return uploadable($name, '<?xml version="1.0" encoding="UTF-7"?>'."\n".'<svg xmlns="http://www.w3.org/2000/svg"><text>+ADwAIQAtAC0-</text><script>alert(document.domain)</script><text>+AC0ALQA+-</text></svg>');
+}
+
+/**
  * A file of tests/Fixtures/Media, to upload under its own name or another one.
  */
 function mediaFixture(string $fixture, ?string $name = null): string

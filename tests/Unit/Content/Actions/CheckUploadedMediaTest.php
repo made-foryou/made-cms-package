@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Made\CmsPackage\Content\Actions\CheckSvg;
 use Made\CmsPackage\Content\Actions\CheckUploadedMedia;
 use Made\CmsPackage\Content\Data\CheckedMedia;
 use Made\CmsPackage\Content\Enums\MediaKind;
@@ -30,10 +31,20 @@ it('reads the type, kind, extension and size from the contents', function (Closu
     'a png' => [fn (): string => photo(30, 20, 'png'), 'image/png', MediaKind::Image, 'png'],
     'a webp' => [fn (): string => photo(30, 20, 'webp'), 'image/webp', MediaKind::Image, 'webp'],
     'a gif' => [fn (): string => photo(30, 20, 'gif'), 'image/gif', MediaKind::Image, 'gif'],
-    'an svg' => [fn (): string => mediaFixture('logo.svg'), 'image/svg+xml', MediaKind::Image, 'svg'],
     'a pdf' => [fn (): string => mediaFixture('wedstrijdschema.pdf'), 'application/pdf', MediaKind::Document, 'pdf'],
     'an mp4' => [fn (): string => mediaFixture('samenvatting.mp4'), 'video/mp4', MediaKind::Video, 'mp4'],
 ]);
+
+it('gives an svg as the check read it, with its size', function (): void {
+    $drawing = CheckSvg::run((string) file_get_contents(mediaFixture('logo.svg')));
+
+    expect(CheckUploadedMedia::run(mediaFixture('logo.svg')))->toEqual(new CheckedMedia('image/svg+xml', MediaKind::Image, 'svg', strlen($drawing), $drawing));
+});
+
+it('gives no drawing for a file that is no svg', function (): void {
+    expect(CheckUploadedMedia::run(photo(30, 20))->drawing)->toBeNull()
+        ->and(CheckUploadedMedia::run(mediaFixture('wedstrijdschema.pdf'))->drawing)->toBeNull();
+});
 
 it('goes by the contents, never by the name', function (): void {
     expect(CheckUploadedMedia::run(photo(30, 20, 'png', 'foto.jpg'))->mime)->toBe('image/png')

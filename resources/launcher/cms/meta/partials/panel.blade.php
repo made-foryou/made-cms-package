@@ -5,7 +5,7 @@
 --}}
 @php
     $titleValue = (string) old('meta_title', $panel['ownTitle']);
-    $descriptionValue = (string) old('meta_description', $panel['description']);
+    $descriptionValue = (string) old('meta_description', $panel['ownDescription']);
     $counter = static fn (?string $state): string => trim('metameter-teller veld-teller '.($state ?? ''));
 @endphp
 <section class="kaart metapaneel" id="{{ $anchor }}" tabindex="-1" aria-labelledby="made-cms-meta-pagina">
@@ -22,6 +22,9 @@
     <form class="formulier" method="post" action="{{ $panel['url'] }}" data-meta data-config="{{ json_encode($panel['config'], JSON_THROW_ON_ERROR) }}">
         @csrf
         @method('PUT')
+        @if ($panel['kind'] !== null)
+            <input type="hidden" name="soort" value="{{ $panel['kind'] }}">
+        @endif
         <input type="hidden" name="filter" value="{{ $panel['filter'] }}">
         <input type="hidden" name="done" value="{{ $panel['done'] }}">
         @include('made-cms-package-launcher::cms.partials.google-result', [
@@ -46,7 +49,7 @@
             </div>
             <div @class(['veld', 'fout' => $errors->has('meta_description')])>
                 <label for="made-cms-meta_description">{{ $t('meta.panel.description') }}</label>
-                <textarea id="made-cms-meta_description" name="meta_description" rows="3" placeholder="{{ $t('meta.panel.description_placeholder') }}" aria-describedby="made-cms-meta_description-lengte{{ $errors->has('meta_description') ? ' made-cms-meta_description-fout' : '' }}"@error('meta_description') aria-invalid="true"@enderror data-meta-field="description">{{ $descriptionValue }}</textarea>
+                <textarea id="made-cms-meta_description" name="meta_description" rows="3" placeholder="{{ $panel['descriptionFallback'] ?? $t('meta.panel.description_placeholder') }}" aria-describedby="made-cms-meta_description-lengte{{ $errors->has('meta_description') ? ' made-cms-meta_description-fout' : '' }}"@error('meta_description') aria-invalid="true"@enderror data-meta-field="description">{{ $descriptionValue }}</textarea>
                 <div class="metameter">
                     @include('made-cms-package-launcher::cms.meta.partials.bar', ['bar' => $panel['fields']['description']['bar'], 'name' => 'description', 'id' => 'made-cms-meta_description-lengte'])
                     <span class="{{ $counter($panel['fields']['description']['state']) }}" aria-hidden="true" data-meta-count="description">{{ $panel['fields']['description']['count'] }}</span>

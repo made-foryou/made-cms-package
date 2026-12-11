@@ -12,9 +12,28 @@
         @endif
     </section>
 
-    {{-- A plain form: the filter changes the list and keeps the page open beside it and the progress of the round. --}}
+    {{--
+        Plain forms. The kind (only once the site has articles) keeps the filter and the open page and starts the round
+        anew; the filter keeps the kind, the open page and the progress of the round.
+    --}}
+    @if ($kinds !== null)
+        <div class="metastand metasoorten">
+            <form class="paginafilters" method="get" action="{{ $screenUrl }}" role="group" aria-label="{{ $t('meta.kinds_label') }}">
+                <input type="hidden" name="filter" value="{{ $filter }}">
+                @if ($openPage !== null)
+                    <input type="hidden" name="page" value="{{ $openPage }}">
+                @endif
+                @foreach ($kinds as $item)
+                    <button type="submit" class="filter" name="soort" value="{{ $item['value'] }}" aria-pressed="{{ $item['pressed'] ? 'true' : 'false' }}">{{ $item['label'] }}</button>
+                @endforeach
+            </form>
+        </div>
+    @endif
     <div class="metastand">
         <form class="paginafilters" method="get" action="{{ $screenUrl }}" role="group" aria-label="{{ $t('meta.filters_label') }}">
+            @if ($kind !== null)
+                <input type="hidden" name="soort" value="{{ $kind }}">
+            @endif
             @if ($openPage !== null)
                 <input type="hidden" name="page" value="{{ $openPage }}">
             @endif
@@ -32,13 +51,13 @@
 
     <div class="kolommen metakolommen">
         <section class="metalijst" aria-labelledby="made-cms-meta-lijst">
-            <h2 class="sr-only" id="made-cms-meta-lijst">{{ $t('meta.list.heading') }}</h2>
+            <h2 class="sr-only" id="made-cms-meta-lijst">{{ $list['heading'] }}</h2>
             <div class="metalijst-kop">
-                <span>{{ $t('meta.list.order') }}</span>
+                <span>{{ $list['order'] }}</span>
                 <span class="metalijst-kolommen" aria-hidden="true">{{ $t('meta.list.columns') }}</span>
             </div>
             @if ($rows === [])
-                <p class="leeg">{{ $t('meta.list.empty') }}</p>
+                <p class="leeg">{{ $list['empty'] }}</p>
             @else
                 <ul class="metarijen" role="list">
                     @foreach ($rows as $row)

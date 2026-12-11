@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Http\Requests\Content;
 use Made\CmsPackage\Content\Data\MetaSearch;
 use Made\CmsPackage\Content\Data\PageMetaChanges;
 use Made\CmsPackage\Content\Enums\MetaFilter;
+use Made\CmsPackage\Content\Enums\PageKind;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Http\Cms\MetaLinks;
 use Made\CmsPackage\Http\Cms\MetaTexts;
@@ -55,6 +56,14 @@ final class UpdateMetaTagsRequest extends LauncherRequest
     }
 
     /**
+     * The kind the round follows, as the form holds it; one the screen does not know follows both.
+     */
+    public function kind(): ?PageKind
+    {
+        return MetaLinks::kind($this->input('soort'));
+    }
+
+    /**
      * The points this round put in order, as the form holds it; anything else starts at none.
      */
     public function done(): int
@@ -72,6 +81,6 @@ final class UpdateMetaTagsRequest extends LauncherRequest
     {
         $page = $this->route('page');
 
-        return MetaLinks::screen($this->filter(), $page instanceof Page ? $page->id : null, $this->done(), panel: true);
+        return MetaLinks::screen($this->filter(), $page instanceof Page ? $page->id : null, $this->done(), panel: true, kind: $this->kind());
     }
 }

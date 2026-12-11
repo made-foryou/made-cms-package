@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Made\CmsPackage\Access\Enums\Role;
@@ -40,6 +41,25 @@ function metaScreenSite(): array
         'teams' => Page::factory()->published()->at('/teams')->atPosition(2)->withMeta('Onze teams', str_repeat('o', 150))->create(['title' => 'Onze teams']),
         'contact' => Page::factory()->published()->at('/contact')->atPosition(3)->withMeta('Contact', str_repeat('c', 160))->create(['title' => 'Contact']),
         'draft' => Page::factory()->at('/nieuw')->atPosition(4)->create(['title' => 'Nieuw']),
+    ];
+}
+
+/**
+ * Three articles under the news overview: De open dag (emphasis in its title, no summary or text), Oud (a summary) and
+ * Weg (taken off the site).
+ *
+ * @return array{overview: Page, open: Page, old: Page, gone: Page}
+ */
+function metaScreenArticles(): array
+{
+    useCollections();
+    $overview = newsOverview();
+
+    return [
+        'overview' => $overview,
+        'open' => Page::factory()->article($overview)->published()->at('/nieuws/open-dag')->datedAt(CarbonImmutable::parse('2026-12-08 10:00:00'))->create(['title' => 'De *open* dag']),
+        'old' => Page::factory()->article($overview)->published()->at('/nieuws/oud')->datedAt(CarbonImmutable::parse('2026-10-01 10:00:00'))->create(['title' => 'Oud', 'summary' => 'Wat er in oktober gebeurde.']),
+        'gone' => Page::factory()->article($overview)->at('/nieuws/weg')->datedAt(CarbonImmutable::parse('2026-11-01 10:00:00'))->create(['title' => 'Weg']),
     ];
 }
 
@@ -91,6 +111,70 @@ it('filters the pages google shows by how their texts measure up, and offers all
         '<button type="submit" class="filter" name="filter" value="long" aria-pressed="false" data-filter="long"><span class="filter-bol let" aria-hidden="true"></span>1 te lang</button>',
         '<button type="submit" class="filter" name="filter" value="ok" aria-pressed="false" data-filter="ok"><span class="filter-bol goed" aria-hidden="true"></span>2 in orde</button>',
         '<button type="submit" class="filter" name="filter" value="all" aria-pressed="false" data-filter="all">Alle 5 pagina’s</button>',
+    );
+});
+
+it('offers the pages and the articles apart once the site has articles, keeping the filter and the open page', function (): void {
+    ['contact' => $contact] = metaScreenSite();
+
+    expect(metaScreen())->not->toContain('name="soort"');
+
+    metaScreenArticles();
+
+    $html = metaScreen('?filter=long&page='.$contact->id.'&done=1');
+    $kinds = substr($html, (int) strpos($html, 'aria-label="Pagina’s of berichten"'), 900);
+
+    expect($kinds)->toContain(
+        '<input type="hidden" name="filter" value="long">',
+        '<input type="hidden" name="page" value="'.$contact->id.'">',
+    )->not->toContain('name="done"')
+        ->and($html)->toContain(
+            '<button type="submit" class="filter" name="soort" value="alles" aria-pressed="true">Alles</button>',
+            '<button type="submit" class="filter" name="soort" value="paginas" aria-pressed="false">6 pagina’s</button>',
+            '<button type="submit" class="filter" name="soort" value="berichten" aria-pressed="false">3 berichten</button>',
+            'data-filter="all">Alle 9</button>',
+            '<span>Eerst de pagina’s in de volgorde van het menu, dan de berichten</span>',
+        );
+});
+
+it('narrows the list to the articles, newest first, named after their collection', function (): void {
+    metaScreenSite();
+    ['open' => $open] = metaScreenArticles();
+
+    $html = metaScreen('?soort=berichten&filter=all');
+
+    expect($html)->toContain(
+        '<button type="submit" class="filter" name="soort" value="berichten" aria-pressed="true">3 berichten</button>',
+        '<input type="hidden" name="soort" value="berichten">',
+        'data-filter="all">Alle 3 berichten</button>',
+        '<span>Het nieuwste bericht eerst</span>',
+        '<a class="metarij open" href="/made-cms/meta-tags?soort=berichten&amp;filter=all&amp;page='.$open->id.'#made-cms-afwerken" aria-current="true">',
+        '<span class="metarij-reden">Van de site gehaald: Google toont het niet</span>',
+    )->and(preg_match_all('/<span class="metarij-naam">([^<]+)<\/span>/', $html, $names))->toBe(3)
+        ->and($names[1])->toBe(['Nieuws › De open dag', 'Nieuws › Weg', 'Nieuws › Oud']);
+});
+
+it('opens an article with its own description apart from the summary Google gets without one', function (): void {
+    ['old' => $old] = metaScreenArticles();
+
+    $html = metaScreen('?soort=berichten&page='.$old->id);
+
+    expect($html)->toContain(
+        '<h2 id="made-cms-meta-pagina">Oud</h2>',
+        '<input type="hidden" name="soort" value="berichten">',
+        'placeholder="Wat er in oktober gebeurde." aria-describedby="made-cms-meta_description-lengte" data-meta-field="description"></textarea>',
+        '27 / 155 · uit het bericht',
+        '&quot;descriptionFallback&quot;:&quot;Wat er in oktober gebeurde.&quot;',
+    );
+});
+
+it('names the article of the round in the panel without its emphasis', function (): void {
+    ['open' => $open] = metaScreenArticles();
+
+    expect(metaScreen('?soort=berichten'))->toContain(
+        '<span class="eyebrow">Bericht 1 van 1</span>',
+        '<h2 id="made-cms-meta-pagina">De open dag</h2>',
+        '<form class="formulier" method="post" action="/made-cms/meta-tags/'.$open->id.'"',
     );
 });
 
@@ -269,6 +353,9 @@ it('never refuses its address: what it does not know is left out', function (str
     'a page id far too large' => ['?page=99999999999999999999999'],
     'negative numbers' => ['?page=-3&done=-2'],
     'a round too large' => ['?done=99999999'],
+    'an unknown kind' => ['?soort=zwembad'],
+    'a kind as a list' => ['?soort[]=berichten'],
+    'a kind without articles' => ['?soort=berichten'],
 ]);
 
 it('asks the database the same, however many pages the site has', function (): void {
@@ -286,11 +373,15 @@ it('asks the database the same, however many pages the site has', function (): v
     };
 
     metaScreenSite();
+    ['overview' => $overview] = metaScreenArticles();
     $few = $count();
     Page::factory()->count(12)->sequence(fn ($sequence) => ['position' => 10 + $sequence->index])
         ->published()->withStrips([storedStrip()])
         ->create()
         ->each(fn (Page $page) => $page->route()->create(['path' => '/extra-'.$page->id]));
+    Page::factory()->count(12)->article($overview)->published()->withStrips([storedStrip()])
+        ->create()
+        ->each(fn (Page $page) => $page->route()->create(['path' => '/nieuws/extra-'.$page->id]));
 
     expect($count())->toBe($few);
 });

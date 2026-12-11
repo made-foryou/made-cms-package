@@ -6,6 +6,7 @@ namespace Made\CmsPackage\Http\Requests\Content;
 
 use Made\CmsPackage\Content\Data\MetaSearch;
 use Made\CmsPackage\Content\Enums\MetaFilter;
+use Made\CmsPackage\Http\Cms\MetaLinks;
 use Made\CmsPackage\Http\Requests\LauncherRequest;
 
 /**
@@ -31,6 +32,7 @@ final class ShowMetaTagsRequest extends LauncherRequest
             filter: MetaFilter::tryFrom($this->text('filter')),
             pageId: $page === false ? null : $page,
             done: $done === false ? 0 : $done,
+            kind: MetaLinks::kind($this->query('soort')),
         );
     }
 

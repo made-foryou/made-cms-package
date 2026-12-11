@@ -136,6 +136,9 @@ return [
             'adjust' => 'Zelf aanpassen',
             'slug' => 'Laatste stuk van het adres',
             'slug_hint' => 'Kleine letters, cijfers en streepjes. Leeg laten maakt het van de titel.',
+            'category' => 'Categorie',
+            'category_hint' => 'Bezoekers zien de categorie bij het bericht. Veranderen kan later altijd nog.',
+            'category_hint_most_used' => 'Bezoekers zien de categorie bij het bericht. :name staat voor, omdat je die het meest gebruikt. Veranderen kan later altijd nog.',
         ],
         'listing' => [
             'heading' => 'Wat zien bezoekers in de lijst?',
@@ -186,6 +189,7 @@ return [
         'eyebrow' => 'Aangemaakt',
         'heading' => 'Je bericht staat klaar, nog zonder tekst en nog niet zichtbaar.',
         'text' => '“:title” staat als concept op :path. Bezoekers zien het pas als je het publiceert of inplant.',
+        'text_category' => '“:title” staat als concept op :path, in de categorie :category. Bezoekers zien het pas als je het publiceert of inplant.',
         'missing' => [
             'photo' => 'Nog geen foto.',
             'summary' => 'Nog geen samenvatting.',
@@ -294,6 +298,10 @@ return [
         ],
         'moved' => [
             'forwarded_offline' => ':from stuurt door naar :to zodra het bericht weer live staat.',
+        ],
+        'category' => [
+            'label' => 'Categorie',
+            'hint' => 'Bezoekers zien de categorie bij het bericht en kunnen erop filteren.',
         ],
         'author' => [
             'label' => 'Schrijver',
@@ -408,6 +416,7 @@ return [
             'appears' => 'Verschijnt',
             'not_chosen' => 'nog niet gekozen',
             'unknown' => 'onbekend',
+            'category' => 'Categorie',
             'author' => [
                 'label' => 'Schrijver',
                 'hidden' => ':name (niet getoond)',
@@ -554,6 +563,8 @@ return [
         'category_position' => 'Die plek is er niet meer: de lijst veranderde net. Probeer het nog eens.',
         'category_choose' => 'Kies eerst waar de berichten heen gaan.',
         'category_destination' => 'Die categorie is er niet meer. Kies een andere.',
+        'category_invalid' => 'Kies een categorie uit de lijst.',
+        'category_gone' => 'Die categorie is er niet meer. Kies een andere.',
     ],
     // The notices after copying, deleting and restoring an article: only those that differ from the notices of a page
     // (pages.notices), through PageScreen::text().

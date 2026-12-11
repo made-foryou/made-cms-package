@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Models\Category;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Redirect;
 
@@ -57,6 +58,26 @@ it('saves the title, the address and the writer, back at the card, which says so
         ->not->toContain('data-saved-stand');
 });
 
+it('gives the article another category, or takes it off', function (): void {
+    $youth = Category::factory()->named('Jeugd')->create();
+
+    saveArticleBasics($this->article, ['category' => (string) $youth->id])->assertSessionHasNoErrors();
+
+    expect($this->article->refresh()->category_id)->toBe($youth->id);
+
+    saveArticleBasics($this->article, ['category' => 'none'])->assertSessionHasNoErrors();
+
+    expect($this->article->refresh()->category_id)->toBeNull();
+});
+
+it('refuses a category that is gone meanwhile under its field, and changes nothing', function (): void {
+    saveArticleBasics($this->article, ['title' => 'Andere titel', 'category' => (string) missingId()])
+        ->assertRedirect('/made-cms/news/'.$this->article->id.'#made-cms-basis')
+        ->assertSessionHasErrors(['category' => 'Die categorie is er niet meer. Kies een andere.']);
+
+    expect($this->article->refresh()->title)->toBe('Open dag');
+});
+
 it('makes the address from the title when it is left empty', function (): void {
     saveArticleBasics($this->article, ['title' => 'Open dag op *zondag*', 'slug' => ''])->assertSessionHasNoErrors();
 
@@ -102,6 +123,7 @@ it('refuses what it cannot save under its field, back at the card with what was 
     'a title too long' => [['title' => str_repeat('a', 121)], 'title', 'Houd de titel korter dan 120 tekens.'],
     'an address that is no address' => [['slug' => '---'], 'slug', 'Een adres bestaat uit kleine letters, cijfers en streepjes, zoals open-dag.'],
     'an address too long' => [['slug' => str_repeat('ß', 61)], 'slug', 'Houd het adres op hooguit 120 tekens. Een letter als ß of щ telt daarin als meer tekens.'],
+    'a category that is no id' => [['category' => 'jeugd'], 'category', 'Kies een categorie uit de lijst.'],
 ]);
 
 it('proposes a free address for one that is taken', function (): void {

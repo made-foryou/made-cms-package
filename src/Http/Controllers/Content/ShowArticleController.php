@@ -17,6 +17,7 @@ use Made\CmsPackage\Content\Actions\FindFormerAddress;
 use Made\CmsPackage\Content\Actions\FindGooglebotVisit;
 use Made\CmsPackage\Content\Actions\FindMediaFolder;
 use Made\CmsPackage\Content\Actions\FindOverviewPage;
+use Made\CmsPackage\Content\Actions\ListCategories;
 use Made\CmsPackage\Content\Actions\ListEditableStrips;
 use Made\CmsPackage\Content\Actions\ListPageAttention;
 use Made\CmsPackage\Content\Actions\ListPageMedia;
@@ -82,6 +83,7 @@ final class ShowArticleController
             restored: PageRedirect::justRestoredVersion($request, $article),
             names: NameEditors::run(array_values(array_filter([$article->author_id, $article->scheduled_by, ...$history->editors()], is_int(...)))),
             publication: ArticleRedirect::justChangedPublication($request, $article),
+            categories: ListCategories::run($collection->key()),
         );
     }
 }

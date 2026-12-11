@@ -3084,6 +3084,62 @@ button.schakel {
     display: block;
 }
 
+/* A choice of one as pills (the category of Nieuw bericht, Nieuws 5.1): a radio in each label, the chosen pill like a
+   pressed filter. Without a script it is a plain group of radios. */
+.keuzepillen {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.keuzepillen legend {
+    margin-bottom: 8px;
+    padding: 0;
+    font: 700 15px/1.3 var(--font-kop);
+}
+
+.keuzepillen-rij {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.keuzepil {
+    position: relative;
+    border-radius: var(--made-radius-pil);
+    cursor: pointer;
+}
+
+.keuzepil input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.keuzepil span {
+    display: block;
+    padding: 9px 14px;
+    border: 2px solid var(--made-rand-sterk);
+    border-radius: var(--made-radius-pil);
+    font: 700 14px/1.2 var(--font-kop);
+    color: var(--made-inhoud);
+}
+
+.keuzepil:has(input:checked) span {
+    border-color: var(--made-inhoud);
+    background: var(--made-inhoud);
+    color: var(--made-oppervlak);
+}
+
+.keuzepil:has(input:focus-visible) {
+    outline: 2px solid var(--made-focus);
+    outline-offset: 2px;
+}
+
 .ct-blok {
     display: flex;
     flex-direction: column;

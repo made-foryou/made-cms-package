@@ -136,6 +136,9 @@ return [
             'adjust' => 'Adjust it yourself',
             'slug' => 'Last part of the address',
             'slug_hint' => 'Lowercase letters, digits and dashes. Left empty, it is made from the title.',
+            'category' => 'Category',
+            'category_hint' => 'Visitors see the category with the article. You can always change it later.',
+            'category_hint_most_used' => 'Visitors see the category with the article. :name comes first because you use it most. You can always change it later.',
         ],
         'listing' => [
             'heading' => 'What do visitors see in the list?',
@@ -186,6 +189,7 @@ return [
         'eyebrow' => 'Created',
         'heading' => 'Your article is ready, still without text and not visible yet.',
         'text' => '“:title” is a draft at :path. Visitors see it only once you publish or schedule it.',
+        'text_category' => '“:title” is a draft at :path, in the category :category. Visitors see it only once you publish or schedule it.',
         'missing' => [
             'photo' => 'No photo yet.',
             'summary' => 'No summary yet.',
@@ -294,6 +298,10 @@ return [
         ],
         'moved' => [
             'forwarded_offline' => ':from sends visitors to :to once the article is live again.',
+        ],
+        'category' => [
+            'label' => 'Category',
+            'hint' => 'Visitors see the category with the article and can filter on it.',
         ],
         'author' => [
             'label' => 'Writer',
@@ -408,6 +416,7 @@ return [
             'appears' => 'Appears',
             'not_chosen' => 'not chosen yet',
             'unknown' => 'unknown',
+            'category' => 'Category',
             'author' => [
                 'label' => 'Writer',
                 'hidden' => ':name (not shown)',
@@ -554,6 +563,8 @@ return [
         'category_position' => 'That place is gone: the list just changed. Please try again.',
         'category_choose' => 'Choose where the articles go first.',
         'category_destination' => 'That category is gone. Choose another one.',
+        'category_invalid' => 'Choose a category from the list.',
+        'category_gone' => 'That category is no longer there. Choose another.',
     ],
     // The notices after copying, deleting and restoring an article: only those that differ from the notices of a page
     // (pages.notices), through PageScreen::text().

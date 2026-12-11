@@ -9,11 +9,13 @@ use Made\CmsPackage\Content\Actions\CreateArticle;
 use Made\CmsPackage\Content\Collections\Collections;
 use Made\CmsPackage\Content\Exceptions\ArticlePhotoRefused;
 use Made\CmsPackage\Content\Exceptions\ArticleSummaryTooLong;
+use Made\CmsPackage\Content\Exceptions\CategoryNotFound;
 use Made\CmsPackage\Content\Exceptions\InvalidPageSlug;
 use Made\CmsPackage\Content\Exceptions\OverviewPageMissing;
 use Made\CmsPackage\Content\Exceptions\PagePathTaken;
 use Made\CmsPackage\Content\Exceptions\PagePathTooLong;
 use Made\CmsPackage\Content\Exceptions\PageSlugTooLong;
+use Made\CmsPackage\Http\Cms\CategoryChoice;
 use Made\CmsPackage\Http\Requests\Content\StoreArticleRequest;
 use Made\CmsPackage\Http\Responses\ArticleRedirect;
 
@@ -45,6 +47,8 @@ final class StoreArticleController
             $request->reject('summary', 'summary_long');
         } catch (ArticlePhotoRefused $refused) {
             $request->reject('photo', 'photo_'.$refused->reason->value);
+        } catch (CategoryNotFound) {
+            $request->reject(CategoryChoice::FIELD, 'category_gone');
         } catch (OverviewPageMissing) {
             return ArticleRedirect::news();
         }

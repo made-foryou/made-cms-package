@@ -11,6 +11,7 @@ use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Content\Actions\FindArticle;
 use Made\CmsPackage\Content\Actions\FindMediaFolder;
 use Made\CmsPackage\Content\Actions\FindOverviewPage;
+use Made\CmsPackage\Content\Actions\ListCategories;
 use Made\CmsPackage\Content\Actions\ListEditableStrips;
 use Made\CmsPackage\Content\Collections\Collections;
 use Made\CmsPackage\Http\Launcher\Visitor;
@@ -44,11 +45,12 @@ final class NewArticleController
 
         $created = ArticleRedirect::justCreated($request);
         $article = $created === null ? null : FindArticle::run($collection, $created);
+        $categories = ListCategories::run($collection->key());
 
         if ($article !== null) {
-            return ArticleCreatedResponse::make($editor, $screens, $article, ListEditableStrips::run($article));
+            return ArticleCreatedResponse::make($editor, $screens, $article, ListEditableStrips::run($article), $categories);
         }
 
-        return NewArticleResponse::make($editor, $screens, $overview, $request->chosenPhoto(), FindMediaFolder::run($request->folderId()));
+        return NewArticleResponse::make($editor, $screens, $overview, $request->chosenPhoto(), FindMediaFolder::run($request->folderId()), $categories);
     }
 }

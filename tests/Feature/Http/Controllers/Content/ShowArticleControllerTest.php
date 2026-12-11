@@ -12,6 +12,7 @@ use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\SyncLinkUsage;
 use Made\CmsPackage\Content\Actions\SyncMediaUsage;
 use Made\CmsPackage\Content\Actions\TakeArticleOffline;
+use Made\CmsPackage\Content\Models\Category;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
@@ -172,6 +173,30 @@ describe('the card "De basis"', function (): void {
             ->toContain('id="made-cms-author_shown" name="author_shown" value="1" checked');
     });
 
+    it('asks the category between the address and the writer, the one of the article chosen and none last', function (): void {
+        $club = Category::factory()->named('Clubnieuws')->atPosition(1)->create();
+        $youth = Category::factory()->named('Jeugd')->atPosition(2)->create();
+        $card = str(articleScreen(settledArticle($this->overview, ['category_id' => $youth->id])))
+            ->after('<section class="kaart" aria-labelledby="made-cms-basis">')->before('</section>')->value();
+
+        expect($card)
+            ->toContain('<label for="made-cms-category">Categorie</label>')
+            ->toContain('Bezoekers zien de categorie bij het bericht en kunnen erop filteren.')
+            ->toContain('<option value="'.$club->id.'">Clubnieuws</option><option value="'.$youth->id.'" selected>Jeugd</option><option value="none">Geen categorie</option>')
+            ->and(strpos($card, 'name="slug"'))->toBeLessThan(strpos($card, 'name="category"'))
+            ->and(strpos($card, 'name="category"'))->toBeLessThan(strpos($card, 'name="author_id"'));
+    });
+
+    it('chooses Geen categorie for an article without one, and asks nothing without categories', function (): void {
+        $article = settledArticle($this->overview);
+
+        expect(articleScreen($article))->not->toContain('name="category"');
+
+        Category::factory()->named('Jeugd')->create();
+
+        expect(articleScreen($article))->toContain('<option value="none" selected>Geen categorie</option>');
+    });
+
     it('asks to choose a writer while the article has none', function (): void {
         $draft = Page::factory()->article($this->overview)->at('/nieuws/concept')->create(['title' => 'Concept', 'author_id' => null]);
 
@@ -277,6 +302,18 @@ describe('the column "In het kort"', function (): void {
             ->toContain('<dt>Schrijver</dt><dd>Muriël de Graaf (niet getoond)</dd>')
             ->toContain('<dt>Foto</dt><dd>ja, met alt-tekst</dd>')
             ->toContain('<dt>Stroken</dt><dd>1, met 1 veld</dd>');
+    });
+
+    it('names the category of an article after when it appeared, and leaves it out without one', function (): void {
+        $youth = Category::factory()->named('Jeugd')->create();
+        $article = settledArticle($this->overview, ['category_id' => $youth->id]);
+
+        expect(articleScreen($article))
+            ->toMatch('#<dt>Verschenen</dt><dd>15 oktober</dd>\s*<dt>Categorie</dt><dd>Jeugd</dd>\s*<dt>Schrijver</dt>#');
+
+        $article->forceFill(['category_id' => null])->save();
+
+        expect(articleScreen($article))->not->toContain('<dt>Categorie</dt>');
     });
 
     it('says when a planned article appears', function (): void {

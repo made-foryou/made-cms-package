@@ -1,8 +1,8 @@
 @extends('made-cms-package-launcher::cms.layout', ['title' => $t('news.new.title')])
 
 {{--
-    Nieuw bericht (design 5.1–5.4, dark 6.1–6.4): one form in two steps, the title and the address, then the photo and
-    the summary beside a sketch of the article in the list of the site. Without a script both steps show and the form
+    Nieuw bericht (design 5.1–5.4, dark 6.1–6.4): one form in two steps, the title, the address and the category, then
+    the photo and the summary beside a sketch of the article in the list of the site. Without a script both steps show and the form
     works the same; cms.js shows one at a time, share.js follows the photo field and the sketch.
 --}}
 @php
@@ -33,6 +33,9 @@
                     <button type="button" class="tekstlink klein" data-slug-edit hidden>{{ $t('news.new.name.adjust') }}</button>
                 </div>
                 @include('made-cms-package-launcher::cms.pages.partials.field', ['name' => 'slug', 'label' => $t('news.new.name.slug'), 'value' => '', 'hint' => $t('news.new.name.slug_hint'), 'wrapper' => 'data-slug-veld'.($showSlug ? ' data-open' : '')])
+                @if ($category !== null)
+                    @include('made-cms-package-launcher::cms.news.partials.category-pills', ['category' => $category, 'label' => $t('news.new.name.category')])
+                @endif
                 <div class="knoppen">
                     <button type="button" class="knop" data-next hidden>{{ $t('news.new.next') }}</button>
                     <a class="tekstlink" href="{{ $indexUrl }}">{{ $t('news.new.cancel') }}</a>

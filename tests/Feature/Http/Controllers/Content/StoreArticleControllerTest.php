@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Models\Category;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 
@@ -48,6 +49,28 @@ it('creates an article without a photo and a summary', function (): void {
         ->and($article->summary)->toBeNull();
 });
 
+it('gives the article the category the editor chose, or none', function (Closure $choice, ?string $category): void {
+    Category::factory()->named('Clubnieuws')->create();
+    Category::factory()->named('Jeugd')->create();
+
+    $this->post('made-cms/news', ['title' => 'Open dag', 'category' => $choice()])->assertRedirect('/made-cms/news/new');
+
+    expect(Page::query()->articles('nieuws')->sole()->category?->name)->toBe($category);
+})->with([
+    'a category' => [fn (): string => (string) Category::query()->withSlug('jeugd')->sole()->id, 'Jeugd'],
+    'none' => [fn (): string => 'none', null],
+    'nothing, as without categories' => [fn (): string => '', null],
+]);
+
+it('refuses a category that is gone meanwhile, back at the steps with what the editor typed', function (): void {
+    $this->from('/made-cms/news/new')->post('made-cms/news', ['title' => 'Open dag', 'summary' => 'Kom langs.', 'category' => (string) missingId()])
+        ->assertRedirect('/made-cms/news/new')
+        ->assertSessionHasErrors(['category' => 'Die categorie is er niet meer. Kies een andere.'])
+        ->assertSessionHasInput('summary', 'Kom langs.');
+
+    expect(Page::query()->articles()->count())->toBe(0);
+});
+
 it('refuses a field with what the editor typed, and stores nothing', function (array $input, string $field, string $error): void {
     $this->from('/made-cms/news/new')->post('made-cms/news', [...['title' => 'Open dag', 'slug' => '', 'summary' => 'Kom langs.'], ...$input])
         ->assertRedirect('/made-cms/news/new')
@@ -62,6 +85,7 @@ it('refuses a field with what the editor typed, and stores nothing', function (a
     'a long slug' => [['slug' => str_repeat('a', 121)], 'slug', 'Een adres bestaat uit kleine letters, cijfers en streepjes, zoals open-dag.'],
     'a photo that is no id' => [['photo' => 'foto'], 'photo', 'Kies een foto uit Media.'],
     'a long summary' => [['summary' => str_repeat('a', 156)], 'summary', 'Houd de samenvatting op hooguit 155 tekens, zoveel als Google van een omschrijving toont.'],
+    'a category that is no id' => [['category' => 'jeugd'], 'category', 'Kies een categorie uit de lijst.'],
 ]);
 
 it('takes a summary that only holds spaces too many', function (): void {

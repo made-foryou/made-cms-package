@@ -11,13 +11,15 @@ use Made\CmsPackage\Access\Data\ScreenEditor;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Content\Data\ArticleBasics;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Http\Cms\CategoryChoice;
 use Made\CmsPackage\Http\Requests\LauncherRequest;
 use Made\CmsPackage\Http\Responses\PageRedirect;
 
 /**
- * The card "De basis" of an article: its title, its address (empty makes it from the title), its writer and whether
- * visitors see the name. The writer is one of the editors who open the news, or the writer it has: Content gets an id
- * that is checked here. A refusal goes back to the card.
+ * The card "De basis" of an article: its title, its address (empty makes it from the title), its category, its writer
+ * and whether visitors see the name. The writer is one of the editors who open the news, or the writer it has: Content
+ * gets an id that is checked here; whether the category is still there is for Content to say. A refusal goes back to
+ * the card.
  */
 final class UpdateArticleBasicsRequest extends LauncherRequest
 {
@@ -31,6 +33,7 @@ final class UpdateArticleBasicsRequest extends LauncherRequest
             'slug' => ['nullable', 'string', 'max:120'],
             'author_id' => ['nullable', 'integer', Rule::in($this->writers())],
             'author_shown' => ['sometimes', 'boolean'],
+            CategoryChoice::FIELD => CategoryChoice::rules(),
         ];
     }
 
@@ -45,6 +48,7 @@ final class UpdateArticleBasicsRequest extends LauncherRequest
             'slug.*' => $this->error('slug_invalid'),
             'author_id.*' => $this->error('author_invalid'),
             'author_shown.*' => $this->error('author_invalid'),
+            CategoryChoice::FIELD.'.*' => $this->error('category_invalid'),
         ];
     }
 
@@ -55,6 +59,7 @@ final class UpdateArticleBasicsRequest extends LauncherRequest
             slug: $this->filled('slug') ? $this->string('slug')->toString() : null,
             authorId: $this->filled('author_id') ? $this->integer('author_id') : null,
             authorShown: $this->boolean('author_shown'),
+            categoryId: CategoryChoice::id($this->string(CategoryChoice::FIELD)->toString()),
             editorId: $this->editorId(),
         );
     }

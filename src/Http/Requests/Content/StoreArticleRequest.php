@@ -6,11 +6,13 @@ namespace Made\CmsPackage\Http\Requests\Content;
 
 use Made\CmsPackage\Content\Data\ArticleSummary;
 use Made\CmsPackage\Content\Data\NewArticle;
+use Made\CmsPackage\Http\Cms\CategoryChoice;
 use Made\CmsPackage\Http\Requests\LauncherRequest;
 
 /**
- * The steps of a new article: its title and address, its photo and its summary. The summary has no limit here:
- * Content squishes it first and refuses it then (ArticleSummary), so a summary with spaces too many is never refused.
+ * The steps of a new article: its title, address and category, its photo and its summary. The summary has no limit
+ * here: Content squishes it first and refuses it then (ArticleSummary), so a summary with spaces too many is never
+ * refused. Whether the category is still there is for Content to say.
  */
 final class StoreArticleRequest extends LauncherRequest
 {
@@ -24,6 +26,7 @@ final class StoreArticleRequest extends LauncherRequest
             'slug' => ['nullable', 'string', 'max:120'],
             'photo' => ['nullable', 'integer', 'min:1'],
             'summary' => ['nullable', 'string'],
+            CategoryChoice::FIELD => CategoryChoice::rules(),
         ];
     }
 
@@ -38,6 +41,7 @@ final class StoreArticleRequest extends LauncherRequest
             'slug.*' => $this->error('slug_invalid'),
             'photo.*' => $this->error('photo_invalid'),
             'summary.*' => $this->error('summary_long'),
+            CategoryChoice::FIELD.'.*' => $this->error('category_invalid'),
         ];
     }
 
@@ -52,6 +56,7 @@ final class StoreArticleRequest extends LauncherRequest
             slug: $this->filled('slug') ? $this->string('slug')->toString() : null,
             photoId: $this->filled('photo') ? $this->integer('photo') : null,
             summary: $this->filled('summary') ? $this->string('summary')->toString() : null,
+            categoryId: CategoryChoice::id($this->string(CategoryChoice::FIELD)->toString()),
             editorId: $this->editorId(),
         );
     }

@@ -1,10 +1,10 @@
 {{--
-    The card "De basis" of an article (Nieuws 3.1): its title, its address, its writer and whether visitors see the
-    name. It saves on its own with a plain form and holds for the site at once (the partial card-foot); after a live
+    The card "De basis" of an article (Nieuws 3.1): its title, its address, its category (only while the site has
+    categories), its writer and whether visitors see the name. It saves on its own with a plain form and holds for the site at once (the partial card-foot); after a live
     article moved, it says where the address it left sends its visitors now.
 --}}
 @php
-    $writerFields = ['title', 'slug', 'author_id', 'author_shown'];
+    $writerFields = ['title', 'slug', 'category', 'author_id', 'author_shown'];
     $oldWriter = old('author_id');
 @endphp
 <section class="kaart" aria-labelledby="made-cms-basis">
@@ -19,6 +19,16 @@
         <div class="velden">
             @include('made-cms-package-launcher::cms.pages.partials.field', ['name' => 'title', 'label' => $words->text('title.label'), 'value' => $basics['title'], 'hint' => $words->text('title.hint'), 'required' => true])
             @include('made-cms-package-launcher::cms.pages.partials.field', ['name' => 'slug', 'label' => $words->text('slug.label'), 'value' => $basics['slug'], 'hint' => $basics['slugHint']])
+            @if ($basics['categories'] !== null)
+                <div @class(['veld', 'fout' => $errors->has('category')])>
+                    <label for="made-cms-category">{{ $words->text('category.label') }}</label>
+                    <select id="made-cms-category" name="category" aria-describedby="made-cms-category-hint{{ $errors->has('category') ? ' made-cms-category-fout' : '' }}"@error('category') aria-invalid="true"@enderror>@foreach ($basics['categories'] as $option)<option value="{{ $option['value'] }}"{!! $option['chosen'] ? ' selected' : '' !!}>{{ $option['label'] }}</option>@endforeach</select>
+                    <p class="veld-hint" id="made-cms-category-hint">{{ $words->text('category.hint') }}</p>
+                    @error('category')
+                        <p class="veld-fout" id="made-cms-category-fout">{{ $message }}</p>
+                    @enderror
+                </div>
+            @endif
             <div @class(['veld', 'fout' => $errors->has('author_id')])>
                 <label for="made-cms-author_id">{{ $words->text('author.label') }}</label>
                 <select id="made-cms-author_id" name="author_id" aria-describedby="made-cms-author_id-hint{{ $errors->has('author_id') ? ' made-cms-author_id-fout' : '' }}"@error('author_id') aria-invalid="true"@enderror>

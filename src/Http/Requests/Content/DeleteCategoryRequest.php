@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Http\Requests\Content;
 use Illuminate\Support\Str;
 use Made\CmsPackage\Content\Data\CategoryDestination;
 use Made\CmsPackage\Content\Models\Category;
+use Made\CmsPackage\Http\Cms\CategoryChoice;
 use Made\CmsPackage\Http\Cms\NewsLinks;
 use Made\CmsPackage\Http\Requests\LauncherRequest;
 use Made\CmsPackage\Http\Responses\CategoriesRedirect;
@@ -18,11 +19,6 @@ use Made\CmsPackage\Http\Responses\CategoriesRedirect;
  */
 final class DeleteCategoryRequest extends LauncherRequest
 {
-    /**
-     * The value of the list for no category.
-     */
-    public const string NONE = 'none';
-
     /**
      * @return array<string, list<string>>
      */
@@ -51,7 +47,7 @@ final class DeleteCategoryRequest extends LauncherRequest
         $to = $this->string('to')->toString();
 
         return match (true) {
-            $to === self::NONE => CategoryDestination::none(),
+            $to === CategoryChoice::NONE => CategoryDestination::none(),
             ctype_digit($to) => CategoryDestination::category((int) $to),
             default => null,
         };

@@ -143,6 +143,22 @@ it('says where an image on no page is, and links to Media only for who opens it'
         ->and($admin)->toContain('<a class="tekstlink" href="/made-cms/media?file='.$orphan->id.'">Bekijk in Media</a>');
 });
 
+it('names an article it is on after its collection, without the stars of its title', function (): void {
+    useCollections();
+    $photo = Media::factory()->create(['name' => 'open-dag-zaal']);
+    $article = Page::factory()->article(newsOverview())->published()->withStrips([
+        storedStrip('hero', ['kop' => 'Welkom', 'foto' => $photo->id]),
+    ])->create(['title' => 'De *open* dag']);
+    SyncMediaUsage::run($article);
+
+    $html = altScreen('?file='.$photo->id);
+
+    expect($html)->toContain('<li><strong>Nieuws › De open dag</strong> — Hero › Foto</li>')
+        ->toContain('<p class="metapaneel-noot">Geldt op Nieuws › De open dag, de enige plek waar hij staat.</p>')
+        ->not->toContain('Geen enkele pagina.')
+        ->not->toContain('De *open* dag');
+});
+
 it('opens the round of the images with only their file name', function (): void {
     ['named' => $named] = altScreenSite();
 

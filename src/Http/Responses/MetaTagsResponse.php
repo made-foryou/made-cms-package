@@ -145,10 +145,7 @@ final class MetaTagsResponse
         $measure = $row->measure;
 
         return [
-            'name' => $row->collection === null ? $row->name : self::text('list.article', [
-                'collection' => CollectionName::of($collections, $row->collection),
-                'title' => Emphasis::plain($row->name),
-            ]),
+            'name' => CollectionName::page($collections, $row->name, $row->collection, Locale::launcher()),
             'path' => $row->path?->value,
             'url' => MetaLinks::screen($overview->filter, $row->id, $overview->done, panel: true, kind: $overview->kind),
             'open' => $overview->panel?->row->id === $row->id,

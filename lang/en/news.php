@@ -589,6 +589,8 @@ return [
         'category_invalid' => 'Choose a category from the list.',
         'category_gone' => 'That category is no longer there. Choose another.',
     ],
+    // The name of an article in a list of pages and articles (CollectionName::page()).
+    'in_collection' => ':collection › :title',
     // The notices after copying, deleting and restoring an article: only those that differ from the notices of a page
     // (pages.notices), through PageScreen::text().
     'notices' => [

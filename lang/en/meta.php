@@ -36,7 +36,6 @@ return [
         'columns' => 'Title · Description',
         'empty' => 'No page in this filter.',
         'empty_article' => 'No article in this filter.',
-        'article' => ':collection › :title',
         'legend' => 'The bars are the length against what Google shows: :title characters for a title, :description for a description. Red is empty or too long, amber comes close to the limit.',
         'absent' => [
             'draft' => 'Draft: Google does not show it yet',

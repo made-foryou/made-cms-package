@@ -16,19 +16,21 @@ final class ListAltRows
 
     /**
      * Every image with how its alt text stands (MeasureAltText) and the pages it is on, in the order of the priority:
-     * the images on the most pages first, then by the place of their first page in menu order, then the newest; the
-     * images on no page last. The one place for that order, so a priority of its own (visitors, later) replaces only
-     * this. A page counts in every version (the draft, the published strips, the share image); a page in the bin
-     * does not.
+     * the images on the most pages first, then by the place of their first page in menu order (an article right after
+     * the overview it is under), then the newest; the images on no page last. The one place for that order, so a
+     * priority of its own (visitors, later) replaces only this. A page and an article count in every version (the
+     * draft, the published strips, the share image, the photo); a page in the bin does not.
      */
     public function handle(): AltRows
     {
         $order = [];
         $titles = [];
+        $collections = [];
 
-        foreach (ListPages::run()->flatten() as $index => $node) {
+        foreach (ListPages::run(articles: true)->flatten() as $index => $node) {
             $order[$node->id] = $index;
             $titles[$node->id] = $node->title;
+            $collections[$node->id] = $node->collection;
         }
 
         $rows = [];
@@ -48,6 +50,7 @@ final class ListAltRows
                 pages: $pages,
                 firstPage: $pages === [] ? null : $titles[$pages[0]],
                 describedAt: $media->described_at,
+                firstPageCollection: $pages === [] ? null : $collections[$pages[0]],
             );
         }
 

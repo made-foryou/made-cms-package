@@ -36,7 +36,6 @@ return [
         'columns' => 'Titel · Omschrijving',
         'empty' => 'Geen pagina in dit filter.',
         'empty_article' => 'Geen bericht in dit filter.',
-        'article' => ':collection › :title',
         'legend' => 'De balkjes zijn de lengte ten opzichte van wat Google toont: :title tekens voor een titel, :description voor een omschrijving. Rood is leeg of te lang, amber loopt tegen de grens aan.',
         'absent' => [
             'draft' => 'Concept: Google toont hem nog niet',

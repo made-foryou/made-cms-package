@@ -341,6 +341,13 @@ describe('the cards of Google and of a shared link', function (): void {
             ->toContain('<span class="veld-hint" id="made-cms-in_sitemap-hint">Uit betekent: niet in de sitemap. Het bericht blijft bereikbaar en Google vindt het nog via links.</span>');
     })->with([true, false]);
 
+    it('links an editor who opens the Meta-overzicht to its articles there', function (): void {
+        $article = settledArticle($this->overview);
+        $this->actingAs(Editor::factory()->withRoles(Role::SeoSpecialist, Role::ContentManager)->create(), 'made-cms');
+
+        expect(articleScreen($article))->toContain('<a class="tekstlink klein" href="/made-cms/meta-tags?soort=berichten">Alle berichten in Meta-overzicht</a>');
+    });
+
     it('says an article Google may not show never goes into the sitemap', function (): void {
         $article = settledArticle($this->overview, ['indexable' => false]);
 

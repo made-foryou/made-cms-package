@@ -105,6 +105,7 @@ final class ListMediaPlaces
             pageHasDraft: $place['page']->draft_strips !== null,
             pagePublished: $place['page']->status === PageStatus::Published,
             pageIsArticle: $place['page']->collection !== null,
+            pageCollection: $place['page']->collection,
         ), $places));
     }
 

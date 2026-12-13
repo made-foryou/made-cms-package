@@ -50,7 +50,7 @@ beforeEach(function (): void {
 function redirectContext(): RedirectSuggestionContext
 {
     return MakeRedirectSuggestionContext::run(
-        ListPages::run(),
+        ListPages::run(articles: true),
         ListDeletedPages::run(),
         Redirect::query()->with(['route', 'link', 'fromPage'])->get(),
     );
@@ -80,6 +80,19 @@ it('proposes the page an address above moved to, with the rest of the path when 
     expect($former?->path->value)->toBe('/teams-overzicht')
         ->and($former?->origin)->toBe(RedirectOrigin::Moved)
         ->and($former?->until->toDateString())->toBe('2026-10-03');
+});
+
+it('proposes an article an address above moved to, but never an article by its name or as the page above', function (): void {
+    useCollections();
+    $overview = Page::factory()->published()->at('/actueel')->create(['title' => 'Actueel', 'slug' => 'actueel', 'type' => 'nieuwsoverzicht']);
+    $article = Page::factory()->article($overview)->published()->at('/actueel/open-dag')->create(['title' => 'Open dag', 'slug' => 'open-dag']);
+    Redirect::factory()->at('/actueel-oud')->toPage($overview)->origin(RedirectOrigin::Moved)->fromPage($overview)->create();
+    Redirect::factory()->at('/open-dag-2025')->toPage($article)->origin(RedirectOrigin::Moved)->fromPage($article)->create();
+
+    expect(suggestedTarget('/actueel-oud/open-dag'))->toBe(['former_address', '/actueel/open-dag'])
+        ->and(suggestedTarget('/open-dag-2025/fotos'))->toBe(['former_address', '/actueel/open-dag'])
+        ->and(suggestedTarget('/open-dag'))->toBe(['home', '/'])
+        ->and(suggestedTarget('/actueel/open-dag/fotos'))->toBe(['above', '/actueel']);
 });
 
 it('proposes the address of the former site an address above went to', function (): void {

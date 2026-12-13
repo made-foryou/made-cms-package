@@ -64,6 +64,29 @@ it('counts a page in every version and by its share image, never a page in the b
         ->and($rows->find($binned->id)?->pages)->toBe([]);
 });
 
+it('counts an article as a page, after the overview it is under, with its collection', function (): void {
+    useCollections();
+    [$onArticle, $onPage, $onBoth] = Media::factory()->count(3)->create()->all();
+    $overview = Page::factory()->published()->atPosition(1)->at('/nieuws')->create(['title' => 'Nieuws', 'slug' => 'nieuws', 'type' => 'nieuwsoverzicht']);
+    $article = Page::factory()->article($overview)->published()->withStrips([
+        storedStrip('hero', ['foto' => $onArticle->id]),
+        storedStrip('hero', ['foto' => $onBoth->id]),
+    ])->create(['title' => 'De *open* dag']);
+    SyncMediaUsage::run($article);
+    $page = pageWithImages('Locatie', 2, $onPage, $onBoth);
+
+    $rows = ListAltRows::run();
+
+    expect($rows->find($onArticle->id)?->isOrphan())->toBeFalse()
+        ->and($rows->find($onArticle->id)?->pages)->toBe([$article->id])
+        ->and($rows->find($onArticle->id)?->firstPage)->toBe('De *open* dag')
+        ->and($rows->find($onArticle->id)?->firstPageCollection)->toBe('nieuws')
+        ->and($rows->find($onBoth->id)?->pages)->toBe([$article->id, $page->id])
+        ->and($rows->find($onPage->id)?->firstPage)->toBe('Locatie')
+        ->and($rows->find($onPage->id)?->firstPageCollection)->toBeNull()
+        ->and(altRowIds())->toBe([$onBoth->id, $onArticle->id, $onPage->id]);
+});
+
 it('tells how the alt text of every image stands, and leaves documents and videos out', function (): void {
     $missing = Media::factory()->create(['name' => 'img-4821']);
     $named = Media::factory()->withAlt('IMG_4821.jpg')->create(['name' => 'img-4821']);
@@ -95,6 +118,12 @@ it('reads every image with a fixed number of queries', function (): void {
     $few = $count();
 
     pageWithImages('Locatie', 2, ...Media::factory()->count(4)->create()->all());
+    useCollections();
+    $overview = newsOverview();
+
+    foreach (Media::factory()->count(3)->create()->all() as $image) {
+        SyncMediaUsage::run(Page::factory()->article($overview)->published()->withStrips([storedStrip('hero', ['foto' => $image->id])])->create());
+    }
 
     expect($count())->toBe($few);
 });

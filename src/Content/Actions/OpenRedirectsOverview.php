@@ -57,7 +57,7 @@ final class OpenRedirectsOverview
         $deleted = ListDeletedPages::run();
         $redirects = Redirect::query()->with(['route', 'link', 'fromPage'])->get();
         $notFound = AddressHit::query()->outcome(HitOutcome::NotFound)->since($since)->hitsPerPathAndSource();
-        $context = MakeRedirectSuggestionContext::run($tree, $deleted, $redirects);
+        $context = MakeRedirectSuggestionContext::run($pages, $deleted, $redirects);
 
         $rows = $this->rows($redirects, $pages, $deleted, $now, $since, $notFound);
         $doors = $this->doors($since, $notFound, $context);

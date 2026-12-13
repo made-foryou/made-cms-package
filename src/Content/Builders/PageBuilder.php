@@ -68,6 +68,16 @@ final class PageBuilder extends Builder
     }
 
     /**
+     * The articles with what the measure of an article in Google needs and their addresses: the description it gets
+     * without one of its own is its summary, else the opening of its published text (MakeFallbackDescription), so
+     * unlike forMeta() this reads the published strips, never the draft.
+     */
+    public function forArticleMeta(): self
+    {
+        return $this->select(['id', 'title', 'collection', 'status', 'hidden', 'indexable', 'meta_title', 'meta_description', 'summary', 'strips', 'dated_at'])->with('route');
+    }
+
+    /**
      * The pages with only their names and their addresses, for the rules of robots.txt that may not keep Google away
      * from a page (FindRobotsRuleConflicts).
      */
@@ -78,11 +88,11 @@ final class PageBuilder extends Builder
 
     /**
      * The pages with only what their place in the sitemap needs (ListSitemapRows) and their last publication, its
-     * lastmod: the tree of the pages has their addresses already.
+     * lastmod; an article its title, collection and date too, as the tree of the pages gives those of a page.
      */
     public function forSitemap(): self
     {
-        return $this->select(['id', 'status', 'hidden', 'indexable', 'in_sitemap', 'published_at']);
+        return $this->select(['id', 'title', 'collection', 'status', 'hidden', 'indexable', 'in_sitemap', 'published_at', 'dated_at']);
     }
 
     /**

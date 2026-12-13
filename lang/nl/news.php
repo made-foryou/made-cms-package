@@ -395,11 +395,16 @@ return [
         ],
         'meta' => [
             'heading' => 'Hoe Google het ziet',
+            'overview' => 'Alle berichten in Meta-overzicht',
             'preview' => 'Zo toont Google het bericht, ongeveer',
             'preview_empty' => 'Google kiest nu zelf een stukje tekst van het bericht, omdat de omschrijving leeg is.',
             'count_fallback_description' => ':count van :limit tekens · uit het bericht',
             'description' => [
                 'placeholder' => 'Twee zinnen over dit bericht, met de woorden waarop mensen zoeken.',
+            ],
+            'in_sitemap' => [
+                'hint' => 'Uit betekent: niet in de sitemap. Het bericht blijft bereikbaar en Google vindt het nog via links.',
+                'noindex' => 'Een bericht dat Google niet mag tonen, komt nooit in de sitemap.',
             ],
             'indexable' => [
                 'label' => 'Mag Google het tonen',
@@ -585,6 +590,8 @@ return [
         'category_invalid' => 'Kies een categorie uit de lijst.',
         'category_gone' => 'Die categorie is er niet meer. Kies een andere.',
     ],
+    // The name of an article in a list of pages and articles (CollectionName::page()).
+    'in_collection' => ':collection › :title',
     // The notices after copying, deleting and restoring an article: only those that differ from the notices of a page
     // (pages.notices), through PageScreen::text().
     'notices' => [

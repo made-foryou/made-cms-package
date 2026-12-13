@@ -106,8 +106,54 @@ it('says in the list what the sitemap holds', function (): void {
     expect(SitemapXml::locations($built->xml))->toEqualCanonicalizing($listed);
 });
 
+it('lists the articles apart from the pages of the tree, newest first, with their collection', function (): void {
+    $overview = newsOverview();
+    Page::factory()->article($overview)->at('/nieuws/concept')->create(['title' => 'Concept']);
+    Page::factory()->article($overview)->at('/nieuws/oud')->datedAt(CarbonImmutable::parse('2026-10-01 10:00:00'))->create(['title' => 'Oud']);
+    Page::factory()->article($overview)->published()->at('/nieuws/kampioen')->datedAt(CarbonImmutable::parse('2026-11-27 21:30:00'))->create(['title' => 'Kampioen']);
+    Page::factory()->article($overview)->published()->at('/nieuws/open-dag')->datedAt(CarbonImmutable::parse('2026-12-08 10:00:00'))->create(['title' => 'De *open* dag']);
+
+    $rows = ListSitemapRows::run('');
+
+    expect(sitemapRowLines($rows->rows))->toBe(['Nieuws 0 in'])
+        ->and(sitemapRowLines($rows->articles))->toBe(['De *open* dag 0 in', 'Kampioen 0 in', 'Oud 0 draft', 'Concept 0 draft'])
+        ->and(array_map(static fn (SitemapRow $row): ?string => $row->collection, $rows->articles))->toBe(['nieuws', 'nieuws', 'nieuws', 'nieuws'])
+        ->and(array_map(static fn (SitemapRow $row): bool => $row->takenOff, $rows->articles))->toBe([false, false, true, false])
+        ->and($rows->articles[0]->path?->value)->toBe('/nieuws/open-dag')
+        ->and($rows->rows[0]->collection)->toBeNull();
+});
+
+it('names the articles in the sitemap and kept out of it on purpose after the pages, and finds one', function (): void {
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->published()->at('/nieuws/open-dag')->create(['title' => 'Open dag']);
+    Page::factory()->article($overview)->published()->outOfSitemap()->at('/nieuws/uit')->create(['title' => 'Uitgevinkt']);
+
+    $rows = ListSitemapRows::run('');
+
+    expect(array_map(fn (SitemapRow $row): string => $row->name, $rows->in()))->toBe(['Nieuws', 'Open dag'])
+        ->and(array_map(fn (SitemapRow $row): string => $row->name, $rows->deliberatelyOut()))->toBe(['Uitgevinkt'])
+        ->and($rows->find($article->id)?->name)->toBe('Open dag');
+});
+
+it('says in the list what the sitemap holds, the articles too', function (): void {
+    sitemapSite();
+    $overview = newsOverview();
+    Page::factory()->article($overview)->published()->at('/nieuws/open-dag')->create();
+    Page::factory()->article($overview)->at('/nieuws/concept')->create();
+
+    $built = BuildSitemap::run('', new SitemapReason(SitemapCause::Command));
+    $listed = array_map(
+        fn (SitemapRow $row): string => 'https://ttvmerwestad.nl'.$row->path?->value,
+        ListSitemapRows::run('')->in(),
+    );
+
+    expect(SitemapXml::locations($built->xml))->toEqualCanonicalizing($listed);
+});
+
 it('reads the pages in the same number of queries however many there are', function (): void {
     sitemapSite();
+    $overview = newsOverview();
+    Page::factory()->article($overview)->published()->at('/nieuws/eerste')->create();
 
     $queries = 0;
     DB::listen(static function (QueryExecuted $query) use (&$queries): void {
@@ -120,6 +166,9 @@ it('reads the pages in the same number of queries however many there are', funct
     Page::factory()->published()->count(12)->sequence(fn ($sequence): array => ['position' => 10 + $sequence->index])->create();
     foreach (Page::query()->doesntHave('route')->get() as $page) {
         $page->route()->create(['path' => '/extra-'.$page->id]);
+    }
+    foreach (range(1, 12) as $number) {
+        Page::factory()->article($overview)->published()->at('/nieuws/bericht-'.$number)->create();
     }
 
     $queries = 0;

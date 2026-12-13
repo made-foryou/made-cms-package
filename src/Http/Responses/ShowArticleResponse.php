@@ -160,7 +160,7 @@ final class ShowArticleResponse
             'listing' => self::listing($article, $state, $screens, $photoId, $chosen, $folder, $listingSaved, $share, $words),
             'strips' => StripsCard::make($article, $strips),
             'stripsIntro' => $words->text('strips.intro'),
-            'meta' => GoogleCard::make($article, $screens, $meta, $fallbackTitle, $metaSaved, $googleSeen, $words, sitemap: false, fallbackDescription: $fallbackDescription),
+            'meta' => GoogleCard::make($article, $screens, $meta, $fallbackTitle, $metaSaved, $googleSeen, $words, fallbackDescription: $fallbackDescription),
             'share' => ShareCard::make($article, $screens, $meta, $share, $folder, $shareSaved, $words),
             'versions' => VersionsCard::make($article, $history, $restored, $names, $words),
             'removal' => RemovalCard::make($article, $removal, $removalStep, $removalChoice, $words),

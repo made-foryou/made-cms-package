@@ -37,3 +37,24 @@ it('knows the published pages, also under a draft, and the addresses pages left,
         ->and($context->formerAddressesAt(PagePath::fromString('/poster')))->toBe([])
         ->and($context->formerAddressesAt(PagePath::fromString('/aanmelden/x'))[0]->title)->toBe('Lid worden (oud)');
 });
+
+it('keeps the published articles apart from the pages, and leads a former address to an article', function (): void {
+    useCollections();
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->published()->at('/nieuws/open-dag')->create(['slug' => 'open-dag']);
+    Page::factory()->article($overview)->at('/nieuws/concept')->create(['slug' => 'concept']);
+    Redirect::factory()->at('/open-dag-oud')->toPage($article)->origin(RedirectOrigin::Moved)->fromPage($article)->create();
+
+    $context = MakeRedirectSuggestionContext::run(
+        ListPages::run(articles: true),
+        ListDeletedPages::run(),
+        Redirect::query()->with(['route', 'link', 'fromPage'])->get(),
+    );
+
+    expect(array_keys($context->pages))->toBe(['/nieuws'])
+        ->and(array_keys($context->articles))->toBe(['/nieuws/open-dag'])
+        ->and($context->page(PagePath::fromString('/nieuws/open-dag'))?->id)->toBe($article->id)
+        ->and($context->page(PagePath::fromString('/nieuws'))?->id)->toBe($overview->id)
+        ->and($context->publishedAbove(PagePath::fromString('/nieuws/open-dag/fotos'))?->id)->toBe($overview->id)
+        ->and($context->formerAddressesAt(PagePath::fromString('/open-dag-oud'))[0]->page?->id)->toBe($article->id);
+});

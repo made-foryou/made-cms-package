@@ -23,21 +23,31 @@ final class MakeRedirectSuggestionContext
 
     /**
      * What the sources of a proposed destination may know, from what was read already: it reads nothing itself. The
-     * published pages with an address (also under a draft: a page counts by itself), and the former addresses: the
-     * redirects a page left (moved, removed) or the former site brought, and the pages in the bin.
+     * published pages with an address (also under a draft: a page counts by itself), the published articles apart,
+     * and the former addresses: the redirects a page or an article left (moved, removed) or the former site brought,
+     * and the pages in the bin.
      *
+     * @param  PageTree  $tree  with the articles (ListPages::run(articles: true))
      * @param  iterable<Redirect>  $redirects  with their route, link and fromPage loaded
      */
     public function handle(PageTree $tree, DeletedPages $deleted, iterable $redirects): RedirectSuggestionContext
     {
         $pages = [];
+        $articles = [];
         $byId = [];
 
         foreach ($tree->flatten() as $page) {
-            if ($page->status === PageStatus::Published && $page->path !== null) {
-                $pages[$page->path->value] = $page;
-                $byId[$page->id] = $page;
+            if ($page->status !== PageStatus::Published || $page->path === null) {
+                continue;
             }
+
+            if ($page->collection === null) {
+                $pages[$page->path->value] = $page;
+            } else {
+                $articles[$page->path->value] = $page;
+            }
+
+            $byId[$page->id] = $page;
         }
 
         $former = [];
@@ -52,7 +62,7 @@ final class MakeRedirectSuggestionContext
             $former[] = new FormerAddress($page->formerPath, $page->deletedAt, title: $page->title);
         }
 
-        return new RedirectSuggestionContext($pages, $former);
+        return new RedirectSuggestionContext($pages, $former, $articles);
     }
 
     /**

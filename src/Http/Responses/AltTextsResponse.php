@@ -9,6 +9,7 @@ use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\FindMedia;
 use Made\CmsPackage\Content\Actions\UpdateAltText;
+use Made\CmsPackage\Content\Collections\Collections;
 use Made\CmsPackage\Content\Data\AltOverview;
 use Made\CmsPackage\Content\Data\AltPanel;
 use Made\CmsPackage\Content\Data\AltRoundPlace;
@@ -20,6 +21,7 @@ use Made\CmsPackage\Content\Enums\AltFilter;
 use Made\CmsPackage\Content\Enums\AltStanding;
 use Made\CmsPackage\Content\Exceptions\MediaDiskNotUsable;
 use Made\CmsPackage\Http\Cms\AltTextLinks;
+use Made\CmsPackage\Http\Cms\CollectionName;
 use Made\CmsPackage\Http\Cms\MediaDetails;
 use Made\CmsPackage\Http\Cms\MediaLinks;
 use Made\CmsPackage\Http\Cms\MediaPlaceNote;
@@ -168,7 +170,7 @@ final class AltTextsResponse
             'progress' => $overview->filter?->isWork() === true && $place !== null,
             'single' => $place === null ? self::text('progress.single') : null,
             'places' => array_map(static fn (MediaPlace $item): array => [
-                'page' => $item->pageTitle,
+                'page' => self::pageName($item->pageTitle, $item->pageCollection),
                 'where' => $item->where,
                 'note' => MediaPlaceNote::of($item, Locale::launcher()),
             ], $panel->places->places),
@@ -191,7 +193,7 @@ final class AltTextsResponse
             'none' => $row->standing === AltStanding::Missing && $panel->suggestion === null ? self::text('panel.none', ['name' => $row->name]) : null,
             'note' => match (count($row->pages)) {
                 0 => self::text('panel.note.none'),
-                1 => self::text('panel.note.one', ['page' => (string) $row->firstPage]),
+                1 => self::text('panel.note.one', ['page' => self::pageName((string) $row->firstPage, $row->firstPageCollection)]),
                 default => self::choice('panel.note.many', count($row->pages)),
             },
             'url' => AltTextLinks::update($row->id),
@@ -281,7 +283,7 @@ final class AltTextsResponse
         return [
             'name' => self::fileName($row, $file),
             'thumb' => $file?->thumb,
-            'page' => $row->firstPage ?? self::text('next.nowhere'),
+            'page' => $row->firstPage === null ? self::text('next.nowhere') : self::pageName($row->firstPage, $row->firstPageCollection),
             'url' => $url,
         ];
     }
@@ -315,6 +317,14 @@ final class AltTextsResponse
         $extension = $file?->extension() ?? '';
 
         return $extension === '' ? $row->name : $row->name.'.'.$extension;
+    }
+
+    /**
+     * The name of a page an image is on, an article after its collection.
+     */
+    private static function pageName(string $title, ?string $collection): string
+    {
+        return CollectionName::page(app(Collections::class), $title, $collection, Locale::launcher());
     }
 
     /**

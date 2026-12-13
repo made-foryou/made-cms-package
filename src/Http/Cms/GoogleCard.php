@@ -10,6 +10,7 @@ use Made\CmsPackage\Content\Actions\MeasureMeta;
 use Made\CmsPackage\Content\Data\MetaLength;
 use Made\CmsPackage\Content\Data\PageMeta;
 use Made\CmsPackage\Content\Enums\MetaField;
+use Made\CmsPackage\Content\Enums\PageKind;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Support\Locale;
 
@@ -28,16 +29,13 @@ final class GoogleCard
      *                                            (MakeFallbackDescription: the summary of an article), null for none
      * @param  bool  $saved  the card was saved right before
      * @param  CarbonImmutable|null  $googleSeen  the last day Googlebot fetched the page (FindGooglebotVisit)
-     * @param  bool  $sitemap  whether it shows the switch of the sitemap; without it the card sends the stored value, so
-     *                         saving keeps it (an article, until the sitemap lists articles)
      * @return array<string, mixed>
      */
-    public static function make(Page $page, array $screens, PageMeta $meta, string $fallbackTitle, bool $saved, ?CarbonImmutable $googleSeen, CardWords $words, bool $sitemap = true, ?string $fallbackDescription = null): array
+    public static function make(Page $page, array $screens, PageMeta $meta, string $fallbackTitle, bool $saved, ?CarbonImmutable $googleSeen, CardWords $words, ?string $fallbackDescription = null): array
     {
         $followsDescription = $page->meta_description === null && $fallbackDescription !== null;
 
         return [
-            'sitemap' => $sitemap,
             'title' => $page->meta_title,
             'description' => $page->meta_description,
             'fallback' => $fallbackTitle,
@@ -52,7 +50,7 @@ final class GoogleCard
             'titleCount' => self::counter(MeasureMeta::run(MetaField::Title, $meta->title), $page->meta_title === null ? 'count_fallback' : null),
             'descriptionCount' => self::counter(MeasureMeta::run(MetaField::Description, $meta->description), $followsDescription ? 'count_fallback_description' : null),
             'url' => PageLinks::meta($page),
-            'overviewUrl' => in_array(Screen::MetaTags, $screens, true) ? Menu::url(Screen::MetaTags) : null,
+            'overviewUrl' => in_array(Screen::MetaTags, $screens, true) ? self::overviewUrl($page) : null,
             'saved' => $saved,
             'config' => [
                 'fallback' => $fallbackTitle,
@@ -70,6 +68,14 @@ final class GoogleCard
                 ],
             ],
         ];
+    }
+
+    /**
+     * The Meta-overzicht beside the page: every page, or for an article the articles alone.
+     */
+    private static function overviewUrl(Page $page): string
+    {
+        return $page->collection === null ? Menu::url(Screen::MetaTags) : MetaLinks::screen(kind: PageKind::Article);
     }
 
     /**

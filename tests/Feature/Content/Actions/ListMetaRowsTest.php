@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Made\CmsPackage\Content\Actions\ListMetaRows;
 use Made\CmsPackage\Content\Data\MetaRow;
 use Made\CmsPackage\Content\Enums\MetaFilter;
+use Made\CmsPackage\Content\Enums\PageKind;
 use Made\CmsPackage\Content\Models\Page;
 
 beforeEach(function (): void {
@@ -35,6 +36,44 @@ it('lists every page in menu order with its address and how it does in Google', 
         ->and($rows->rows[0]->measure->googleTitle)->toBe('TTV Merwestad')
         ->and($rows->find($home->id)?->name)->toBe('Home')
         ->and($rows->find(missingId()))->toBeNull();
+});
+
+it('lists the articles after the pages, newest first, with their collection and the description Google gets', function (): void {
+    useCollections();
+    $overview = newsOverview();
+    Page::factory()->article($overview)->published()->at('/nieuws/oud')->datedAt(CarbonImmutable::parse('2026-10-01 10:00:00'))->create(['title' => 'Oud', 'summary' => 'Wat er in oktober gebeurde.']);
+    Page::factory()->article($overview)->published()->at('/nieuws/open-dag')->datedAt(CarbonImmutable::parse('2026-12-08 10:00:00'))->create(['title' => 'De *open* dag']);
+    Page::factory()->article($overview)->at('/nieuws/weg')->datedAt(CarbonImmutable::parse('2026-11-01 10:00:00'))->create(['title' => 'Weg']);
+
+    $rows = ListMetaRows::run();
+
+    expect(metaRowNames($rows->rows))->toBe(['Nieuws', 'De *open* dag', 'Weg', 'Oud'])
+        ->and(array_map(static fn (MetaRow $row): ?string => $row->collection, $rows->rows))->toBe([null, 'nieuws', 'nieuws', 'nieuws'])
+        ->and(array_map(static fn (MetaRow $row): bool => $row->takenOff, $rows->rows))->toBe([false, false, true, false])
+        ->and($rows->rows[1]->path?->value)->toBe('/nieuws/open-dag')
+        ->and($rows->rows[1]->measure->description->missing)->toBeTrue()
+        ->and($rows->rows[3]->measure->description->missing)->toBeFalse()
+        ->and($rows->rows[3]->measure->description->length)->toBe(27);
+});
+
+it('narrows the rows to the pages of the tree or to the articles, and finds the next point within them', function (): void {
+    useCollections();
+    $overview = newsOverview();
+    $page = Page::factory()->published()->at('/contact')->atPosition(1)->create(['title' => 'Contact']);
+    $first = Page::factory()->article($overview)->published()->at('/nieuws/a')->datedAt(CarbonImmutable::parse('2026-12-02 10:00:00'))->create(['title' => 'A']);
+    $second = Page::factory()->article($overview)->published()->at('/nieuws/b')->datedAt(CarbonImmutable::parse('2026-12-01 10:00:00'))->create(['title' => 'B']);
+
+    $rows = ListMetaRows::run();
+    $articles = $rows->ofKind(PageKind::Article);
+
+    expect(metaRowNames($rows->ofKind(PageKind::Page)->rows))->toBe(['Nieuws', 'Contact'])
+        ->and(metaRowNames($articles->rows))->toBe(['A', 'B'])
+        ->and(metaRowNames($rows->ofKind(null)->rows))->toBe(['Nieuws', 'Contact', 'A', 'B'])
+        ->and($rows->countKind(PageKind::Page))->toBe(2)
+        ->and($rows->countKind(PageKind::Article))->toBe(2)
+        ->and($rows->nextInRound($page->id))->toBe($first->id)
+        ->and($articles->nextInRound($first->id))->toBe($second->id)
+        ->and($articles->nextInRound($page->id))->toBe($first->id);
 });
 
 it('splits the pages Google shows over missing, long and in order, and counts every page under all', function (): void {
@@ -75,13 +114,17 @@ it('leaves out a page in the bin', function (): void {
     expect(metaRowNames(ListMetaRows::run()->rows))->toBe(['Blijft']);
 });
 
-it('reads the pages and their addresses a fixed number of times, however many there are', function (int $count): void {
+it('reads the pages, the articles and their addresses a fixed number of times, however many there are', function (int $count): void {
+    useCollections();
+    $overview = newsOverview();
+
     for ($i = 0; $i < $count; $i++) {
         Page::factory()->published()->at('/pagina-'.$i)->create();
+        Page::factory()->article($overview)->published()->at('/nieuws/bericht-'.$i)->create();
     }
 
     DB::enableQueryLog();
     ListMetaRows::run();
 
-    expect(DB::getQueryLog())->toHaveCount(4);
+    expect(DB::getQueryLog())->toHaveCount(6);
 })->with([3, 30]);

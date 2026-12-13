@@ -5,9 +5,9 @@
 <section class="kaart metaklaar" id="{{ $anchor }}" tabindex="-1" aria-labelledby="made-cms-meta-klaar">
     @include('made-cms-package-launcher::cms.meta.partials.saved')
     <span class="metaklaar-merk"><span class="vink" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5L20 7"/></svg></span>{{ $t('meta.finished.badge') }}</span>
-    <h2 id="made-cms-meta-klaar">{{ $t('meta.finished.heading') }}</h2>
-    <p class="kaart-tekst">{{ $t('meta.finished.text', $limits) }}</p>
-    <p class="kaart-tekst">{{ $t('meta.finished.hint') }}</p>
+    <h2 id="made-cms-meta-klaar">{{ $words['heading'] }}</h2>
+    <p class="kaart-tekst">{{ $words['text'] }}</p>
+    <p class="kaart-tekst">{{ $words['hint'] }}</p>
     @if ($next !== [])
         <div class="metaklaar-verder">
             <h3>{{ $t('meta.finished.next') }}</h3>

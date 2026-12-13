@@ -11,17 +11,24 @@ namespace Made\CmsPackage\Content\Data;
 final readonly class RedirectSuggestionContext
 {
     /**
-     * @param  array<string, PageNode>  $pages  the published pages with an address, by their path, in the order of the tree
+     * @param  array<string, PageNode>  $pages  the published pages of the tree with an address, by their path, in the
+     *                                          order of the tree: a name or an address above leads only to them
      * @param  list<FormerAddress>  $formerAddresses
+     * @param  array<string, PageNode>  $articles  the published articles with an address, by their path: only a former
+     *                                             address leads to them, so hundreds of articles never crowd the names
      */
     public function __construct(
         public array $pages,
         public array $formerAddresses,
+        public array $articles = [],
     ) {}
 
+    /**
+     * The published page or article at the address.
+     */
     public function page(PagePath $path): ?PageNode
     {
-        return $this->pages[$path->value] ?? null;
+        return $this->pages[$path->value] ?? $this->articles[$path->value] ?? null;
     }
 
     public function home(): ?PageNode

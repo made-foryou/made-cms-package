@@ -8,7 +8,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Made\CmsPackage\Content\Data\MetaRoundStep;
 use Made\CmsPackage\Content\Enums\MetaFilter;
+use Made\CmsPackage\Content\Enums\PageKind;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Strips\Emphasis;
 use Made\CmsPackage\Http\Cms\MetaLinks;
 
 /**
@@ -21,15 +23,15 @@ final class MetaRedirect
     /** The flash that makes the panel say once which page it saved. */
     private const string SAVED = 'made-cms-package.meta_saved';
 
-    public static function saved(Page $page, MetaRoundStep $step, ?MetaFilter $filter, int $done): RedirectResponse
+    public static function saved(Page $page, MetaRoundStep $step, ?MetaFilter $filter, int $done, ?PageKind $kind = null): RedirectResponse
     {
         $url = match (true) {
-            ! $step->inRound => MetaLinks::screen($filter, $page->id, $done, panel: true),
-            $step->next !== null => MetaLinks::screen($filter, $step->next, $done + ($step->settled ? 1 : 0), panel: true),
-            default => MetaLinks::screen($filter, panel: true),
+            ! $step->inRound => MetaLinks::screen($filter, $page->id, $done, panel: true, kind: $kind),
+            $step->next !== null => MetaLinks::screen($filter, $step->next, $done + ($step->settled ? 1 : 0), panel: true, kind: $kind),
+            default => MetaLinks::screen($filter, panel: true, kind: $kind),
         };
 
-        return redirect()->to($url)->with(self::SAVED, $page->title);
+        return redirect()->to($url)->with(self::SAVED, Emphasis::plain($page->title));
     }
 
     /**

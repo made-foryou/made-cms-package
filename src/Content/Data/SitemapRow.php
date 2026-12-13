@@ -13,6 +13,11 @@ use Made\CmsPackage\Content\Enums\SitemapStanding;
  */
 final readonly class SitemapRow
 {
+    /**
+     * @param  string  $name  the stored title: an article may hold emphasis, which whoever shows it takes away
+     * @param  string|null  $collection  the key of the collection of an article, null for a page of the tree
+     * @param  bool  $takenOff  an article taken off the site (ArticleState::takenOff()), whose standing is a draft
+     */
     public function __construct(
         public int $id,
         public string $name,
@@ -20,5 +25,7 @@ final readonly class SitemapRow
         public int $depth,
         public ?CarbonImmutable $publishedAt,
         public SitemapStanding $standing,
+        public ?string $collection = null,
+        public bool $takenOff = false,
     ) {}
 }

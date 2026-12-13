@@ -5,7 +5,10 @@ declare(strict_types=1);
 use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\Route;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Actions\DeletePage;
 use Made\CmsPackage\Content\Actions\PublishPage;
+use Made\CmsPackage\Content\Actions\RestorePage;
+use Made\CmsPackage\Content\Actions\TakeArticleOffline;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Enums\SitemapCause;
 use Made\CmsPackage\Content\Events\PageDeleted;
@@ -74,6 +77,32 @@ it('builds the sitemap again after publishing in the cms', function (): void {
 
     expect($sitemap->cause)->toBe(SitemapCause::Published)
         ->and(SitemapXml::locations($sitemap->xml))->toBe(['https://ttvmerwestad.nl/teams']);
+});
+
+it('puts an article in the sitemap once it appears and takes it out once it leaves the site, is deleted, and back once restored', function (): void {
+    useCollections();
+    servePages();
+    $this->withoutDefer();
+    $overview = newsOverview();
+    $article = Page::factory()->article($overview)->at('/nieuws/open-dag')->create(['slug' => 'open-dag']);
+    $locations = static fn (): array => SitemapXml::locations(Sitemap::query()->newestFirst()->firstOrFail()->xml);
+
+    PublishPage::run($article);
+
+    expect($locations())->toBe(['https://ttvmerwestad.nl/nieuws', 'https://ttvmerwestad.nl/nieuws/open-dag']);
+
+    TakeArticleOffline::run($article->refresh());
+
+    expect($locations())->toBe(['https://ttvmerwestad.nl/nieuws']);
+
+    PublishPage::run($article->refresh());
+    DeletePage::run($article->refresh(), $overview->id);
+
+    expect($locations())->toBe(['https://ttvmerwestad.nl/nieuws']);
+
+    RestorePage::run(Page::query()->withTrashed()->findOrFail($article->id));
+
+    expect($locations())->toBe(['https://ttvmerwestad.nl/nieuws', 'https://ttvmerwestad.nl/nieuws/open-dag']);
 });
 
 it('builds the sitemap of every route group', function (): void {

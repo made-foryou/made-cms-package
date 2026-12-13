@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Http\Responses;
 use Illuminate\Http\Response;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Collections\Collections;
 use Made\CmsPackage\Content\Data\BuiltSitemap;
 use Made\CmsPackage\Content\Data\RobotsOverview;
 use Made\CmsPackage\Content\Data\RobotsRule;
@@ -20,7 +21,10 @@ use Made\CmsPackage\Content\Enums\SitemapCause;
 use Made\CmsPackage\Content\Enums\SitemapErrorReason;
 use Made\CmsPackage\Content\Enums\SitemapStanding;
 use Made\CmsPackage\Content\Models\Sitemap;
+use Made\CmsPackage\Content\Strips\Emphasis;
+use Made\CmsPackage\Http\Cms\CollectionName;
 use Made\CmsPackage\Http\Cms\Day;
+use Made\CmsPackage\Http\Cms\NewsLinks;
 use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Cms\SitemapLinks;
@@ -32,7 +36,7 @@ use Made\CmsPackage\Support\Site;
 /**
  * The screen of the sitemap (design 9.6, 17.3, 17.12, 17.13; dark 10.5, 18.3, 18.12, 18.13), as the design shows it
  * without the data of Google: how it stands, the file itself, the files of the site that go before it, and every page
- * with whether it is in it and why not.
+ * with whether it is in it and why not, the articles of a collection after them as a group of their own.
  */
 final class SitemapScreenResponse
 {
@@ -56,7 +60,7 @@ final class SitemapScreenResponse
     public static function make(Editor $editor, array $screens, SitemapOverview $overview, ?string $builder = null, ?int $saved = null, ?BuiltSitemap $built = null, ?array $robotsDone = null): Response
     {
         $sitemap = $overview->sitemap;
-        $cause = $sitemap === null ? '' : self::cause($sitemap, $overview->causePage, $builder);
+        $cause = $sitemap === null ? '' : self::cause($sitemap, $overview->causePage === null ? null : Emphasis::plain($overview->causePage), $builder);
 
         return Shell::respond('made-cms-package-launcher::cms.sitemap.index', $editor, $screens, Screen::Sitemap, [
             'screen' => Screen::Sitemap,
@@ -73,7 +77,33 @@ final class SitemapScreenResponse
             'warnings' => self::warnings($overview),
             'robots' => $overview->robots === null ? null : self::robots($overview->robots, $overview->prefix, $robotsDone),
             'rows' => array_map(static fn (SitemapRow $row): array => self::row($row, $overview->prefix, $screens, $saved), $overview->rows->rows),
+            'articleGroups' => self::articleGroups($overview->rows->articles, $overview->prefix, $screens, $saved),
         ], $overview->rows->tree);
+    }
+
+    /**
+     * The articles per collection, each a heading ("Nieuwsberichten") with its rows, newest first.
+     *
+     * @param  list<SitemapRow>  $articles
+     * @param  list<Screen>  $screens
+     * @return list<array{id: string, heading: string, rows: list<array<string, mixed>>}>
+     */
+    private static function articleGroups(array $articles, string $group, array $screens, ?int $saved): array
+    {
+        $collections = app(Collections::class);
+        $groups = [];
+
+        foreach ($articles as $article) {
+            $key = (string) $article->collection;
+            $groups[$key] ??= [
+                'id' => 'made-cms-sitemap-'.$key,
+                'heading' => self::text('list.articles', ['collection' => CollectionName::of($collections, $key)]),
+                'rows' => [],
+            ];
+            $groups[$key]['rows'][] = self::row($article, $group, $screens, $saved);
+        }
+
+        return array_values($groups);
     }
 
     /**
@@ -85,7 +115,7 @@ final class SitemapScreenResponse
     private static function cards(SitemapOverview $overview, Sitemap $sitemap, string $cause): array
     {
         $out = $overview->rows->deliberatelyOut();
-        $names = array_map(static fn (SitemapRow $row): string => $row->name, $out);
+        $names = array_map(static fn (SitemapRow $row): string => Emphasis::plain($row->name), $out);
 
         return [
             [
@@ -161,7 +191,7 @@ final class SitemapScreenResponse
         $status = self::text('file.status', ['moment' => Day::moment($sitemap->built_at, Locale::launcher()), 'cause' => $cause])
             .' · '.$counts['addresses'].(count($sitemap->errors) > 0 ? ' · '.$counts['errors'] : '');
         $lines = explode("\n", rtrim($sitemap->xml, "\n"));
-        $out = array_map(static fn (SitemapRow $row): string => $row->name, $overview->rows->deliberatelyOut());
+        $out = array_map(static fn (SitemapRow $row): string => Emphasis::plain($row->name), $overview->rows->deliberatelyOut());
 
         return [
             'anchor' => SitemapLinks::FILE,
@@ -181,7 +211,7 @@ final class SitemapScreenResponse
                 self::text('file.summary_dates'),
             ])),
             'errors' => array_map(static fn (array $error): array => [
-                'label' => $error['label'],
+                'label' => Emphasis::plain($error['label']),
                 'path' => $error['path'],
                 'reason' => self::text('file.error.'.(SitemapErrorReason::tryFrom($error['reason']) ?? SitemapErrorReason::NoAddress)->value),
             ], $sitemap->errors),
@@ -293,8 +323,9 @@ final class SitemapScreenResponse
     }
 
     /**
-     * A page in the list: its name, address and depth, when it was last published, whether it is in the sitemap and
-     * why not, and its switch where that decides, else where to change it.
+     * A page or an article in the list: its name without the asterisks of its emphasis, address and depth, when it was
+     * last published, whether it is in the sitemap and why not, and its switch where that decides, else where to change
+     * it: at the page, or at the article for an editor who opens the news.
      *
      * @param  list<Screen>  $screens
      * @return array<string, mixed>
@@ -302,15 +333,17 @@ final class SitemapScreenResponse
     private static function row(SitemapRow $row, string $group, array $screens, ?int $saved): array
     {
         $standing = $row->standing;
+        $name = Emphasis::plain($row->name);
+        $article = $row->collection !== null;
 
         return [
             'id' => $row->id,
             'anchor' => SitemapLinks::row($row->id),
-            'name' => $row->name,
+            'name' => $name,
             'path' => $row->path?->value,
             'depth' => min($row->depth, 4),
             'modified' => $row->publishedAt === null ? self::text('list.never') : Day::of($row->publishedAt, Locale::launcher()),
-            'reason' => self::text('list.reasons.'.$standing->value),
+            'reason' => self::text('list.reasons.'.($row->takenOff ? 'taken_off' : $standing->value)),
             'tone' => match ($standing) {
                 SitemapStanding::In => 'goed',
                 SitemapStanding::Blocked, SitemapStanding::NoAddress => 'let',
@@ -320,16 +353,21 @@ final class SitemapScreenResponse
                 'url' => SitemapLinks::update($row->id),
                 'group' => $group,
                 'checked' => $standing->isIn(),
-                'label' => self::text('list.switch_label', ['page' => $row->name]),
+                'label' => self::text('list.switch_label', ['page' => $name]),
                 'saved' => $saved === $row->id,
             ] : null,
             'elsewhere' => match (true) {
                 $standing->isChoice() => null,
                 $standing === SitemapStanding::Blocked => ['text' => self::text('list.at_rules'), 'url' => null, 'label' => null],
+                $article => [
+                    'text' => self::text('list.at_article'),
+                    'url' => in_array(Screen::News, $screens, true) ? NewsLinks::show($row->id) : null,
+                    'label' => self::text('list.at_article_label', ['article' => $name]),
+                ],
                 default => [
                     'text' => self::text('list.at_page'),
                     'url' => in_array(Screen::Pages, $screens, true) ? PageLinks::show($row->id) : null,
-                    'label' => self::text('list.at_page_label', ['page' => $row->name]),
+                    'label' => self::text('list.at_page_label', ['page' => $name]),
                 ],
             },
         ];

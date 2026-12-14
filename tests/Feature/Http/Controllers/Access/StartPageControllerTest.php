@@ -8,6 +8,7 @@ use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Tests\Fixtures\Collections\InlineCollection;
 
 beforeEach(function (): void {
     config(['app.url' => 'http://localhost', 'app.name' => 'TTV Merwestad']);
@@ -300,8 +301,20 @@ it('announces news in English when the launcher speaks it', function (): void {
         ->toContain('You work with Made CMS 0.2.0, updated on');
 });
 
-it('opens Nieuw bericht from the chip Nieuwsbericht, for an editor who opens the news', function (Role $role): void {
+it('opens Nieuw bericht from the chip Nieuw bericht, for an editor who opens the news', function (Role $role): void {
     expect(startPageFor($role))
-        ->toContain('<a class="chip maak" href="/made-cms/news/new"><span aria-hidden="true">+</span> Nieuwsbericht</a>')
-        ->not->toContain('<a class="chip maak" href="/made-cms/news"><span aria-hidden="true">+</span> Nieuwsbericht</a>');
+        ->toContain('<a class="chip maak" href="/made-cms/news/new"><span aria-hidden="true">+</span> Nieuw bericht</a>')
+        ->not->toContain('Nieuwsbericht</a>');
+})->with([Role::ContentManager, Role::Owner]);
+
+it('offers no chip Nieuw bericht to an editor who does not open the news', function (): void {
+    expect(startPageFor(Role::SeoSpecialist))->not->toContain('href="/made-cms/news/new"');
+});
+
+it('names the quick link to the news after the label the site gives its collection', function (Role $role): void {
+    useCollectionsWith(new InlineCollection('nieuws', name: 'Blog'));
+
+    expect(startPageFor($role))
+        ->toContain('<a class="snel" href="/made-cms/news">Blog<span class="pijl">')
+        ->toContain('<span aria-hidden="true">+</span> Nieuw bericht</a>');
 })->with([Role::ContentManager, Role::Owner]);

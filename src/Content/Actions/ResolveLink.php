@@ -6,10 +6,8 @@ namespace Made\CmsPackage\Content\Actions;
 
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Content\Data\LinkTarget;
-use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Enums\LinkKind;
 use Made\CmsPackage\Content\Enums\LinkRel;
-use Made\CmsPackage\Content\Exceptions\InvalidPagePath;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Page;
 
@@ -28,7 +26,7 @@ final class ResolveLink
      */
     public function handle(LinkTarget $target): ?Link
     {
-        $target = $this->pageAt($target) ?? $target;
+        $target = MatchAddressToPage::run($target);
 
         if ($target->kind === LinkKind::Page && ! Page::query()->withTrashed()->whereKey($target->pageId)->exists()) {
             return null;
@@ -54,28 +52,5 @@ final class ResolveLink
         ]);
 
         return Link::query()->withKey($target->key())->firstOrFail();
-    }
-
-    /**
-     * The page whose address is exactly this address on the site, typed as a path or in full, without a query or an
-     * anchor. An address it cannot read as a path stays as typed.
-     */
-    private function pageAt(LinkTarget $target): ?LinkTarget
-    {
-        $address = $target->onSite();
-
-        if ($address === null || preg_match('~^/[^?#]*$~', $address) !== 1) {
-            return null;
-        }
-
-        try {
-            $path = PagePath::fromString(rawurldecode($address));
-        } catch (InvalidPagePath) {
-            return null;
-        }
-
-        $page = Page::query()->atPath($path)->value('id');
-
-        return is_numeric($page) ? LinkTarget::page((int) $page) : null;
     }
 }

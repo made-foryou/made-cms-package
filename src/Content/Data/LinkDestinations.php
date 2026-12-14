@@ -13,7 +13,7 @@ final readonly class LinkDestinations
     /**
      * @param  array<int, string|null>  $hrefs  by the id of the destination: the address a visitor opens, null for one he cannot open (a page that is a draft or gone)
      * @param  array<int, LinkOptions>  $defaults  by the id of the destination: how it opens unless a place differs
-     * @param  array<int, array{page: int}|array{url: string}>  $inputs  by the id of the destination: as the side panel sends it
+     * @param  array<int, array{page: int}|array{url: string}|array{email: string, subject?: string}|array{tel: string}>  $inputs  by the id of the destination: as the side panel sends it (LinkTarget::fields())
      * @param  array<int, string>  $pagePaths  by the id of a page a link stored before it had a destination goes to: its path, while a visitor can open it
      */
     public function __construct(
@@ -34,7 +34,7 @@ final readonly class LinkDestinations
     }
 
     /**
-     * @return array{page: int}|array{url: string}|null
+     * @return array{page: int}|array{url: string}|array{email: string, subject?: string}|array{tel: string}|null
      */
     public function input(int $id): ?array
     {

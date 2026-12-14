@@ -20,6 +20,7 @@ use Made\CmsPackage\Content\Enums\PageState;
 use Made\CmsPackage\Content\Menus\Menus;
 use Made\CmsPackage\Content\PageTypes\PageType;
 use Made\CmsPackage\Content\PageTypes\PageTypes;
+use Made\CmsPackage\Support\TextSearch;
 
 final class OpenPagesOverview
 {
@@ -183,16 +184,6 @@ final class OpenPagesOverview
 
     private function holds(PageNode $node, string $text, PageTags $tags): bool
     {
-        if ($text === '' || mb_stripos($node->title, $text) !== false || ($node->path !== null && mb_stripos($node->path->value, $text) !== false)) {
-            return true;
-        }
-
-        foreach ($tags->namesOf($node->id) as $tag) {
-            if (mb_stripos($tag, $text) !== false) {
-                return true;
-            }
-        }
-
-        return false;
+        return TextSearch::finds($text, $node->title, $node->path?->value, ...$tags->namesOf($node->id));
     }
 }

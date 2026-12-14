@@ -1,0 +1,124 @@
+<?php
+
+declare(strict_types=1);
+
+use Carbon\CarbonImmutable;
+use Made\CmsPackage\Content\Actions\DescribeLinkTarget;
+use Made\CmsPackage\Content\Actions\ResolveLink;
+use Made\CmsPackage\Content\Data\LinkTarget;
+use Made\CmsPackage\Content\Data\LinkTargetPlace;
+use Made\CmsPackage\Content\Enums\LinkCheckStatus;
+use Made\CmsPackage\Content\Enums\LinkKind;
+use Made\CmsPackage\Content\Enums\LinkRel;
+use Made\CmsPackage\Content\Enums\LinkStanding;
+use Made\CmsPackage\Content\Enums\UsageVersion;
+use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\LinkUsage;
+use Made\CmsPackage\Content\Models\Page;
+
+beforeEach(function (): void {
+    config(['app.url' => 'https://site.example']);
+});
+
+/**
+ * @param  array<string, mixed>  $value
+ */
+function linkTarget(array $value): LinkTarget
+{
+    return LinkTarget::from($value) ?? throw new RuntimeException('No destination');
+}
+
+it('gives a destination that is not there yet the default of its kind and stores nothing', function (): void {
+    $elsewhere = DescribeLinkTarget::run(linkTarget(['url' => 'https://elsewhere.example/agenda']));
+    $mail = DescribeLinkTarget::run(linkTarget(['email' => 'info@site.example']));
+    $page = DescribeLinkTarget::run(LinkTarget::page(Page::factory()->published()->create()->id));
+
+    expect($elsewhere->exists)->toBeFalse()
+        ->and($elsewhere->defaults->newTab)->toBeTrue()
+        ->and($elsewhere->defaults->rel)->toBe([])
+        ->and($elsewhere->standing)->toBe(LinkStanding::Unchecked)
+        ->and($elsewhere->places)->toBe([])
+        ->and($elsewhere->pages)->toBe(0)
+        ->and($mail->defaults->newTab)->toBeFalse()
+        ->and($mail->standing)->toBe(LinkStanding::Works)
+        ->and($page->defaults->newTab)->toBeFalse()
+        ->and($page->standing)->toBe(LinkStanding::Works)
+        ->and(Link::query()->count())->toBe(0);
+});
+
+it('gives a destination that is there its own default and what its check found', function (): void {
+    $link = ResolveLink::run(linkTarget(['url' => 'https://elsewhere.example/agenda']));
+    $link?->forceFill(['new_tab' => false, 'sponsored' => true, 'check_status' => LinkCheckStatus::Works, 'response_ms' => 420, 'checked_at' => '2026-12-14 06:10:00'])->save();
+
+    $description = DescribeLinkTarget::run(linkTarget(['url' => 'https://elsewhere.example/agenda']));
+
+    expect($description->exists)->toBeTrue()
+        ->and($description->defaults->newTab)->toBeFalse()
+        ->and($description->defaults->rel)->toBe([LinkRel::Sponsored])
+        ->and($description->standing)->toBe(LinkStanding::Works)
+        ->and($description->responseMs)->toBe(420)
+        ->and($description->checkedAt)->toEqual(CarbonImmutable::parse('2026-12-14 06:10:00'));
+});
+
+it('says on which other pages a destination stands, with the text of each place, once per place', function (): void {
+    $link = ResolveLink::run(linkTarget(['url' => 'https://elsewhere.example/agenda'])) ?? throw new RuntimeException;
+    [$here, $teams, $agenda, $binned] = [
+        Page::factory()->create(['title' => 'Hier']),
+        Page::factory()->create(['title' => 'Teams']),
+        Page::factory()->create(['title' => 'Agenda']),
+        Page::factory()->create(['title' => 'Oud']),
+    ];
+    LinkUsage::factory()->create(['link_id' => $link->id, 'page_id' => $here->id]);
+    LinkUsage::factory()->create(['link_id' => $link->id, 'page_id' => $teams->id, 'strip_id' => 's1', 'text' => 'Bekijk de agenda']);
+    LinkUsage::factory()->create(['link_id' => $link->id, 'page_id' => $teams->id, 'strip_id' => 's1', 'text' => 'De agenda', 'version' => UsageVersion::Draft]);
+    LinkUsage::factory()->create(['link_id' => $link->id, 'page_id' => $teams->id, 'strip_id' => 's2', 'text' => 'Wedstrijden']);
+    LinkUsage::factory()->create(['link_id' => $link->id, 'page_id' => $agenda->id, 'strip_id' => 's3', 'text' => null]);
+    LinkUsage::factory()->create(['link_id' => $link->id, 'page_id' => $binned->id]);
+    $binned->delete();
+
+    $description = DescribeLinkTarget::run(linkTarget(['url' => 'https://elsewhere.example/agenda']), exceptPage: $here->id);
+
+    expect(array_map(static fn (LinkTargetPlace $place): array => [$place->pageTitle, $place->text], $description->places))->toBe([
+        ['Agenda', null],
+        ['Teams', 'De agenda'],
+        ['Teams', 'Wedstrijden'],
+    ])->and($description->pages)->toBe(2);
+});
+
+it('lists a few places and counts every page', function (): void {
+    $link = ResolveLink::run(linkTarget(['tel' => '+31 10 123 45 67'])) ?? throw new RuntimeException;
+
+    foreach (range(1, DescribeLinkTarget::PLACES + 2) as $number) {
+        LinkUsage::factory()->create(['link_id' => $link->id, 'page_id' => Page::factory()->create(['title' => 'Pagina '.$number])->id]);
+    }
+
+    $description = DescribeLinkTarget::run(linkTarget(['tel' => '+31 10 123 45 67']));
+
+    expect($description->places)->toHaveCount(DescribeLinkTarget::PLACES)
+        ->and($description->pages)->toBe(DescribeLinkTarget::PLACES + 2);
+});
+
+it('describes an address of the site as the page there, as a link to it becomes', function (): void {
+    $page = Page::factory()->published()->at('/over-ons')->create();
+
+    $path = DescribeLinkTarget::run(linkTarget(['url' => '/over-ons']));
+    $full = DescribeLinkTarget::run(linkTarget(['url' => 'https://site.example/over-ons']));
+    $query = DescribeLinkTarget::run(linkTarget(['url' => '/over-ons?tab=1']));
+
+    expect($path->target->kind)->toBe(LinkKind::Page)
+        ->and($path->target->pageId)->toBe($page->id)
+        ->and($full->target->pageId)->toBe($page->id)
+        ->and($path->defaults->newTab)->toBeFalse()
+        ->and($query->target->kind)->toBe(LinkKind::Address)
+        ->and(Link::query()->count())->toBe(0);
+});
+
+it('describes a page that is in the bin or never published by its standing', function (): void {
+    $draft = Page::factory()->create();
+    $binned = Page::factory()->published()->create();
+    $binned->delete();
+
+    expect(DescribeLinkTarget::run(LinkTarget::page($draft->id))->standing)->toBe(LinkStanding::Draft)
+        ->and(DescribeLinkTarget::run(LinkTarget::page($binned->id))->standing)->toBe(LinkStanding::InBin)
+        ->and(DescribeLinkTarget::run(LinkTarget::page(missingId()))->standing)->toBe(LinkStanding::Gone);
+});

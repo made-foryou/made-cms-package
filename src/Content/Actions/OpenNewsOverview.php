@@ -17,6 +17,7 @@ use Made\CmsPackage\Content\Data\PagesAttention;
 use Made\CmsPackage\Content\Data\PageSearchOption;
 use Made\CmsPackage\Content\Enums\ArticleState;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Support\TextSearch;
 
 final class OpenNewsOverview
 {
@@ -157,9 +158,6 @@ final class OpenNewsOverview
             && (! $search->attention || ! $attention->of($article->id)->isEmpty())
             && (! $search->changes || $article->hasDraft)
             && (! $search->featured || $article->featured)
-            && ($search->text === ''
-                || mb_stripos($article->title, $search->text) !== false
-                || ($article->path !== null && mb_stripos($article->path->value, $search->text) !== false)
-                || ($category !== null && mb_stripos($category->name, $search->text) !== false));
+            && TextSearch::finds($search->text, $article->title, $article->path?->value, $category?->name);
     }
 }

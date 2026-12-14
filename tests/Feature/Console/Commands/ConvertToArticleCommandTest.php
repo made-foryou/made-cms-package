@@ -88,6 +88,16 @@ it('lists a page it refuses and an address without a page, converts the rest and
         ->and(Page::query()->findOrFail($taken->id)->collection)->toBeNull();
 });
 
+it('shows of a page it refuses only its name, its address and why, not what converting would have done', function (): void {
+    Page::factory()->published()->at('/')->withTags('Feest')->create(['title' => 'Home', 'slug' => '', 'in_menu' => true]);
+
+    $this->artisan('made-cms:convert-to-article', ['addresses' => ['/']])
+        ->expectsTable(['Pagina', 'Adres', 'Datum', 'Menu’s', 'Tags', 'Let op'], [
+            ['Home', '/', '', '', '', 'de homepage blijft een pagina'],
+        ])
+        ->assertFailed();
+});
+
 it('asks nothing when no page can become an article', function (): void {
     $this->artisan('made-cms:convert-to-article', ['addresses' => ['/nergens']])
         ->expectsOutputToContain('Geen van deze pagina’s kan een bericht worden.')

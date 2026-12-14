@@ -152,17 +152,17 @@ final class ConvertToArticleCommand extends Command
             return ['', $row, '', '', '', self::text('not_found')];
         }
 
+        if ($row->refusal !== null) {
+            return [Emphasis::plain($row->title), $row->from->value, '', '', '', self::text('refusals.'.$row->refusal->value, ['address' => $row->to->value])];
+        }
+
         return [
             Emphasis::plain($row->title),
             $row->moves() ? "{$row->from->value} → {$row->to->value}" : $row->from->value,
             $row->datedAt === null ? self::text('when_published') : Day::date($row->datedAt, app()->getLocale()),
             implode(', ', array_map(fn (string $menu): string => $menu === Menus::MAIN ? (string) __('made-cms-package::pages.menus.main') : $menus->find($menu)->name, $row->menus)),
             implode(', ', $row->tags),
-            match (true) {
-                $row->refusal !== null => self::text('refusals.'.$row->refusal->value, ['address' => $row->to->value]),
-                $row->disallowedStrips !== [] => self::text('strips', ['strips' => implode(', ', $row->disallowedStrips)]),
-                default => '',
-            },
+            $row->disallowedStrips === [] ? '' : self::text('strips', ['strips' => implode(', ', $row->disallowedStrips)]),
         ];
     }
 

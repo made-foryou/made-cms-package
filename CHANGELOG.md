@@ -2,6 +2,15 @@
 
 ## [Unreleased](https://github.com/made-foryou/made-cms-package/compare/v0.6.0...main)
 
+### Added
+
+- The picker of a link (MADE-195): the field Link and the link of a button in the side panel open a window "Waar gaat de link heen?" with a kind per destination: a page of the site (the tree, with a search), an article of the collection (newest first, drafts last, with a search), an address on another site, an e-mail address with a subject and a phone number. For an address, an e-mail address or a phone number it says on which other pages the destination stands, with their link text, and for a checked address what the nightly check found. Every editor who edits the page chooses for this place whether the link opens in a new tab and, for an address, its rel (nofollow, sponsored, ugc); the window shows the default of the destination and "Terug naar de standaard". The button in the panel names the destination, its kind and address, and how it opens.
+- `DescribeLinkTarget::run($target, $exceptPage)` describes a destination (`LinkTargetDescription`): its default, what the check found and the other places, and `ListArticleChoices::run($collection, $text, $limit)` gives the articles a link can go to (`ArticleChoice`s) (MADE-195). The edit shell asks both through `GET /made-cms/pages/{page}/links/target` and `GET /made-cms/pages/{page}/links/articles`, for every editor who opens the screen of the page. Hosts that published `lang/vendor/made-cms-package` add `cms.edit.link_picker.*` and `cms.edit.link_target.*`.
+
+### Changed
+
+- The side panel gets an e-mail address of a link as `{"email", "subject"}` and a phone number as `{"tel"}`, no longer as a `mailto:` or `tel:` address (MADE-195); it still sends either form. Hosts that published `lang/vendor/made-cms-package` remove `cms.edit.link_hint` and `cms.edit.panel_texts.page`, `page_draft` and `page_gone`.
+
 ## [v0.6.0](https://github.com/made-foryou/made-cms-package/releases/tag/v0.6.0) - 2026-12-14
 
 ### Added

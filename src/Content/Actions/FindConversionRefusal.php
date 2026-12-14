@@ -42,12 +42,7 @@ final class FindConversionRefusal
      */
     private static function addressTaken(Page $page, Page $overview): bool
     {
-        if ($page->parent_id === $overview->id) {
-            return false;
-        }
-
-        $overview->loadMissing('route');
-
-        return Route::query()->ofPages()->atPath(PagePath::fromString((string) $overview->route?->path)->child($page->slug))->exists();
+        return $page->parent_id !== $overview->id
+            && Route::query()->ofPages()->atPath(FindArticleAddress::run($page, $overview))->exists();
     }
 }

@@ -92,7 +92,7 @@ final class ConvertPageToArticle
     private function leaveMenusAndTags(Page $page): void
     {
         foreach (MenuItem::query()->ofPage($page)->orderBy('menu')->pluck('menu') as $menu) {
-            if (is_string($menu) && $menu !== Menus::MAIN && $this->menus->has($menu)) {
+            if ($this->menus->has($menu)) {
                 TakePageOutOfMenu::run($page, $menu);
             }
         }

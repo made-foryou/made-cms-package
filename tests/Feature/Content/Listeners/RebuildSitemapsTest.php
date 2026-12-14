@@ -11,6 +11,7 @@ use Made\CmsPackage\Content\Actions\RestorePage;
 use Made\CmsPackage\Content\Actions\TakeArticleOffline;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Enums\SitemapCause;
+use Made\CmsPackage\Content\Events\PageConvertedToArticle;
 use Made\CmsPackage\Content\Events\PageDeleted;
 use Made\CmsPackage\Content\Events\PageMetaUpdated;
 use Made\CmsPackage\Content\Events\PageMoved;
@@ -47,6 +48,7 @@ it('builds the sitemap again after every change of a page that can change it, na
     'hidden or shown' => [fn (Page $page): object => new PageVisibilityChanged($page), SitemapCause::Visibility],
     'how Google sees it' => [fn (Page $page): object => new PageMetaUpdated($page), SitemapCause::Meta],
     'taken off the site' => [fn (Page $page): object => new PageTakenOffline($page), SitemapCause::TakenOffline],
+    'made an article' => [fn (Page $page): object => new PageConvertedToArticle($page), SitemapCause::Converted],
 ]);
 
 it('waits until the answer is sent, and builds once however many pages changed', function (): void {

@@ -58,6 +58,7 @@ use Made\CmsPackage\Content\Data\RedirectTargetSources;
 use Made\CmsPackage\Content\Data\ServedAddress;
 use Made\CmsPackage\Content\Data\SitemapSources;
 use Made\CmsPackage\Content\Data\SitePrefixes;
+use Made\CmsPackage\Content\Events\PageConvertedToArticle;
 use Made\CmsPackage\Content\Events\PageDeleted;
 use Made\CmsPackage\Content\Events\PageMetaUpdated;
 use Made\CmsPackage\Content\Events\PageMoved;
@@ -153,6 +154,7 @@ class CmsPackageServiceProvider extends ServiceProvider
             PageVisibilityChanged::class,
             PageMetaUpdated::class,
             PageTakenOffline::class,
+            PageConvertedToArticle::class,
         ], RebuildSitemaps::class);
 
         $this->registerRateLimiters();

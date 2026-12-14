@@ -53,6 +53,7 @@ return [
             'visibility' => 'bij het verbergen of tonen van :page',
             'meta' => 'bij een wijziging van :page voor Google',
             'taken_offline' => 'bij het van de site halen van :page',
+            'converted' => 'bij het omzetten van :page naar een bericht',
             'command' => 'met made-cms:sitemap',
             'requested' => 'toen hij voor het eerst werd opgevraagd',
             'manual' => 'met de hand',

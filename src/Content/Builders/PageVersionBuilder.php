@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Content\Builders;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\PageVersion;
@@ -41,6 +42,14 @@ final class PageVersionBuilder extends Builder
     public function newestFirst(): self
     {
         return $this->orderByDesc('number');
+    }
+
+    /**
+     * The moment of the oldest version these rows hold, by number; null without one.
+     */
+    public function firstPublishedAt(): ?CarbonImmutable
+    {
+        return $this->orderBy('number')->first(['published_at'])?->published_at;
     }
 
     /**

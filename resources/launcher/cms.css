@@ -4855,9 +4855,9 @@ button.schakel {
 .paneel .veld.fout > input,
 .paneel .veld.fout > select,
 .paneel .veld.fout > textarea,
-.paneel .veld.fout > .koppeling input,
 .paneel .veld.fout > .getal input,
-.paneel .veld.fout > .opmaak {
+.paneel .veld.fout > .opmaak,
+.paneel .veld.fout .linkknop {
     border-color: var(--made-alarm);
 }
 
@@ -5308,6 +5308,12 @@ button.schakel {
     gap: 8px;
 }
 
+/* A button with a link stacks its text and its link: next to the text the button of the link has no room for its
+   destination. */
+.veldgroep-delen:has(> .linkveld) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
 .veldgroep-delen .veld label {
     font-family: var(--font-tekst);
     font-weight: 600;
@@ -5612,56 +5618,385 @@ button.schakel {
     font-weight: 700;
 }
 
-/* A link: suggestions from the pages of the site below the input. */
+/* A link (design 11.3): a button that says where the link goes, with the icon of its kind, and a cross beside it that
+   takes the link away; the line below says how it opens. */
 
-.koppeling {
-    position: relative;
+.linkveld-rij {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
 }
 
-.koppeling-lijst {
-    position: absolute;
-    z-index: 2;
-    top: calc(100% + 4px);
-    right: 0;
-    left: 0;
-    max-height: 264px;
-    overflow-y: auto;
-    margin: 0;
-    padding: 4px;
+.linkknop {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 10px 12px;
     border: 1.5px solid var(--made-rand-sterk);
     border-radius: var(--made-radius-s);
     background: var(--made-oppervlak-verhoogd);
-    box-shadow: 0 10px 30px rgb(14 43 38 / .18);
-    list-style: none;
+    color: var(--made-inhoud);
+    font-family: var(--font-tekst);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 120ms ease;
 }
 
-.koppeling-optie {
+.linkknop:hover {
+    border-color: var(--made-accent);
+}
+
+.linkknop.weg {
+    border-color: var(--made-alarm);
+}
+
+.linkicoon {
     display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: var(--made-oppervlak);
+    color: var(--made-inhoud);
+}
+
+.linkknop-tekst {
+    display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
     gap: 2px;
-    padding: 8px 10px;
-    border-radius: 7px;
-    cursor: pointer;
+    min-width: 0;
 }
 
-.koppeling-optie:hover,
-.koppeling-optie[aria-selected="true"] {
-    background: var(--made-oppervlak);
+.linkknop-titel,
+.linkknop-sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.koppeling-optie[aria-selected="true"] {
-    outline: 2px solid var(--made-accent);
-    outline-offset: -2px;
-}
-
-.koppeling-titel {
+.linkknop-titel {
     font-size: 14px;
     font-weight: 600;
 }
 
-.koppeling-pad {
+.linkknop-sub {
     font-size: 12.5px;
     color: var(--made-inhoud-subtiel);
+}
+
+.linkknop .wijzig {
+    margin-left: auto;
+    font: 700 13px/1 var(--font-kop);
+    color: var(--made-link);
+    white-space: nowrap;
+}
+
+.linkveld-weg {
+    align-self: center;
+}
+
+/*
+ * The picker of a link (design 11.4, 11.5): the kinds on the left, the part of the chosen kind and the block "Voor
+ * deze plek" on the right, scrolling on its own; its head and foot are those of the media picker.
+ */
+
+.kiezer.linkkiezer {
+    width: min(960px, calc(100vw - 72px));
+    height: auto;
+    max-height: calc(100vh - 72px);
+}
+
+.linkkiezer-lijf {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.linkkiezer-soorten {
+    display: flex;
+    flex: 0 0 224px;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 14px 18px 18px;
+    overflow-y: auto;
+    border-right: 1px solid var(--made-rand);
+}
+
+.linkkiezer-soortlijst {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.linkkiezer-soorten > .veld-hint {
+    padding: 0 12px;
+    font-size: 12.5px;
+}
+
+.kicoon {
+    display: flex;
+    flex-shrink: 0;
+}
+
+.linkkiezer-deel {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+    min-height: 0;
+    padding: 18px 26px 22px;
+    overflow-y: auto;
+}
+
+.linkkiezer-soort {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.linkkiezer .veld {
+    gap: 6px;
+}
+
+.linkkiezer .veld label {
+    font-size: 14px;
+}
+
+.linkkiezer .veld input {
+    padding: 10px 12px;
+    font-size: 15px;
+}
+
+.linkkiezer-zoek {
+    max-width: 360px;
+}
+
+.linkkiezer-rijen {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.linkrij {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid transparent;
+    border-radius: var(--made-radius-s);
+    background: transparent;
+    color: var(--made-inhoud);
+    font-family: var(--font-tekst);
+    text-align: left;
+    cursor: pointer;
+}
+
+.linkrij:hover {
+    background: var(--made-oppervlak-verhoogd);
+}
+
+.linkrij[aria-pressed="true"] {
+    border-color: var(--made-accent);
+    background: var(--made-oppervlak-verhoogd);
+}
+
+.linkrij[data-diepte="1"] {
+    padding-left: 34px;
+}
+
+.linkrij[data-diepte="2"] {
+    padding-left: 56px;
+}
+
+.linkrij[data-diepte="3"],
+.linkrij[data-diepte="4"] {
+    padding-left: 78px;
+}
+
+.linkrij-slash {
+    display: none;
+    color: var(--made-amber);
+    font-weight: 700;
+}
+
+.linkrij:not([data-diepte="0"]) .linkrij-slash {
+    display: inline;
+}
+
+.linkrij-naam {
+    min-width: 0;
+    overflow: hidden;
+    font: 700 14px/1.3 var(--font-kop);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.linkrij-pad {
+    min-width: 0;
+    overflow: hidden;
+    font: 12px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--made-inhoud-subtiel);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.linkrij .pil {
+    align-self: center;
+}
+
+.linkrij-datum {
+    margin-left: auto;
+    font-size: 12.5px;
+    color: var(--made-inhoud-subtiel);
+    white-space: nowrap;
+}
+
+.linkrij-vink {
+    display: flex;
+    align-self: center;
+    visibility: hidden;
+    color: var(--made-accent);
+}
+
+.linkrij[aria-pressed="true"] .linkrij-vink {
+    visibility: visible;
+}
+
+.linkkiezer-controle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 13px;
+    color: var(--made-inhoud-zwak);
+}
+
+.linkkiezer-stip {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--made-inhoud-subtiel);
+}
+
+.linkkiezer-controle[data-state="works"] .linkkiezer-stip {
+    background: var(--made-status);
+}
+
+.linkkiezer-controle[data-state="broken"] .linkkiezer-stip {
+    background: var(--made-alarm);
+}
+
+.linkkiezer-elders {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--made-rand);
+}
+
+.linkkiezer-plekken {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.linkkiezer-plekken li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 14px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--made-rand);
+    font-size: 13.5px;
+}
+
+.linkkiezer-plek-titel {
+    font-weight: 600;
+}
+
+.plekblok {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+    border: 1.5px solid var(--made-rand);
+    border-radius: var(--made-radius-s);
+    background: var(--made-oppervlak-verhoogd);
+}
+
+.plekblok-rij {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.plekblok-rij[hidden] {
+    display: none;
+}
+
+.plekblok-naam {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.plekchip {
+    padding: 4px 9px;
+    border: 1.5px solid var(--made-rand-sterk);
+    border-radius: var(--made-radius-pil);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    color: var(--made-inhoud-zwak);
+    white-space: nowrap;
+}
+
+.plekchip.afwijking {
+    border-color: var(--made-amber);
+    color: var(--made-link);
+}
+
+.plekblok-voet {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    padding-top: 10px;
+    border-top: 1px solid var(--made-rand);
+}
+
+.plekblok-voet .actie[hidden] {
+    display: none;
+}
+
+@media (max-width: 720px) {
+    .linkkiezer-lijf {
+        flex-direction: column;
+        overflow-y: auto;
+    }
+
+    .linkkiezer-soorten {
+        flex: 0 0 auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--made-rand);
+    }
+
+    .linkkiezer-deel {
+        overflow-y: visible;
+    }
 }
 
 /* Lists: one row per item with a grip, its title and "Bewerken". */

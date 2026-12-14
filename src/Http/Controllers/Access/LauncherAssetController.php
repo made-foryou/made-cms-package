@@ -27,6 +27,7 @@ final class LauncherAssetController
         'cms.js' => ['cms.js', 'text/javascript; charset=utf-8'],
         'edit.js' => ['edit.js', 'text/javascript; charset=utf-8'],
         'panel.js' => ['panel.js', 'text/javascript; charset=utf-8'],
+        'link-picker.js' => ['link-picker.js', 'text/javascript; charset=utf-8'],
         'bar.js' => ['bar.js', 'text/javascript; charset=utf-8'],
         'structure.js' => ['structure.js', 'text/javascript; charset=utf-8'],
         'headings.js' => ['headings.js', 'text/javascript; charset=utf-8'],

@@ -270,6 +270,8 @@
             <button type="button" class="actie" data-slot="expand-done">{{ $t('cms.edit.done') }}</button>
         </div>
     </dialog>
+    {{-- The picker of a link, which a Link field and the link of a button open with made-cms:choose-link. --}}
+    @include('made-cms-package-launcher::cms.partials.link-picker', ['linkPicker' => $linkPicker])
 </div>
 @if ($whatsNew['panel'] !== null)
     {{-- Its links open the CMS in a new tab, so the editing stays where it is. --}}
@@ -365,20 +367,28 @@
         <p class="veld-fout" data-slot="error" hidden></p>
     </div>
 </template>
+{{--
+    A Link field (design 11.3): a button that says where the link goes and opens the picker of a link, the line how it
+    opens, and a button that takes the link away. The panel fills it in from what the server says of the destination.
+--}}
 <template data-field="link">
-    <div class="veld">
-        <label data-slot="label"></label>
-        <div class="koppeling">
-            <input type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" data-slot="input" autocomplete="off" spellcheck="false">
-            <ul class="koppeling-lijst" role="listbox" data-slot="options" hidden></ul>
+    <div class="veld linkveld">
+        <span class="veld-label" data-slot="label"></span>
+        <div class="linkveld-rij">
+            <button type="button" class="linkknop" aria-haspopup="dialog" data-slot="input">
+                <span class="linkicoon" aria-hidden="true" data-slot="link-icon">@include('made-cms-package-launcher::cms.partials.link-icons')</span>
+                <span class="linkknop-tekst">
+                    <span class="linkknop-titel" data-slot="link-title"></span>
+                    <span class="linkknop-sub" data-slot="link-sub"></span>
+                </span>
+                <span class="wijzig" aria-hidden="true" data-slot="link-change">{{ $t('cms.edit.link_picker.change') }}</span>
+            </button>
+            <button type="button" class="actie klein linkveld-weg" data-slot="link-clear" hidden><span aria-hidden="true">×</span></button>
         </div>
-        <p class="veld-hint koppeling-doel" data-slot="target" hidden></p>
-        <p class="veld-hint" data-slot="hint" data-default="{{ $t('cms.edit.link_hint') }}"></p>
+        <p class="veld-hint" data-slot="link-line" hidden></p>
+        <p class="veld-hint" data-slot="hint" hidden></p>
         <p class="veld-fout" data-slot="error" hidden></p>
     </div>
-</template>
-<template data-part="option">
-    <li class="koppeling-optie" role="option" aria-selected="false"><span class="koppeling-titel" data-slot="title"></span> <span class="koppeling-pad" data-slot="path"></span></li>
 </template>
 <template data-field="button">
     <fieldset class="veld veldgroep">
@@ -674,6 +684,7 @@
 <script type="application/json" data-config>@json($config)</script>
 <script type="module" src="{{ $editScript }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
 <script type="module" src="{{ $panelScript }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
+<script type="module" src="{{ $linkPickerScript }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
 <script type="module" src="{{ $barScript }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
 <script type="module" src="{{ $accountScript }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
 <script type="module" src="{{ $structureScript }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>

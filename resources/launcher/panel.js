@@ -585,11 +585,12 @@ function applyShown(state) {
 function describedBy(element, input) {
     const units = element.querySelectorAll(':scope > .getal > [data-slot="prefix"]:not([hidden]), :scope > .getal > [data-slot="suffix"]:not([hidden])');
     const hint = element.querySelector(':scope > [data-slot="hint"]');
+    const line = element.querySelector(':scope > [data-slot="link-line"]');
     const emphasis = element.querySelector(':scope > [data-slot="emphasis-hint"]:not([hidden])');
     const error = element.querySelector(':scope > [data-slot="error"]');
     const ids = [];
 
-    for (const part of [...units, hint, emphasis, error]) {
+    for (const part of [...units, line, hint, emphasis, error]) {
         if (part) {
             part.id ||= 'paneel-' + (++uid);
             ids.push(part.id);
@@ -662,7 +663,7 @@ function control(state, field, owner, path, follow = null) {
             richText(element, input, owner[key], set, field);
             break;
         case 'link':
-            linkControl(element, input, owner[key], set);
+            linkControl(state, element, input, field, path, owner[key], set);
             break;
         case 'choice':
             choice(input, field, owner[key], set);
@@ -816,7 +817,8 @@ function stripPlace(state, path) {
     const [list, index] = path.split('.');
     const parts = [state.label];
 
-    if (path.includes('.')) {
+    // A field of an item has the index of the item second; a part of a button (knop.link) is in the strip itself.
+    if (/^\d+$/.test(index ?? '')) {
         const items = state.fields.find((candidate) => candidate.key === list);
 
         parts.push(format(texts.item, { item: items?.item_label ?? '', n: Number(index) + 1 }));
@@ -1405,7 +1407,7 @@ function button(state, element, field, owner, path) {
 
     parts.append(
         control(state, { key: 'text', type: 'text', label: field.parts.text, hint: null, required: field.required, max_length: 255 }, holder, path + '.text', follow),
-        control(state, { key: 'link', type: 'link', label: field.parts.link, hint: null, required: field.required }, holder, path + '.link', follow),
+        control(state, { key: 'link', type: 'link', label: field.parts.link, picker_label: field.label + ' › ' + field.parts.link, hint: null, required: field.required }, holder, path + '.link', follow),
     );
 }
 
@@ -1687,129 +1689,149 @@ function look(state, element, field, owner, path, follow) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Link: one input for a page of the site or an address. Choosing a suggestion, or typing the exact address of a
- * page, links to that page ({page: id}), so the link follows the page when its address changes; anything else is
- * an address ({url}).
+ * Link (design 11.3): a button that says where the link goes and opens the picker of a link (link-picker.js) with
+ * made-cms:choose-link. What a destination is, its title, its line and whether this place differs from its default,
+ * comes from the server through the picker (made-cms:describe-link), so the panel never words a destination itself.
+ * The value is what the picker hands back: {page}, {url}, {email, subject} or {tel}, with new_tab and rel where the
+ * place differs; a destination the panel got as {link} has a page that is gone for good.
  * ------------------------------------------------------------------------------------------------------------ */
+
+const linkPicker = document.querySelector('[data-link-picker]');
+// The title the server gave a destination, by its value, so a summary names an article or an email too.
+const linkTitles = new Map();
 
 function pageOf(id) {
     return pages.find((page) => String(page.id) === String(id)) ?? null;
 }
 
+function linkKey(value) {
+    return JSON.stringify(['page', 'url', 'email', 'subject', 'tel'].map((key) => value?.[key] ?? null));
+}
+
+function hasLink(value) {
+    return ['page', 'url', 'email', 'tel', 'link'].some((key) => value?.[key] !== undefined && value?.[key] !== null);
+}
+
 function linkText(value) {
-    if (value?.page !== undefined && value?.page !== null) {
+    if (! hasLink(value) || (value.link !== undefined && value.link !== null)) {
+        return '';
+    }
+
+    if (linkTitles.has(linkKey(value))) {
+        return linkTitles.get(linkKey(value));
+    }
+
+    if (value.page !== undefined && value.page !== null) {
         return pageOf(value.page)?.title ?? '';
     }
 
-    return value?.url ?? '';
+    return value.url ?? value.email ?? value.tel ?? '';
 }
 
-function linkControl(element, input, value, set) {
-    const list = slot('options', element);
-    const target = slot('target', element);
+/* What the server says of a destination, through the picker; undefined when it could not be asked. */
+function describeLink(value) {
+    return new Promise((resolve) => {
+        if (! linkPicker) {
+            resolve(undefined);
+
+            return;
+        }
+
+        linkPicker.dispatchEvent(new CustomEvent('made-cms:describe-link', { detail: { value, done: resolve } }));
+    });
+}
+
+function linkControl(state, element, input, field, path, value, set) {
+    const words = config.texts?.link ?? {};
+    const icon = slot('link-icon', element);
+    const title = slot('link-title', element);
+    const sub = slot('link-sub', element);
+    const line = slot('link-line', element);
+    const clear = slot('link-clear', element);
+    const change = slot('link-change', element);
     let chosen = value ?? null;
-    let options = [];
-    let active = -1;
+    let asked = 0;
 
-    list.id = 'paneel-' + (++uid);
-    input.setAttribute('aria-controls', list.id);
-    input.value = linkText(chosen);
+    clear.setAttribute('aria-label', format(words.clear, { field: field.label }));
+    clear.title = clear.getAttribute('aria-label');
 
-    const describe = () => {
-        const page = chosen?.page !== undefined && chosen?.page !== null ? pageOf(chosen.page) : null;
-        const gone = (chosen?.page !== undefined && chosen?.page !== null && page === null) || (chosen?.link !== undefined && chosen?.link !== null);
+    const show = (kind, heading, below, how = '') => {
+        const action = kind === 'none' ? words.choose : words.change;
 
-        target.hidden = page === null && ! gone;
-        target.classList.toggle('veld-fout', gone);
-        target.textContent = gone
-            ? texts.page_gone
-            : (page ? format(texts.page, { title: page.title, path: page.path ?? '' }) + (page.status === 'published' ? '' : ' · ' + texts.page_draft) : '');
+        icon.querySelectorAll('[data-icon]').forEach((svg) => svg.toggleAttribute('hidden', svg.dataset.icon !== kind));
+        change.textContent = action ?? '';
+        title.textContent = heading;
+        sub.textContent = below;
+        line.textContent = how;
+        line.hidden = how === '';
+        clear.hidden = ! hasLink(chosen);
+        input.classList.toggle('weg', chosen?.link !== undefined && chosen?.link !== null);
+        input.setAttribute('aria-label', format(words.label, { field: field.label, title: heading, sub: below, action }));
     };
 
-    const choose = (next) => {
-        chosen = next;
-        set(next);
-        describe();
-    };
+    /* What the panel knows itself, while the server has not answered or could not be asked. */
+    const showLocal = () => {
+        if (! hasLink(chosen)) {
+            show('none', words.nothing ?? '', words.nothing_hint ?? '');
+        } else if (chosen.link !== undefined && chosen.link !== null) {
+            show('page', words.gone ?? '', words.gone_sub ?? '');
+        } else if (chosen.page !== undefined && chosen.page !== null) {
+            const page = pageOf(chosen.page);
 
-    const close = () => {
-        list.hidden = true;
-        active = -1;
-        input.setAttribute('aria-expanded', 'false');
-        input.removeAttribute('aria-activedescendant');
-    };
-
-    const mark = (index) => {
-        active = index;
-        [...list.children].forEach((option, position) => option.setAttribute('aria-selected', String(position === index)));
-
-        if (index >= 0) {
-            input.setAttribute('aria-activedescendant', list.children[index].id);
-            list.children[index].scrollIntoView({ block: 'nearest' });
+            show('page', linkText(chosen), page?.path ?? '');
+        } else {
+            show(chosen.url !== undefined ? 'address' : (chosen.email !== undefined ? 'email' : 'phone'), linkText(chosen), '');
         }
     };
 
-    const suggest = () => {
-        const query = input.value.trim().toLowerCase();
+    const showDescribed = (described) => {
+        linkTitles.set(linkKey(chosen), described.button.title);
+        show(described.kind, described.button.title, described.button.sub ?? '', described.button.line ?? '');
+    };
 
-        options = pages
-            .filter((page) => query === '' || page.title.toLowerCase().includes(query) || (page.path ?? '').toLowerCase().includes(query))
-            .slice(0, 8);
+    const draw = async () => {
+        const ticket = ++asked;
 
-        list.replaceChildren(...options.map((page) => {
-            const option = template('data-part="option"');
+        showLocal();
 
-            option.id = 'paneel-' + (++uid);
-            slot('title', option).textContent = page.title;
-            slot('path', option).textContent = (page.path ?? '') + (page.status === 'published' ? '' : ' · ' + texts.page_draft);
-            option.addEventListener('mousedown', (event) => event.preventDefault());
-            option.addEventListener('click', () => pick(page));
+        if (! hasLink(chosen) || (chosen.link !== undefined && chosen.link !== null)) {
+            return;
+        }
 
-            return option;
+        const described = await describeLink(chosen);
+
+        if (ticket === asked && described) {
+            showDescribed(described);
+        }
+    };
+
+    input.addEventListener('click', () => {
+        linkPicker?.dispatchEvent(new CustomEvent('made-cms:choose-link', {
+            detail: {
+                value: clone(chosen),
+                field: field.picker_label ?? field.label,
+                place: stripPlace(state, path),
+                pages,
+                opener: input,
+                choose: (next, described) => {
+                    asked++;
+                    chosen = next;
+                    set(next);
+                    showDescribed(described);
+                },
+            },
         }));
-
-        list.hidden = options.length === 0;
-        input.setAttribute('aria-expanded', String(! list.hidden));
-        active = -1;
-    };
-
-    const pick = (page) => {
-        input.value = page.title;
-        close();
-        choose({ page: page.id });
-    };
-
-    input.addEventListener('input', () => {
-        const text = input.value.trim();
-        const page = pages.find((candidate) => candidate.path !== null && candidate.path === text);
-
-        choose(text === '' ? null : (page ? { page: page.id } : { url: text }));
-        suggest();
-    });
-    input.addEventListener('focus', suggest);
-    input.addEventListener('blur', close);
-    input.addEventListener('keydown', (event) => {
-        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-            event.preventDefault();
-
-            if (list.hidden) {
-                suggest();
-            }
-
-            if (options.length > 0) {
-                const step = event.key === 'ArrowDown' ? 1 : -1;
-                mark((active + step + options.length) % options.length);
-            }
-        } else if (event.key === 'Enter' && ! list.hidden && active >= 0) {
-            event.preventDefault();
-            pick(options[active]);
-        } else if (event.key === 'Escape' && ! list.hidden) {
-            event.preventDefault();
-            close();
-        }
     });
 
-    describe();
+    clear.addEventListener('click', () => {
+        asked++;
+        chosen = null;
+        set(null);
+        showLocal();
+        input.focus();
+    });
+
+    draw();
 }
 
 /* ---------------------------------------------------------------------------------------------------------------

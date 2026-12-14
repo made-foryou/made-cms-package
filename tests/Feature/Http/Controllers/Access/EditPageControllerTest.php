@@ -271,6 +271,46 @@ it('hands the bar the addresses of the draft, its state and its texts', function
         ]);
 });
 
+it('hands the picker of a link its addresses and texts, the articles only on a site with a collection', function (): void {
+    $page = Page::factory()->at('/over-ons')->create();
+    $editor = Editor::factory()->create();
+
+    $without = editShellConfig((string) $this->actingAs($editor, 'made-cms')->get('made-cms/pages/'.$page->id.'/edit')->getContent());
+    useCollections();
+    $with = editShellConfig((string) $this->actingAs($editor, 'made-cms')->get('made-cms/pages/'.$page->id.'/edit')->getContent());
+
+    expect($without['urls']['link_target'])->toBe('/made-cms/pages/'.$page->id.'/links/target')
+        ->and($without['urls']['link_articles'])->toBeNull()
+        ->and($with['urls']['link_articles'])->toBe('/made-cms/pages/'.$page->id.'/links/articles')
+        ->and($with['texts']['link'])->toMatchArray([
+            'label' => ':field: :title, :sub. :action',
+            'change' => 'Wijzigen',
+            'choose' => 'Kiezen',
+            'gone' => 'Deze pagina bestaat niet meer',
+            'gone_sub' => 'Kies een andere pagina of een adres',
+            'for' => 'voor :field · :place',
+            'no_articles' => 'Geen bericht gevonden.',
+            'clear' => ':field weghalen',
+            'nothing' => 'Nog geen bestemming',
+        ]);
+});
+
+it('puts the picker of a link in the shell once, with a kind Bericht only on a site with a collection', function (): void {
+    $page = Page::factory()->at('/over-ons')->create();
+    $editor = Editor::factory()->create();
+
+    $without = (string) $this->actingAs($editor, 'made-cms')->get('made-cms/pages/'.$page->id.'/edit')->getContent();
+    useCollections();
+    $with = (string) $this->actingAs($editor, 'made-cms')->get('made-cms/pages/'.$page->id.'/edit')->getContent();
+
+    expect(HTMLDocument::createFromString($with, LIBXML_NOERROR)->querySelectorAll('[data-edit-shell] > dialog[data-link-picker]')->length)->toBe(1)
+        ->and($with)->toContain('Waar gaat de link heen?')
+        ->and($with)->toContain('data-kind="article"')
+        ->and($with)->toContain(LauncherAssetController::url('link-picker.js'))
+        ->and($without)->not->toContain('data-kind="article"')
+        ->and($without)->toContain('data-kind="phone"');
+});
+
 it('hands the strips of the working copy and the texts to the script', function (): void {
     $page = Page::factory()->at('/over-ons')
         ->withStrips([storedStrip('hero', id: 'a')])

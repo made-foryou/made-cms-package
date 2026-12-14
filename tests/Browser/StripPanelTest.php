@@ -180,12 +180,17 @@ it('adds an item that links to a page of the site', function (): void {
     $shell->click('[data-path="kaarten"] [data-slot="add"]')
         ->assertSeeIn('[data-slot="item-position"]', 'Item 2 van 2')
         ->type('[data-path="kaarten.1.titel"] input', 'Over de club')
-        ->type('[data-path="kaarten.1.link"] input', 'Over');
+        ->click('[data-path="kaarten.1.link"] .linkknop')
+        ->type('[data-slot="link-picker-page-search"]', 'Over');
 
-    expect($shell->script(waitUntil("[...document.querySelectorAll('[data-path=\"kaarten.1.link\"] [role=option]')].some((option) => option.textContent.includes('Over ons'))")))->toBeTrue();
+    expect($shell->script(waitUntil("[...document.querySelectorAll('[data-slot=\"link-picker-pages\"] .linkrij')].length === 1")))->toBeTrue();
 
-    $shell->click('[data-path="kaarten.1.link"] [role="option"]')
-        ->assertSeeIn('[data-path="kaarten.1.link"]', 'Pagina van je site: Over ons (/over-ons)')
+    $shell->click('[data-slot="link-picker-pages"] .linkrij')
+        ->click('[data-slot="link-picker-use"]');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-path=\"kaarten.1.link\"] [data-slot=\"link-sub\"]').textContent === 'Pagina · /over-ons'")))->toBeTrue();
+
+    $shell->assertSeeIn('[data-path="kaarten.1.link"] [data-slot="link-title"]', 'Over ons')
         ->click('[data-slot="done"]');
 
     expect($shell->script(waitUntil(savedAsDraft())))->toBeTrue();

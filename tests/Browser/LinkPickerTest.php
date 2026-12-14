@@ -1,0 +1,253 @@
+<?php
+
+declare(strict_types=1);
+
+use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\LinkUsage;
+use Made\CmsPackage\Content\Models\Page;
+
+beforeEach(function (): void {
+    useWorkbenchSite();
+
+    $this->about = Page::factory()->published()->atPosition(1)->at('/over-ons')->create(['title' => 'Over ons']);
+    $this->join = Page::factory()->published()->atPosition(2)->at('/lid-worden')->create(['title' => 'Lid worden']);
+    $this->overview = newsOverview();
+    $this->article = Page::factory()->article($this->overview)->published()->at('/nieuws/open-dag')->datedAt(now()->subDays(3))
+        ->create(['title' => 'De *open* dag', 'slug' => 'open-dag']);
+    Page::factory()->article($this->overview)->at('/nieuws/zomer')->create(['title' => 'Zomertoernooi', 'slug' => 'zomer']);
+
+    $this->page = Page::factory()->published()->at('/')->withStrips(withDestinations([
+        storedStrip('hero', ['kop' => 'Welkom bij de club', 'knoppen' => [['knop' => ['text' => 'Mail ons', 'link' => ['email' => 'info@example.org']]]]], id: 'hero'),
+        storedStrip('cards', ['kop' => 'Wat we doen', 'kaarten' => [['titel' => 'Over de club', 'link' => ['page' => $this->about->id]]]], id: 'cards'),
+    ]))->create(['title' => 'Home']);
+
+    $this->actingAs(Editor::factory()->create(), 'made-cms');
+});
+
+/** The edit shell with the first card open in the panel. */
+function openFirstCard(Page $page, bool $dark = false): mixed
+{
+    $shell = visit('/made-cms/pages/'.$page->id.'/edit');
+
+    if ($dark) {
+        $shell = $shell->inDarkMode();
+    }
+
+    expect($shell->script(waitUntil("document.querySelector('.bewerkframe').contentDocument?.querySelector('made-cms-outlines')?.shadowRoot?.querySelectorAll('.omlijning').length === 2")))->toBeTrue();
+
+    $shell->withinFrame('.bewerkframe', fn ($frame) => $frame->click('[data-strip="cards"] .tab'));
+
+    expect($shell->script(waitUntil("document.querySelectorAll('[data-path=\"kaarten\"] li').length === 1")))->toBeTrue();
+
+    $shell->click('[data-path="kaarten"] li:nth-child(1) [data-slot="edit"]');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-path=\"kaarten.0.link\"] [data-slot=\"link-title\"]')?.textContent === 'Over ons'")))->toBeTrue();
+
+    return $shell;
+}
+
+/** A JavaScript condition: the picker is open and shows a kind. */
+function linkPickerShows(string $kind): string
+{
+    return waitUntil("document.querySelector('[data-link-picker]').open && document.querySelector('[data-link-picker] [data-kind=\"{$kind}\"]').getAttribute('aria-pressed') === 'true'");
+}
+
+it('opens on the page of the link and chooses another one with the search and the keyboard', function (): void {
+    $shell = openFirstCard($this->page);
+
+    $shell->assertSeeIn('[data-path="kaarten.0.link"] [data-slot="link-sub"]', 'Pagina · /over-ons')
+        ->assertSeeIn('[data-path="kaarten.0.link"] [data-slot="link-line"]', 'Opent in hetzelfde tabblad.')
+        ->click('[data-path="kaarten.0.link"] .linkknop');
+
+    expect($shell->script(linkPickerShows('page')))->toBeTrue()
+        ->and($shell->script('() => document.activeElement?.dataset.slot'))->toBe('link-picker-page-search')
+        ->and($shell->script("() => document.querySelector('[data-slot=\"link-picker-pages\"] .linkrij[aria-pressed=\"true\"] [data-slot=\"link-picker-row-title\"]').textContent"))->toBe('Over ons');
+
+    $shell->assertSeeIn('[data-slot="link-picker-for"]', 'voor Gaat naar · Kaarten')
+        ->type('[data-slot="link-picker-page-search"]', 'lid');
+
+    expect($shell->script(waitUntil("document.querySelectorAll('[data-slot=\"link-picker-pages\"] .linkrij').length === 1")))->toBeTrue();
+
+    $shell->keys('[data-slot="link-picker-page-search"]', 'ArrowDown');
+    $shell->keys('[data-slot="link-picker-pages"] .linkrij', 'Enter');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-name\"]').textContent === 'Lid worden'")))->toBeTrue();
+
+    $shell->click('[data-slot="link-picker-use"]');
+
+    expect($shell->script(waitUntil("! document.querySelector('[data-link-picker]').open && document.activeElement?.classList.contains('linkknop')")))->toBeTrue()
+        ->and($shell->script(waitUntil("document.querySelector('[data-path=\"kaarten.0.link\"] [data-slot=\"link-title\"]').textContent === 'Lid worden'")))->toBeTrue();
+
+    $shell->click('[data-slot="done"]');
+
+    expect($shell->script(waitUntil(savedAsDraft())))->toBeTrue()
+        ->and(draftOf($this->page, 'cards')['values']['kaarten'][0]['link'] ?? null)->toBe(['link' => Link::query()->where('page_id', $this->join->id)->sole()->id]);
+
+    $shell->assertNoJavaScriptErrors();
+});
+
+it('chooses an article, the newest first and a draft without a date last', function (): void {
+    $shell = openFirstCard($this->page);
+
+    $shell->click('[data-path="kaarten.0.link"] .linkknop')
+        ->click('[data-link-picker] [data-kind="article"]');
+
+    expect($shell->script(linkPickerShows('article')))->toBeTrue()
+        ->and($shell->script(waitUntil("document.querySelectorAll('[data-slot=\"link-picker-articles\"] .linkrij').length === 2")))->toBeTrue()
+        ->and($shell->script("() => [...document.querySelectorAll('[data-slot=\"link-picker-articles\"] .linkrij')].map((row) => [row.querySelector('[data-slot=\"link-picker-row-title\"]').textContent, row.querySelector('[data-slot=\"link-picker-row-pill\"]').hidden ? '' : row.querySelector('[data-slot=\"link-picker-row-pill\"]').textContent])"))
+        ->toBe([['De open dag', ''], ['Zomertoernooi', 'Concept']]);
+
+    $shell->type('[data-slot="link-picker-article-search"]', 'open');
+
+    expect($shell->script(waitUntil("document.querySelectorAll('[data-slot=\"link-picker-articles\"] .linkrij').length === 1")))->toBeTrue();
+
+    $shell->click('[data-slot="link-picker-articles"] .linkrij')
+        ->click('[data-slot="link-picker-use"]');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-path=\"kaarten.0.link\"] [data-slot=\"link-sub\"]').textContent === 'Bericht · /nieuws/open-dag'")))->toBeTrue();
+
+    $shell->assertSeeIn('[data-path="kaarten.0.link"] [data-slot="link-title"]', 'De open dag')
+        ->click('[data-slot="done"]');
+
+    expect($shell->script(waitUntil(savedAsDraft())))->toBeTrue()
+        ->and(draftOf($this->page, 'cards')['values']['kaarten'][0]['link'] ?? null)->toBe(['link' => Link::query()->where('page_id', $this->article->id)->sole()->id]);
+
+    $shell->assertNoJavaScriptErrors();
+});
+
+it('shows where an address stands already and keeps a choice that differs from the default for this place only', function (): void {
+    $link = linkTo('https://www.example.org/standen');
+    $competition = Page::factory()->published()->atPosition(3)->at('/competitie')->create(['title' => 'Competitie']);
+    LinkUsage::factory()->create(['link_id' => $link['link'], 'page_id' => $competition->id, 'strip_id' => 's1', 'text' => 'Standen bij de bond']);
+
+    $shell = openFirstCard($this->page);
+
+    $shell->click('[data-path="kaarten.0.link"] .linkknop')
+        ->click('[data-link-picker] [data-kind="address"]')
+        ->type('[data-slot="link-picker-url"]', 'https://www.example.org/standen');
+
+    expect($shell->script(waitUntil("! document.querySelector('[data-slot=\"link-picker-elsewhere\"]').hidden")))->toBeTrue();
+
+    $shell->assertSeeIn('[data-slot="link-picker-elsewhere-title"]', 'Deze bestemming staat ook op 1 andere pagina')
+        ->assertSeeIn('[data-slot="link-picker-places"]', 'Competitie')
+        ->assertSeeIn('[data-slot="link-picker-places"]', 'Standen bij de bond')
+        ->assertSeeIn('[data-slot="link-picker-chip"]', 'Volgt de standaard');
+
+    expect($shell->script("() => document.querySelector('[data-switch=\"new_tab\"]').getAttribute('aria-checked')"))->toBe('true')
+        ->and($shell->script("() => document.querySelector('[data-slot=\"link-picker-back\"]').hidden"))->toBeTrue();
+
+    $shell->click('[data-switch="new_tab"]');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-chip\"]').textContent.startsWith('Wijkt af')")))->toBeTrue();
+
+    // Back to the default takes the choice away and puts the focus on the first switch.
+    $shell->click('[data-slot="link-picker-back"]');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-switch=\"new_tab\"]').getAttribute('aria-checked') === 'true'")))->toBeTrue()
+        ->and($shell->script('() => document.activeElement?.dataset.switch'))->toBe('new_tab');
+
+    $shell->click('[data-switch="nofollow"]')
+        ->click('[data-slot="link-picker-use"]');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-path=\"kaarten.0.link\"] [data-slot=\"link-line\"]').textContent === 'Opent in een nieuw tabblad. Wijkt af van de standaard.'")))->toBeTrue();
+
+    $shell->click('[data-slot="done"]');
+
+    expect($shell->script(waitUntil(savedAsDraft())))->toBeTrue()
+        ->and(draftOf($this->page, 'cards')['values']['kaarten'][0]['link'] ?? null)->toBe(['link' => $link['link'], 'rel' => ['nofollow']]);
+
+    $shell->assertNoJavaScriptErrors();
+});
+
+it('chooses an e-mail address with a subject and a phone number', function (): void {
+    $shell = openFirstCard($this->page);
+
+    $shell->click('[data-path="kaarten.0.link"] .linkknop')
+        ->click('[data-link-picker] [data-kind="email"]')
+        ->type('[data-slot="link-picker-email"]', 'bestuur@example.org')
+        ->type('[data-slot="link-picker-subject"]', 'Een vraag');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-name\"]').textContent === 'bestuur@example.org'")))->toBeTrue();
+
+    $shell->click('[data-slot="link-picker-use"]');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-path=\"kaarten.0.link\"] [data-slot=\"link-line\"]').textContent === 'Opent het e-mailprogramma van de bezoeker.'")))->toBeTrue();
+
+    $shell->click('[data-path="kaarten.0.link"] .linkknop');
+
+    expect($shell->script(linkPickerShows('email')))->toBeTrue()
+        ->and($shell->script("() => document.querySelector('[data-slot=\"link-picker-subject\"]').value"))->toBe('Een vraag');
+
+    $shell->click('[data-link-picker] [data-kind="phone"]')
+        ->type('[data-slot="link-picker-tel"]', '+31 10 123 45 67');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-use\"]').getAttribute('aria-disabled') === 'false'")))->toBeTrue();
+
+    $shell->click('[data-slot="link-picker-use"]');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-path=\"kaarten.0.link\"] [data-slot=\"link-line\"]').textContent === 'Belt het nummer op een telefoon.'")))->toBeTrue();
+
+    $shell->click('[data-slot="done"]');
+
+    expect($shell->script(waitUntil(savedAsDraft())))->toBeTrue()
+        ->and(Link::query()->findOrFail(draftOf($this->page, 'cards')['values']['kaarten'][0]['link']['link'] ?? null)->phone)->toBe('+31101234567');
+
+    $shell->assertNoJavaScriptErrors();
+});
+
+it('closes with Escape without a choice and takes a link away with its cross', function (): void {
+    $shell = openFirstCard($this->page);
+
+    $shell->click('[data-path="kaarten.0.link"] .linkknop')
+        ->click('[data-link-picker] [data-kind="address"]')
+        ->type('[data-slot="link-picker-url"]', 'https://www.example.org')
+        ->keys('[data-slot="link-picker-url"]', 'Escape');
+
+    expect($shell->script(waitUntil("! document.querySelector('[data-link-picker]').open && document.activeElement?.classList.contains('linkknop')")))->toBeTrue()
+        ->and($shell->script("() => document.querySelector('[data-path=\"kaarten.0.link\"] [data-slot=\"link-title\"]').textContent"))->toBe('Over ons');
+
+    $shell->assertAttribute('[data-path="kaarten.0.link"] [data-slot="link-clear"]', 'aria-label', 'Gaat naar weghalen')
+        ->click('[data-path="kaarten.0.link"] [data-slot="link-clear"]');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-path=\"kaarten.0.link\"] [data-slot=\"link-title\"]').textContent === 'Nog geen bestemming'")))->toBeTrue()
+        ->and($shell->script("() => document.querySelector('[data-path=\"kaarten.0.link\"] [data-slot=\"link-change\"]').textContent"))->toBe('Kiezen')
+        ->and($shell->script("() => document.querySelector('[data-path=\"kaarten.0.link\"] [data-slot=\"link-clear\"]').hidden"))->toBeTrue()
+        ->and($shell->script('() => document.activeElement?.classList.contains(\'linkknop\')'))->toBeTrue();
+
+    $shell->click('[data-slot="done"]');
+
+    expect($shell->script(waitUntil(savedAsDraft())))->toBeTrue()
+        ->and(draftOf($this->page, 'cards')['values']['kaarten'][0]['titel']['text'] ?? null)->toBe('Over de club')
+        ->and(draftOf($this->page, 'cards')['values']['kaarten'][0]['link'] ?? null)->toBeNull();
+
+    $shell->assertNoJavaScriptErrors();
+});
+
+it('opens the link of a button on its kind, below its text', function (): void {
+    $shell = openStrip($this->page, 'hero', "document.querySelectorAll('[data-path=\"knoppen\"] li').length === 1");
+
+    $shell->click('[data-path="knoppen"] li:nth-child(1) [data-slot="edit"]');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-path=\"knoppen.0.knop.link\"] [data-slot=\"link-title\"]')?.textContent === 'info@example.org'")))->toBeTrue()
+        ->and($shell->script("() => document.querySelector('[data-path=\"knoppen.0.knop.link\"]').getBoundingClientRect().top > document.querySelector('[data-path=\"knoppen.0.knop.text\"]').getBoundingClientRect().bottom"))->toBeTrue();
+
+    $shell->click('[data-path="knoppen.0.knop.link"] .linkknop');
+
+    expect($shell->script(linkPickerShows('email')))->toBeTrue();
+
+    $shell->assertSeeIn('[data-slot="link-picker-for"]', 'voor Knop › Gaat naar')
+        ->assertNoJavaScriptErrors();
+});
+
+it('shows the picker in the dark theme', function (): void {
+    $shell = openFirstCard($this->page, dark: true);
+
+    $shell->click('[data-path="kaarten.0.link"] .linkknop');
+
+    expect($shell->script(linkPickerShows('page')))->toBeTrue()
+        ->and($shell->script("() => getComputedStyle(document.querySelector('[data-link-picker]')).colorScheme"))->toBe('dark')
+        ->and($shell->script("() => getComputedStyle(document.querySelector('[data-link-picker]')).backgroundColor !== getComputedStyle(document.querySelector('[data-link-picker] .linkrij[aria-pressed=\"true\"]')).backgroundColor"))->toBeTrue();
+
+    $shell->assertNoJavaScriptErrors();
+});

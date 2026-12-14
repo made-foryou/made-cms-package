@@ -71,7 +71,9 @@ it('patches the text and the address of a button in an item of a list', function
     $shell->script(markFrame());
     $shell->click('[data-path="knoppen"] li:nth-child(1) [data-slot="edit"]')
         ->type('[data-path="knoppen.0.knop.text"] input', 'Word lid')
-        ->type('[data-path="knoppen.0.knop.link"] input', '/word-lid');
+        ->click('[data-path="knoppen.0.knop.link"] .linkknop')
+        ->type('[data-slot="link-picker-url"]', '/word-lid')
+        ->click('[data-slot="link-picker-use"]');
 
     expect($shell->script(waitUntil("{$button}?.textContent === 'Word lid' && {$button}?.getAttribute('href') === '/word-lid'")))->toBeTrue();
 
@@ -131,14 +133,18 @@ it('patches a long text in the form the site prints it and reloads once when tha
     $shell->assertNoJavaScriptErrors();
 });
 
-it('never patches an address the site would not render into a link in the frame', function (string $address): void {
+it('never takes an address the site would not render into a link, so the frame keeps its link', function (string $address): void {
     $shell = openStrip($this->page, 'hero', "document.querySelectorAll('[data-path=\"knoppen\"] li').length === 2");
     $button = siteInFrame()."?.querySelector('[data-cms-items=\"knoppen\"]')?.children[0]";
 
     $shell->click('[data-path="knoppen"] li:nth-child(1) [data-slot="edit"]')
-        ->type('[data-path="knoppen.0.knop.link"] input', $address);
+        ->click('[data-path="knoppen.0.knop.link"] .linkknop')
+        ->type('[data-slot="link-picker-url"]', $address)
+        ->click('[data-slot="link-picker-use"]');
 
-    expect($shell->script(valueAfter("{$button}?.getAttribute('href')", 500)))->toBe('/lid-worden');
+    expect($shell->script(waitUntil("! document.querySelector('[data-slot=\"link-picker-url-error\"]').hidden")))->toBeTrue()
+        ->and($shell->script("() => document.querySelector('[data-link-picker]').open"))->toBeTrue()
+        ->and($shell->script(valueAfter("{$button}?.getAttribute('href')", 500)))->toBe('/lid-worden');
 
     $shell->assertNoJavaScriptErrors();
 })->with([

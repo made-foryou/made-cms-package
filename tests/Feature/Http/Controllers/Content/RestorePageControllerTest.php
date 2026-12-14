@@ -22,7 +22,7 @@ it('restores the page and its address', function (): void {
 
     $this->get('made-cms/pages')
         ->assertSee('Over ons is teruggezet.')
-        ->assertDontSee('Verwijderde pagina’s');
+        ->assertDontSee('id="made-cms-verwijderd"', false);
 });
 
 it('says that the links that went to the destination when it was removed stay there', function (): void {

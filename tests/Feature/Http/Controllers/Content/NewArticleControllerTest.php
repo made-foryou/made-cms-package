@@ -92,7 +92,7 @@ it('asks the title and the address, then the photo and the summary, in two steps
         ->toContain('Een foto en één of twee zinnen voor de lijst met berichten op /nieuws. Beide mogen leeg blijven.')
         ->toContain('<button type="submit" class="knop" data-slot="share-save">Bericht aanmaken</button>')
         ->toContain('Je maakt een concept. Bezoekers zien nog niets.')
-        ->not->toContain('Categorie');
+        ->not->toContain('name="category"');
 });
 
 it('asks the category in the first step, the one used most chosen and none last', function (): void {

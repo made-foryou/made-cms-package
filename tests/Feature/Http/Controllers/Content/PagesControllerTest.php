@@ -269,7 +269,7 @@ it('lists the deleted pages with the address they get back', function (): void {
 });
 
 it('leaves out the deleted pages when there are none', function (): void {
-    expect(pagesScreen())->not->toContain('Verwijderde pagina’s');
+    expect(pagesScreen())->not->toContain('id="made-cms-verwijderd"');
 });
 
 it('says in the deleted pages why a page was not restored, also once nothing is left to restore', function (): void {
@@ -287,7 +287,7 @@ it('leaves a deleted article to the news screen', function (): void {
     $article = Page::factory()->article(newsOverview())->at('/nieuws/weg')->create(['title' => 'Weg']);
     DeletePage::run($article);
 
-    expect(pagesScreen())->not->toContain('Verwijderde pagina’s')
+    expect(pagesScreen())->not->toContain('id="made-cms-verwijderd"')
         ->not->toContain('/made-cms/pages/'.$article->id.'/restore');
 });
 

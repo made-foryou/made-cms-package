@@ -17,6 +17,39 @@ declare(strict_types=1);
 */
 
 return [
+    '0.6.0' => [
+        'date' => '2026-12-14',
+        'title' => 'You write your own news',
+        'lead' => 'When your site has news or a blog, you now write, plan and publish your articles yourself in the CMS. Every article gets a photo, a summary and a category, and Google sees it as an article, with its date.',
+        'announcement' => 'When your site has news or a blog, you now write and publish your articles yourself in the CMS.',
+        'bar' => 'Among other things writing, planning and featuring news articles',
+        'new' => [
+            'articles' => [
+                'title' => 'Writing articles',
+                'text' => 'You make an article in two steps: first the title and the category, then a photo and a summary for the list on your site. You write the text on the site itself, as you do for a page. Then you publish it at once or plan it, and you take it off the site when needed.',
+                'screen' => 'news',
+            ],
+            'featured' => [
+                'title' => 'Featured',
+                'text' => 'With the star in the row of an article you put it at the top of the news on your site, above newer articles. So an important article stays in sight.',
+                'screen' => 'news',
+            ],
+            'categories' => [
+                'title' => 'Categories',
+                'text' => 'Give an article a category, such as Youth or Club news. You then find your articles per category, and your site can show the news per category. In Categories you add them, rename them and put them in order.',
+                'screen' => 'news',
+            ],
+        ],
+        'improved' => [
+            'overviews' => 'The Meta overview, the Sitemap, Alt texts and Media show your articles too, with the name of your news before them. In the Meta overview you choose whether you work through pages or articles.',
+            'free-address' => 'When the address of a new page is taken, the CMS proposes a free one, such as youth-2.',
+        ],
+        'fixed' => [
+            'restore' => 'When a deleted page cannot be restored, the reason now shows at Deleted pages, with the name of the page. Before, it stood at the top of the screen, out of sight.',
+            'svg' => 'An svg that is not in UTF-8 could hide a script from the check on upload. The CMS now refuses such an svg. Save it as UTF-8 and upload it again.',
+        ],
+    ],
+
     '0.5.0' => [
         'date' => '2026-12-06',
         'title' => 'Overview, even with many pages',

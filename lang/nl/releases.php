@@ -17,6 +17,39 @@ declare(strict_types=1);
 */
 
 return [
+    '0.6.0' => [
+        'date' => '2026-12-14',
+        'title' => 'Je schrijft je eigen nieuws',
+        'lead' => 'Heeft je site nieuws of een blog, dan schrijf, plan en publiceer je je berichten voortaan zelf in het CMS. Elk bericht krijgt een foto, een samenvatting en een categorie, en Google ziet het als artikel, met de datum erbij.',
+        'announcement' => 'Heeft je site nieuws of een blog, dan schrijf en publiceer je je berichten nu zelf in het CMS.',
+        'bar' => 'Onder meer nieuwsberichten schrijven, inplannen en uitlichten',
+        'new' => [
+            'articles' => [
+                'title' => 'Berichten schrijven',
+                'text' => 'Een bericht maak je in twee stappen: eerst de titel en de categorie, dan een foto en een samenvatting voor de lijst op je site. De tekst schrijf je op de site zelf, net als bij een pagina. Daarna publiceer je het meteen of plan je het in, en je haalt het van de site als dat nodig is.',
+                'screen' => 'news',
+            ],
+            'featured' => [
+                'title' => 'Uitlichten',
+                'text' => 'Met de ster in de rij van een bericht zet je het bovenaan het nieuws op je site, boven nieuwere berichten. Zo blijft een belangrijk bericht in beeld.',
+                'screen' => 'news',
+            ],
+            'categories' => [
+                'title' => 'Categorieën',
+                'text' => 'Geef een bericht een categorie, zoals Jeugd of Clubnieuws. Je vindt je berichten dan per categorie terug, en je site kan het nieuws per categorie tonen. Bij Categorieën voeg je ze toe, hernoem je ze en zet je ze in volgorde.',
+                'screen' => 'news',
+            ],
+        ],
+        'improved' => [
+            'overviews' => 'Het Meta-overzicht, de Sitemap, Alt-teksten en Media tonen ook je berichten, met de naam van je nieuws ervoor. In het Meta-overzicht kies je of je pagina’s of berichten afwerkt.',
+            'free-address' => 'Is het adres van een nieuwe pagina al bezet, dan stelt het CMS een vrij adres voor, zoals jeugd-2.',
+        ],
+        'fixed' => [
+            'restore' => 'Lukt het terugzetten van een verwijderde pagina niet, dan staat de reden nu bij Verwijderde pagina’s, met de naam van de pagina. Eerst stond hij bovenaan het scherm, buiten beeld.',
+            'svg' => 'Een svg die niet in UTF-8 staat, kon een script verbergen voor de controle bij het uploaden. Het CMS weigert zo’n svg nu. Sla hem op als UTF-8 en upload hem opnieuw.',
+        ],
+    ],
+
     '0.5.0' => [
         'date' => '2026-12-06',
         'title' => 'Overzicht, ook bij veel pagina’s',

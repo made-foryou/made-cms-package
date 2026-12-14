@@ -19,6 +19,7 @@ use Made\CmsPackage\Content\Enums\UsageVersion;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\LinkUsage;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Strips\Emphasis;
 
 final class DescribeLinkTarget
 {
@@ -82,7 +83,8 @@ final class DescribeLinkTarget
     }
 
     /**
-     * Every place of the destination on a page outside the bin, in the order of the titles of their pages.
+     * Every place of the destination on a page outside the bin, in the order of the titles of their pages as an editor
+     * reads them.
      *
      * @return list<LinkTargetPlace>
      */
@@ -107,7 +109,7 @@ final class DescribeLinkTarget
         }
 
         $places = array_values($byPlace);
-        usort($places, static fn (LinkUsage $one, LinkUsage $other): int => [$one->page->title ?? '', $one->page_id] <=> [$other->page->title ?? '', $other->page_id]);
+        usort($places, static fn (LinkUsage $one, LinkUsage $other): int => [Emphasis::plain($one->page->title ?? ''), $one->page_id] <=> [Emphasis::plain($other->page->title ?? ''), $other->page_id]);
 
         return array_map(static fn (LinkUsage $usage): LinkTargetPlace => new LinkTargetPlace(
             pageId: $usage->page_id,

@@ -76,7 +76,7 @@ it('has no standing for a page google does not show, only the reason', function 
 it('measures the description an article gets without one of its own: its summary or the opening of its text', function (): void {
     useStripTypes();
     $overview = Page::factory()->published()->at('/nieuws')->create();
-    $summed = Page::factory()->article($overview)->published()->at('/nieuws/open-dag')->create(['summary' => 'Honderd bezoekers speelden mee.']);
+    $summed = Page::factory()->article($overview)->published()->at('/nieuws/open-dag')->create(['title' => 'De open dag', 'summary' => 'Honderd bezoekers speelden mee.']);
     $empty = Page::factory()->article($overview)->published()->at('/nieuws/leeg')->create();
 
     expect(MeasurePageMeta::run($summed)->description->length)->toBe(31)

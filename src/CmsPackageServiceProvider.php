@@ -25,6 +25,7 @@ use Made\CmsPackage\Access\Listeners\MailSiteUpdate;
 use Made\CmsPackage\Access\Listeners\SendLoginCode;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Console\Commands\CheckLinksCommand;
+use Made\CmsPackage\Console\Commands\ConvertToArticleCommand;
 use Made\CmsPackage\Console\Commands\CreateEditorCommand;
 use Made\CmsPackage\Console\Commands\LinksCommand;
 use Made\CmsPackage\Console\Commands\MediaSvgsCommand;
@@ -58,6 +59,7 @@ use Made\CmsPackage\Content\Data\RedirectTargetSources;
 use Made\CmsPackage\Content\Data\ServedAddress;
 use Made\CmsPackage\Content\Data\SitemapSources;
 use Made\CmsPackage\Content\Data\SitePrefixes;
+use Made\CmsPackage\Content\Events\PageConvertedToArticle;
 use Made\CmsPackage\Content\Events\PageDeleted;
 use Made\CmsPackage\Content\Events\PageMetaUpdated;
 use Made\CmsPackage\Content\Events\PageMoved;
@@ -153,6 +155,7 @@ class CmsPackageServiceProvider extends ServiceProvider
             PageVisibilityChanged::class,
             PageMetaUpdated::class,
             PageTakenOffline::class,
+            PageConvertedToArticle::class,
         ], RebuildSitemaps::class);
 
         $this->registerRateLimiters();
@@ -191,6 +194,7 @@ class CmsPackageServiceProvider extends ServiceProvider
             MediaVariantsCommand::class,
             LinksCommand::class,
             CheckLinksCommand::class,
+            ConvertToArticleCommand::class,
         ]);
 
         // With the host's scheduler: deleted pages can be restored for a while and go for good after that, and a

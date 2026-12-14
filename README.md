@@ -507,7 +507,7 @@ Route::madeCms(fn (Page $page) => view($page->collection === null ? 'page' : 'ar
 - **Who edits an article** is an editor who opens the screen Nieuws: [the screen of the article](#the-screen-of-an-article), the edit shell, the edit mode on the site and "Bewerken" in the edit bar follow the screen of the page (`Http\Cms\PageScreen`), and the edit shell goes back to the screen of the article. The SEO specialist opens the pages but not the news, so it gets the site as a visitor sees it. The routes of the pages screen answer 404 for an article.
 - **One collection for now.** A second class throws `InvalidCollection` when the catalogue is built, and so does an overview type that is no page type of the site. The key is stored with every article (`cms_pages.collection`), so it never changes once an article uses it.
 
-Read the catalogue through `Made\CmsPackage\Content\Collections\Collections`: `all()`, `has('nieuws')`, `find('nieuws')` and `ofOverviewType('nieuwsoverzicht')`. Query with `Page::query()->inTree()` (the pages of the tree), `->articles('nieuws')` and `->ofType('nieuwsoverzicht')`. `ListAllowedStripTypes::run($page)` follows the collection of an article. List the articles visitors see with `Article::paginate()` and `Article::newest()` (see [The news on the site](#the-news-on-the-site)); a query of your own reads only the published ones, `Page::query()->articles('nieuws')->published()`, because an article taken off the site keeps its date (`dated_at` says when it appeared, not that it is on the site; `Article::of()` and `DescribeArticle` do not look at the status). Articles are not yet in `sitemap.xml`, the Meta-overzicht, Alt-teksten or the link picker; a deleted article waits on the news screen, not in the bin of the pages screen. A redirect to a published article works, and one to an article taken off the site answers 404 until it is back, which Redirects says.
+Read the catalogue through `Made\CmsPackage\Content\Collections\Collections`: `all()`, `has('nieuws')`, `find('nieuws')` and `ofOverviewType('nieuwsoverzicht')`. Query with `Page::query()->inTree()` (the pages of the tree), `->articles('nieuws')` and `->ofType('nieuwsoverzicht')`. `ListAllowedStripTypes::run($page)` follows the collection of an article. List the articles visitors see with `Article::paginate()` and `Article::newest()` (see [The news on the site](#the-news-on-the-site)); a query of your own reads only the published ones, `Page::query()->articles('nieuws')->published()`, because an article taken off the site keeps its date (`dated_at` says when it appeared, not that it is on the site; `Article::of()` and `DescribeArticle` do not look at the status). Articles are not yet in the link picker; a deleted article waits on the news screen, not in the bin of the pages screen. A redirect to a published article works, and one to an article taken off the site answers 404 until it is back, which Redirects says.
 
 Config keys: `collections.path` (default `app_path('Cms/Collections')`) and `collections.namespace` (default `App\Cms\Collections`).
 
@@ -780,6 +780,60 @@ ChangeArticleDate::run($article, new ArticleDate(day: CarbonImmutable::parse('20
 Both refuse a page of the tree (`NotAnArticle`). Publishing and planning use `PublishPage`, `SchedulePublication` and `CancelScheduledPublication`, as for a page; a site that empties a cache on `PagePublished` listens to `PageTakenOffline` too. `ArticleState::takenOff($page->status, $page->dated_at)` says whether an article was on the site and was taken off it, and `ArticleState::wasOnSite()` whether a page stood on the site at all (published, or taken off it).
 
 `DuplicatePage::run($article, editorId: $editor->id)`, `DeletePage::run($article, $destinationId, $editor->id)` and `RestorePage::run($article, $editor->id)` work for an article as for a page. Copying and restoring go under `FindOverviewPage` and throw `OverviewPageMissing` while no page lists the articles; `ListDeletedPages::run()->ofCollection('nieuws')` gives the deleted articles, `->inTree()` the deleted pages of the tree.
+
+### Moving existing news
+
+A site that had news or a blog before it had a collection gets those articles in Nieuws in one of two ways. First define the collection and give one page its overview type (`/blog` for a blog).
+
+**Pages that are already in the CMS** become articles with a command. Name their addresses, or take every page right under the overview page with `--all`:
+
+```bash
+php artisan made-cms:convert-to-article /blog/open-dag /club/jubileum
+php artisan made-cms:convert-to-article --all
+```
+
+It first shows a table with what happens to each page (its address, the date it gets, the menus it leaves, the tags it loses and what it refuses), asks once, and then converts each page on its own, so a refusal stops only that page. `--force` converts without asking; without a terminal to ask in, it converts nothing. It ends with an error when one of the pages could not be converted. What converting does:
+
+- The page keeps its id, so its strips, its draft, a plan, its versions, its meta, its share image and where it uses files and links stay as they are.
+- A page right under the overview page keeps its address. Any other moves there (`/club/jubileum` becomes `/blog/jubileum`), and a published page leaves a permanent redirect at its old address, as moving a page does.
+- Its date is the publication of the oldest version it kept, else its last publication; a draft gets its date when it is first published. `made-cms:prune` keeps only the newest versions, so a page that had more than that dates from the oldest one left. Editors change the day afterwards on the card Publiceren.
+- It has no author, so the site shows no name nobody chose; editors choose one in De basis. The photo, the summary and the category start empty.
+- It leaves the main menu and every other menu of the site, whose pages close up, and loses its tags and its page type; the tags themselves stay.
+- Strips the collection does not take stay on the article, but editors cannot add them again; the table names them.
+- It refuses the home page, an article, the overview page, a page with pages under it (deleted ones too, which would come back under an article) and a page whose address under the overview page is taken.
+
+In code, `PreviewPageConversion::run(new PageToArticle($page->id, 'nieuws'))` says what converting does without writing anything (a `PageConversion`, its `refusal` a `ConversionRefusal` or `null`), and `ConvertPageToArticle::run(new PageToArticle($page->id, 'nieuws'))` converts, all or nothing, and throws `PageNotConvertible` (with the same `reason`), `PagePathTaken`, `PagePathTooLong`, `PageNotFound`, `UnknownCollection` or `OverviewPageMissing`. It dispatches `PageConvertedToArticle` after the commit, on which the sitemaps are built again.
+
+**Articles from outside the CMS**, such as those of an older site, are read in by the site itself, with the Actions that make and fill an article. A seeder or a command of the site does, for each article:
+
+```php
+use Carbon\CarbonImmutable;
+use Made\CmsPackage\Content\Actions\ChangeArticleDate;
+use Made\CmsPackage\Content\Actions\CreateArticle;
+use Made\CmsPackage\Content\Actions\PublishPage;
+use Made\CmsPackage\Content\Actions\UpdateArticleBasics;
+use Made\CmsPackage\Content\Actions\UpdateStrip;
+use Made\CmsPackage\Content\Data\ArticleBasics;
+use Made\CmsPackage\Content\Data\ArticleDate;
+use Made\CmsPackage\Content\Data\NewArticle;
+
+// 1. The article under the overview page, with the strips of defaults() in its draft; no editor is needed.
+$article = CreateArticle::run(new NewArticle(collection: 'nieuws', title: $old->title, summary: $old->intro));
+
+// 2. Its strips: fill the ones it started with (AddStrip adds more).
+UpdateStrip::run($article, $article->draft_strips[0]['id'], ['tekst' => $old->body], chooseLevels: false);
+
+// 3. Publish; this dates the article today.
+PublishPage::run($article);
+
+// 4. The day it appeared before: today or earlier; the time of day stays that of the import.
+ChangeArticleDate::run($article, new ArticleDate(CarbonImmutable::parse($old->published_on)));
+
+// 5. The author (an editor, or null for none) and the category.
+UpdateArticleBasics::run($article, new ArticleBasics(title: $old->title, slug: null, authorId: $editorId, authorShown: true, categoryId: $categoryId));
+```
+
+Between steps 3 and 4 the article is on the site for a moment with the date of today. Who wrote an article that has no editor in the CMS is up to the site: no author, or an editor it makes for it.
 
 ## Serving pages
 

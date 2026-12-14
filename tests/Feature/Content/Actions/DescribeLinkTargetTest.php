@@ -122,3 +122,26 @@ it('describes a page that is in the bin or never published by its standing', fun
         ->and(DescribeLinkTarget::run(LinkTarget::page($binned->id))->standing)->toBe(LinkStanding::InBin)
         ->and(DescribeLinkTarget::run(LinkTarget::page(missingId()))->standing)->toBe(LinkStanding::Gone);
 });
+
+it('names the page or article a destination goes to, with its address, also once the destination is stored', function (): void {
+    useCollections();
+    $teams = Page::factory()->published()->at('/teams')->create(['title' => 'Teams']);
+    $article = Page::factory()->article(newsOverview())->at('/nieuws/open-dag')->create(['title' => 'De *open* dag']);
+    $binned = Page::factory()->published()->at('/oud')->create(['title' => 'Oud']);
+    ResolveLink::run(LinkTarget::page($teams->id));
+    $binned->delete();
+
+    $stored = DescribeLinkTarget::run(LinkTarget::page($teams->id))->page;
+    $new = DescribeLinkTarget::run(LinkTarget::page($article->id))->page;
+
+    expect($stored?->id)->toBe($teams->id)
+        ->and($stored?->title)->toBe('Teams')
+        ->and($stored?->path?->value)->toBe('/teams')
+        ->and($stored?->article)->toBeFalse()
+        ->and($new?->title)->toBe('De *open* dag')
+        ->and($new?->path?->value)->toBe('/nieuws/open-dag')
+        ->and($new?->article)->toBeTrue()
+        ->and(DescribeLinkTarget::run(LinkTarget::page($binned->id))->page?->title)->toBe('Oud')
+        ->and(DescribeLinkTarget::run(LinkTarget::page(missingId()))->page)->toBeNull()
+        ->and(DescribeLinkTarget::run(linkTarget(['url' => 'https://elsewhere.example']))->page)->toBeNull();
+});

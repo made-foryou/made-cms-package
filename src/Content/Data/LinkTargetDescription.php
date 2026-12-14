@@ -15,6 +15,7 @@ use Made\CmsPackage\Content\Enums\LinkStanding;
 final readonly class LinkTargetDescription
 {
     /**
+     * @param  LinkTargetPage|null  $page  the page or article it goes to; null for another kind, or a page that is gone for good
      * @param  list<LinkTargetPlace>  $places
      */
     public function __construct(
@@ -26,5 +27,6 @@ final readonly class LinkTargetDescription
         public ?CarbonImmutable $checkedAt,
         public array $places,
         public int $pages,
+        public ?LinkTargetPage $page = null,
     ) {}
 }

@@ -10,7 +10,9 @@ use Made\CmsPackage\Content\Builders\LinkUsageBuilder;
 use Made\CmsPackage\Content\Data\LinkOptions;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Data\LinkTargetDescription;
+use Made\CmsPackage\Content\Data\LinkTargetPage;
 use Made\CmsPackage\Content\Data\LinkTargetPlace;
+use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Enums\LinkKind;
 use Made\CmsPackage\Content\Enums\LinkStanding;
 use Made\CmsPackage\Content\Enums\UsageVersion;
@@ -35,6 +37,7 @@ final class DescribeLinkTarget
     public function handle(LinkTarget $target, ?int $exceptPage = null): LinkTargetDescription
     {
         $target = MatchAddressToPage::run($target);
+        $page = $target->kind === LinkKind::Page ? Page::query()->withTrashed()->with('route')->find($target->pageId) : null;
         $link = Link::query()->withKey($target->key())->with(['page' => static function (BelongsTo $page): void {
             $page->withTrashed();
         }])->first();
@@ -44,11 +47,12 @@ final class DescribeLinkTarget
                 target: $target,
                 exists: false,
                 defaults: $target->defaults(),
-                standing: $this->standingOf($target),
+                standing: LinkStanding::of($target->kind, null, $page?->status, $page?->trashed() ?? false),
                 responseMs: null,
                 checkedAt: null,
                 places: [],
                 pages: 0,
+                page: $this->pageOf($page),
             );
         }
 
@@ -63,17 +67,18 @@ final class DescribeLinkTarget
             checkedAt: $link->checked_at,
             places: array_slice($places, 0, self::PLACES),
             pages: count(array_unique(array_map(static fn (LinkTargetPlace $place): int => $place->pageId, $places))),
+            page: $this->pageOf($page),
         );
     }
 
-    /**
-     * The standing of a destination that is not stored yet: a page by the page, an address as not checked.
-     */
-    private function standingOf(LinkTarget $target): LinkStanding
+    private function pageOf(?Page $page): ?LinkTargetPage
     {
-        $page = $target->kind === LinkKind::Page ? Page::query()->withTrashed()->find($target->pageId) : null;
-
-        return LinkStanding::of($target->kind, null, $page?->status, $page?->trashed() ?? false);
+        return $page === null ? null : new LinkTargetPage(
+            id: $page->id,
+            title: $page->title,
+            path: $page->route === null ? null : PagePath::fromString($page->route->path),
+            article: $page->collection !== null,
+        );
     }
 
     /**

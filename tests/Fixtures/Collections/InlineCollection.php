@@ -20,11 +20,17 @@ final class InlineCollection extends Collection
         private readonly string $overview = 'nieuwsoverzicht',
         private readonly ?array $strips = null,
         private readonly array $defaults = [],
+        private readonly ?string $name = null,
     ) {}
 
     public function key(): string
     {
         return $this->collectionKey;
+    }
+
+    public function label(): string
+    {
+        return $this->name ?? parent::label();
     }
 
     public function overviewType(): string

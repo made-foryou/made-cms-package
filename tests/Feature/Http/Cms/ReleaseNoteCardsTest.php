@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use Made\CmsPackage\Access\Actions\DescribeWhatsNew;
+use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Http\Cms\ReleaseNoteCards;
+use Made\CmsPackage\Tests\Fixtures\Collections\InlineCollection;
 
 beforeEach(function (): void {
     useReleaseNotes([
@@ -62,4 +64,13 @@ it('says only that the cms was updated when a version has no half sentence for t
 
 it('says nothing in the edit bar without news', function (): void {
     expect(ReleaseNoteCards::bar(DescribeWhatsNew::run(Editor::factory()->sawWhatsNew('0.2.0')->create())))->toBeNull();
+});
+
+it('links an item of the news screen by the label the site gives its collection', function (): void {
+    useCollectionsWith(new InlineCollection('nieuws', name: 'Blog'));
+    useReleaseNotes(['0.2.1' => releaseNote('2026-12-09', new: ['news' => ['title' => 'Uitlichten', 'screen' => 'news']])]);
+
+    $cards = ReleaseNoteCards::of(DescribeWhatsNew::run(Editor::factory()->create()), [Screen::News], 'nl');
+
+    expect($cards[0]['new'][0]['link'])->toBe(['url' => '/made-cms/news', 'label' => 'Naar Blog']);
 });

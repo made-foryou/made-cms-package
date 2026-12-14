@@ -1,10 +1,10 @@
-@extends('made-cms-package-launcher::cms.layout', ['title' => $screen->label()])
+@extends('made-cms-package-launcher::cms.layout', ['title' => $screenName])
 
 @section('content')
     <section class="welkom kop-met-actie">
         <div class="kop-tekst">
             <span class="eyebrow">{{ $screen->group()->label() }}</span>
-            <h1 id="made-cms-titel">{{ $screen->label() }}</h1>
+            <h1 id="made-cms-titel">{{ $screenName }}</h1>
             <p class="intro">{{ $t('pages.index.intro') }}</p>
         </div>
         <a class="knop" href="{{ $createUrl }}">{{ $t('pages.index.new') }}</a>
@@ -186,7 +186,7 @@
                     @endforeach
                 @endif
             </div>
-            <p class="paginanieuws">{{ $t('pages.index.news') }}@if ($newsUrl !== null) <a href="{{ $newsUrl }}">{{ $t('pages.index.news_link') }}</a>@endif</p>
+            <p class="paginanieuws">{{ $t('pages.index.news', ['screen' => $newsName]) }}@if ($newsUrl !== null) <a href="{{ $newsUrl }}">{{ $t('pages.index.news_link', ['screen' => $newsName]) }}</a>@endif</p>
         @endif
     </section>
 

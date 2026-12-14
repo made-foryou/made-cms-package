@@ -1,4 +1,4 @@
-@extends('made-cms-package-launcher::cms.layout', ['title' => $screen->label()])
+@extends('made-cms-package-launcher::cms.layout', ['title' => $screenName])
 
 @php
     $external = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg>';
@@ -8,13 +8,13 @@
     <section class="welkom kop-met-actie">
         <div class="kop-tekst">
             <span class="eyebrow">{{ $screen->group()->label() }}</span>
-            <h1 id="made-cms-titel">{{ $screen->label() }}</h1>
+            <h1 id="made-cms-titel">{{ $screenName }}</h1>
             <p class="intro">{{ $intro }}</p>
         </div>
         @if ($siteUrl !== null || $createUrl !== null)
             <div class="kop-regel">
                 @if ($siteUrl !== null)
-                    <a class="tekstlink met-icoon" href="{{ $siteUrl }}" target="_blank" rel="noopener" aria-label="{{ $t('news.index.on_site_label', ['path' => $sitePath]) }}">{{ $t('news.index.on_site') }}{!! $external !!}</a>
+                    <a class="tekstlink met-icoon" href="{{ $siteUrl }}" target="_blank" rel="noopener" aria-label="{{ $t('news.index.on_site_label', ['path' => $sitePath, 'screen' => $screenName]) }}">{{ $t('news.index.on_site', ['screen' => $screenName]) }}{!! $external !!}</a>
                 @endif
                 @if ($createUrl !== null)
                     <a class="knop" href="{{ $createUrl }}">{{ $t('news.index.new') }}</a>

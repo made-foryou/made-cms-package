@@ -58,6 +58,13 @@ it('makes a path that is the address of a page a link to that page, so it follow
         ->and(resolveLink(['url' => '/lid-worden#kosten'])?->kind)->toBe(LinkKind::Address);
 });
 
+it('makes the address of an article a link to that article, so it follows the article', function (): void {
+    $article = Page::factory()->article(Page::factory()->at('/nieuws')->create())->at('/nieuws/open-dag')->create();
+
+    expect([resolveLink(['url' => '/nieuws/open-dag'])?->kind, resolveLink(['url' => 'https://ttvmerwestad.nl/nieuws/open-dag'])?->page_id])
+        ->toBe([LinkKind::Page, $article->id]);
+});
+
 it('makes a full address of the site that is the address of a page a link to that page', function (): void {
     $page = Page::factory()->at('/lid-worden')->create();
 

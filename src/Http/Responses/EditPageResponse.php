@@ -22,6 +22,7 @@ use Made\CmsPackage\Http\Cms\EditExits;
 use Made\CmsPackage\Http\Cms\MediaBrowser;
 use Made\CmsPackage\Http\Cms\PageScreen;
 use Made\CmsPackage\Http\Cms\ReleaseNoteCards;
+use Made\CmsPackage\Http\Cms\ScreenName;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Cms\SiteAddress;
 use Made\CmsPackage\Http\Cms\StripPreview;
@@ -51,6 +52,8 @@ final class EditPageResponse
         $base = request()->getBaseUrl();
         $draft = DraftResponse::data($changes, $page);
         $screen = PageScreen::of($page);
+        // The way back names the screen of the page: Pagina's, or the news by the label the site gives its collection.
+        $back = ['screen' => ScreenName::of($screen)];
         $pagesUrl = PageScreen::url($page);
         $exits = EditExits::of($page)->toArray();
         $site = SiteAddress::of($page);
@@ -73,10 +76,9 @@ final class EditPageResponse
             ],
             'draft' => $draft,
             'counts' => PageStripsResponse::counts($strips),
-            // The way back names the screen of the page: Pagina's, or Nieuws for an article.
             'pagesUrl' => $pagesUrl,
-            'pagesText' => $t($screen->value),
-            'pagesLabel' => $t($screen->value.'_label'),
+            'pagesText' => $t($screen->value, $back),
+            'pagesLabel' => $t($screen->value.'_label', $back),
             'scheduleUrl' => PageScreen::schedule($page),
             'stopUrl' => $exits['stop'],
             // A relative address keeps the frame on the origin of the shell, whatever app.url says.
@@ -143,8 +145,8 @@ final class EditPageResponse
                     'bar' => [
                         'live' => (string) __('made-cms-package::pages.status.'.PageStatus::Published->value, [], $locale),
                         'draft' => (string) __('made-cms-package::pages.status.'.PageStatus::Draft->value, [], $locale),
-                        ...self::texts('cms.edit.bar_texts', $locale),
-                        'pages_waiting' => $t('bar_texts.'.$screen->value.'_waiting'),
+                        ...array_diff_key(self::texts('cms.edit.bar_texts', $locale), ['news_waiting' => true]),
+                        'pages_waiting' => $t('bar_texts.'.$screen->value.'_waiting', $back),
                     ],
                     ...($headingLevels ? ['headings' => self::headingTexts($locale)] : []),
                 ],

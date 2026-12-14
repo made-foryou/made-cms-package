@@ -14,6 +14,7 @@ use Made\CmsPackage\Content\Strips\Fields\RichText;
 use Made\CmsPackage\Content\Strips\Fields\Text;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
+use Made\CmsPackage\Tests\Fixtures\Collections\InlineCollection;
 use Made\CmsPackage\Tests\Fixtures\PageTypes\Valid\TeamPage;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
 use Made\CmsPackage\Tests\Fixtures\Strips\InlineStripType;
@@ -882,6 +883,21 @@ describe('an article of a collection', function (): void {
             ->and($config['draft']['exits'])->toBe(['stop' => '/made-cms/news/'.$article->id, 'publish' => '/nieuws/open-dag'])
             ->and($config['draft']['stop_text'])->toBe('Bezoekers zien hem pas na Publiceren. Je concept blijft bewaard. Je gaat terug naar Nieuws.')
             ->and($config['texts']['bar']['pages_waiting'])->toBe('Terug naar Nieuws, even wachten');
+    });
+
+    it('names the screen of the article after the label the site gives its collection', function (): void {
+        useCollectionsWith(new InlineCollection('nieuws', name: 'Blog'));
+        $article = Page::factory()->article(newsOverview())->at('/nieuws/open-dag')->withDraft([storedStrip('hero', id: 'a')])->create(['title' => 'Open dag']);
+
+        $response = $this->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages/'.$article->id.'/edit')->assertOk();
+        $config = editShellConfig((string) $response->getContent());
+
+        $response->assertSee('aria-label="Terug naar Blog in Made CMS"', false)
+            ->assertSee('<span data-slot="bar-pages-text">Blog</span>', false);
+
+        expect($config['draft']['stop_text'])->toEndWith('Je gaat terug naar Blog.')
+            ->and($config['texts']['bar']['pages_waiting'])->toBe('Terug naar Blog, even wachten')
+            ->and(json_encode($config['texts']['bar']))->not->toContain(':screen');
     });
 
     it('changes the moment of a planned article in its card Publiceren', function (): void {

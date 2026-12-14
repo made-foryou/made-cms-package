@@ -6,6 +6,7 @@ use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Content\Actions\ListPages;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Http\Cms\Menu;
+use Made\CmsPackage\Tests\Fixtures\Collections\InlineCollection;
 
 /**
  * @return list<array{label: string, url: string, current: bool, depth: int}>
@@ -51,5 +52,14 @@ it('marks the overview as current for a page outside the menu', function (): voi
 it('lists the screen itself without the pages', function (): void {
     expect(Menu::groups([Screen::Pages], Screen::Pages)[0]['items'])->toBe([
         ['label' => 'Pagina’s', 'url' => '/made-cms/pages', 'current' => true, 'depth' => 0],
+    ]);
+});
+
+it('names the news screen after the label the site gives its collection', function (): void {
+    useCollectionsWith(new InlineCollection('nieuws', name: 'Blog'));
+
+    expect(Menu::groups([Screen::News], Screen::News)[0])->toBe([
+        'label' => 'Verzamelingen',
+        'items' => [['label' => 'Blog', 'url' => '/made-cms/news', 'current' => true, 'depth' => 0]],
     ]);
 });

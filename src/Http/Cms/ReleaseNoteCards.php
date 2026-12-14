@@ -89,7 +89,7 @@ final class ReleaseNoteCards
 
         return [
             'url' => Menu::url($screen),
-            'label' => (string) __('made-cms-package::whats_new.item_link', ['screen' => $screen->label()], $locale),
+            'label' => (string) __('made-cms-package::whats_new.item_link', ['screen' => ScreenName::of($screen)], $locale),
         ];
     }
 }

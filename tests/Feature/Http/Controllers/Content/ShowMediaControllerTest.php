@@ -9,6 +9,7 @@ use Made\CmsPackage\Content\Actions\SyncMediaUsage;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Tests\Fixtures\Collections\InlineCollection;
 
 beforeEach(function (): void {
     Storage::fake('public');
@@ -104,15 +105,31 @@ it('leads from the photo of an article to In de lijst on its screen, from its sh
         ->and($this->getJson('made-cms/media/'.$shared->id)->assertOk()->json('pages.0.url'))->toBe('/made-cms/news/'.$article->id.'#made-cms-share');
 });
 
-it('names an article without the asterisks of the emphasis in its title', function (): void {
+it('names an article after its collection, without the asterisks of the emphasis in its title', function (): void {
+    useCollections();
     $photo = Media::factory()->create();
     $article = Page::factory()->article(Page::factory()->create())->published()->withPhoto($photo)->create(['title' => 'De *open* dag']);
     SyncMediaUsage::run($article);
 
-    expect($this->getJson('made-cms/media/'.$photo->id)->assertOk()->json('pages.0.title'))->toBe('De open dag');
+    expect($this->getJson('made-cms/media/'.$photo->id)->assertOk()->json('pages.0.title'))->toBe('Nieuws › De open dag');
+});
+
+it('names an article after the label the site gives its collection, for a photo in its strips and its share image, and a page by its title', function (): void {
+    useCollectionsWith(new InlineCollection('nieuws', name: 'Blog'));
+    $photo = Media::factory()->create();
+    $shared = Media::factory()->create();
+    $article = Page::factory()->article(Page::factory()->create())->published()->withShareImage($shared)
+        ->withStrips([storedStrip('hero', ['foto' => $photo->id], id: 'h')])->create(['title' => 'Open dag']);
+    $page = Page::factory()->published()->withStrips([storedStrip('hero', ['foto' => $photo->id], id: 'h')])->create(['title' => 'Over ons']);
+    SyncMediaUsage::run($article);
+    SyncMediaUsage::run($page);
+
+    expect($this->getJson('made-cms/media/'.$photo->id)->assertOk()->json('pages.*.title'))->toEqualCanonicalizing(['Blog › Open dag', 'Over ons'])
+        ->and($this->getJson('made-cms/media/'.$shared->id)->assertOk()->json('pages.0.title'))->toBe('Blog › Open dag');
 });
 
 it('leads from the photo of an article that its text holds too to its edit shell', function (): void {
+    useCollections();
     $media = Media::factory()->create();
     $article = Page::factory()->article(Page::factory()->create())->published()->withPhoto($media)
         ->withStrips([storedStrip('hero', ['foto' => $media->id], id: 'h')])->create(['title' => 'Open dag']);
@@ -120,7 +137,7 @@ it('leads from the photo of an article that its text holds too to its edit shell
 
     expect($this->getJson('made-cms/media/'.$media->id)->assertOk()->json('pages'))->toBe([
         [
-            'title' => 'Open dag',
+            'title' => 'Nieuws › Open dag',
             'url' => '/made-cms/pages/'.$article->id.'/edit',
             'deleted' => false,
             'note' => null,

@@ -75,6 +75,18 @@ it('counts the links to the site, the links elsewhere with their domains and the
         ->and($links->hasLinks())->toBeTrue();
 });
 
+it('counts a link to an article as a link to the site, and as broken once the article is in the bin', function (): void {
+    $page = linksPage();
+    $article = Page::factory()->article(Page::factory()->published()->at('/nieuws')->create())->published()->at('/nieuws/open-dag')->create();
+    linkedFrom($page, Link::factory()->toPage($article)->create());
+
+    expect([describedLinks($page)->site, describedLinks($page)->broken])->toBe([1, 0]);
+
+    $article->delete();
+
+    expect([describedLinks($page)->site, describedLinks($page)->broken])->toBe([0, 1]);
+});
+
 it('names the first broken link in the order of the page, also a page in the bin or gone', function (): void {
     $page = linksPage();
     linkedFrom($page, Link::factory()->create(['kind' => LinkKind::Page, 'url' => null, 'page_id' => null, 'target_key' => LinkTarget::page(999_999)->key()]), 't');

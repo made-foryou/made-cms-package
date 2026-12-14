@@ -90,6 +90,8 @@ final class Shell
             // The form errors of the last request; also when the host's web group does not share them.
             'errors' => self::errors(),
             'current' => $current,
+            // The name of the screen in its title and the trail: the news screen takes the label of the collection.
+            'screenName' => $current === null ? null : ScreenName::of($current),
             'helpUrl' => self::helpUrl(),
             // Below the menu: the page of every version, with "Nieuw" while a version the editor did not see has news.
             'whatsNew' => [

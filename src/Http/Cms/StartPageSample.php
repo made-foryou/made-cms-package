@@ -12,7 +12,7 @@ use Made\CmsPackage\Access\Enums\Screen;
  * from its context. An editor with one role gets the example of that role, an admin or an editor with several
  * roles the combined one. Every item points at a screen (null is the help of MADE) and is left out when the
  * editor does not open that screen, so the page never links to a 403; a chip that makes something leads to where it is
- * made on that screen (Nieuwsbericht to Nieuw bericht).
+ * made on that screen (Nieuw bericht), and a link to the news is named after the label of the collection (`ScreenName`).
  *
  * @phpstan-type Chip array{label: string, create: bool, target: Screen|null, address: string|null}
  * @phpstan-type Recent array{title: string, meta: string, status: 'draft'|'live', target: Screen|null}
@@ -128,7 +128,7 @@ final class StartPageSample
                 'summary' => 'Sinds maandag is één pagina als concept blijven staan en vragen drie onderdelen om inhoud. Verder staat alles live.',
                 'chips' => [
                     self::chip('Nieuwe pagina', Screen::Pages, create: true),
-                    self::chip('Nieuwsbericht', Screen::News, create: true, address: NewsLinks::create()),
+                    self::chip('Nieuw bericht', Screen::News, create: true, address: NewsLinks::create()),
                     self::chip('Foto’s uploaden', Screen::Media),
                     self::chip('Menu aanpassen', Screen::Pages),
                 ],
@@ -152,7 +152,7 @@ final class StartPageSample
                 'figures_link' => null,
                 'quick' => [
                     self::quick('Alle pagina’s', Screen::Pages),
-                    self::quick('Nieuwsberichten', Screen::News),
+                    self::quick(ScreenName::of(Screen::News), Screen::News),
                     self::quick('Mediabibliotheek', Screen::Media),
                     self::quick('Formulierinzendingen', Screen::Messages),
                     self::quick('Menu’s', Screen::Pages),
@@ -229,7 +229,7 @@ final class StartPageSample
             Role::Owner->value => [
                 'summary' => 'Je site draait goed. Deze week kwamen 1.240 mensen langs en stuurden 9 mensen een bericht. Twee daarvan wachten nog op antwoord.',
                 'chips' => [
-                    self::chip('Nieuwsbericht', Screen::News, create: true, address: NewsLinks::create()),
+                    self::chip('Nieuw bericht', Screen::News, create: true, address: NewsLinks::create()),
                     self::chip('Openingstijden aanpassen', Screen::Pages),
                     self::chip('Vraag MADE om hulp', null),
                 ],
@@ -252,7 +252,7 @@ final class StartPageSample
                 'figures_link' => null,
                 'quick' => [
                     self::quick('Berichten', Screen::Messages),
-                    self::quick('Nieuws', Screen::News),
+                    self::quick(ScreenName::of(Screen::News), Screen::News),
                     self::quick('Pagina’s', Screen::Pages),
                     self::quick('Hulp van MADE', null),
                 ],
@@ -262,7 +262,7 @@ final class StartPageSample
                 'summary' => 'Sinds maandag: drie gebroken links, zeven pagina’s zonder meta-omschrijving en Over ons dat al zes dagen als concept staat. Verkeer uit Google groeit.',
                 'chips' => [
                     self::chip('Nieuwe pagina', Screen::Pages, create: true),
-                    self::chip('Nieuwsbericht', Screen::News, create: true, address: NewsLinks::create()),
+                    self::chip('Nieuw bericht', Screen::News, create: true, address: NewsLinks::create()),
                     self::chip('Redirect', Screen::Redirects, create: true),
                     self::chip('Meta’s bewerken', Screen::MetaTags),
                     self::chip('Logboek', Screen::Log),

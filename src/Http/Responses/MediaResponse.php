@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Str;
+use Made\CmsPackage\Content\Collections\Collections;
 use Made\CmsPackage\Content\Data\DeletedMedia;
 use Made\CmsPackage\Content\Data\MediaCrop;
 use Made\CmsPackage\Content\Data\MediaDescription;
@@ -24,7 +25,7 @@ use Made\CmsPackage\Content\Data\ScaledImage;
 use Made\CmsPackage\Content\Enums\PagePlace;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaFolder;
-use Made\CmsPackage\Content\Strips\Emphasis;
+use Made\CmsPackage\Http\Cms\CollectionName;
 use Made\CmsPackage\Http\Cms\MediaDetails;
 use Made\CmsPackage\Http\Cms\MediaPlaceNote;
 use Made\CmsPackage\Http\Cms\NewsLinks;
@@ -186,7 +187,8 @@ final class MediaResponse
     /**
      * A file as the side column of the media library shows it: the file, the heading of its places in words
      * ("Gebruikt op 2 pagina's"; "Gebruik" when it is on none, a deleted page does not count), and the pages with the
-     * places on them. Each page has the address of its edit shell, or, when it holds the file only outside its strips,
+     * places on them, an article after its collection ("Nieuws › De open dag", CollectionName::page()). Each page has
+     * the address of its edit shell, or, when it holds the file only outside its strips,
      * of the card on the screen of the page or the article (placeLink(); null for a deleted page, which has none), and
      * a note when it is in the bin or all its places are in one version only ("Alleen in het concept", "Nog op de site,
      * niet meer in het concept"); when its places differ, each place in one version has that note itself.
@@ -202,11 +204,12 @@ final class MediaResponse
     {
         $locale = Locale::launcher();
         $count = $description->places->pageCount(withDeleted: false);
+        $collections = app(Collections::class);
         $pages = [];
 
         foreach ($description->places->places as $place) {
             $pages[$place->page] ??= [
-                'title' => Emphasis::plain($place->pageTitle),
+                'title' => CollectionName::page($collections, $place->pageTitle, $place->pageCollection, $locale),
                 'url' => null,
                 'rank' => 0,
                 'deleted' => $place->pageDeleted,

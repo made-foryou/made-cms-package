@@ -22,6 +22,7 @@ use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Tag;
 use Made\CmsPackage\Content\Strips\Fields\Heading;
 use Made\CmsPackage\Content\Strips\StripTypes;
+use Made\CmsPackage\Tests\Fixtures\Collections\InlineCollection;
 use Made\CmsPackage\Tests\Fixtures\Strips\InlineStripType;
 
 beforeEach(function (): void {
@@ -1058,4 +1059,12 @@ describe('the tags of a page', function (): void {
             ->toContain('value="'.str_repeat('a', 41).'"')
             ->and(rowOf($html, $this->contact))->not->toContain('Houd de naam van een tag');
     });
+});
+
+it('names the news after the label the site gives its collection, below the list', function (): void {
+    useCollectionsWith(new InlineCollection('nieuws', name: 'Blog'));
+    Page::factory()->at('/')->create(['title' => 'Home']);
+
+    expect(pagesScreen(Role::ContentManager))
+        ->toContain('<p class="paginanieuws">Blogberichten staan niet in deze lijst: die horen bij de verzameling Blog en krijgen vanzelf hun plek op de site. <a href="/made-cms/news">Naar Blog</a></p>');
 });

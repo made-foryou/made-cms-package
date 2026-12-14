@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Made\CmsPackage\Content\Actions\ResolveLinks;
 use Made\CmsPackage\Content\Actions\SyncLinkUsage;
 use Made\CmsPackage\Content\Enums\LinkTextSource;
 use Made\CmsPackage\Content\Enums\UsageVersion;
@@ -94,4 +95,19 @@ it('gives a link in a field its item hides no row', function (): void {
     expect(linkUsagesOf($page))->toBe([
         [UsageVersion::Published, 'a', 'knoppen.k1.link', $bond->id, 'Bond', LinkTextSource::Summary, false],
     ]);
+});
+
+it('keeps a row for a link to the address of an article, as a link to that article', function (): void {
+    $article = Page::factory()->article(Page::factory()->at('/nieuws')->create())->published()->at('/nieuws/open-dag')->create();
+    $page = Page::factory()->published()
+        ->withStrips([storedStrip('hero', ['kop' => 'Kom langs', 'actie' => ['text' => 'Open dag', 'link' => ['url' => '/nieuws/open-dag']]], id: 'a')])
+        ->create();
+
+    ResolveLinks::run($page);
+    $page->save();
+    SyncLinkUsage::run($page);
+
+    $link = Link::query()->where('page_id', $article->id)->sole();
+
+    expect(linkUsagesOf($page))->toBe([[UsageVersion::Published, 'a', 'actie.link', $link->id, 'Open dag', LinkTextSource::Button, false]]);
 });

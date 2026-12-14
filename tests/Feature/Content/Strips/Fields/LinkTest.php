@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Validator;
 use Made\CmsPackage\Content\Actions\FindLinks;
+use Made\CmsPackage\Content\Actions\RewritePagePaths;
+use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Models\Link as LinkDestination;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\Fields\Button;
@@ -126,4 +128,16 @@ it('renders a button to a page that is gone as null', function (): void {
     $id = missingId();
 
     expect(Button::make('knop')->render(['text' => 'Lid worden', 'link' => ['page' => $id]], null, FindLinks::run([['page' => $id]])))->toBeNull();
+});
+
+it('renders a link to an article as the address it has now, also after its overview page moved', function (): void {
+    $overview = Page::factory()->published()->at('/nieuws')->create();
+    $article = Page::factory()->article($overview)->published()->at('/nieuws/open-dag')->create(['slug' => 'open-dag']);
+    $render = fn (): ?array => Link::make('gaat_naar')->render(['page' => $article->id], null, FindLinks::run([['page' => $article->id]]));
+
+    expect($render())->toBe(['href' => '/nieuws/open-dag', 'target' => null, 'rel' => null]);
+
+    RewritePagePaths::run($overview, PagePath::fromString('/actueel'));
+
+    expect($render())->toBe(['href' => '/actueel/open-dag', 'target' => null, 'rel' => null]);
 });

@@ -51,7 +51,7 @@ final class PreviewPageConversion
             pageId: $page->id,
             title: $page->title,
             from: $from,
-            to: $refusal === null ? FindArticleAddress::run($page, $overview) : $from,
+            to: FindArticleAddress::run($page, $overview),
             datedAt: FindFirstPublication::run($page),
             menus: $this->menusOf($page),
             tags: $this->tagsOf($page),

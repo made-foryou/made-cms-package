@@ -28,8 +28,8 @@ return [
         'modified_by' => ':day · :name',
         'search' => 'Find a page',
         'search_placeholder' => 'Search by name, address or tag',
-        'news' => 'News items are not in this list: they belong to the collection News and get their place on the site by themselves.',
-        'news_link' => 'To News',
+        'news' => ':screen items are not in this list: they belong to the collection :screen and get their place on the site by themselves.',
+        'news_link' => 'To :screen',
         'state' => [
             'label' => 'State of the site',
             'live' => '{1} page live|[0,*] pages live',

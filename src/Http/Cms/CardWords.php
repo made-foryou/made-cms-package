@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Http\Cms;
 
 use Illuminate\Support\Facades\Lang;
+use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Support\Locale;
 
 /**
@@ -18,19 +19,23 @@ final readonly class CardWords
 
     private const string ARTICLE = 'news.show';
 
+    /**
+     * @param  string  $screen  the name of the screen, for every text that names it (:screen)
+     */
     private function __construct(
         private string $group,
         private string $locale,
+        private string $screen,
     ) {}
 
     public static function page(): self
     {
-        return new self(self::PAGE, Locale::launcher());
+        return new self(self::PAGE, Locale::launcher(), ScreenName::of(Screen::Pages));
     }
 
     public static function article(): self
     {
-        return new self(self::ARTICLE, Locale::launcher());
+        return new self(self::ARTICLE, Locale::launcher(), ScreenName::of(Screen::News));
     }
 
     /**
@@ -38,7 +43,7 @@ final readonly class CardWords
      */
     public function text(string $key, array $replace = []): string
     {
-        return (string) __('made-cms-package::'.$this->key($key), $replace, $this->locale);
+        return (string) __('made-cms-package::'.$this->key($key), ['screen' => $this->screen, ...$replace], $this->locale);
     }
 
     /**
@@ -46,7 +51,7 @@ final readonly class CardWords
      */
     public function choice(string $key, int $count, array $replace = []): string
     {
-        return trans_choice('made-cms-package::'.$this->key($key), $count, $replace, $this->locale);
+        return trans_choice('made-cms-package::'.$this->key($key), $count, ['screen' => $this->screen, ...$replace], $this->locale);
     }
 
     /**

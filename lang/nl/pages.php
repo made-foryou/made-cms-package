@@ -28,8 +28,8 @@ return [
         'modified_by' => ':day · :name',
         'search' => 'Zoek een pagina',
         'search_placeholder' => 'Zoek op naam, adres of tag',
-        'news' => 'Nieuwsberichten staan niet in deze lijst: die horen bij de verzameling Nieuws en krijgen vanzelf hun plek op de site.',
-        'news_link' => 'Naar Nieuws',
+        'news' => ':screenberichten staan niet in deze lijst: die horen bij de verzameling :screen en krijgen vanzelf hun plek op de site.',
+        'news_link' => 'Naar :screen',
         'state' => [
             'label' => 'Stand van zaken',
             'live' => '{1} pagina live|[0,*] pagina’s live',

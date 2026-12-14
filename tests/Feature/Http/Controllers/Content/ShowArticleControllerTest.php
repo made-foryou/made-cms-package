@@ -19,6 +19,7 @@ use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\PageVersion;
 use Made\CmsPackage\Content\Models\Redirect;
+use Made\CmsPackage\Tests\Fixtures\Collections\InlineCollection;
 
 beforeEach(function (): void {
     config(['app.url' => 'http://localhost', 'app.name' => 'TTV Merwestad']);
@@ -815,4 +816,16 @@ it('reads as many queries for the screen of an article with more articles beside
         ->each(fn (Page $page) => $page->route()->create(['path' => '/nieuws/bericht-'.$page->id]));
 
     expect($count())->toBe($few);
+});
+
+it('names the screen of its articles after the label the site gives its collection', function (): void {
+    useCollectionsWith(new InlineCollection('nieuws', name: 'Blog'));
+    $former = Editor::factory()->withRoles(Role::SeoSpecialist)->create(['name' => 'Sem de Vries']);
+    $article = settledArticle($this->overview, ['author_id' => $former->id]);
+
+    expect(articleScreen($article))
+        ->toContain('<a href="/made-cms/news">Blog</a>')
+        ->toContain('Sem de Vries (opent Blog niet meer)')
+        ->and((string) $this->get('made-cms/news/'.$article->id.'?delete=confirm&to=none')->getContent())
+        ->toContain('Het bericht verdwijnt uit Blog. 30 dagen terug te zetten, daarna is het echt weg.');
 });

@@ -27,6 +27,7 @@ use Made\CmsPackage\Http\Cms\PageFilterBar;
 use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\PageNote;
 use Made\CmsPackage\Http\Cms\PagesAddress;
+use Made\CmsPackage\Http\Cms\ScreenName;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Cms\TagOptions;
 use Made\CmsPackage\Http\Cms\Words;
@@ -95,6 +96,7 @@ final class PagesResponse
             'cards' => $overview->tree->isEmpty() ? [] : self::cards($overview, $locale),
             'indexUrl' => PageLinks::index(),
             'newsUrl' => in_array(Screen::News, $screens, true) ? Menu::url(Screen::News) : null,
+            'newsName' => ScreenName::of(Screen::News),
             'search' => $overview->search->text,
             'filterBar' => PageFilterBar::of($overview, $menus, $types, $locale),
             // The address of what the screen shows, as the server reads it, for pages.js to put in the address bar.

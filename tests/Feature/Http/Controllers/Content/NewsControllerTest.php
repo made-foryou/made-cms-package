@@ -15,6 +15,7 @@ use Made\CmsPackage\Content\Actions\DeletePage;
 use Made\CmsPackage\Content\Models\Category;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Tests\Fixtures\Collections\InlineCollection;
 
 beforeEach(function (): void {
     config(['app.url' => 'http://localhost', 'app.name' => 'TTV Merwestad']);
@@ -661,4 +662,16 @@ it('speaks English when the launcher does', function (): void {
         ->toContain('On the site')
         ->toContain('Draft')
         ->not->toContain('Nog niet op de site');
+});
+
+it('names the screen after the label the site gives its collection, in its title, the menu and the link to the site', function (): void {
+    useCollectionsWith(new InlineCollection('nieuws', name: 'Blog'));
+    newsOverview();
+
+    expect(newsScreen())
+        ->toContain('<h1 id="made-cms-titel">Blog</h1>')
+        ->toContain('<title>Blog · ')
+        ->toContain('aria-label="Blog op de site, /nieuws, opent in een nieuw tabblad">Blog op de site')
+        ->toContain('<a class="navitem actief" href="/made-cms/news" aria-current="page"><span class="merk" aria-hidden="true"></span>Blog</a>')
+        ->not->toContain('Nieuws op de site');
 });

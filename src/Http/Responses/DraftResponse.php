@@ -13,6 +13,7 @@ use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\EditExits;
 use Made\CmsPackage\Http\Cms\PageScreen;
+use Made\CmsPackage\Http\Cms\ScreenName;
 use Made\CmsPackage\Support\Locale;
 
 /**
@@ -50,7 +51,7 @@ final class DraftResponse
     {
         $locale = Locale::launcher();
         $count = $changes->count();
-        $t = static fn (string $key): string => (string) __('made-cms-package::cms.edit.'.$key, [], $locale);
+        $t = static fn (string $key, array $replace = []): string => (string) __('made-cms-package::cms.edit.'.$key, $replace, $locale);
         $choice = static fn (string $key): string => trans_choice('made-cms-package::cms.edit.'.$key, $count, [], $locale);
         $exits = EditExits::of($page);
         // An article taken off the site was published: it is off the site, not new, and its changes are counted against
@@ -75,7 +76,7 @@ final class DraftResponse
             // On a narrow bar the label drops the word "Concept".
             'short_label' => $count === 0 && ! $changes->live ? $t($offline ? 'taken_off_short' : 'unpublished_short') : $choice('changes_short'),
             'stop_title' => $changes->live ? $t('stop_title') : $t('stop_title_'.$state),
-            'stop_text' => $exits->stopsAtPages ? $stopText.' '.$t('stop_to_'.PageScreen::of($page)->value) : $stopText,
+            'stop_text' => $exits->stopsAtPages ? $stopText.' '.$t('stop_to_'.PageScreen::of($page)->value, ['screen' => ScreenName::of(PageScreen::of($page))]) : $stopText,
             'exits' => $exits->toArray(),
             'scheduled' => $page->publish_at === null ? null : self::scheduled($page->publish_at, $locale),
         ];

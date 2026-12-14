@@ -37,7 +37,7 @@ final class Menu
             }
 
             $groups[$group]['items'][] = [
-                'label' => $screen->label(),
+                'label' => ScreenName::of($screen),
                 'url' => self::url($screen),
                 'current' => $screen === $current,
                 'depth' => 0,

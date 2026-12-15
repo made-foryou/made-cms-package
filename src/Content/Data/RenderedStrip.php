@@ -13,22 +13,25 @@ namespace Made\CmsPackage\Content\Data;
 final readonly class RenderedStrip
 {
     /**
+     * @param  string  $anchor  the part of an address after "#" that lands a visitor on the strip (AnchorStrips): the
+     *                          view puts it on the element of the strip as its id
      * @param  array<string, mixed>  $values  every field of the strip type rendered, with the extra data of with()
      */
     public function __construct(
         public string $id,
         public string $type,
+        public string $anchor,
         public array $values,
     ) {}
 
     /**
-     * The id and type first, then the values; a value named "id" or "type" never replaces them.
+     * The id, type and anchor first, then the values; a value named "id", "type" or "anchor" never replaces them.
      *
      * @return array<string, mixed>
      */
     public function toArray(): array
     {
-        return ['id' => $this->id, 'type' => $this->type] + $this->values;
+        return ['id' => $this->id, 'type' => $this->type, 'anchor' => $this->anchor] + $this->values;
     }
 
     public function __get(string $name): mixed

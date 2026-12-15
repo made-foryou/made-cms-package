@@ -29,10 +29,13 @@ final class ListEditableStrips
     public function handle(Page $page): EditableStrips
     {
         $strips = [];
+        $anchors = AnchorStrips::run($page);
 
         foreach (PageStrips::fromArray($page->draft_strips ?? $page->strips)->strips as $strip) {
+            $anchor = $anchors->of($strip->id) ?? $strip->type;
+
             if (! $this->types->has($strip->type)) {
-                $strips[] = new EditableStrip($strip->id, $strip->type, $strip->type, $strip->visible, false, 0, null, []);
+                $strips[] = new EditableStrip($strip->id, $strip->type, $strip->type, $strip->visible, false, 0, null, [], [], $anchor);
 
                 continue;
             }
@@ -49,6 +52,7 @@ final class ListEditableStrips
                 $type->summary($strip->values),
                 $type->headings(),
                 $type->headingTexts(),
+                $anchor,
             );
         }
 

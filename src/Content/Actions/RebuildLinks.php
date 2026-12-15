@@ -15,7 +15,8 @@ final class RebuildLinks
     use AsAction;
 
     /**
-     * Makes the links of every page destinations (ResolveLinks) and builds where they are again (SyncLinkUsage), also
+     * Makes the links of every page destinations (ResolveLinks), fixes the anchors of its strips (FixStripAnchors) and
+     * builds where the links are again (SyncLinkUsage), also
      * in the library for a link to a document (SyncMediaUsage), deleted pages too: once on a site that had links before there were destinations, and after content was written
      * without the Actions (a seeder, an import). Every page goes in a transaction of its own with its row locked, so
      * an editor can keep working meanwhile. Making links destinations changes nothing a visitor sees, so it moves
@@ -35,6 +36,7 @@ final class RebuildLinks
                 }
 
                 ResolveLinks::run($page);
+                FixStripAnchors::run($page);
 
                 if ($page->isDirty()) {
                     Page::withoutTimestamps(static fn (): bool => $page->save());

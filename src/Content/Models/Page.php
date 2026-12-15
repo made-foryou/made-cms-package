@@ -47,6 +47,8 @@ use Made\CmsPackage\Database\Factories\Content\PageFactory;
  * @property PageStatus $status
  * @property list<StoredStrip> $strips the published strips, in order
  * @property list<StoredStrip>|null $draft_strips the draft editors work on; null when there is none
+ * @property array<string, string>|null $strip_anchors the anchor of every strip of both versions by its id, as fixed
+ *                                                     (AnchorStrips); null until the page first changes
  * @property CarbonImmutable|null $draft_started_at when the draft that is there now began; null without a draft (ChangeDraft)
  * @property CarbonImmutable|null $published_at
  * @property CarbonImmutable|null $publish_at the moment the draft goes live by itself; null when nothing is planned
@@ -138,6 +140,7 @@ class Page extends Model
             'status' => PageStatus::class,
             'strips' => 'array',
             'draft_strips' => 'array',
+            'strip_anchors' => 'array',
             'draft_started_at' => 'immutable_datetime',
             'dated_at' => 'immutable_datetime',
             'published_at' => 'immutable_datetime',

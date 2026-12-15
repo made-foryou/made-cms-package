@@ -20,6 +20,7 @@ final readonly class EditableStrip
      * @param  list<array{path: string, list: string|null}>  $headings  the fields that are a heading (StripType::headings())
      * @param  list<array{path: string, list: string|null}>  $headingTexts  the rich text that takes sub-headings
      *                                                                      (StripType::headingTexts())
+     * @param  string  $anchor  the part of an address after "#" that lands a visitor on the strip (AnchorStrips)
      */
     public function __construct(
         public string $id,
@@ -30,7 +31,8 @@ final readonly class EditableStrip
         public int $fields,
         public ?string $summary,
         public array $headings,
-        public array $headingTexts = [],
+        public array $headingTexts,
+        public string $anchor,
     ) {}
 
     /**
@@ -48,6 +50,7 @@ final readonly class EditableStrip
             'summary' => $this->summary,
             'headings' => $this->headings,
             'heading_texts' => $this->headingTexts,
+            'anchor' => $this->anchor,
         ];
     }
 }

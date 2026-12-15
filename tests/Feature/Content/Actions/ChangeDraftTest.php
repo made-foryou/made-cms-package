@@ -423,3 +423,29 @@ it('moves neither the moment nor the editor of a change when it only makes links
         ->and($stored->updated_at->format('Y-m-d H:i:s'))->toBe('2026-11-20 10:30:00')
         ->and($stored->updated_by)->toBeNull();
 });
+
+it('fixes the anchors of the strips of both versions, without moving the moment or the editor', function (): void {
+    $editor = Editor::factory()->create();
+    $page = Page::factory()->published()
+        ->withStrips([storedStrip('cards', id: 'a')])
+        ->withDraft([storedStrip('cards', id: 'n'), storedStrip('cards', id: 'a')])
+        ->create(['updated_at' => '2026-11-20 10:30:00', 'updated_by' => null]);
+
+    ChangeDraft::run($page, static fn (): null => null, $editor->id);
+
+    $stored = Page::query()->findOrFail($page->id);
+
+    expect($stored->strip_anchors)->toBe(['a' => 'cards', 'n' => 'cards-2'])
+        ->and($stored->updated_at->format('Y-m-d H:i:s'))->toBe('2026-11-20 10:30:00')
+        ->and($stored->updated_by)->toBeNull();
+});
+
+it('keeps the anchor of a strip when a strip of its type comes before it', function (): void {
+    $page = Page::factory()->withStrips([storedStrip('cards', id: 'a')])->create();
+    ChangeDraft::run($page, static fn (): null => null);
+
+    AddStrip::run($page, 'cards', 0);
+
+    expect(Page::query()->findOrFail($page->id)->strip_anchors)->toMatchArray(['a' => 'cards'])
+        ->and(array_values(Page::query()->findOrFail($page->id)->strip_anchors ?? []))->toContain('cards-2');
+});

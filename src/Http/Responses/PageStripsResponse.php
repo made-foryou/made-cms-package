@@ -50,7 +50,7 @@ final class PageStripsResponse
     /**
      * Every strip of the working copy with the texts the edit shell shows of it.
      *
-     * @return list<array{id: string, type: string, label: string, visible: bool, known: bool, fields: string, summary: string|null, headings: list<array{path: string, list: string|null}>, heading_texts: list<array{path: string, list: string|null}>}>
+     * @return list<array{id: string, type: string, label: string, visible: bool, known: bool, fields: string, summary: string|null, headings: list<array{path: string, list: string|null}>, heading_texts: list<array{path: string, list: string|null}>, anchor: string}>
      */
     public static function strips(EditableStrips $strips): array
     {
@@ -66,6 +66,7 @@ final class PageStripsResponse
             'summary' => $strip->summary,
             'headings' => $strip->headings,
             'heading_texts' => $strip->headingTexts,
+            'anchor' => $strip->anchor,
         ], $strips->strips);
     }
 

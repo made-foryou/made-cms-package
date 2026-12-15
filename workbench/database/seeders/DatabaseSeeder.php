@@ -85,7 +85,11 @@ class DatabaseSeeder extends Seeder
                 'aantal' => '2',
                 'kolom_1' => '<p>We trainen twee avonden per week, voor jeugd en senioren.</p>',
                 'kolom_2' => '<p>Op zaterdag spelen onze teams de competitie, thuis en uit.</p>',
-                'knoppen' => [['tekst' => 'Lid worden', 'soort' => 'pagina', 'link' => ['url' => '/lid-worden']]],
+                // An address with the anchor of a strip becomes that strip (MADE-200): the button follows Contributie.
+                'knoppen' => [
+                    ['tekst' => 'Lid worden', 'soort' => 'pagina', 'link' => ['url' => '/lid-worden']],
+                    ['tekst' => 'Wat kost het?', 'soort' => 'pagina', 'link' => ['url' => '/lid-worden#contributie']],
+                ],
             ]),
         ])->create(['title' => 'Over ons', 'slug' => 'over-ons']);
 

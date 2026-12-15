@@ -896,6 +896,7 @@ On a page served by `Route::madeCms()`, the edit bar of a logged-in editor who o
 The bar has two ways out. "‹ Pagina's" goes back to the page in the pages screen. "Bewerken stoppen" goes to the page as visitors see it (its address without `?made-cms`, with the edit bar of the site and its "Bewerken"), or to the pages screen when visitors do not see the page. Both are plain links and both wait until the side panel has stored what it holds; when storing fails the editor stays, with the strip that failed chosen and the reason under the bar. With a draft that changes something, "Bewerken stoppen" asks first: "Stoppen zonder publiceren" keeps the draft, "Publiceren" publishes it and goes to the site. Leaving never publishes anything by itself.
 
 - A visible strip of the page whose view has no `data-cms-strip` on its root cannot be chosen; the shell warns in the browser console which strip and strip type it is.
+- A visible strip without an element with its anchor as `id` gets a warning in the browser console too: a [link to that strip](#links-to-a-strip) would land at the top of the page.
 - Strips that the site renders in the browser after the page loaded (React or Vue without SSR) get their outline as soon as they appear.
 - Links and forms of the site do nothing inside the frame, so the frame stays on the page in the edit mode.
 - A field marked with [`data-cms-field`](#the-data-cms-attributes) changes on the site while the editor types; anything else shows once the draft is saved and the frame reloads at the same scroll position, with the same strip chosen.
@@ -1268,16 +1269,18 @@ A host that published the config before adds this section to change these values
 
 ## Rendering strips
 
-The site renders the strips itself, in its own stack; the package hands over the data, ready to render. `RenderStrips::run($page)` gives the strips a visitor sees: the published version (the draft in the [edit mode](#edit-mode)), in the order of the page, without hidden strips and without strips of a type that is no longer in the catalogue. `->toArray()` gives a list in which every strip is its `id`, its `type` and its rendered fields:
+The site renders the strips itself, in its own stack; the package hands over the data, ready to render. `RenderStrips::run($page)` gives the strips a visitor sees: the published version (the draft in the [edit mode](#edit-mode)), in the order of the page, without hidden strips and without strips of a type that is no longer in the catalogue. `->toArray()` gives a list in which every strip is its `id`, its `type`, its `anchor` and its rendered fields:
 
 ```php
 [
-    ['id' => '9b1c…', 'type' => 'hero', 'label' => null, 'kop' => ['text' => 'Welkom', 'tag' => 'h1'], 'intro' => '<p>…</p>', 'foto' => ['url' => 'https://…/storage/media/01k9…/teamfoto.webp', 'alt' => 'Het eerste team', 'width' => 1600, 'height' => 1067, 'focal' => ['x' => 0.5, 'y' => 0.5], 'variants' => [['url' => 'https://…/storage/media/01k9…/480w.webp', 'width' => 480, 'height' => 320], /* 960, 1440 */], 'srcset' => 'https://…/480w.webp 480w, …, https://…/teamfoto.webp 1600w'], 'knoppen' => [['tekst' => 'Lid worden', 'gaat_naar' => ['href' => '/lid-worden', 'target' => null, 'rel' => null], 'stijl' => 'primary']]],
-    ['id' => '4f0a…', 'type' => 'cards', 'kop' => 'Trainingen', 'kaarten' => [/* … */], 'aantal' => 3],
+    ['id' => '9b1c…', 'type' => 'hero', 'anchor' => 'hero', 'label' => null, 'kop' => ['text' => 'Welkom', 'tag' => 'h1'], 'intro' => '<p>…</p>', 'foto' => ['url' => 'https://…/storage/media/01k9…/teamfoto.webp', 'alt' => 'Het eerste team', 'width' => 1600, 'height' => 1067, 'focal' => ['x' => 0.5, 'y' => 0.5], 'variants' => [['url' => 'https://…/storage/media/01k9…/480w.webp', 'width' => 480, 'height' => 320], /* 960, 1440 */], 'srcset' => 'https://…/480w.webp 480w, …, https://…/teamfoto.webp 1600w'], 'knoppen' => [['tekst' => 'Lid worden', 'gaat_naar' => ['href' => '/lid-worden', 'target' => null, 'rel' => null], 'stijl' => 'primary']]],
+    ['id' => '4f0a…', 'type' => 'cards', 'anchor' => 'cards', 'kop' => 'Trainingen', 'kaarten' => [/* … */], 'aantal' => 3],
 ]
 ```
 
-Every field of the type is there, also one a [choice hides](#fields-that-show-for-a-choice): that one is `null`, a list `[]`.
+Every field of the type is there, also one a [choice hides](#fields-that-show-for-a-choice): that one is `null`, a list `[]`. A field named `id`, `type` or `anchor` never replaces those three; give it another key.
+
+The `anchor` is the part of an address after `#` that lands a visitor on the strip. It is the key of the strip type, with `-2`, `-3` for the second and third strip of that type on the page (`tekst`, `tekst-2`), given once and kept: it stays when the strip moves, gets another summary or another strip comes before it. Put it as the `id` on the root of the view, next to `data-cms-strip`; a [link to the strip](#links-to-a-strip) needs it. Under a header that sticks to the top of the window, give the strips a `scroll-margin-top` of its height, so a visitor who lands on one sees its top.
 
 A link is `{href, target, rel}`: a link to a page has the path of its address in `cms_routes` (`/over-ons`) as its `href`, without the prefix of a surrounding route group (a site under `/nl` puts that in front itself); `target` is `_blank` for a link that opens in a new tab, else `null`, and `rel` holds "noopener" for a new tab and nofollow, sponsored or ugc, else `null` (see [Links](#links)).
 
@@ -1292,7 +1295,7 @@ The component renders every strip with the view of its strip type, `strips.{key}
 
 ```blade
 {{-- resources/views/strips/hero.blade.php --}}
-<section data-cms-strip="{{ $strip->id }}">
+<section data-cms-strip="{{ $strip->id }}" id="{{ $strip->anchor }}">
     <x-made-cms::heading :heading="$strip->kop" field="kop" class="hero__kop" />
     <div data-cms-field="intro">{!! $strip->intro !!}</div>
 
@@ -1319,7 +1322,7 @@ function Hero({ strip }) {
   const Kop = strip.kop?.tag;
 
   return (
-    <section data-cms-strip={strip.id}>
+    <section data-cms-strip={strip.id} id={strip.anchor}>
       {Kop && <Kop data-cms-field="kop" className="hero__kop">{strip.kop.text}</Kop>}
       <div data-cms-field="intro" dangerouslySetInnerHTML={{ __html: strip.intro ?? '' }} />
     </section>
@@ -1331,7 +1334,7 @@ function Hero({ strip }) {
 <component v-for="s in page.strips" :key="s.id" :is="types[s.type]" :strip="s" />
 
 <!-- Hero.vue -->
-<section :data-cms-strip="strip.id">
+<section :data-cms-strip="strip.id" :id="strip.anchor">
   <component v-if="strip.kop" :is="strip.kop.tag" data-cms-field="kop" class="hero__kop">{{ strip.kop.text }}</component>
   <div data-cms-field="intro" v-html="strip.intro" />
 </section>
@@ -1566,9 +1569,9 @@ Without `->tables()` a table keeps its words and loses its tags, as any other ma
 
 ### Links
 
-A `Link` field and the link of a `Button` go to a destination: a page of the site, an address (`https://`, a path on the site or `#anchor`), an email with its subject, a phone number or a document of the [media library](#media). Every destination is stored once, in `cms_links`, with its default for how it opens: an address on another site and a document in a new tab, everything else in the same tab, without nofollow, sponsored or ugc. A place may differ from that default; the field then holds `new_tab` or `rel` next to the destination (`{"link": 7, "new_tab": false}`). An email with another subject is another destination.
+A `Link` field and the link of a `Button` go to a destination: a page of the site, a strip on a page, an address (`https://`, a path on the site or `#anchor`), an email with its subject, a phone number or a document of the [media library](#media). Every destination is stored once, in `cms_links`, with its default for how it opens: an address on another site and a document in a new tab, everything else in the same tab, without nofollow, sponsored or ugc. A place may differ from that default; the field then holds `new_tab` or `rel` next to the destination (`{"link": 7, "new_tab": false}`). An email with another subject is another destination.
 
-A field takes a destination as `{"page": 12}`, `{"url": "…"}` (an address with `mailto:` or `tel:` is an email or a phone number), `{"email": "…", "subject": "…"}`, `{"tel": "…"}` or `{"file": 5}` (the id of a document), each with `new_tab` and `rel` (a list of `nofollow`, `sponsored` and `ugc`). A seeder or an import writes them that way; every change of a page makes them a destination (`{"link": 7}`), and so does `php artisan made-cms:links` for every page at once. A path that is exactly the address of a page becomes a link to that page, so it follows the page when it moves; so does a full address of the site itself (`https://ttvmerwestad.nl/over-ons`, on the host of `app.url`, with or without `www.`). The [lasting link](#media) of a document becomes a link to that document in the same way, so the document stays in the library while the link is there; the lasting link of a photo or a video stays an address, and so does a redirect to one. One with a query or an anchor stays as typed. Until a page changed or the command ran, a link it holds renders as its destination would.
+A field takes a destination as `{"page": 12}`, `{"page": 12, "strip": "<id of the strip>"}`, `{"url": "…"}` (an address with `mailto:` or `tel:` is an email or a phone number), `{"email": "…", "subject": "…"}`, `{"tel": "…"}` or `{"file": 5}` (the id of a document), each with `new_tab` and `rel` (a list of `nofollow`, `sponsored` and `ugc`). A seeder or an import writes them that way; every change of a page makes them a destination (`{"link": 7}`), and so does `php artisan made-cms:links` for every page at once. A path that is exactly the address of a page becomes a link to that page, so it follows the page when it moves; so does a full address of the site itself (`https://ttvmerwestad.nl/over-ons`, on the host of `app.url`, with or without `www.`). The [lasting link](#media) of a document becomes a link to that document in the same way, so the document stays in the library while the link is there; the lasting link of a photo or a video stays an address, and so does a redirect to one. An address with the anchor of a strip becomes a link to that strip (see [Links to a strip](#links-to-a-strip)). One with a query, or with an anchor no strip of the page has, stays as typed. Until a page changed or the command ran, a link it holds renders as its destination would.
 
 A document is a destination of its own, not a copy of its address: after "Vervangen" in the media library the link opens the new version. It is in use on the page while a link points at it, so the library names that place ("Hero › Knop") and does not delete it; a document that is gone anyway (a version of a page put back after it was deleted) makes the link broken, and it renders as `null`. Use a `Link` for a document a visitor opens from a button or a text, and a [`File` field](#files) for a strip that is about its documents, such as a list of downloads, which shows their kind, size and description.
 
@@ -1579,6 +1582,12 @@ A link renders as `{href, target, rel}`, or `null` for a page that is a draft or
 {{-- <a href="https://www.nttb.nl" target="_blank" rel="noopener" data-cms-field="link" class="kaart__meer">Lees meer</a> --}}
 ```
 
+#### Links to a strip
+
+A link can go to a strip on a page: below a page or an article, the picker of a link offers "Naar een plek op …", the top of the page or one of its strips. The link follows the strip, also when it moves or gets another name, and renders as the address of the page with the [anchor](#rendering-strips) of the strip (`/lid-worden#contributie`), also on the page of the link itself. While the strip is only in the draft of its page, the link waits like a link to a draft page; a strip that is hidden or gone makes the link broken, so it renders as `null` and the attention points of the page name it. When an editor removes a page and sends its visitors to another one, the links to its strips go along, to the top of that page.
+
+A seeder or an import gives the strip by its id, `{"page": 12, "strip": "9b1c…"}`, or writes the address with its anchor, `{"url": "/lid-worden#contributie"}`, the full address of the site, or `{"url": "#contributie"}` for a strip on the page of the link itself. That address becomes a link to the strip when the page at that address has a strip with that anchor (the key of its strip type, `-2` for the second one: `/#over-ons` is the strip `over-ons` on the home page). Otherwise it stays as typed.
+
 #### Links in rich text
 
 A link in a `RichText` is a destination too. A seeder or an import writes an ordinary link, which becomes a destination when the page is saved, or names the page or the document itself:
@@ -1587,7 +1596,7 @@ A link in a `RichText` is a destination too. A seeder or an import writes an ord
 <p>Lees eerst <a data-cms-page="12">wie we zijn</a> of bekijk <a href="https://www.nttb.nl">de spelregels</a> en <a data-cms-file="5">het reglement</a>.</p>
 ```
 
-`data-cms-new-tab="false"` (or `"true"`) and `data-cms-rel="nofollow ugc"` make one link differ from the default of its destination. The package stores the link as `<a data-cms-link="7">`, so print the text only from a rendered strip. A visitor gets the current address, and only the words of a link to a page that is a draft or gone, or to a document that left the library:
+`<a data-cms-page="12" data-cms-strip-id="9b1c…">` goes to a strip on that page. `data-cms-new-tab="false"` (or `"true"`) and `data-cms-rel="nofollow ugc"` make one link differ from the default of its destination. The package stores the link as `<a data-cms-link="7">`, so print the text only from a rendered strip. A visitor gets the current address, and only the words of a link to a page that is a draft or gone, or to a document that left the library:
 
 ```html
 <p>Lees eerst <a href="/over-ons">wie we zijn</a> of bekijk <a href="https://www.nttb.nl" target="_blank" rel="noopener">de spelregels</a> en <a href="https://ttvmerwestad.nl/made-cms/file/01jx2k7c9q8w3m5n6p4r2t1v0y/reglement" target="_blank" rel="noopener">het reglement</a>.</p>
@@ -1597,7 +1606,7 @@ An address that can be no destination, such as `lid-worden` without a slash, sta
 
 #### Where a destination is used
 
-`cms_link_usages` holds every place a destination is linked to: the page, the version (draft or published), the strip, the path of the field and the text the link has there (the text of a button or the words of a link in rich text, else the summary of its item or strip, else the label of the field). In rich text the path ends in the destination and which link to it in the text it is (`tekst.7.1`). The package keeps it in step with every change of a page; `php artisan made-cms:links` builds it again from the strips of every page, deleted pages too. Run it once after the update that brought destinations, once after the update that made the links in rich text destinations, once after the update that made documents destinations, and after content was written without the CMS.
+`cms_link_usages` holds every place a destination is linked to: the page, the version (draft or published), the strip, the path of the field and the text the link has there (the text of a button or the words of a link in rich text, else the summary of its item or strip, else the label of the field). In rich text the path ends in the destination and which link to it in the text it is (`tekst.7.1`). The package keeps it in step with every change of a page; `php artisan made-cms:links` builds it again from the strips of every page, deleted pages too. Run it once after the update that brought destinations, once after the update that made the links in rich text destinations, once after the update that made documents and strips destinations, and after content was written without the CMS. It also gives every strip its anchor for good.
 
 ### Checking links
 
@@ -1624,7 +1633,7 @@ A page, a document, an email and a phone number need no request: a link to a pag
 
 ### The data-cms attributes
 
-- `data-cms-strip` with the id of the strip on the root element of every strip is required. It is the only dynamic value: the [edit shell](#edit-shell) finds the strip by it.
+- `data-cms-strip` with the id of the strip on the root element of every strip is required. With `id` set to its anchor it is the only dynamic value: the [edit shell](#edit-shell) finds the strip by it, and a [link to the strip](#links-to-a-strip) lands on the `id`.
 - `data-cms-field="kop"` on the element that shows a field, and `data-cms-items="knoppen"` on the element around a list, are optional and static. With them the editor sees a change on the site while typing, and clicking the field on the site opens it in the side panel. Without them the frame reloads after the draft is saved, at the same scroll position.
 
 The edit shell patches the element with `data-cms-field` in the page as it is, so the element has to hold the field the way the site prints it:

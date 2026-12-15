@@ -2,7 +2,7 @@
     The downloads of the workbench: every document is one direct child of data-cms-items, a link to the lasting link of
     the file with its own link text, else the description of the file, else its name, and its type and size.
 --}}
-<section data-cms-strip="{{ $strip->id }}">
+<section data-cms-strip="{{ $strip->id }}" id="{{ $strip->anchor }}">
     @if ($strip->kop)
         <h2 data-cms-field="kop">{{ $strip->kop }}</h2>
     @endif

@@ -129,6 +129,36 @@ it('links the selected words to a page, says where the link goes and shows it on
     $shell->assertNoJavaScriptErrors();
 });
 
+it('links the selected words to a strip on a page, which the site opens at its anchor', function (): void {
+    $this->join->update(['strips' => [storedStrip('hero', ['kop' => 'Lid worden'], id: 'a'), storedStrip('cards', ['kop' => 'Contributie'], id: 'b')]]);
+    $page = pageWithText('<p>Kom langs. Word nu lid.</p>');
+    $shell = textShell($page);
+
+    $shell->script(markFrame());
+    $shell->script(selectWords('lid'));
+    $shell->click('[data-path="tekst"] [data-command="link"]')
+        ->type('[data-slot="link-picker-page-search"]', 'Lid worden');
+
+    expect($shell->script(waitUntil("document.querySelectorAll('[data-slot=\"link-picker-pages\"] .linkrij').length === 1")))->toBeTrue();
+
+    $shell->click('[data-slot="link-picker-pages"] .linkrij');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-strip-list\"] [data-strip=\"b\"]') !== null")))->toBeTrue();
+
+    $shell->click('[data-slot="link-picker-strip-list"] [data-strip="b"]');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-name\"]').textContent === 'Lid worden › Kaarten'")))->toBeTrue();
+
+    $shell->click('[data-slot="link-picker-use"]');
+
+    expect($shell->script(linkLineSays('Lid worden › Kaarten', 'Strook op een pagina · /lid-worden#cards · Opent in hetzelfde tabblad.')))->toBeTrue()
+        ->and($shell->script(waitUntil(textOnSite()." === '<p>Kom langs. Word nu <a href=\"/lid-worden#cards\">lid</a>.</p>'")))->toBeTrue()
+        ->and($shell->script(waitUntil(savedAsDraft())))->toBeTrue()
+        ->and(draftText($page))->toBe('<p>Kom langs. Word nu <a data-cms-link="'.Link::query()->where('page_id', $this->join->id)->where('strip_id', 'b')->sole()->id.'">lid</a>.</p>');
+
+    $shell->assertNoJavaScriptErrors();
+});
+
 it('puts the title of the destination in the text when nothing is selected, also of an article', function (): void {
     $page = pageWithText('<p>Kom langs. Lees ook </p>');
     $shell = textShell($page);

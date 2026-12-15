@@ -1,5 +1,6 @@
 {{--
-    The hero strip of the workbench: data-cms-strip on the root is required, data-cms-field per field is optional.
+    The hero strip of the workbench: data-cms-strip on the root is required, data-cms-field per field is optional. The
+    anchor as the id on the root lets a link go to this strip.
     A field sits on the element that holds only its text; in data-cms-items every direct child is one item.
     A heading is printed as the element of its level, so its look hangs on a class, never on h2. The label and the
     heading have emphasis: the words between asterisks are an <em>.
@@ -8,7 +9,7 @@
     A button is {text, link} or null; <x-made-cms::link> prints the link with its target and rel.
     The breadcrumb comes from withPage(): the pages above, from the top down; the page itself is $page.
 --}}
-<section data-cms-strip="{{ $strip->id }}">
+<section data-cms-strip="{{ $strip->id }}" id="{{ $strip->anchor }}">
     @if ($strip->kruimelpad)
         <nav aria-label="Kruimelpad" class="kruimelpad">
             @foreach ($strip->kruimelpad as $schakel)

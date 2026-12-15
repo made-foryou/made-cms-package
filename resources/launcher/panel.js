@@ -234,6 +234,11 @@ function linkUrl(value) {
         return described.href;
     }
 
+    // Only the server knows the anchor of a strip and whether a visitor sees it.
+    if (isSet(value?.strip)) {
+        return undefined;
+    }
+
     if (isSet(value?.page)) {
         const page = pageOf(value.page);
 
@@ -1746,7 +1751,7 @@ function pageOf(id) {
 }
 
 function linkKey(value) {
-    return JSON.stringify(['page', 'url', 'email', 'subject', 'tel', 'file', 'link'].map((key) => value?.[key] ?? null));
+    return JSON.stringify(['page', 'strip', 'url', 'email', 'subject', 'tel', 'file', 'link'].map((key) => value?.[key] ?? null));
 }
 
 function hasLink(value) {
@@ -1819,7 +1824,8 @@ function linkDrawer(show) {
         } else if (isSet(value.link)) {
             show('page', words.gone ?? '', words.gone_sub ?? '', '');
         } else if (isSet(value.page)) {
-            show('page', linkText(value), pageOf(value.page)?.path ?? '', '');
+            // Only the server names a strip: until it answers, the button names its page.
+            show(isSet(value.strip) ? 'strip' : 'page', linkText(value), pageOf(value.page)?.path ?? '', '');
         } else if (isSet(value.file)) {
             // Only the server names a file: until it answers, the button says what it said of it before, if anything.
             show('file', linkText(value), '', '');
@@ -1828,7 +1834,7 @@ function linkDrawer(show) {
         }
     };
 
-    const answered = (described) => show(described.kind, described.button.title, described.button.sub ?? '', described.button.line ?? '');
+    const answered = (described) => show(described.icon ?? described.kind, described.button.title, described.button.sub ?? '', described.button.line ?? '');
 
     return {
         /* Draws a link of which the server said what it is. */
@@ -1941,11 +1947,11 @@ const RELS = ['nofollow', 'sponsored', 'ugc'];
 
 /*
  * The link an <a> in rich text holds, read as the server reads it (RichTextLinks): {link} for a destination that is
- * gone for good, {page}, {file} or {url}, also for an email and a phone number, with new_tab and rel where this place
- * differs. Null for an <a> that goes nowhere a link may go.
+ * gone for good, {page}, {page, strip}, {file} or {url}, also for an email and a phone number, with new_tab and rel
+ * where this place differs. Null for an <a> that goes nowhere a link may go.
  */
 function linkIn(anchor) {
-    const { cmsLink, cmsPage, cmsFile, cmsNewTab, cmsRel } = anchor.dataset;
+    const { cmsLink, cmsPage, cmsStripId, cmsFile, cmsNewTab, cmsRel } = anchor.dataset;
     const id = (text) => /^[0-9]+$/.test(text ?? '');
     const url = safeHref(anchor.getAttribute('href'));
     const target = () => {
@@ -1954,7 +1960,7 @@ function linkIn(anchor) {
         }
 
         if (id(cmsPage)) {
-            return { page: Number(cmsPage) };
+            return (cmsStripId ?? '') === '' ? { page: Number(cmsPage) } : { page: Number(cmsPage), strip: cmsStripId };
         }
 
         return id(cmsFile) ? { file: Number(cmsFile) } : { url };
@@ -1979,7 +1985,7 @@ function linkAttributes(link) {
         }
 
         if (isSet(link.page)) {
-            return { 'data-cms-page': String(link.page) };
+            return { 'data-cms-page': String(link.page), ...(typeof link.strip === 'string' ? { 'data-cms-strip-id': link.strip } : {}) };
         }
 
         return isSet(link.file) ? { 'data-cms-file': String(link.file) } : { href: link.url };

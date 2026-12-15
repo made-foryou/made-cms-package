@@ -4,7 +4,7 @@
     Every card is one direct child of data-cms-items; the fields in it name the field of the item.
     A heading renders nothing without a text, and its look hangs on a class, as the editor may change its level.
 --}}
-<section data-cms-strip="{{ $strip->id }}" data-kolommen="{{ $strip->kolommen }}">
+<section data-cms-strip="{{ $strip->id }}" id="{{ $strip->anchor }}" data-kolommen="{{ $strip->kolommen }}">
     <x-made-cms::heading :heading="$strip->kop" field="kop" class="kaarten__kop" />
 
     <ul data-cms-items="kaarten">

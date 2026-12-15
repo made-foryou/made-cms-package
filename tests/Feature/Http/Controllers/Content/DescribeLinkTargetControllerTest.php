@@ -99,8 +99,13 @@ it('names a strip on a page with the page and the strip, the address with its an
             ['id' => 'h', 'label' => 'Kaarten (verborgen)', 'anchor' => 'cards-2'],
             ['id' => 'n', 'label' => 'Kaarten (concept)', 'anchor' => 'cards-3'],
         ])
+        ->and($answer['strips_title'])->toBe('Naar een plek op Lid worden')
+        ->and($answer['icon'])->toBe('strip')
         ->and(describeTarget($page, ['page' => $target->id])['strips'])->toHaveCount(4)
-        ->and(describeTarget($page, ['url' => 'https://elsewhere.example'])['strips'])->toBe([]);
+        ->and(describeTarget($page, ['page' => $target->id])['icon'])->toBe('page')
+        ->and(describeTarget($page, ['page' => Page::factory()->create()->id])['strips_title'])->toBeNull()
+        ->and(describeTarget($page, ['url' => 'https://elsewhere.example'])['strips'])->toBe([])
+        ->and(describeTarget($page, ['url' => 'https://elsewhere.example'])['strips_title'])->toBeNull();
 });
 
 it('says a strip is a draft, hidden or gone, and names a strip of an article', function (): void {

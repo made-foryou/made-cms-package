@@ -2,7 +2,7 @@
     The newest articles, as many as the strip asks for, each with its photo, date, title and a link (Http\Site\Article,
     from with()). The list is no field: an editor changes the articles on the screen of the news, not here.
 --}}
-<section data-cms-strip="{{ $strip->id }}" class="laatste-nieuws">
+<section data-cms-strip="{{ $strip->id }}" id="{{ $strip->anchor }}" class="laatste-nieuws">
     <x-made-cms::heading :heading="$strip->kop" field="kop" />
 
     @if ($strip->berichten === [])

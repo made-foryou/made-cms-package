@@ -89,6 +89,20 @@ it('warns the developer about a strip whose view has no data-cms-strip on its ro
         ->assertNoJavaScriptErrors();
 });
 
+it('warns the developer once about a strip whose view has not its anchor as an id', function (): void {
+    $shell = visit('/made-cms/pages/'.$this->page->id.'/edit');
+
+    expect($shell->script(waitUntil(outlines().'.length === 2')))->toBeTrue();
+
+    $shell->script("() => { window.waarschuwingen = []; console.warn = (message) => window.waarschuwingen.push(String(message)); const strip = document.querySelector('.bewerkframe').contentDocument.getElementById('cards'); strip.removeAttribute('id'); strip.setAttribute('data-cms-strip', 'cards'); }");
+
+    expect($shell->script(waitUntil("window.waarschuwingen.some((message) => message.includes('cards') && message.includes('id=\"cards\"'))")))->toBeTrue()
+        ->and($shell->script("() => window.waarschuwingen.filter((message) => message.includes('hero')).length"))->toBe(0)
+        ->and($shell->script('() => '.outlines().'.length'))->toBe(2);
+
+    $shell->assertNoJavaScriptErrors();
+});
+
 it('outlines a strip that the site renders after the page has loaded', function (): void {
     $shell = visit('/made-cms/pages/'.$this->page->id.'/edit');
 

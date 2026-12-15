@@ -44,6 +44,7 @@ final class LinkTargetResponse
         return self::json([
             'target' => $description->target->fields(),
             'kind' => self::kindOf($description),
+            'icon' => $description->target->kind === LinkKind::Strip ? 'strip' : self::kindOf($description),
             'href' => $description->href,
             'button' => [
                 'title' => self::titleOf($description),
@@ -58,6 +59,9 @@ final class LinkTargetResponse
             'check' => self::checkOf($description),
             'elsewhere' => self::elsewhereOf($description),
             'strips' => self::stripsOf($description),
+            'strips_title' => $description->strips === [] || $description->page === null
+                ? null
+                : self::text('strips.title', ['page' => Emphasis::plain($description->page->title)]),
         ]);
     }
 

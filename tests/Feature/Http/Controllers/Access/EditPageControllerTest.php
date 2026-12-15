@@ -352,7 +352,8 @@ it('hands the strips of the working copy and the texts to the script', function 
         ->and($config['texts'])->toMatchArray([
             'position' => 'Strook :n van :m',
             'unknown' => 'Strook',
-        ])->and($config['texts']['missing'])->toContain('data-cms-strip=":id"');
+        ])->and($config['texts']['missing'])->toContain('data-cms-strip=":id"')
+        ->and($config['texts']['missing_anchor'])->toContain('id=":anchor"');
 });
 
 it('hands the opbouw the catalogue of strip types, sorted by name, and the address to add a strip', function (): void {

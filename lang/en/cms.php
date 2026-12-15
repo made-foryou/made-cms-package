@@ -269,6 +269,9 @@ return [
             'page_search_hint' => 'Search by name or address.',
             'article_search' => 'Find an article',
             'article_search_hint' => 'Search by title or address. The newest comes first.',
+            'strips_optional' => 'optional',
+            'strips_top' => 'Top of the page',
+            'strips_hint' => 'A strip as the destination follows the strip, also when it moves or gets another name. Visitors land right on it.',
             'files' => 'Documents in Media',
             'file_search' => 'Find a document',
             'file_search_hint' => 'Search by name. The newest comes first.',
@@ -383,6 +386,7 @@ return [
             'more' => '{1}and on 1 other page|[2,*]and on :count other pages',
             // The strips of the page to choose from under "To a place on …".
             'strips' => [
+                'title' => 'To a place on :page',
                 'name' => ':label · :summary',
                 'draft' => ':name (draft)',
                 'hidden' => ':name (hidden)',
@@ -467,6 +471,7 @@ return [
         'fields' => '{0} No fields|{1} :count field|[2,*] :count fields',
         'unknown' => 'Strip',
         'missing' => 'Made CMS: strip :id (:type) is on the page, but the site shows no element with data-cms-strip=":id". Put that attribute on the root of the view of this strip type, or editors cannot choose the strip.',
+        'missing_anchor' => 'Made CMS: strip :id (:type) has no element with id=":anchor" on the site. Put the anchor of the strip as the id on the root of the view of this strip type, or a link to this strip lands at the top of the page.',
         'counts' => [
             'strips' => '{0} No strips yet|{1} 1 strip|[2,*] :count strips',
             'hidden' => ':count hidden',

@@ -327,6 +327,18 @@ it('uploads a document in the picker into the folder opened last and chooses it 
         ->and($media->refresh()->alt)->toBe('Inschrijfformulier 2026')
         ->and($shell->script("() => document.querySelector('[data-link-picker] [data-upload]').dataset.moment"))->toBe('rest');
 
+    // Opened again, the picker shows the document chosen and the list, the upload field folded away.
+    $shell->click('[data-path="kaarten.0.link"] .linkknop');
+
+    expect($shell->script(linkPickerShows('file')))->toBeTrue()
+        ->and($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-files\"] .linkrij[aria-pressed=\"true\"] [data-slot=\"link-picker-file-name\"]')?.textContent === 'inschrijfformulier.pdf'")))->toBeTrue()
+        ->and($shell->script("() => document.querySelector('[data-slot=\"link-picker-upload\"]').hidden"))->toBeTrue();
+
+    $shell->assertAttribute('[data-slot="link-picker-file-upload"]', 'aria-expanded', 'false')
+        ->keys('[data-slot="link-picker-file-search"]', 'Escape');
+
+    expect($shell->script(waitUntil("! document.querySelector('[data-link-picker]').open")))->toBeTrue();
+
     $shell->click('[data-slot="done"]');
 
     expect($shell->script(waitUntil(savedAsDraft())))->toBeTrue()

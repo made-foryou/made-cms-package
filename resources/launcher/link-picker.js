@@ -620,6 +620,10 @@ function picker(dialog) {
         filesFor = null;
         chosenFile = target?.file ?? null;
 
+        if (ui.upload) {
+            showUpload(false);
+        }
+
         const page = target?.page ?? null;
         const inTree = page !== null && (request.pages ?? []).some((candidate) => String(candidate.id) === String(page));
         const article = known ? known.kind === 'article' : page !== null && ! inTree;

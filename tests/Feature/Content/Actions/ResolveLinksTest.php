@@ -6,6 +6,9 @@ use Made\CmsPackage\Content\Actions\ResolveLinks;
 use Made\CmsPackage\Content\Data\LinkReplacement;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Strips\StripTypes;
+use Made\CmsPackage\Tests\Fixtures\Strips\Questions;
+use Made\CmsPackage\Tests\Fixtures\Strips\Valid\Hero;
 
 beforeEach(function (): void {
     config(['app.url' => 'https://ttvmerwestad.nl']);
@@ -84,4 +87,44 @@ it('leaves a strip whose type left the catalogue as it is when it replaces a des
     ResolveLinks::run($page, new LinkReplacement($from, $to));
 
     expect($page->isDirty())->toBeFalse();
+});
+
+it('makes every link in a text a destination, in both versions and in a list, and leaves the words around it alone', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Hero, new Questions]));
+    $target = Page::factory()->published()->at('/over-ons')->create();
+    $page = Page::factory()->published()
+        ->withStrips([storedStrip('hero', ['tekst' => '<p>Lees <a href="/over-ons">wie <em>we</em> zijn</a> of <a href="https://www.nttb.nl">de bond</a>.</p>'], id: 'a')])
+        ->withDraft([storedStrip('vragen', ['vragen' => [['id' => 'v1', 'vraag' => 'Wie?', 'antwoord' => "<p><a data-cms-page=\"{$target->id}\" data-cms-new-tab=\"true\" data-cms-rel=\"\">Over ons</a></p>"]]], id: 'b')])
+        ->create();
+
+    ResolveLinks::run($page);
+
+    $about = Link::query()->where('page_id', $target->id)->sole();
+    $bond = Link::query()->where('url', 'https://www.nttb.nl')->sole();
+
+    expect($page->strips[0]['values']['tekst'])->toBe("<p>Lees <a data-cms-link=\"{$about->id}\">wie <em>we</em> zijn</a> of <a data-cms-link=\"{$bond->id}\">de bond</a>.</p>")
+        ->and($page->draft_strips[0]['values']['vragen'][0]['antwoord'])->toBe("<p><a data-cms-link=\"{$about->id}\" data-cms-new-tab=\"true\">Over ons</a></p>");
+});
+
+it('leaves a text as it is when none of its links can be a destination', function (): void {
+    $link = Link::factory()->create();
+    $page = Page::factory()->published()->withStrips([storedStrip('hero', [
+        'tekst' => "<p class=\"intro\"><a data-cms-link=\"{$link->id}\">Een</a> <a href=\"lid-worden\">Twee</a> <a name=\"top\">Drie</a></p>",
+    ], id: 'a')])->create();
+
+    ResolveLinks::run($page);
+
+    expect($page->isDirty())->toBeFalse();
+});
+
+it('replaces a destination in a text by another', function (): void {
+    $from = Link::factory()->create(['new_tab' => true])->refresh();
+    $to = Link::factory()->create(['new_tab' => false])->refresh();
+    $page = Page::factory()->published()->withStrips([storedStrip('hero', [
+        'tekst' => "<p><a data-cms-link=\"{$from->id}\">Een</a> <a data-cms-link=\"{$to->id}\">Twee</a></p>",
+    ], id: 'a')])->create();
+
+    ResolveLinks::run($page, new LinkReplacement($from, $to));
+
+    expect($page->strips[0]['values']['tekst'])->toBe("<p><a data-cms-link=\"{$to->id}\" data-cms-new-tab=\"true\">Een</a> <a data-cms-link=\"{$to->id}\">Twee</a></p>");
 });

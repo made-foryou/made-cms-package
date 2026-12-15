@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Made\CmsPackage\Content\Actions\RenderStrips;
 use Made\CmsPackage\Content\Actions\ResolveLinks;
 use Made\CmsPackage\Content\Actions\SyncLinkUsage;
 use Made\CmsPackage\Content\Enums\LinkTextSource;
@@ -11,6 +12,8 @@ use Made\CmsPackage\Content\Models\LinkUsage;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Columns;
+use Made\CmsPackage\Tests\Fixtures\Strips\Questions;
+use Made\CmsPackage\Tests\Fixtures\Strips\Valid\Hero;
 use Made\CmsPackage\Tests\Fixtures\Strips\Valid\Nested\Cards;
 
 beforeEach(function (): void {
@@ -110,4 +113,76 @@ it('keeps a row for a link to the address of an article, as a link to that artic
     $link = Link::query()->where('page_id', $article->id)->sole();
 
     expect(linkUsagesOf($page))->toBe([[UsageVersion::Published, 'a', 'actie.link', $link->id, 'Open dag', LinkTextSource::Button, false]]);
+});
+
+it('keeps a row for every link in a text, with its words', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Hero, new Questions]));
+    [$bond, $about] = Link::factory()->count(2)->create()->all();
+    $page = Page::factory()->published()
+        ->withStrips([storedStrip('hero', ['tekst' => "<p>Lees <a data-cms-link=\"{$about->id}\">wie <em>we</em> zijn</a>, <a data-cms-link=\"{$bond->id}\" data-cms-rel=\"nofollow\">de bond</a> of <a data-cms-link=\"{$about->id}\">".str_repeat('lang ', 60).'</a></p>'], id: 'a')])
+        ->withDraft([storedStrip('vragen', ['vragen' => [['id' => 'v1', 'vraag' => 'Wie?', 'antwoord' => "<p><a data-cms-link=\"{$bond->id}\">Bond</a> <a href=\"lid-worden\">Lid</a></p>"]]], id: 'b')])
+        ->create();
+
+    SyncLinkUsage::run($page);
+
+    expect(linkUsagesOf($page))->toEqualCanonicalizing([
+        [UsageVersion::Draft, 'b', "vragen.v1.antwoord.{$bond->id}.1", $bond->id, 'Bond', LinkTextSource::Text, false],
+        [UsageVersion::Published, 'a', "tekst.{$about->id}.1", $about->id, 'wie we zijn', LinkTextSource::Text, false],
+        [UsageVersion::Published, 'a', "tekst.{$about->id}.2", $about->id, mb_substr(str_repeat('lang ', 60), 0, 255), LinkTextSource::Text, false],
+        [UsageVersion::Published, 'a', "tekst.{$bond->id}.1", $bond->id, 'de bond', LinkTextSource::Text, true],
+    ]);
+});
+
+it('keeps the rows of the other links in a text when one comes before them', function (): void {
+    [$bond, $about] = Link::factory()->count(2)->create()->all();
+    $page = Page::factory()->published()->withStrips([storedStrip('hero', ['tekst' => "<p><a data-cms-link=\"{$about->id}\">Over ons</a></p>"], id: 'a')])->create();
+    SyncLinkUsage::run($page);
+    $kept = LinkUsage::query()->onPage($page)->sole();
+
+    $page->strips = [storedStrip('hero', ['tekst' => "<p><a data-cms-link=\"{$bond->id}\">Bond</a> <a data-cms-link=\"{$about->id}\">Over ons</a></p>"], id: 'a')];
+    SyncLinkUsage::run($page);
+
+    expect(LinkUsage::query()->onPage($page)->count())->toBe(2)
+        ->and(LinkUsage::query()->ofLink($about)->sole()->id)->toBe($kept->id);
+});
+
+it('keeps the links in a text of a strip whose type left the catalogue, as the text holds them', function (): void {
+    [$bond, $about] = Link::factory()->count(2)->create()->all();
+    $page = Page::factory()->published()->withStrips([
+        storedStrip('hero', ['tekst' => "<p><a data-cms-link=\"{$bond->id}\">Bond</a></p>"], id: 'a'),
+        storedStrip('hero', ['tekst' => "<p><a data-cms-link=\"{$bond->id}\">Bond</a></p>"], id: 'b'),
+    ])->create();
+    SyncLinkUsage::run($page);
+
+    $page->strips = [
+        storedStrip('hero', ['tekst' => "<p><a data-cms-link=\"{$about->id}\">Over ons</a> <a data-cms-link=\"{$bond->id}\">De bond</a></p>"], id: 'a'),
+        storedStrip('hero', ['tekst' => null], id: 'b'),
+    ];
+    app()->instance(StripTypes::class, new StripTypes([new Cards]));
+    SyncLinkUsage::run($page);
+
+    expect(linkUsagesOf($page))->toEqualCanonicalizing([
+        [UsageVersion::Published, 'a', "tekst.{$about->id}.1", $about->id, 'Over ons', LinkTextSource::Text, false],
+        [UsageVersion::Published, 'a', "tekst.{$bond->id}.1", $bond->id, 'De bond', LinkTextSource::Text, false],
+    ]);
+});
+
+it('keeps a row for a link in a text to the address of an article, which follows the article to a new address', function (): void {
+    $news = Page::factory()->at('/nieuws')->published()->create();
+    $article = Page::factory()->article($news)->published()->at('/nieuws/open-dag')->create();
+    $page = Page::factory()->published()
+        ->withStrips([storedStrip('hero', ['tekst' => '<p>Kom naar de <a href="/nieuws/open-dag">open dag</a>!</p>'], id: 'a')])
+        ->create();
+
+    ResolveLinks::run($page);
+    $page->save();
+    SyncLinkUsage::run($page);
+
+    $link = Link::query()->where('page_id', $article->id)->sole();
+
+    expect(linkUsagesOf($page))->toBe([[UsageVersion::Published, 'a', "tekst.{$link->id}.1", $link->id, 'open dag', LinkTextSource::Text, false]]);
+
+    $article->route?->update(['path' => '/nieuws/open-dag-2027']);
+
+    expect(RenderStrips::run($page)->strips[0]->tekst)->toBe('<p>Kom naar de <a href="/nieuws/open-dag-2027">open dag</a>!</p>');
 });

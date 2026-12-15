@@ -9,6 +9,7 @@ use Made\CmsPackage\Content\Actions\ReplaceMedia;
 use Made\CmsPackage\Content\Actions\UploadMedia;
 use Made\CmsPackage\Content\Data\EditMode;
 use Made\CmsPackage\Content\Data\UploadedMedia;
+use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
@@ -18,8 +19,10 @@ use Made\CmsPackage\Tests\Fixtures\Strips\Columns;
 use Made\CmsPackage\Tests\Fixtures\Strips\Downloads;
 use Made\CmsPackage\Tests\Fixtures\Strips\Membership;
 use Made\CmsPackage\Tests\Fixtures\Strips\Poster;
+use Made\CmsPackage\Tests\Fixtures\Strips\Questions;
 use Made\CmsPackage\Tests\Fixtures\Strips\Teaser;
 use Made\CmsPackage\Tests\Fixtures\Strips\Trail;
+use Made\CmsPackage\Tests\Fixtures\Strips\Valid\Hero;
 
 beforeEach(function (): void {
     useStripTypes();
@@ -177,7 +180,7 @@ it('renders no script that reached the draft without the package in the edit mod
         ->withDraft([storedStrip('hero', ['tekst' => '<p>Concept</p><script>alert(1)</script><a href="javascript:alert(1)">klik</a>'], id: 'a')])
         ->create();
 
-    expect(RenderStrips::run($page)->strips[0]->tekst)->toBe('<p>Concept</p><a>klik</a>');
+    expect(RenderStrips::run($page)->strips[0]->tekst)->toBe('<p>Concept</p>klik');
 });
 
 it('keeps the id and type of a strip when the extra data of the site uses those names', function (): void {
@@ -438,4 +441,30 @@ it('renders a field a choice hides as empty, without looking up its file', funct
         ->and($strip->kolom_3)->toBeNull()
         ->and($strip->foto_3)->toBeNull()
         ->and($strip->knoppen)->toBe([]);
+});
+
+it('renders a link in a text as its current address, as its words once a visitor cannot open it, with one query for the destinations', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Hero, new Questions]));
+    config(['app.url' => 'https://site.example']);
+    $target = Page::factory()->published()->at('/over-ons')->create();
+    $about = Link::factory()->toPage($target)->create();
+    $bond = Link::factory()->create(['url' => 'https://example.org', 'new_tab' => true]);
+    $page = Page::factory()->published()->withStrips([
+        storedStrip('hero', ['tekst' => "<p><a data-cms-link=\"{$about->id}\">Wij</a> en <a data-cms-link=\"{$bond->id}\">de bond</a></p>"], id: 'a'),
+        storedStrip('vragen', ['vragen' => [['id' => 'v1', 'vraag' => 'Wie?', 'antwoord' => "<p><a data-cms-page=\"{$target->id}\">Nog niet omgezet</a></p>"]]], id: 'b'),
+    ])->create();
+
+    DB::enableQueryLog();
+    $strips = RenderStrips::run($page)->strips;
+    $destinations = array_filter(DB::getQueryLog(), static fn (array $query): bool => str_contains($query['query'], quoted('cms_links')));
+    DB::disableQueryLog();
+
+    expect($destinations)->toHaveCount(1)
+        ->and($strips[0]->tekst)->toBe('<p><a href="/over-ons">Wij</a> en <a href="https://example.org" target="_blank" rel="noopener">de bond</a></p>')
+        ->and($strips[1]->vragen[0]['antwoord'])->toBe('<p><a href="/over-ons">Nog niet omgezet</a></p>');
+
+    $target->update(['status' => PageStatus::Draft]);
+
+    expect(RenderStrips::run($page)->strips[0]->tekst)->toStartWith('<p>Wij en <a')
+        ->and(RenderStrips::run($page)->strips[1]->vragen[0]['antwoord'])->toBe('<p>Nog niet omgezet</p>');
 });

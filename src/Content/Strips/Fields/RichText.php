@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Content\Strips\Fields;
 
+use Closure;
+use Dom\Element;
 use Made\CmsPackage\Content\Data\LinkDestinations;
 use Made\CmsPackage\Content\Data\MediaFiles;
+use Made\CmsPackage\Content\Strips\RichTextLinks;
 use Made\CmsPackage\Content\Strips\RichTextParser;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerAction;
@@ -19,6 +22,9 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
  * markup outside the set (divs, spans, tables it does not take …) loses its tags but keeps its text; everything else,
  * such as scripts, styles and embeds, disappears with its content. A heading becomes a sub-heading it takes, or else a
  * paragraph, with its words (headingMap()). A table it takes has the one shape RichTextParser gives it.
+ *
+ * A link in it is a link like that of a link field: a destination of the site once the page is saved, which a visitor
+ * gets with its address and how it opens (RichTextLinks).
  */
 final class RichText extends Field
 {
@@ -55,11 +61,17 @@ final class RichText extends Field
     private const string ENDS_BLOCK = '/<(?:\/?(?:p|li|ul|ol|h[1-6])|br)\b[^>]*>/i';
 
     /**
-     * One sanitizer per combination of tables and sub-heading levels, each made once.
-     *
-     * @var array<string, HtmlSanitizer>
+     * A cleaned link without a destination: the sanitizer refused its address, such as javascript: …
      */
-    private static array $sanitizers = [];
+    private const string LINK_TO_NOWHERE = '~<a\b(?![^>]*\s(?:href|data-cms-link|data-cms-page)=)[^>]*>(.*?)</a>~s';
+
+    /**
+     * What a sanitizer lets through, per combination of tables, sub-heading levels and attributes of a link, each made
+     * once.
+     *
+     * @var array<string, HtmlSanitizerConfig>
+     */
+    private static array $configs = [];
 
     private bool $tables = false;
 
@@ -233,26 +245,74 @@ final class RichText extends Field
 
     public function rules(string $path): array
     {
-        return [$path => [$this->presence(), 'string', 'max:'.self::MAX_LENGTH]];
+        return [$path => [$this->presence(), 'string', 'max:'.self::MAX_LENGTH, self::destinations()]];
     }
 
     public function normalize(mixed $value): mixed
     {
-        if (! is_string($value)) {
-            return $value;
-        }
-
-        return $this->sanitizer()->sanitize($value);
+        return is_string($value)
+            ? $this->clean($value, RichTextLinks::STORED, RichTextLinks::mapped(static fn (array $link): array => $link))
+            : $value;
     }
 
     /**
      * The stored HTML cleaned once more, because not every value passed normalize(): a seeder or an import writes the
      * strips directly, a field may have been another type before, and a default is never stored. A value that is not
-     * a string renders as nothing. Cleaning stays the last step of rendering, also when links get their address here.
+     * a string renders as nothing. Cleaning stays the last step of rendering, also of the address of a link.
      */
     public function render(mixed $value, ?MediaFiles $media = null, ?LinkDestinations $links = null): ?string
     {
-        return is_string($value) ? $this->sanitizer()->sanitize($value) : null;
+        return is_string($value) ? $this->clean($value, RichTextLinks::RENDERED, RichTextLinks::rendered($links)) : null;
+    }
+
+    public function linkPlaces(mixed $value, string $path, ?string $summary): array
+    {
+        return is_string($value) ? RichTextLinks::places($value, $path) : [];
+    }
+
+    /**
+     * The text stays as it is when the map changes none of its links. Otherwise it comes back cleaned with everything
+     * any rich text takes, also the tables and sub-headings this field does not: the links of every strip of a page
+     * change together, and that may not cost a text more than its links.
+     */
+    public function mapLinks(mixed $value, Closure $map): mixed
+    {
+        if (! is_string($value) || ! RichTextLinks::mayHold($value)) {
+            return $value;
+        }
+
+        $changed = false;
+        $mapped = $this->tables()->headings(self::LEVELS)->clean($value, RichTextLinks::STORED, RichTextLinks::mapped(
+            static function (array $link) use ($map, &$changed): array {
+                $given = $map($link);
+                $changed = $changed || $given !== $link;
+
+                return $given;
+            },
+        ));
+
+        return $changed ? $mapped : $value;
+    }
+
+    /**
+     * The rule that wants every page and destination a link in the text goes to to be there, as a link field does. An
+     * address is never refused here: what no link can hold is cleaned away.
+     */
+    private static function destinations(): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail): void {
+            $links = is_string($value) ? array_column(RichTextLinks::in($value), 'value') : [];
+            $refused = false;
+
+            foreach (array_unique($links, SORT_REGULAR) as $link) {
+                if (! $refused && ! isset($link['url'])) {
+                    Link::target()($attribute, $link, static function (string $message) use ($fail, &$refused): void {
+                        $refused = true;
+                        $fail($message);
+                    });
+                }
+            }
+        };
     }
 
     /**
@@ -263,13 +323,28 @@ final class RichText extends Field
         return $this->tables ? (string) preg_replace('/<table\b.*?<\/table\s*>/is', $separator, $html) : $html;
     }
 
-    private function sanitizer(): HtmlSanitizer
+    /**
+     * @param  list<string>  $attributes  the attributes a link may have
+     * @param  Closure(Element): (array<string, string>|null)  $links  what RichTextLinks makes of a link
+     */
+    private function clean(string $html, array $attributes, Closure $links): string
+    {
+        $parser = new RichTextParser($this->tables, [...self::KEEP_TEXT_OF, 'a', 'em', 'strong'], $this->headingMap(), $links);
+        $cleaned = (new HtmlSanitizer($this->config($attributes), $parser))->sanitize($html);
+
+        return preg_replace(self::LINK_TO_NOWHERE, '$1', $cleaned) ?? $cleaned;
+    }
+
+    /**
+     * @param  list<string>  $attributes
+     */
+    private function config(array $attributes): HtmlSanitizerConfig
     {
         $levels = $this->levels();
-        $key = ($this->tables ? 'tables' : 'text').':'.implode(',', $levels);
+        $key = implode(':', [$this->tables ? 'tables' : 'text', implode(',', $levels), implode(',', $attributes)]);
 
-        if (array_key_exists($key, self::$sanitizers)) {
-            return self::$sanitizers[$key];
+        if (array_key_exists($key, self::$configs)) {
+            return self::$configs[$key];
         }
 
         // Blocking an element it allows would undo allowing it.
@@ -283,7 +358,7 @@ final class RichText extends Field
             ->allowElement('ul')
             ->allowElement('ol')
             ->allowElement('li')
-            ->allowElement('a', ['href'])
+            ->allowElement('a', $attributes)
             ->allowLinkSchemes(['http', 'https', 'mailto', 'tel'])
             ->allowRelativeLinks()
             // The validation limits the length. Cleaning makes a text longer (' becomes &#039;), so a limit here
@@ -300,8 +375,6 @@ final class RichText extends Field
             $config = $config->allowElement($element);
         }
 
-        $parser = new RichTextParser($this->tables, [...self::KEEP_TEXT_OF, 'a', 'em', 'strong'], $this->headingMap());
-
-        return self::$sanitizers[$key] = new HtmlSanitizer($config, $parser);
+        return self::$configs[$key] = $config;
     }
 }

@@ -76,7 +76,7 @@ it('describes rich text cleaned, also when it reached the database without the p
         storedStrip('hero', ['tekst' => '<p>Welkom</p><img src="x" onerror="alert(1)"><a href="javascript:alert(1)">klik</a>'], id: 'a'),
     ])->create();
 
-    expect(DescribeStrip::run($page, 'a')->values['tekst'])->toBe('<p>Welkom</p><a>klik</a>');
+    expect(DescribeStrip::run($page, 'a')->values['tekst'])->toBe('<p>Welkom</p>klik');
 });
 
 it('tells which rich text takes tables, also in an item of a list', function (): void {
@@ -229,4 +229,19 @@ it('tells which fields show for a choice, and gives a field the choice hides as 
         'kolom_2' => ['field' => 'aantal', 'values' => ['2', '3']],
         'kolom_3' => ['field' => 'aantal', 'values' => ['3']],
     ])->and($strip->values)->toMatchArray(['kolom_2' => '<p>Twee</p>', 'kolom_3' => null]);
+});
+
+it('gives the links in a text as the side panel sends them, and a link to a page that is gone as it is', function (): void {
+    config(['app.url' => 'https://site.example']);
+    $target = Page::factory()->at('/over-ons')->create();
+    $gone = Page::factory()->create();
+    $about = Link::factory()->toPage($target)->create();
+    $email = ResolveLink::run(LinkTarget::from(['email' => 'info@example.org', 'subject' => 'Lid worden']) ?? throw new LogicException);
+    $lost = Link::factory()->toPage($gone)->create();
+    $gone->forceDelete();
+    $page = Page::factory()->withDraft([storedStrip('hero', ['tekst' => "<p><a data-cms-link=\"{$about->id}\" data-cms-new-tab=\"true\">Over ons</a> "
+        ."<a data-cms-link=\"{$email?->id}\">Mail</a> <a data-cms-link=\"{$lost->id}\">Weg</a> <a href=\"/oud\">Oud</a></p>"], id: 'a')])->create();
+
+    expect(html_entity_decode((string) DescribeStrip::run($page, 'a')->values['tekst']))->toBe("<p><a data-cms-page=\"{$target->id}\" data-cms-new-tab=\"true\">Over ons</a> "
+        ."<a href=\"mailto:info@example.org?subject=Lid%20worden\">Mail</a> <a data-cms-link=\"{$lost->id}\">Weg</a> <a href=\"/oud\">Oud</a></p>");
 });

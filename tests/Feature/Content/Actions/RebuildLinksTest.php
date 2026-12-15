@@ -42,3 +42,19 @@ it('changes nothing the second time', function (): void {
     expect(RebuildLinks::run())->toEqual(new RebuiltLinks(pages: 2, converted: 0, places: 1))
         ->and(LinkUsage::query()->orderBy('id')->get()->toArray())->toBe($rows);
 });
+
+it('makes the links in a text destinations, and changes nothing the second time', function (): void {
+    $target = Page::factory()->published()->at('/over-ons')->create();
+    $page = Page::factory()->published()->withStrips([storedStrip('hero', [
+        'tekst' => '<p>Jan &amp; <a href="/over-ons">wij</a> zijn \'thuis\' bij <a href="lid-worden">ons</a>.</p>',
+    ], id: 'a')])->create();
+
+    expect(RebuildLinks::run())->toEqual(new RebuiltLinks(pages: 2, converted: 1, places: 1));
+
+    $stored = $page->refresh()->strips;
+    $about = Link::query()->where('page_id', $target->id)->sole();
+
+    expect($stored[0]['values']['tekst'])->toBe("<p>Jan &amp; <a data-cms-link=\"{$about->id}\">wij</a> zijn &#039;thuis&#039; bij <a href=\"lid-worden\">ons</a>.</p>")
+        ->and(RebuildLinks::run())->toEqual(new RebuiltLinks(pages: 2, converted: 0, places: 1))
+        ->and($page->refresh()->strips)->toBe($stored);
+});

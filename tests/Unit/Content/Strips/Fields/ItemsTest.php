@@ -6,6 +6,7 @@ use Made\CmsPackage\Content\Strips\Fields\Choice;
 use Made\CmsPackage\Content\Strips\Fields\Heading;
 use Made\CmsPackage\Content\Strips\Fields\Items;
 use Made\CmsPackage\Content\Strips\Fields\Link;
+use Made\CmsPackage\Content\Strips\Fields\LongText;
 use Made\CmsPackage\Content\Strips\Fields\RichText;
 use Made\CmsPackage\Content\Strips\Fields\Text;
 
@@ -26,17 +27,17 @@ it('holds the fields of every item and its limits', function (): void {
 });
 
 it('validates the list, every item, its id and the fields in an item', function (): void {
-    $rules = Items::make('kaarten', [Text::make('titel')->required(), RichText::make('tekst')])
+    $rules = Items::make('kaarten', [Text::make('titel')->required(), LongText::make('intro')])
         ->min(1)
         ->max(6)
         ->rules('kaarten');
 
     expect($rules)->toBe([
         'kaarten' => ['nullable', 'array', 'list', 'min:1', 'max:6'],
-        'kaarten.*' => ['array:id,titel,tekst'],
+        'kaarten.*' => ['array:id,titel,intro'],
         'kaarten.*.id' => ['nullable', 'uuid'],
         'kaarten.*.titel' => ['required', 'string', 'max:255'],
-        'kaarten.*.tekst' => ['nullable', 'string', 'max:65535'],
+        'kaarten.*.intro' => ['nullable', 'string', 'max:65535'],
     ]);
 });
 

@@ -7,8 +7,10 @@ use Made\CmsPackage\Content\Strips\RichTextParser;
 use Made\CmsPackage\Tests\Fixtures\Strips\InlineStripType;
 
 it('validates the html as a long string', function (): void {
-    expect(RichText::make('tekst')->required()->rules('tekst'))
-        ->toBe(['tekst' => ['required', 'string', 'max:65535']]);
+    $rules = RichText::make('tekst')->required()->rules('tekst')['tekst'];
+
+    expect(array_slice($rules, 0, 3))->toBe(['required', 'string', 'max:65535'])
+        ->and($rules[3])->toBeInstanceOf(Closure::class);
 });
 
 it('keeps the allowed markup', function (): void {
@@ -275,7 +277,7 @@ it('removes scripts, styles and embeds with their content', function (): void {
 
 it('removes attributes and unsafe links', function (): void {
     expect(RichText::make('tekst')->normalize('<p class="x" onclick="evil()">Hallo</p><a href="javascript:alert(1)" target="_blank">klik</a>'))
-        ->toBe('<p>Hallo</p><a>klik</a>');
+        ->toBe('<p>Hallo</p>klik');
 });
 
 it('keeps long texts whole', function (): void {
@@ -293,7 +295,9 @@ it('renders a stored value cleaned, also one that never passed normalize()', fun
 })->with([
     'a script' => ['<p>Hallo</p><script>alert(1)</script>', '<p>Hallo</p>'],
     'event attributes' => ['<p onerror="alert(1)">Hallo</p><img src="x" onerror="alert(1)">', '<p>Hallo</p>'],
-    'a javascript link' => ['<a href="javascript:alert(1)">klik</a>', '<a>klik</a>'],
+    'a javascript link' => ['<a href="javascript:alert(1)">klik</a>', 'klik'],
+    'a javascript link behind a tab' => ["<a href=\"java\tscript:alert(1)\">klik</a>", 'klik'],
+    'a link without an address' => ['<p><a name="top">Over <strong>ons</strong></a></p>', '<p>Over <strong>ons</strong></p>'],
     'the plain text of a field that used to be a text' => ['1 < 2 & 3 > 2', '1 &lt; 2 &amp; 3 &gt; 2'],
 ]);
 
@@ -301,8 +305,7 @@ it('renders a cleaned value as it is stored', function (): void {
     $field = RichText::make('tekst');
     $stored = $field->normalize('<p>Bij <strong>TTV</strong> draait het om <em>sport</em>.</p>'
         .'<ul><li>Een</li></ul><ol><li>Twee</li></ol>'
-        .'<p><a href="https://example.com">extern</a> <a href="/lid-worden">intern</a> '
-        .'<a href="mailto:info@example.com">mail</a> <a href="tel:0612345678">bel</a></p>');
+        .'<p><a href="/lid-worden">intern</a> <a href="mailto:info@example.com">mail</a> <a href="tel:0612345678">bel</a></p>');
 
     expect($field->render($stored))->toBe($stored);
 });
@@ -340,8 +343,8 @@ it('removes the address of a link to another site that looks like an address on 
     $field = RichText::make('tekst');
     $html = '<p><a href="'.$href.'">klik</a> <a href="/lid-worden">lid worden</a></p>';
 
-    expect($field->normalize($html))->toBe('<p><a>klik</a> <a href="/lid-worden">lid worden</a></p>')
-        ->and($field->render($html))->toBe('<p><a>klik</a> <a href="/lid-worden">lid worden</a></p>');
+    expect($field->normalize($html))->toBe('<p>klik <a href="/lid-worden">lid worden</a></p>')
+        ->and($field->render($html))->toBe('<p>klik <a href="/lid-worden">lid worden</a></p>');
 })->with([
     'two slashes' => ['//example.org/lid-worden'],
     'two encoded slashes' => ['&#47;&#47;example.org/lid-worden'],

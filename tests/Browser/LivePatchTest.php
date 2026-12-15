@@ -139,8 +139,11 @@ it('never takes an address the site would not render into a link, so the frame k
 
     $shell->click('[data-path="knoppen"] li:nth-child(1) [data-slot="edit"]')
         ->click('[data-path="knoppen.0.knop.link"] .linkknop')
-        ->type('[data-slot="link-picker-url"]', $address)
-        ->click('[data-slot="link-picker-use"]');
+        ->type('[data-slot="link-picker-url"]', $address);
+
+    // Enter, not a click on "Deze link gebruiken": the button turns off once the server answers that this is no
+    // destination, and Playwright then waits for it to turn on again.
+    $shell->keys('[data-slot="link-picker-url"]', 'Enter');
 
     expect($shell->script(waitUntil("! document.querySelector('[data-slot=\"link-picker-url-error\"]').hidden")))->toBeTrue()
         ->and($shell->script("() => document.querySelector('[data-link-picker]').open"))->toBeTrue()

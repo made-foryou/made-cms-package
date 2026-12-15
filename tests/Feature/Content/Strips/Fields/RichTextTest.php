@@ -17,12 +17,12 @@ function refusalsOfText(mixed $html): array
     return Validator::make(['tekst' => $html], $field->rules('tekst'), [], $field->attributes('tekst'))->errors()->all();
 }
 
-it('takes a text whose links go to a page or a destination there is, or to an address', function (): void {
-    $page = Page::factory()->published()->at('/over-ons')->create();
+it('takes a text whose links go to a page, a strip or a destination there is, or to an address', function (): void {
+    $page = Page::factory()->published()->at('/over-ons')->withStrips([storedStrip('hero', id: 'a')])->create();
     $link = Link::factory()->create();
     $file = Media::factory()->document()->create();
 
-    expect(refusalsOfText("<p><a data-cms-page=\"{$page->id}\">Een</a> <a data-cms-link=\"{$link->id}\">Twee</a> <a href=\"https://example.org\">Drie</a> <a data-cms-file=\"{$file->id}\">Vier</a></p>"))->toBe([])
+    expect(refusalsOfText("<p><a data-cms-page=\"{$page->id}\">Een</a> <a data-cms-link=\"{$link->id}\">Twee</a> <a href=\"https://example.org\">Drie</a> <a data-cms-file=\"{$file->id}\">Vier</a> <a data-cms-page=\"{$page->id}\" data-cms-strip-id=\"a\">Vijf</a></p>"))->toBe([])
         ->and(refusalsOfText('<p><a href="lid-worden">Een</a> <a href="javascript:alert(1)">Twee</a> <a>Drie</a></p>'))->toBe([])
         ->and(refusalsOfText('<p>Geen link</p>'))->toBe([])
         ->and(refusalsOfText(null))->toBe([]);
@@ -37,6 +37,7 @@ it('refuses a link to a page or a destination that is not there, once', function
     'a destination' => [fn (): string => '<p><a data-cms-link="'.missingId().'">Een</a></p>', 'De gekozen bestemming bij Tekst bestaat niet.'],
     'a file' => [fn (): string => '<p><a data-cms-file="'.missingId().'">Een</a></p>', 'Het gekozen bestand bij Tekst staat niet meer bij de documenten in Media.'],
     'a photo' => [fn (): string => '<p><a data-cms-file="'.Media::factory()->create()->id.'">Een</a></p>', 'Het gekozen bestand bij Tekst staat niet meer bij de documenten in Media.'],
+    'a strip' => [fn (): string => '<p><a data-cms-page="'.Page::factory()->create()->id.'" data-cms-strip-id="x">Een</a></p>', 'De gekozen strook bij Tekst staat niet meer op die pagina.'],
 ]);
 
 it('looks a destination of several links up once', function (): void {

@@ -42,7 +42,8 @@ final class DescribeLinkTarget
 
     /**
      * What the picker of a link shows of a destination before it is chosen, without storing anything: the destination
-     * a link to it becomes (MatchAddressToPage, MatchAddressToFile), the page, the strip or the document it goes to,
+     * a link to it becomes (MatchAddressToPage, MatchAddressToFile, MatchAddressToStrip with a bare anchor on the page
+     * being edited), the page, the strip or the document it goes to,
      * how it opens by default (its own when it is stored, else that of its kind), whether a visitor reaches it and at
      * which address, and where it stands on other pages. Of a page or a strip it lists the strips of the page to choose
      * from. A place in the draft and in the published version counts once, with the text of the draft, as the editor
@@ -50,7 +51,7 @@ final class DescribeLinkTarget
      */
     public function handle(LinkTarget $target, ?int $exceptPage = null): LinkTargetDescription
     {
-        $target = MatchAddressToFile::run(MatchAddressToPage::run($target));
+        $target = MatchAddressToStrip::run(MatchAddressToFile::run(MatchAddressToPage::run($target)), $exceptPage === null ? null : Page::query()->find($exceptPage));
         $page = in_array($target->kind, [LinkKind::Page, LinkKind::Strip], true) ? Page::query()->withTrashed()->with('route')->find($target->pageId) : null;
         $file = $target->kind === LinkKind::File ? $this->fileOf((int) $target->mediaId) : null;
         $href = $this->hrefOf($target);

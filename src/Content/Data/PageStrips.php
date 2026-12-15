@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Content\Data;
 
+use Made\CmsPackage\Content\Models\Page;
+
 /**
  * The strips of a page in their order. Every change returns a new list.
  *
@@ -35,6 +37,25 @@ final readonly class PageStrips
         }
 
         return new self($strips);
+    }
+
+    /**
+     * Every strip of both versions of a page once: the published ones in their order, then those only the draft holds.
+     * Whether a page holds a strip, in either version, is whether this finds it.
+     */
+    public static function ofBothVersions(Page $page): self
+    {
+        $strips = [];
+
+        foreach ([self::fromArray($page->strips), self::fromArray($page->draft_strips ?? [])] as $version) {
+            foreach ($version->strips as $strip) {
+                if ($strip->id !== '' && ! isset($strips[$strip->id])) {
+                    $strips[$strip->id] = $strip;
+                }
+            }
+        }
+
+        return new self(array_values($strips));
     }
 
     /**

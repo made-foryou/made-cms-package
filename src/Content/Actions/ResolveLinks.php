@@ -29,19 +29,20 @@ final class ResolveLinks
      * there were destinations gave. It only changes the attributes of the model; the caller saves (ChangeDraft,
      * RebuildLinks, ReplaceLinkDestination). A destination stays as it is, unless it is the one a replacement takes
      * away: its places go to the destination that replaces it and open there as they did. The lasting link of a document
-     * becomes that document (MatchAddressToFile). A link that cannot be a destination (a page that is gone for good: it renders as nothing and publishing refuses it) stays as it is, and
+     * becomes that document (MatchAddressToFile), an address with the anchor of a strip that strip, a bare anchor one on
+     * this page (MatchAddressToStrip). A link that cannot be a destination (a page that is gone for good: it renders as nothing and publishing refuses it) stays as it is, and
      * so does every link of a strip whose type left the catalogue.
      */
     public function handle(Page $page, ?LinkReplacement $replacement = null): void
     {
-        $published = $this->resolve(PageStrips::fromArray($page->strips), $replacement);
+        $published = $this->resolve(PageStrips::fromArray($page->strips), $page, $replacement);
 
         if ($published !== null) {
             $page->strips = $published->toArray();
         }
 
         if ($page->draft_strips !== null) {
-            $draft = $this->resolve(PageStrips::fromArray($page->draft_strips), $replacement);
+            $draft = $this->resolve(PageStrips::fromArray($page->draft_strips), $page, $replacement);
 
             if ($draft !== null) {
                 $page->draft_strips = $draft->toArray();
@@ -52,14 +53,14 @@ final class ResolveLinks
     /**
      * The strips with their links made destinations; null when there was nothing to make.
      */
-    private function resolve(PageStrips $strips, ?LinkReplacement $replacement): ?PageStrips
+    private function resolve(PageStrips $strips, Page $page, ?LinkReplacement $replacement): ?PageStrips
     {
         $changed = false;
         $resolved = [];
 
         foreach ($strips->strips as $strip) {
             if ($this->types->has($strip->type)) {
-                $values = $this->types->find($strip->type)->mapLinks($strip->values, fn (array $link): array => $this->destination($link, $replacement));
+                $values = $this->types->find($strip->type)->mapLinks($strip->values, fn (array $link): array => $this->destination($link, $page, $replacement));
 
                 if ($values !== $strip->values) {
                     $strip = $strip->withValues($values);
@@ -77,7 +78,7 @@ final class ResolveLinks
      * @param  array<mixed>  $value
      * @return array<mixed>
      */
-    private function destination(array $value, ?LinkReplacement $replacement): array
+    private function destination(array $value, Page $page, ?LinkReplacement $replacement): array
     {
         if (isset($value['link'])) {
             return $replacement !== null && is_numeric($value['link']) && (int) $value['link'] === $replacement->from->id
@@ -86,7 +87,7 @@ final class ResolveLinks
         }
 
         $target = LinkTarget::from(Arr::except($value, ['new_tab', 'rel']));
-        $link = $target === null ? null : ResolveLink::run(MatchAddressToFile::run($target));
+        $link = $target === null ? null : ResolveLink::run(MatchAddressToStrip::run(MatchAddressToFile::run($target), $page));
 
         if ($link === null) {
             return $value;

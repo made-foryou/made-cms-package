@@ -128,3 +128,24 @@ it('replaces a destination in a text by another', function (): void {
 
     expect($page->strips[0]['values']['tekst'])->toBe("<p><a data-cms-link=\"{$to->id}\" data-cms-new-tab=\"true\">Een</a> <a data-cms-link=\"{$to->id}\">Twee</a></p>");
 });
+
+it('makes a strip, an address with its anchor and a bare anchor on the page itself a destination of that strip', function (): void {
+    app()->instance(StripTypes::class, new StripTypes([new Hero, new Questions]));
+    $target = Page::factory()->published()->at('/lid-worden')->withStrips([storedStrip('vragen', id: 'v')])->create();
+    $page = Page::factory()->published()
+        ->withStrips([storedStrip('hero', [
+            'actie' => ['text' => 'Aanmelden', 'link' => ['page' => $target->id, 'strip' => 'v']],
+            'tekst' => '<p><a href="https://ttvmerwestad.nl/lid-worden#vragen">Vragen</a> en <a href="#hero">naar boven</a> of <a href="#elders">elders</a>.</p>',
+        ], id: 'a')])
+        ->create();
+
+    ResolveLinks::run($page);
+
+    $questions = Link::query()->where('strip_id', 'v')->sole();
+    $top = Link::query()->where('strip_id', 'a')->sole();
+    $elsewhere = Link::query()->where('url', '#elders')->sole();
+
+    expect([$questions->page_id, $top->page_id])->toBe([$target->id, $page->id])
+        ->and($page->strips[0]['values']['actie'])->toBe(['text' => 'Aanmelden', 'link' => ['link' => $questions->id]])
+        ->and($page->strips[0]['values']['tekst'])->toBe("<p><a data-cms-link=\"{$questions->id}\">Vragen</a> en <a data-cms-link=\"{$top->id}\">naar boven</a> of <a data-cms-link=\"{$elsewhere->id}\">elders</a>.</p>");
+});

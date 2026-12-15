@@ -194,6 +194,14 @@ describe('a strip', function (): void {
             ->and(DescribeLinkTarget::run(linkTarget(['url' => 'https://elsewhere.example']))->strips)->toBe([]);
     });
 
+    it('describes an address with the anchor of a strip as that strip, and a bare anchor on the page being edited', function (): void {
+        $page = Page::factory()->published()->at('/lid-worden')->withStrips([storedStrip('cards', id: 'a')])->create();
+
+        expect(DescribeLinkTarget::run(linkTarget(['url' => '/lid-worden#cards']))->target)->toEqual(LinkTarget::strip($page->id, 'a'))
+            ->and(DescribeLinkTarget::run(linkTarget(['url' => '#cards']), $page->id)->target)->toEqual(LinkTarget::strip($page->id, 'a'))
+            ->and(DescribeLinkTarget::run(linkTarget(['url' => '#cards']))->target->kind)->toBe(LinkKind::Address);
+    });
+
     it('describes a strip by its page, the strip, its standing and the address with its anchor', function (): void {
         $page = Page::factory()->published()->at('/lid-worden')
             ->withStrips([storedStrip('cards', id: 'a'), storedStrip('cards', id: 'h', visible: false)])

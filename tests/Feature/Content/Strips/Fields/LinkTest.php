@@ -162,3 +162,37 @@ it('renders a file as its lasting link in a new tab, so a new version is what a 
         ->and(Link::make('gaat_naar')->render(['file' => $file->id, 'new_tab' => false], null, FindLinks::run([['file' => $file->id]])))->toBe(['href' => $url, 'target' => null, 'rel' => null])
         ->and(Link::make('gaat_naar')->render(['file' => missingId()], null, FindLinks::run([['file' => missingId()]])))->toBeNull();
 });
+
+describe('a strip', function (): void {
+    beforeEach(function (): void {
+        useStripTypes();
+    });
+
+    it('accepts a strip either version of its page holds, and refuses one it does not hold', function (): void {
+        $page = Page::factory()->published()->withStrips([storedStrip('cards', id: 'a')])->withDraft([storedStrip('cards', id: 'n')])->create();
+        $error = ['knoppen.0.knop.link' => ['De gekozen strook bij Gaat naar staat niet meer op die pagina.']];
+
+        expect(linkErrors(['knoppen' => [['knop' => ['text' => 'Ga', 'link' => ['page' => $page->id, 'strip' => 'a']]]]]))->toBe([])
+            ->and(linkErrors(['knoppen' => [['knop' => ['text' => 'Ga', 'link' => ['page' => $page->id, 'strip' => 'n', 'new_tab' => true]]]]]))->toBe([])
+            ->and(linkErrors(['knoppen' => [['knop' => ['text' => 'Ga', 'link' => ['page' => $page->id, 'strip' => 'x']]]]]))->toBe($error)
+            ->and(linkErrors(['knoppen' => [['knop' => ['text' => 'Ga', 'link' => ['page' => missingId(), 'strip' => 'a']]]]]))->toBe($error)
+            ->and(linkErrors(['knoppen' => [['knop' => ['text' => 'Ga', 'link' => ['page' => $page->id, 'strip' => 'over ons']]]]]))->toBe($error)
+            ->and(linkErrors(['knoppen' => [['knop' => ['text' => 'Ga', 'link' => ['url' => '/x', 'strip' => 'a']]]]]))
+            ->toBe(['knoppen.0.knop.link' => ['Kies bij Gaat naar een pagina of vul een adres in.']]);
+    });
+
+    it('stores a strip as its page and its id', function (): void {
+        expect(Link::make('gaat_naar')->normalize(['page' => '5', 'strip' => 'a', 'new_tab' => '1']))->toBe(['page' => 5, 'strip' => 'a', 'new_tab' => true]);
+    });
+
+    it('renders a strip as the path of its page with its anchor, and as null once a visitor does not find it', function (): void {
+        $page = Page::factory()->published()->at('/lid-worden')->withStrips([storedStrip('hero', id: 'a'), storedStrip('cards', id: 'b'), storedStrip('cards', id: 'h', visible: false)])->create();
+        $render = fn (string $strip): ?array => Link::make('gaat_naar')->render(['page' => $page->id, 'strip' => $strip], null, FindLinks::run([['page' => $page->id, 'strip' => $strip]]));
+
+        expect($render('b'))->toBe(['href' => '/lid-worden#cards', 'target' => null, 'rel' => null])
+            ->and(Button::make('knop')->render(['text' => 'Aanmelden', 'link' => ['page' => $page->id, 'strip' => 'a']], null, FindLinks::run([['page' => $page->id, 'strip' => 'a']])))
+            ->toBe(['text' => 'Aanmelden', 'link' => ['href' => '/lid-worden#hero', 'target' => null, 'rel' => null]])
+            ->and($render('h'))->toBeNull()
+            ->and($render('x'))->toBeNull();
+    });
+});

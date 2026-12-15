@@ -6,7 +6,6 @@ namespace Made\CmsPackage\Content\Actions;
 
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Content\Data\PageStrips;
-use Made\CmsPackage\Content\Data\Strip;
 use Made\CmsPackage\Content\Data\StripAnchors;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\StripTypes;
@@ -29,7 +28,7 @@ final class AnchorStrips
      */
     public function handle(Page $page): StripAnchors
     {
-        $strips = $this->stripsOf($page);
+        $strips = PageStrips::ofBothVersions($page)->strips;
         $fixed = is_array($page->strip_anchors) ? $page->strip_anchors : [];
         $anchors = [];
         $taken = [];
@@ -66,26 +65,6 @@ final class AnchorStrips
         }
 
         return new StripAnchors($ordered);
-    }
-
-    /**
-     * Every strip of the page once: the published ones in their order, then those only the draft holds.
-     *
-     * @return list<Strip>
-     */
-    private function stripsOf(Page $page): array
-    {
-        $strips = [];
-
-        foreach ([PageStrips::fromArray($page->strips), PageStrips::fromArray($page->draft_strips ?? [])] as $version) {
-            foreach ($version->strips as $strip) {
-                if ($strip->id !== '' && ! isset($strips[$strip->id])) {
-                    $strips[$strip->id] = $strip;
-                }
-            }
-        }
-
-        return array_values($strips);
     }
 
     private function isAnchor(string $value): bool

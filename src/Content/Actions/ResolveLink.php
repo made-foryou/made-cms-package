@@ -72,7 +72,6 @@ final class ResolveLink
 
     private function holdsStrip(?Page $page, string $stripId): bool
     {
-        return $page !== null
-            && (PageStrips::fromArray($page->strips)->find($stripId) !== null || PageStrips::fromArray($page->draft_strips ?? [])->find($stripId) !== null);
+        return $page !== null && PageStrips::ofBothVersions($page)->find($stripId) !== null;
     }
 }

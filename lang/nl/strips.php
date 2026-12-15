@@ -58,6 +58,7 @@ return [
         'money_whole' => 'Vul bij :attribute een bedrag zonder centen in.',
         'link' => 'Kies bij :attribute een pagina of vul een adres in.',
         'link_page' => 'De gekozen pagina bij :attribute bestaat niet.',
+        'link_strip' => 'De gekozen strook bij :attribute staat niet meer op die pagina.',
         'link_file' => 'Het gekozen bestand bij :attribute staat niet meer bij de documenten in Media.',
         'link_url' => 'Het adres bij :attribute is ongeldig. Begin met https://, mailto:, tel:, / of #.',
         'link_email' => 'Het e-mailadres bij :attribute is ongeldig.',

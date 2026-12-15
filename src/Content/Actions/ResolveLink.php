@@ -8,7 +8,9 @@ use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Enums\LinkKind;
 use Made\CmsPackage\Content\Enums\LinkRel;
+use Made\CmsPackage\Content\Enums\MediaKind;
 use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 
 final class ResolveLink
@@ -19,7 +21,7 @@ final class ResolveLink
      * The destination of a link, stored once: found by its key, else made with the default of its kind. A path that is
      * the address of a page, also typed as a full address of the site, becomes a link to that page, so it follows the
      * page when it moves; a page in the bin is a destination too, which works again once the page is back. Null for a
-     * page that is gone for good.
+     * page that is gone for good, and for a file that is no document of the media library.
      *
      * Two saves at the same moment store it once: the insert leaves a row with the same key alone, so a transaction
      * around it never breaks off (PostgreSQL), and the read finds whichever row was first.
@@ -28,7 +30,7 @@ final class ResolveLink
     {
         $target = MatchAddressToPage::run($target);
 
-        if ($target->kind === LinkKind::Page && ! Page::query()->withTrashed()->whereKey($target->pageId)->exists()) {
+        if (! $this->exists($target)) {
             return null;
         }
 
@@ -39,6 +41,7 @@ final class ResolveLink
             'kind' => $target->kind->value,
             'target_key' => $target->key(),
             'page_id' => $target->pageId,
+            'media_id' => $target->mediaId,
             'url' => $target->kind === LinkKind::Address ? $target->url : null,
             'email' => $target->email,
             'subject' => $target->subject,
@@ -52,5 +55,14 @@ final class ResolveLink
         ]);
 
         return Link::query()->withKey($target->key())->firstOrFail();
+    }
+
+    private function exists(LinkTarget $target): bool
+    {
+        return match ($target->kind) {
+            LinkKind::Page => Page::query()->withTrashed()->whereKey($target->pageId)->exists(),
+            LinkKind::File => Media::query()->ofKind(MediaKind::Document)->whereKey($target->mediaId)->exists(),
+            default => true,
+        };
     }
 }

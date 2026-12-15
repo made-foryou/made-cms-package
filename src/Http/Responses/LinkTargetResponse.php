@@ -14,11 +14,12 @@ use Made\CmsPackage\Content\Enums\LinkScope;
 use Made\CmsPackage\Content\Enums\LinkStanding;
 use Made\CmsPackage\Content\Strips\Emphasis;
 use Made\CmsPackage\Http\Cms\Day;
+use Made\CmsPackage\Http\Cms\MediaDetails;
 
 /**
  * What the picker of a link and the button of a Link field say of a destination (design 11.3–11.5): the destination
  * a link to it becomes, its words on the button, the switches of "Voor deze plek" with the default and what this
- * place chose, the check of an address and the other pages an address, an email or a phone number stands on.
+ * place chose, the check of an address and the other pages an address, an email, a phone number or a file stands on.
  */
 final class LinkTargetResponse
 {
@@ -72,11 +73,12 @@ final class LinkTargetResponse
             LinkKind::Address => 'address',
             LinkKind::Email => 'email',
             LinkKind::Phone => 'phone',
+            LinkKind::File => 'file',
         };
     }
 
     /**
-     * The switches of "Voor deze plek": a new tab for a page and an address, the rel only for an address.
+     * The switches of "Voor deze plek": a new tab for a page, an address and a file, the rel only for an address.
      *
      * @return list<string>
      */
@@ -84,6 +86,7 @@ final class LinkTargetResponse
     {
         return match ($description->target->kind) {
             LinkKind::Page => $description->page === null ? [] : ['new_tab'],
+            LinkKind::File => $description->file === null ? [] : ['new_tab'],
             LinkKind::Address => ['new_tab', ...array_map(static fn (LinkRel $rel): string => $rel->value, LinkRel::cases())],
             LinkKind::Email, LinkKind::Phone => [],
         };
@@ -98,6 +101,7 @@ final class LinkTargetResponse
             LinkKind::Address => (string) preg_replace('~^https?://(www\.)?~i', '', (string) $target->url),
             LinkKind::Email => (string) $target->email,
             LinkKind::Phone => (string) $target->phone,
+            LinkKind::File => $description->file === null ? self::text('gone') : $description->file->name.'.'.$description->file->extension,
         };
     }
 
@@ -118,6 +122,12 @@ final class LinkTargetResponse
             ])),
             LinkKind::Email => $target->subject === null ? self::text('sub.email') : self::text('sub.email_subject', ['subject' => $target->subject]),
             LinkKind::Phone => self::text('sub.phone'),
+            LinkKind::File => $description->file === null ? self::text('gone_sub') : implode(' · ', array_filter([
+                self::text('sub.file'),
+                $description->file->extension,
+                MediaDetails::size($description->file->size),
+                $description->file->folder === null ? null : self::text('sub.folder', ['folder' => $description->file->folder]),
+            ])),
         };
     }
 
@@ -126,7 +136,7 @@ final class LinkTargetResponse
         return match ($description->target->kind) {
             LinkKind::Email => self::text('line.email'),
             LinkKind::Phone => self::text('line.phone'),
-            LinkKind::Page, LinkKind::Address => $description->target->kind === LinkKind::Page && $description->page === null
+            LinkKind::Page, LinkKind::Address, LinkKind::File => self::optionsOf($description) === []
                 ? ''
                 : self::text($chosen->newTab ? 'line.new_tab' : 'line.same_tab').($differs ? ' '.self::text('line.differs') : ''),
         };
@@ -187,7 +197,7 @@ final class LinkTargetResponse
     }
 
     /**
-     * The other pages an address, an email or a phone number stands on, with the text of the link at each place.
+     * The other pages an address, an email, a phone number or a file stands on, with the text of the link at each place.
      *
      * @return array{text: string, places: list<array{title: string, text: string|null}>, more: string|null}|null
      */

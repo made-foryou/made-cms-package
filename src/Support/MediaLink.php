@@ -19,4 +19,18 @@ final class MediaLink
     {
         return Site::url(route('made-cms-package.media.link', ['ulid' => $key, 'name' => $name], absolute: false));
     }
+
+    /**
+     * The folder of the file a lasting link leads to, with or without a name; null for any other address, also for one
+     * with a query or an anchor ("#page=3" of a pdf), which says more than the file.
+     *
+     * @param  string  $path  an address on the site from the root of its domain ("/made-cms/file/…")
+     */
+    public static function key(string $path): ?string
+    {
+        $example = str_repeat('0', 26);
+        $before = strstr((string) parse_url(self::url($example, 'x'), PHP_URL_PATH), $example, before_needle: true);
+
+        return preg_match('~^'.preg_quote((string) $before, '~').'([0-9a-z]{26})(?:/[^/?#]*)?$~', $path, $match) === 1 ? $match[1] : null;
+    }
 }

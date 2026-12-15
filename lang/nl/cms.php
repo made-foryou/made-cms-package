@@ -321,8 +321,8 @@ return [
         // What the server says of the destination of a link (LinkTargetResponse): the button in the side panel, the
         // default, the check and the other places.
         'link_target' => [
-            'gone' => 'Deze pagina bestaat niet meer',
-            'gone_sub' => 'Kies een andere pagina of een adres',
+            'gone' => 'Deze bestemming bestaat niet meer',
+            'gone_sub' => 'Kies een andere bestemming',
             'sub' => [
                 'page' => 'Pagina · :path',
                 'page_draft' => 'Pagina (concept) · :path',
@@ -334,6 +334,8 @@ return [
                 'email' => 'E-mail',
                 'email_subject' => 'E-mail · onderwerp: :subject',
                 'phone' => 'Telefoon',
+                'file' => 'Bestand uit Media',
+                'folder' => 'map :folder',
                 'others' => '{1}ook op 1 andere pagina|[2,*]ook op :count andere pagina’s',
             ],
             'line' => [

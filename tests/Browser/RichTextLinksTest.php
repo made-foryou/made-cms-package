@@ -168,7 +168,7 @@ it('says in a line where the link under the caret goes, and hides it outside a l
         'kamp' => ['Zomerkamp', 'Pagina (concept) · /zomerkamp · Opent in hetzelfde tabblad.'],
         'standen' => ['example.org/standen', 'Extern adres · Opent in een nieuw tabblad.'],
         'mail' => ['info@example.org', 'E-mail · Opent het e-mailprogramma van de bezoeker.'],
-        'weg' => ['Deze pagina bestaat niet meer', 'Kies een andere pagina of een adres'],
+        'weg' => ['Deze bestemming bestaat niet meer', 'Kies een andere bestemming'],
     ] as $words => [$title, $sub]) {
         $shell->script(selectWords($words, caret: true));
 

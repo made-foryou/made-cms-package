@@ -9,14 +9,18 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\CheckSvg;
+use Made\CmsPackage\Content\Actions\FindLinks;
 use Made\CmsPackage\Content\Actions\ReplaceMedia;
+use Made\CmsPackage\Content\Actions\ResolveLink;
 use Made\CmsPackage\Content\Actions\UploadMedia;
+use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Data\MediaVersion;
 use Made\CmsPackage\Content\Data\UploadedMedia;
 use Made\CmsPackage\Content\Enums\MediaFileRole;
 use Made\CmsPackage\Content\Events\MediaReplaced;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaFolder;
+use Made\CmsPackage\Support\MediaLink;
 
 beforeEach(function (): void {
     Storage::fake('public');
@@ -77,6 +81,18 @@ it('replaces a document with a document as it came in, in a folder of its own', 
         ->and($stored->original_path)->toBeNull()
         ->and($stored->mime)->toBe('application/pdf')
         ->and(MediaVersion::waiting($stored)?->path)->toBe($media->path);
+});
+
+it('keeps a link to a document on it, so the link opens the new version at its lasting link', function (): void {
+    $media = libraryFile(mediaFixture('wedstrijdschema.pdf'));
+    $link = ResolveLink::run(LinkTarget::file($media->id));
+
+    replaceWith($media, mediaFixture('wedstrijdschema.pdf', 'Schema voorjaar.pdf'));
+
+    $stored = Media::query()->findOrFail($media->id);
+
+    expect($link?->refresh()->media_id)->toBe($media->id)
+        ->and(FindLinks::run([['link' => $link?->id]])->href((int) $link?->id))->toBe(MediaLink::url($media->ulid, $stored->name));
 });
 
 it('refuses a file of another kind and stores nothing', function (Closure $file, Closure $replacement, string $message): void {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Content\Actions;
 
 use Lorisleiva\Actions\Concerns\AsAction;
+use Made\CmsPackage\Content\Data\LinkPlace;
 use Made\CmsPackage\Content\Data\MediaPlace;
 use Made\CmsPackage\Content\Data\MediaPlaces;
 use Made\CmsPackage\Content\Data\PageStrips;
@@ -15,6 +16,7 @@ use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaUsage;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\Emphasis;
+use Made\CmsPackage\Content\Strips\Fields\Field;
 use Made\CmsPackage\Content\Strips\StripTypes;
 
 /**
@@ -164,7 +166,8 @@ final class ListMediaPlaces
     }
 
     /**
-     * The place among the files of the strip, in the order of its fields and items; last when it cannot be read.
+     * The place among the files of the strip, in the order of its fields and items, a link to a document at the field
+     * it is in; last when it cannot be read.
      *
      * @param  array<string, mixed>|null  $values
      */
@@ -174,7 +177,12 @@ final class ListMediaPlaces
             return PHP_INT_MAX;
         }
 
-        $order = array_search($usage->field, array_keys($this->types->find($usage->strip_type)->places($values)), true);
+        $type = $this->types->find($usage->strip_type);
+        $fields = array_flip(array_map(static fn (Field $field): string => $field->getKey(), $type->fields()));
+        $fieldOf = static fn (string $path): int => $fields[explode('.', $path)[0]] ?? PHP_INT_MAX;
+        $paths = [...array_keys($type->places($values)), ...array_map(static fn (LinkPlace $place): string => $place->path, $type->linkPlaces($values))];
+        usort($paths, static fn (string $one, string $other): int => $fieldOf($one) <=> $fieldOf($other));
+        $order = array_search($usage->field, $paths, true);
 
         return $order === false ? PHP_INT_MAX : $order;
     }

@@ -6,6 +6,7 @@ use Made\CmsPackage\Content\Actions\ResolveLink;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Enums\LinkKind;
 use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 
 beforeEach(function (): void {
@@ -99,4 +100,34 @@ it('links to a page in the bin, which works again once it is back, but to no pag
     expect(resolveLink(['page' => $trashed->id])?->page_id)->toBe($trashed->id)
         ->and(resolveLink(['page' => $trashed->id + 1]))->toBeNull()
         ->and(Link::query()->count())->toBe(1);
+});
+
+it('links to a document of the media library, in a new tab, but to no photo and to no file that is gone', function (): void {
+    $file = Media::factory()->document()->create();
+    $photo = Media::factory()->create();
+
+    $link = resolveLink(['file' => $file->id]);
+
+    expect([$link?->kind, $link?->media_id, $link?->page_id, $link?->url, $link?->new_tab])->toBe([LinkKind::File, $file->id, null, null, true])
+        ->and($link?->media?->is($file))->toBeTrue()
+        ->and(resolveLink(['file' => (string) $file->id])?->id)->toBe($link?->id)
+        ->and(resolveLink(['file' => $photo->id]))->toBeNull()
+        ->and(resolveLink(['file' => missingId()]))->toBeNull()
+        ->and(Link::query()->count())->toBe(1);
+});
+
+it('keeps the destination of a file that left the library, without its file', function (): void {
+    $file = Media::factory()->document()->create();
+    $link = resolveLink(['file' => $file->id]);
+
+    $file->delete();
+
+    expect($link?->refresh()->media_id)->toBeNull()
+        ->and(resolveLink(['file' => $file->id]))->toBeNull();
+});
+
+it('keeps the lasting link of a file as an address, which a redirect goes to', function (): void {
+    $file = Media::factory()->document()->create();
+
+    expect(resolveLink(['url' => '/made-cms/file/'.$file->ulid])?->kind)->toBe(LinkKind::Address);
 });

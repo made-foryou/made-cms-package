@@ -19,6 +19,7 @@ use Made\CmsPackage\Content\Enums\VisitSource;
 use Made\CmsPackage\Content\Models\AddressHit;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\LinkUsage;
+use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Redirect;
 
@@ -73,6 +74,20 @@ it('counts the links to the site, the links elsewhere with their domains and the
         ->and($links->domains)->toBe(['nttb.example', 'dordrechtsport.example'])
         ->and($links->firstBroken)->toEqual(new BrokenLink('/competitie-2024', 'not_found'))
         ->and($links->hasLinks())->toBeTrue();
+});
+
+it('counts a link to a file as neither, since the files of the page have a card, and as broken once it is gone', function (): void {
+    $page = linksPage();
+    $file = Media::factory()->document()->create();
+    linkedFrom($page, Link::factory()->toFile($file)->create());
+
+    $links = describedLinks($page);
+    $file->delete();
+    $broken = describedLinks($page);
+
+    expect([$links->site, $links->elsewhere, $links->broken])->toBe([0, 0, 0])
+        ->and([$broken->site, $broken->elsewhere, $broken->broken])->toBe([0, 0, 1])
+        ->and($broken->firstBroken)->toEqual(new BrokenLink('', 'file_gone'));
 });
 
 it('counts a link to an article as a link to the site, and as broken once the article is in the bin', function (): void {

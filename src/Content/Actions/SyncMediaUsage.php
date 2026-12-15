@@ -10,6 +10,7 @@ use Made\CmsPackage\Content\Data\PageStrips;
 use Made\CmsPackage\Content\Data\Strip;
 use Made\CmsPackage\Content\Enums\PagePlace;
 use Made\CmsPackage\Content\Enums\UsageVersion;
+use Made\CmsPackage\Content\Models\LinkUsage;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaUsage;
 use Made\CmsPackage\Content\Models\Page;
@@ -29,12 +30,16 @@ final class SyncMediaUsage
 
     /**
      * Brings the rows of a page in cms_media_usages in step with its strips and itself: a row for every place a file
-     * of the library is in the published strips, and in the draft while there is one, and for every place of the page
-     * itself (its share image and the photo of an article, version Page, outside the draft). A hidden strip counts, a
+     * of the library is in the published strips, and in the draft while there is one, for every link there to a
+     * document, and for every place of the page itself (its share image and the photo of an article, version Page,
+     * outside the draft). A hidden strip counts, a
      * deleted page too. The fields say which values are files (StripType::places()); the id of a file that is not in the library
      * gets no row. The catalogue no longer says which values of a strip whose type left it are files, so its rows in
      * either version say it: every such place holds the file its values in this version hold there, so publishing
      * the draft of such a strip moves the file of the draft to the published version. Only what changed is written.
+     *
+     * The links come from cms_link_usages, which says for every strip where they are, so a caller that changed the
+     * strips brings those rows in step first (SyncLinkUsage).
      *
      * The caller holds the row of the page locked (ChangeDraft, RebuildMediaUsage, SetPageShareImage, UpdateArticleListing), so two changes
      * never write the rows of a page at the same time. The places of the page itself follow the attributes of the model
@@ -51,7 +56,7 @@ final class SyncMediaUsage
             $wanted = [...$wanted, ...$this->places($page, UsageVersion::Draft, PageStrips::fromArray($page->draft_strips), $stored)];
         }
 
-        $wanted = [...$wanted, ...self::own($page)];
+        $wanted = [...$wanted, ...self::linked($page), ...self::own($page)];
 
         $wanted = $this->inLibrary($wanted);
         $stale = [];
@@ -101,6 +106,29 @@ final class SyncMediaUsage
                     'field' => $field,
                 ];
             }
+        }
+
+        return $places;
+    }
+
+    /**
+     * The links to a document, at the place of the link: "actie.link", or "tekst.7.1" in a text.
+     *
+     * @return array<string, Place>
+     */
+    private static function linked(Page $page): array
+    {
+        $places = [];
+
+        foreach (LinkUsage::query()->onPage($page)->toFiles()->get() as $usage) {
+            $places[self::key($usage->version->value, $usage->strip_id, $usage->field)] = [
+                'media_id' => (int) $usage->link?->media_id,
+                'page_id' => $page->id,
+                'version' => $usage->version->value,
+                'strip_id' => $usage->strip_id,
+                'strip_type' => $usage->strip_type,
+                'field' => $usage->field,
+            ];
         }
 
         return $places;

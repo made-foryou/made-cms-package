@@ -13,7 +13,7 @@ it('validates a link as a destination with how it opens here', function (): void
     $rules = Link::make('gaat_naar')->rules('gaat_naar');
 
     expect($rules)->toHaveKeys(['gaat_naar'])
-        ->and(array_slice($rules['gaat_naar'], 0, 2))->toBe(['nullable', 'array:page,url,email,subject,tel,link,new_tab,rel'])
+        ->and(array_slice($rules['gaat_naar'], 0, 2))->toBe(['nullable', 'array:page,url,email,subject,tel,file,link,new_tab,rel'])
         ->and($rules['gaat_naar'][2])->toBeInstanceOf(Closure::class);
 });
 
@@ -61,7 +61,7 @@ it('validates a button as a text and a link', function (): void {
     expect(array_keys($rules))->toBe(['knop', 'knop.text', 'knop.link'])
         ->and($rules['knop'])->toBe(['required', 'array:text,link'])
         ->and($rules['knop.text'])->toBe(['required_with:knop', 'string', 'max:255'])
-        ->and(array_slice($rules['knop.link'], 0, 2))->toBe(['required_with:knop', 'array:page,url,email,subject,tel,link,new_tab,rel'])
+        ->and(array_slice($rules['knop.link'], 0, 2))->toBe(['required_with:knop', 'array:page,url,email,subject,tel,file,link,new_tab,rel'])
         ->and($rules['knop.link'][2])->toBeInstanceOf(Closure::class);
 });
 

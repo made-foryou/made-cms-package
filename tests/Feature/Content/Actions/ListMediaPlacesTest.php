@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 use Made\CmsPackage\Content\Actions\ListMediaPlaces;
+use Made\CmsPackage\Content\Actions\RebuildLinks;
 use Made\CmsPackage\Content\Actions\SyncMediaUsage;
 use Made\CmsPackage\Content\Data\MediaPlace;
 use Made\CmsPackage\Content\Enums\UsageVersion;
@@ -286,4 +287,18 @@ it('says the places of an article taken off the site are not on the site, in wha
     $places = ListMediaPlaces::run($media)->places;
 
     expect(array_map(static fn (MediaPlace $place): bool => $place->shownOnSite(), $places))->toBe([false, false]);
+});
+
+it('names a link to a document by the field it is in, in the order of the fields: a text, a button and a link in a list', function (): void {
+    $file = Media::factory()->document()->create();
+    $page = Page::factory()->withStrips([storedStrip('hero', [
+        'actie' => ['text' => 'Reglement', 'link' => ['file' => $file->id]],
+        'knoppen' => [['id' => 'k1', 'tekst' => 'Reglement', 'gaat_naar' => ['file' => $file->id]]],
+        'tekst' => '<p>Lees <a data-cms-file="'.$file->id.'">het reglement</a>.</p>',
+    ], id: 'h')])->create(['title' => 'Over ons']);
+
+    RebuildLinks::run();
+
+    expect(placeLines($file))->toBe(['Over ons: Hero › Tekst', 'Over ons: Hero › Actie', 'Over ons: Hero › Item 1 › Gaat naar'])
+        ->and($page->refresh()->mediaUsages)->toHaveCount(3);
 });

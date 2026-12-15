@@ -4,16 +4,20 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Content\Data;
 
+use Closure;
 use Made\CmsPackage\Content\Enums\LinkKind;
 use Made\CmsPackage\Support\Site;
 
 /**
- * Where a link goes, in its normalised form: a page by its id, an address as typed, an email in small letters with
- * its subject, or a phone number as "+" and digits. Two links that go to the same place have the same key, so the
+ * Where a link goes, in its normalised form: a page or a file of the media library by its id, an address as typed, an
+ * email in small letters with its subject, or a phone number as "+" and digits. Two links that go to the same place have the same key, so the
  * destination is stored once (cms_links).
  */
 final readonly class LinkTarget
 {
+    /** The keys a value names a destination with, one of them (an email with its subject next to it). */
+    public const array FIELDS = ['page', 'url', 'email', 'tel', 'file'];
+
     public const int MAX_URL_LENGTH = 2048;
 
     public const int MAX_SUBJECT_LENGTH = 255;
@@ -31,6 +35,7 @@ final readonly class LinkTarget
         public ?string $email = null,
         public ?string $subject = null,
         public ?string $phone = null,
+        public ?int $mediaId = null,
     ) {}
 
     public static function page(int $id): self
@@ -39,9 +44,17 @@ final readonly class LinkTarget
     }
 
     /**
-     * The destination of a value as a field takes it: {"page": id}, {"url": "…"}, {"email": "…", "subject": "…"} or
-     * {"tel": "…"}, exactly one of them. An address with mailto: or tel: is an email or a phone number when it is
-     * nothing more. Null for anything else, also for an address a browser would read as another site.
+     * A document of the media library.
+     */
+    public static function file(int $id): self
+    {
+        return new self(LinkKind::File, mediaId: $id);
+    }
+
+    /**
+     * The destination of a value as a field takes it: {"page": id}, {"url": "…"}, {"email": "…", "subject": "…"},
+     * {"tel": "…"} or {"file": id}, exactly one of them. An address with mailto: or tel: is an email or a phone number
+     * when it is nothing more. Null for anything else, also for an address a browser would read as another site.
      */
     public static function from(mixed $value): ?self
     {
@@ -49,14 +62,15 @@ final readonly class LinkTarget
             return null;
         }
 
-        $given = array_values(array_filter(['page', 'url', 'email', 'tel'], static fn (string $key): bool => ($value[$key] ?? null) !== null));
+        $given = array_values(array_filter(self::FIELDS, static fn (string $key): bool => ($value[$key] ?? null) !== null));
 
         if (count($given) !== 1 || (isset($value['subject']) && $given[0] !== 'email')) {
             return null;
         }
 
         return match ($given[0]) {
-            'page' => self::fromPage($value['page']),
+            'page' => self::of($value['page'], self::page(...)),
+            'file' => self::of($value['file'], self::file(...)),
             'url' => self::fromUrl($value['url']),
             'email' => self::email($value['email'], $value['subject'] ?? null),
             default => self::phone($value['tel']),
@@ -83,25 +97,32 @@ final readonly class LinkTarget
             LinkKind::Address => (string) $this->url,
             LinkKind::Email => $this->email."\n".$this->subject,
             LinkKind::Phone => (string) $this->phone,
+            LinkKind::File => (string) $this->mediaId,
         });
     }
 
     /**
-     * The default of a new destination: an address on another site opens in a new tab, so the site stays open behind
-     * it; everything else opens in the same tab. No rel.
+     * The default of a new destination: an address on another site and a file open in a new tab, so the site stays open
+     * behind it; everything else opens in the same tab. No rel.
      */
     public function defaults(): LinkOptions
     {
-        return new LinkOptions($this->kind === LinkKind::Address && self::isElsewhere((string) $this->url), []);
+        $newTab = match ($this->kind) {
+            LinkKind::File => true,
+            LinkKind::Address => self::isElsewhere((string) $this->url),
+            default => false,
+        };
+
+        return new LinkOptions($newTab, []);
     }
 
     /**
-     * The address a browser opens; null for a page, whose address is that of its route.
+     * The address a browser opens; null for a page and a file, whose address is looked up (FindLinks).
      */
     public function href(): ?string
     {
         return match ($this->kind) {
-            LinkKind::Page => null,
+            LinkKind::Page, LinkKind::File => null,
             LinkKind::Address => $this->url,
             LinkKind::Email => 'mailto:'.$this->email.($this->subject === null ? '' : '?subject='.rawurlencode($this->subject)),
             LinkKind::Phone => 'tel:'.$this->phone,
@@ -109,20 +130,25 @@ final readonly class LinkTarget
     }
 
     /**
-     * The destination as the side panel sends it: a page by its id, anything else as its address.
+     * The destination as a field stores it until it is one (ResolveLinks): a page and a file by their id, anything else
+     * as its address.
      *
-     * @return array{page: int}|array{url: string}
+     * @return array{page: int}|array{file: int}|array{url: string}
      */
     public function input(): array
     {
-        return $this->kind === LinkKind::Page ? ['page' => (int) $this->pageId] : ['url' => (string) $this->href()];
+        return match ($this->kind) {
+            LinkKind::Page => ['page' => (int) $this->pageId],
+            LinkKind::File => ['file' => (int) $this->mediaId],
+            default => ['url' => (string) $this->href()],
+        };
     }
 
     /**
-     * The destination as the picker of a link shows it again: a page by its id, an email with its subject, a phone
-     * number, anything else as its address. The side panel sends it back as it is, so a link keeps its kind.
+     * The destination as the picker of a link shows it again: a page and a file by their id, an email with its subject,
+     * a phone number, anything else as its address. The side panel sends it back as it is, so a link keeps its kind.
      *
-     * @return array{page: int}|array{url: string}|array{email: string, subject?: string}|array{tel: string}
+     * @return array{page: int}|array{url: string}|array{email: string, subject?: string}|array{tel: string}|array{file: int}
      */
     public function fields(): array
     {
@@ -131,6 +157,7 @@ final readonly class LinkTarget
             LinkKind::Address => ['url' => (string) $this->url],
             LinkKind::Email => ['email' => (string) $this->email, ...($this->subject === null ? [] : ['subject' => $this->subject])],
             LinkKind::Phone => ['tel' => (string) $this->phone],
+            LinkKind::File => ['file' => (int) $this->mediaId],
         };
     }
 
@@ -164,9 +191,12 @@ final readonly class LinkTarget
         return $this->kind === LinkKind::Address && $this->url !== null ? self::hostOf($this->url) : null;
     }
 
-    private static function fromPage(mixed $page): ?self
+    /**
+     * @param  Closure(int): self  $make
+     */
+    private static function of(mixed $id, Closure $make): ?self
     {
-        return is_int($page) || (is_string($page) && ctype_digit($page)) ? self::page((int) $page) : null;
+        return is_int($id) || (is_string($id) && ctype_digit($id)) ? $make((int) $id) : null;
     }
 
     private static function fromUrl(mixed $url): ?self

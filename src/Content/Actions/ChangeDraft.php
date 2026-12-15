@@ -30,8 +30,9 @@ final class ChangeDraft
      * After the change every link of both versions becomes a destination (ResolveLinks): what the side panel sends, a
      * version put back, or a link stored before there were destinations. That makes the published strips change form
      * outside a publication, the one write of them besides PutDraftLive, which changes nothing a visitor sees; on its
-     * own it moves neither updated_at nor updated_by. When the strips of a version changed, the places of the files of
-     * the media library and of the links follow in the same transaction (SyncMediaUsage, SyncLinkUsage). Events it
+     * own it moves neither updated_at nor updated_by. When the strips of a version changed, the places of the links and
+     * of the files of the media library follow in the same transaction (SyncLinkUsage, then SyncMediaUsage, which reads
+     * the links to a document there). Events it
      * dispatches go out after the commit (ShouldDispatchAfterCommit), and an exception rolls everything back.
      *
      * It throws what the change throws (so no @throws of its own: the callers declare theirs), and a
@@ -65,8 +66,8 @@ final class ChangeDraft
             }
 
             if ($stripsChanged) {
-                SyncMediaUsage::run($page);
                 SyncLinkUsage::run($page);
+                SyncMediaUsage::run($page);
             }
 
             return $result;

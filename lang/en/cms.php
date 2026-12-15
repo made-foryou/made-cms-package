@@ -321,8 +321,8 @@ return [
         // What the server says of the destination of a link (LinkTargetResponse): the button in the side panel, the
         // default, the check and the other places.
         'link_target' => [
-            'gone' => 'This page no longer exists',
-            'gone_sub' => 'Choose another page or an address',
+            'gone' => 'This destination no longer exists',
+            'gone_sub' => 'Choose another destination',
             'sub' => [
                 'page' => 'Page · :path',
                 'page_draft' => 'Page (draft) · :path',
@@ -334,6 +334,8 @@ return [
                 'email' => 'Email',
                 'email_subject' => 'Email · subject: :subject',
                 'phone' => 'Phone',
+                'file' => 'File from Media',
+                'folder' => 'folder :folder',
                 'others' => '{1}also on 1 other page|[2,*]also on :count other pages',
             ],
             'line' => [

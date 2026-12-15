@@ -190,7 +190,9 @@ class DatabaseSeeder extends Seeder
                     .'<tr><td>Senioren</td><td>Donderdag</td><td>20:00 – 22:30</td></tr>'
                     .'</tbody></table>'
                     .'<h3>Je eerste training</h3>'
-                    .'<ol><li>Kom een kwartier eerder.</li><li>Neem sportschoenen mee.</li><li>Een batje lenen kan.</li></ol>',
+                    .'<ol><li>Kom een kwartier eerder.</li><li>Neem sportschoenen mee.</li><li>Een batje lenen kan.</li></ol>'
+                    // Links in text are destinations too (MADE-203): a page, an address on another site and an email.
+                    .'<p>Lees eerst <a data-cms-page="'.$about->id.'">wie we zijn</a>, bekijk <a href="https://www.nttb.nl">de spelregels</a> of <a href="mailto:info@example.org?subject=Proeftraining">mail ons</a>.</p>',
             ]),
         ])->create(['title' => 'Lid worden', 'slug' => 'lid-worden']);
 

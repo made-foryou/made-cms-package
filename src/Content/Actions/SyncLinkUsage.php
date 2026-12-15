@@ -9,10 +9,12 @@ use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Content\Data\LinkPlace;
 use Made\CmsPackage\Content\Data\PageStrips;
 use Made\CmsPackage\Content\Data\Strip;
+use Made\CmsPackage\Content\Enums\LinkTextSource;
 use Made\CmsPackage\Content\Enums\UsageVersion;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\LinkUsage;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Strips\RichTextLinks;
 use Made\CmsPackage\Content\Strips\StripTypes;
 
 /**
@@ -114,8 +116,9 @@ final class SyncLinkUsage
 
     /**
      * The links of a strip whose type left the catalogue: at every place its rows in either version know, the value
-     * its values hold there, with the text the row had. Such a strip cannot change while its type is gone, but
-     * publishing hands the values of its draft to the published version.
+     * its values hold there, with the text the row had. A text gives all its links (RichTextLinks), since their places
+     * follow from the text. Such a strip cannot change while its type is gone, but publishing hands the values of its
+     * draft to the published version.
      *
      * @param  Collection<int, LinkUsage>  $stored
      * @return list<LinkPlace>
@@ -125,13 +128,26 @@ final class SyncLinkUsage
         $links = [];
 
         foreach ($stored as $usage) {
-            $value = $strip->valueAt($usage->field);
-
-            if ($usage->strip_id !== $strip->id || $usage->strip_type !== $strip->type || isset($links[$usage->field]) || ! is_array($value)) {
+            if ($usage->strip_id !== $strip->id || $usage->strip_type !== $strip->type || isset($links[$usage->field])) {
                 continue;
             }
 
-            $links[$usage->field] = new LinkPlace($usage->field, $value, $usage->text, $usage->text_source);
+            if ($usage->text_source === LinkTextSource::Text) {
+                $path = RichTextLinks::pathOfText($usage->field);
+                $text = $strip->valueAt($path);
+
+                foreach (is_string($text) ? RichTextLinks::places($text, $path) : [] as $place) {
+                    $links[$place->path] = $place;
+                }
+
+                continue;
+            }
+
+            $value = $strip->valueAt($usage->field);
+
+            if (is_array($value)) {
+                $links[$usage->field] = new LinkPlace($usage->field, $value, $usage->text, $usage->text_source);
+            }
         }
 
         return array_values($links);

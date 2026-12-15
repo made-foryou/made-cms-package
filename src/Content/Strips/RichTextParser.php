@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Content\Strips;
 
+use Closure;
 use Dom\Document;
 use Dom\Element;
 use Dom\Node;
@@ -27,6 +28,9 @@ use Symfony\Component\HtmlSanitizer\Parser\ParserInterface;
  * A heading becomes the element its level maps to, a sub-heading the field takes or a paragraph, holding its words
  * with bold, italic and links: blocks in it become spaces and its attributes go. A heading without words disappears,
  * and one inside a list, a link, bold or italic keeps only its words where it stands.
+ *
+ * Last it gives every link the attributes RichTextLinks says, so the sanitizer still cleans what they hold. A link
+ * that gets none, one without words and one inside another link become what is in them.
  */
 final readonly class RichTextParser implements ParserInterface
 {
@@ -54,11 +58,14 @@ final readonly class RichTextParser implements ParserInterface
      *                                   same holds for the words of a heading
      * @param  array<string, string>  $headings  h1 to h6 => the element a heading of that level becomes; empty leaves
      *                                           headings to the sanitizer
+     * @param  (Closure(Element): (array<string, string>|null))|null  $links  the attributes of a link, null for none;
+     *                                                                        without it links stay as they are
      */
     public function __construct(
         private bool $tables = false,
         private array $keepsText = [],
         private array $headings = [],
+        private ?Closure $links = null,
     ) {
         $this->parser = new NativeParser;
     }
@@ -111,7 +118,42 @@ final readonly class RichTextParser implements ParserInterface
             $this->shapeHeadings($root);
         }
 
+        if ($this->links instanceof Closure && $root instanceof Element) {
+            $this->shapeLinks($root, $this->links);
+        }
+
         return $root;
+    }
+
+    /**
+     * Gives every link its new attributes, and only those.
+     *
+     * @param  Closure(Element): (array<string, string>|null)  $links
+     */
+    private function shapeLinks(Element $root, Closure $links): void
+    {
+        foreach (iterator_to_array($root->querySelectorAll('a')) as $link) {
+            $attributes = $this->holdsWords($link) && $link->parentElement?->closest('a') === null ? $links($link) : null;
+
+            if ($attributes === null) {
+                $link->replaceWith(...iterator_to_array($link->childNodes));
+
+                continue;
+            }
+
+            foreach ($link->getAttributeNames() as $name) {
+                $link->removeAttribute($name);
+            }
+
+            foreach ($attributes as $name => $value) {
+                $link->setAttribute($name, $value);
+            }
+        }
+    }
+
+    private function holdsWords(Element $element): bool
+    {
+        return preg_match('/[^\s\x{a0}]/u', $element->textContent ?? '') === 1;
     }
 
     /**
@@ -133,7 +175,7 @@ final readonly class RichTextParser implements ParserInterface
 
             $this->keepWords($heading);
 
-            if (preg_match('/[^\s\x{a0}]/u', $heading->textContent ?? '') !== 1) {
+            if (! $this->holdsWords($heading)) {
                 $heading->remove();
 
                 continue;

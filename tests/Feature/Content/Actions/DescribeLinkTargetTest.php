@@ -145,3 +145,18 @@ it('names the page or article a destination goes to, with its address, also once
         ->and(DescribeLinkTarget::run(LinkTarget::page(missingId()))->page)->toBeNull()
         ->and(DescribeLinkTarget::run(linkTarget(['url' => 'https://elsewhere.example']))->page)->toBeNull();
 });
+
+it('gives the address a visitor opens, and none for a page he cannot open', function (): void {
+    $live = Page::factory()->published()->at('/over-ons')->create();
+    $draft = Page::factory()->at('/plannen')->create();
+    $binned = Page::factory()->published()->at('/oud')->create();
+    $binned->delete();
+
+    expect(DescribeLinkTarget::run(LinkTarget::page($live->id))->href)->toBe('/over-ons')
+        ->and(DescribeLinkTarget::run(linkTarget(['url' => '/over-ons']))->href)->toBe('/over-ons')
+        ->and(DescribeLinkTarget::run(linkTarget(['url' => 'https://elsewhere.example/agenda']))->href)->toBe('https://elsewhere.example/agenda')
+        ->and(DescribeLinkTarget::run(linkTarget(['email' => 'info@site.example', 'subject' => 'Lid worden']))->href)->toBe('mailto:info@site.example?subject=Lid%20worden')
+        ->and(DescribeLinkTarget::run(LinkTarget::page($draft->id))->href)->toBeNull()
+        ->and(DescribeLinkTarget::run(LinkTarget::page($binned->id))->href)->toBeNull()
+        ->and(DescribeLinkTarget::run(LinkTarget::page(missingId()))->href)->toBeNull();
+});

@@ -34,8 +34,9 @@ PublishPage::run($page);
   design. A `Link` is given as
   `{"url": "…"}`, `{"page": id}`, `{"email": "…", "subject": "…"}` or `{"tel": "…"}` (the package makes it a destination,
   `{"link": id}`), a `Button` is `{text, link}`, an `Image` or a `File` is the id of a media file, `Items` is a list
-  of items. A page link is better than a url for pages of the site, because it survives a changed path. A seeder that
-  writes strips without the Actions runs `RebuildLinks::run()` (or `php artisan made-cms:links`) afterwards.
+  of items. A page link is better than a url for pages of the site, because it survives a changed path.
+  A link in a `RichText` is an ordinary `<a href="…">`, or `<a data-cms-page="12">` for a page of the site; it becomes
+  a destination too. A seeder that writes strips without the Actions runs `RebuildLinks::run()` (or `php artisan made-cms:links`) afterwards.
 - A field a choice hides (`showWhen()`) is stored as its default by `UpdateStrip`: set the choice to the value of the
   variant and fill only the fields that value shows.
 - Validation runs through `UpdateStrip` and `PublishPage`; a `ValidationException` names the field path. Fix the

@@ -41,6 +41,7 @@ final class LinkTargetResponse
         return self::json([
             'target' => $description->target->fields(),
             'kind' => self::kindOf($description),
+            'href' => $description->href,
             'button' => [
                 'title' => self::titleOf($description),
                 'sub' => self::subOf($description),

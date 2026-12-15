@@ -133,3 +133,13 @@ it('changes nothing when a destination replaces itself', function (): void {
 
     expect(ReplaceLinkDestination::run($from, $from))->toEqual(new ReplacedLinkDestination(pages: 0, places: 0, redirects: 0));
 });
+
+it('sends a link in a text on', function (): void {
+    [$from, $to] = destinationsToReplace();
+    $page = Page::factory()->published()->withStrips([storedStrip('hero', ['tekst' => "<p>De <a data-cms-link=\"{$from->id}\">route</a></p>"], id: 'a')])->create();
+    SyncLinkUsage::run($page);
+
+    expect(ReplaceLinkDestination::run($from, $to))->toEqual(new ReplacedLinkDestination(pages: 1, places: 1, redirects: 0))
+        ->and($page->refresh()->strips[0]['values']['tekst'])->toBe("<p>De <a data-cms-link=\"{$to->id}\">route</a></p>")
+        ->and(LinkUsage::query()->ofLink($to)->sole()->field)->toBe("tekst.{$to->id}.1");
+});

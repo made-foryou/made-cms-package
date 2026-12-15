@@ -180,6 +180,20 @@ final class Link extends Field
     }
 
     /**
+     * What LinkRel knows of a rel, in its order and each once.
+     *
+     * @param  array<mixed>  $given
+     * @return list<string>
+     */
+    public static function relIn(array $given): array
+    {
+        return array_values(array_map(
+            static fn (LinkRel $rel): string => $rel->value,
+            array_filter(LinkRel::cases(), static fn (LinkRel $rel): bool => in_array($rel->value, $given, true)),
+        ));
+    }
+
+    /**
      * @param  array<mixed>  $value
      * @return array{new_tab?: bool, rel?: list<string>}
      */
@@ -192,11 +206,7 @@ final class Link extends Field
         }
 
         if (is_array($value['rel'] ?? null)) {
-            $given = $value['rel'];
-            $options['rel'] = array_values(array_map(
-                static fn (LinkRel $rel): string => $rel->value,
-                array_filter(LinkRel::cases(), static fn (LinkRel $rel): bool => in_array($rel->value, $given, true)),
-            ));
+            $options['rel'] = self::relIn($value['rel']);
         }
 
         return $options;

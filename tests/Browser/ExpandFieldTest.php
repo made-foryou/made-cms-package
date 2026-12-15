@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Page;
 
 const KAART_DINSDAG = '4c7e9a1b-5f6a-4b8c-9d3e-2a4b6c8d0e1f';
@@ -165,43 +166,36 @@ it('tells a refusal made in the window once it closes, as leaving the field in t
     $shell->assertNoJavaScriptErrors();
 });
 
-it('makes a link in the window, where Escape closes only the form of the link', function (): void {
+it('makes a link in the window, where Escape closes only the picker of the link', function (): void {
+    $join = Page::factory()->published()->atPosition(1)->at('/lid-worden')->create(['title' => 'Lid worden']);
     $shell = enlargedIntro($this->page);
-    $selectAll = "() => { const editor = document.querySelector('[data-expand] [contenteditable]'); editor.focus(); const range = document.createRange(); range.selectNodeContents(editor); getSelection().removeAllRanges(); getSelection().addRange(range); }";
+    $picker = "document.querySelector('[data-link-picker]')";
 
-    $shell->script($selectAll);
+    $shell->script("() => { const text = document.querySelector('[data-expand] [contenteditable] p').firstChild; text.parentElement.parentElement.focus(); getSelection().setBaseAndExtent(text, 0, text, 3); }");
     $shell->click('[data-expand] [data-command="link"]');
-    $shell->keys('[data-expand] [data-slot="link-input"]', 'Escape');
 
-    expect($shell->script(valueAfter("document.querySelector('[data-expand]').open && document.querySelector('[data-expand] [data-slot=\"link\"]').hidden")))->toBeTrue();
+    expect($shell->script(waitUntil("{$picker}.open")))->toBeTrue();
 
-    $shell->script($selectAll);
-    $shell->click('[data-expand] [data-command="link"]');
-    $shell->script("() => { document.querySelector('[data-expand] [data-slot=\"link-input\"]').value = '/lid-worden'; }");
-    $shell->click('[data-expand] [data-command="link-apply"]');
+    $shell->keys('[data-slot="link-picker-page-search"]', 'Escape');
+
+    expect($shell->script(waitUntil("! {$picker}.open && document.querySelector('[data-expand]').open && getSelection().toString() === 'Wij'")))->toBeTrue();
+
+    $shell->click('[data-expand] [data-command="link"]')
+        ->type('[data-slot="link-picker-page-search"]', 'Lid worden')
+        ->click('[data-slot="link-picker-pages"] .linkrij');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-use\"]').getAttribute('aria-disabled') === 'false'")))->toBeTrue();
+
+    $shell->click('[data-slot="link-picker-use"]');
+
+    expect($shell->script(waitUntil("! {$picker}.open && document.querySelector('[data-expand] [data-slot=\"link-title\"]').textContent === 'Lid worden' && ! document.querySelector('[data-expand] [data-slot=\"link\"]').hidden")))->toBeTrue();
+
     $shell->click('[data-slot="expand-done"]');
 
     expect($shell->script(waitUntil(shrunk('intro', '.opmaak'))))->toBeTrue()
-        ->and($shell->script("() => document.querySelector('[data-path=\"intro\"] [contenteditable] a')?.getAttribute('href') ?? null"))->toBe('/lid-worden')
+        ->and($shell->script("() => ! document.querySelector('[data-path=\"intro\"] [data-slot=\"link\"]').hidden"))->toBeTrue()
         ->and($shell->script(waitUntil(savedAsDraft())))->toBeTrue()
-        ->and(draftOf($this->page, 'hero')['values']['intro'] ?? null)->toBe('<p><a href="/lid-worden">Wij spelen tafeltennis.</a></p>');
-
-    $shell->assertNoJavaScriptErrors();
-});
-
-it('closes an open form of a link before it enlarges the field', function (): void {
-    $shell = openStrip($this->page, 'hero', "document.querySelector('[data-path=\"intro\"] [contenteditable]')?.textContent === 'Wij spelen tafeltennis.'");
-
-    $shell->script("() => { const editor = document.querySelector('[data-path=\"intro\"] [contenteditable]'); editor.focus(); const range = document.createRange(); range.selectNodeContents(editor); getSelection().removeAllRanges(); getSelection().addRange(range); }");
-    $shell->click('[data-path="intro"] [data-command="link"]');
-
-    expect($shell->script("() => document.querySelector('[data-path=\"intro\"] [data-slot=\"link\"]').hidden"))->toBeFalse();
-
-    $shell->click('[data-path="intro"] [data-slot="expand"]');
-
-    expect($shell->script(waitUntil("document.querySelector('[data-expand]').open")))->toBeTrue()
-        ->and($shell->script("() => document.querySelector('[data-expand] [data-slot=\"link\"]').hidden"))->toBeTrue()
-        ->and($shell->script("() => document.querySelector('[data-expand] [contenteditable] a') === null"))->toBeTrue();
+        ->and(draftOf($this->page, 'hero')['values']['intro'] ?? null)->toBe('<p><a data-cms-link="'.Link::query()->where('page_id', $join->id)->sole()->id.'">Wij</a> spelen tafeltennis.</p>');
 
     $shell->assertNoJavaScriptErrors();
 });

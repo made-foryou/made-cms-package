@@ -1,6 +1,6 @@
 /*
  * The picker of a link (design 11.4, 11.5, 12.2): a modal <dialog data-link-picker> in the edit shell, where an
- * editor chooses where a Link field or the link of a button goes.
+ * editor chooses where a Link field, the link of a button or a link in rich text goes.
  *
  * The side panel opens it with made-cms:choose-link on the dialog, {value, field, place, pages, opener, choose(value,
  * described)}: value is the link as the panel holds it ({page}, {url}, {email, subject}, {tel}, with new_tab and rel
@@ -8,7 +8,7 @@
  * menu with their depth. "Deze link gebruiken" closes it and calls choose with the destination as the server names it,
  * with new_tab and rel where the place differs from the default of the destination; the server decides that again when
  * it stores the link. Escape, "Annuleren", the cross and a click beside it close it without a choice, and the focus goes
- * back to opener.
+ * back to opener: the button that opened it, or {isConnected, focus()} for a place in a text.
  *
  * What a destination is (its title and line, its default, the check, the other places, whether the place differs)
  * comes from the server (urls.link_target), which the side panel asks through made-cms:describe-link {value,

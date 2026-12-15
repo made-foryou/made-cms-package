@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Made\CmsPackage\Content\Actions\CompareDraft;
+use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Banner;
@@ -238,4 +239,16 @@ it('counts no change in a field the choice hides', function (): void {
         ->create();
 
     expect(CompareDraft::run($page)->changed)->toBe([]);
+});
+
+it('counts no change in a text whose links became destinations, and a change once one goes elsewhere', function (): void {
+    [$bond, $about] = Link::factory()->count(2)->create()->all();
+    $text = static fn (Link $link, string $extra = ''): array => [storedStrip('hero', ['tekst' => "<p>De <a data-cms-link=\"{$link->id}\"{$extra}>bond</a></p>"], id: 'a')];
+    $page = Page::factory()->published()->withStrips($text($bond))->withDraft($text($bond, ' class="knop"'))->create();
+
+    expect(CompareDraft::run($page)->changed)->toBe([]);
+
+    $page->draft_strips = $text($about);
+
+    expect(CompareDraft::run($page)->changed)->toBe(['a']);
 });

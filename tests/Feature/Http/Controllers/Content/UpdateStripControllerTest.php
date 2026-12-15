@@ -2,8 +2,14 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Http;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Actions\CheckLinks;
+use Made\CmsPackage\Content\Attention\BrokenLinkSource;
+use Made\CmsPackage\Content\Data\AttentionContext;
+use Made\CmsPackage\Content\Enums\LinkCheckStatus;
+use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\Fields\RichText;
 use Made\CmsPackage\Content\Strips\StripTypes;
@@ -113,6 +119,29 @@ it('stores a link to a page of the site', function (): void {
         ->assertJsonPath('strip.values.knoppen.0.gaat_naar', ['page' => $about->id]);
 });
 
+it('makes a link in a text a destination the check and the attention points know, and hands it back as it came', function (): void {
+    config(['app.url' => 'https://site.example']);
+    $about = Page::factory()->create();
+    $page = heroPage();
+    $text = "<p>Over <a data-cms-page=\"{$about->id}\" data-cms-new-tab=\"true\">ons</a> en <a href=\"/weg\">de oude club</a></p>";
+
+    $this->putJson('made-cms/pages/'.$page->id.'/strips/a', ['values' => [...panelHero(), 'tekst' => $text]])
+        ->assertOk()
+        ->assertJsonPath('strip.values.tekst', $text);
+
+    $link = Link::query()->where('page_id', $about->id)->sole();
+    $gone = Link::query()->where('url', '/weg')->sole();
+
+    expect($page->refresh()->draft_strips[0]['values']['tekst'] ?? null)
+        ->toBe("<p>Over <a data-cms-link=\"{$link->id}\" data-cms-new-tab=\"true\">ons</a> en <a data-cms-link=\"{$gone->id}\">de oude club</a></p>");
+
+    Http::fake(['*/weg' => Http::response('', 404), '*' => Http::response()]);
+    CheckLinks::run();
+
+    expect($gone->refresh()->check_status)->toBe(LinkCheckStatus::Broken)
+        ->and(app(BrokenLinkSource::class)->items($page, new AttentionContext)[0]->details)->toMatchArray(['count' => 1, 'target' => '/weg']);
+});
+
 it('refuses values that break the strip type, with a message per field', function (array $change, string $path, string $message): void {
     $page = heroPage();
 
@@ -126,6 +155,7 @@ it('refuses values that break the strip type, with a message per field', functio
     'text: too long' => [['label' => str_repeat('a', 256)], 'label', 'Label mag niet langer zijn dan 255 tekens.'],
     'long text: not text' => [['intro' => ['a']], 'intro', 'Intro moet tekst zijn.'],
     'rich text: too long' => [['tekst' => str_repeat('a', 65536)], 'tekst', 'Tekst mag niet langer zijn dan 65535 tekens.'],
+    'text: a link to an unknown page' => [['tekst' => '<p><a data-cms-page="'.missingId().'">Ga</a></p>'], 'tekst', 'De gekozen pagina bij Tekst bestaat niet.'],
     'link: unknown page' => [['knoppen' => [['tekst' => 'Ga', 'gaat_naar' => ['page' => missingId()]]]], 'knoppen.0.gaat_naar', 'De gekozen pagina bij Gaat naar bestaat niet.'],
     'link: invalid address' => [['knoppen' => [['tekst' => 'Ga', 'gaat_naar' => ['url' => 'javascript:alert(1)']]]], 'knoppen.0.gaat_naar', 'Het adres bij Gaat naar is ongeldig. Begin met https://, mailto:, tel:, / of #.'],
     'button: no text' => [['actie' => ['link' => ['url' => '/']]], 'actie.text', 'Vul Tekst in.'],

@@ -17,6 +17,7 @@ final readonly class LinkTargetDescription
     /**
      * @param  LinkTargetPage|null  $page  the page or article it goes to; null for another kind, or a page that is gone for good
      * @param  list<LinkTargetPlace>  $places
+     * @param  string|null  $href  the address a visitor opens; null for a page he cannot open
      */
     public function __construct(
         public LinkTarget $target,
@@ -28,5 +29,6 @@ final readonly class LinkTargetDescription
         public array $places,
         public int $pages,
         public ?LinkTargetPage $page = null,
+        public ?string $href = null,
     ) {}
 }

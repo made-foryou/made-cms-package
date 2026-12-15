@@ -43,6 +43,7 @@ it('names a page of the site with its address and says how it opens', function (
     expect($answer['target'])->toBe(['page' => $teams->id])
         ->and($answer['kind'])->toBe('page')
         ->and($answer['button'])->toBe(['title' => 'Onze teams', 'sub' => 'Pagina · /teams', 'line' => 'Opent in hetzelfde tabblad.'])
+        ->and($answer['href'])->toBe('/teams')
         ->and($answer['options'])->toBe(['new_tab'])
         ->and($answer['defaults'])->toBe(['new_tab' => false, 'rel' => []])
         ->and($answer['chosen'])->toBe(['new_tab' => false, 'rel' => []])
@@ -61,8 +62,10 @@ it('says a page is a draft, an article is an article, and a page that is gone is
     $binned->delete();
 
     expect(describeTarget($page, ['page' => $draft->id])['button']['sub'])->toBe('Pagina (concept) · /plannen')
+        ->and(describeTarget($page, ['page' => $draft->id])['href'])->toBeNull()
         ->and(describeTarget($page, ['page' => $article->id]))->toMatchArray([
             'kind' => 'article',
+            'href' => '/nieuws/open-dag',
             'button' => ['title' => 'De open dag', 'sub' => 'Bericht · /nieuws/open-dag', 'line' => 'Opent in hetzelfde tabblad.'],
         ])
         ->and(describeTarget($page, ['page' => $binned->id])['button']['sub'])->toBe('In de prullenbak')

@@ -31,14 +31,15 @@ final class DescribeLinkTarget
     /**
      * What the picker of a link shows of a destination before it is chosen, without storing anything: the destination
      * a link to it becomes (MatchAddressToPage), how it opens by default (its own when it is stored, else that of its
-     * kind), whether a visitor reaches it, and where it stands on other pages. A place in the draft and in the
-     * published version counts once, with the text of the draft, as the editor sees it; a page in the bin and the
-     * page being edited are left out.
+     * kind), whether a visitor reaches it and at which address, and where it stands on other pages. A place in the
+     * draft and in the published version counts once, with the text of the draft, as the editor sees it; a page in the
+     * bin and the page being edited are left out.
      */
     public function handle(LinkTarget $target, ?int $exceptPage = null): LinkTargetDescription
     {
         $target = MatchAddressToPage::run($target);
         $page = $target->kind === LinkKind::Page ? Page::query()->withTrashed()->with('route')->find($target->pageId) : null;
+        $href = $target->kind === LinkKind::Page ? FindLinks::run([$target->input()])->pagePath((int) $target->pageId) : $target->href();
         $link = Link::query()->withKey($target->key())->with(['page' => static function (BelongsTo $page): void {
             $page->withTrashed();
         }])->first();
@@ -54,6 +55,7 @@ final class DescribeLinkTarget
                 places: [],
                 pages: 0,
                 page: $this->pageOf($page),
+                href: $href,
             );
         }
 
@@ -69,6 +71,7 @@ final class DescribeLinkTarget
             places: array_slice($places, 0, self::PLACES),
             pages: count(array_unique(array_map(static fn (LinkTargetPlace $place): int => $place->pageId, $places))),
             page: $this->pageOf($page),
+            href: $href,
         );
     }
 

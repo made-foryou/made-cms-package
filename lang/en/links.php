@@ -19,6 +19,8 @@ return [
         'in_bin' => 'the page :target is in the bin',
         'gone' => 'the page is gone',
         'file_gone' => 'the file is gone',
+        'strip_hidden' => 'the strip on :target is hidden',
+        'strip_gone' => 'the strip on :target is gone',
         'broken' => ':target does not work',
     ],
 ];

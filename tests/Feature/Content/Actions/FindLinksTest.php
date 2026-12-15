@@ -59,6 +59,51 @@ it('gives the path of a page a link stored before it had a destination goes to, 
         ->and($found->pagePath($draft->id))->toBeNull();
 });
 
+it('gives the path of a page with the anchor of a strip a visitor sees there, and null for any other', function (): void {
+    useStripTypes();
+    $page = Page::factory()->published()->at('/lid-worden')
+        ->withStrips([storedStrip('cards', id: 'a'), storedStrip('cards', id: 'b'), storedStrip('cards', id: 'h', visible: false), storedStrip('oud', id: 'o')])
+        ->withDraft([storedStrip('cards', id: 'n'), storedStrip('cards', id: 'a'), storedStrip('cards', id: 'b')])
+        ->create();
+    $home = Page::factory()->published()->at('/')->withStrips([storedStrip('hero', id: 'a')])->create();
+    $draft = Page::factory()->at('/concept')->withStrips([storedStrip('cards', id: 'a')])->create();
+    $links = [
+        'a' => storedLink(['page' => $page->id, 'strip' => 'a']),
+        'b' => storedLink(['page' => $page->id, 'strip' => 'b']),
+        'hidden' => storedLink(['page' => $page->id, 'strip' => 'h']),
+        'unknown type' => storedLink(['page' => $page->id, 'strip' => 'o']),
+        'only in the draft' => storedLink(['page' => $page->id, 'strip' => 'n']),
+        'home' => storedLink(['page' => $home->id, 'strip' => 'a']),
+        'on a draft' => storedLink(['page' => $draft->id, 'strip' => 'a']),
+    ];
+
+    $found = FindLinks::run(array_map(static fn (Link $link): array => ['link' => $link->id], array_values($links)));
+
+    expect(array_map(static fn (Link $link): ?string => $found->href($link->id), $links))->toBe([
+        'a' => '/lid-worden#cards',
+        'b' => '/lid-worden#cards-2',
+        'hidden' => null,
+        'unknown type' => null,
+        'only in the draft' => null,
+        'home' => '/#hero',
+        'on a draft' => null,
+    ])
+        ->and($found->input($links['b']->id))->toBe(['page' => $page->id, 'strip' => 'b'])
+        ->and($found->defaults($links['b']->id))->toEqual(new LinkOptions(false, []));
+});
+
+it('gives the path with the anchor of a strip a link stored before it had a destination goes to', function (): void {
+    useStripTypes();
+    $page = Page::factory()->published()->at('/lid-worden')->withStrips([storedStrip('cards', id: 'a'), storedStrip('cards', id: 'h', visible: false)])->create();
+
+    $found = FindLinks::run([['page' => $page->id, 'strip' => 'a'], ['page' => $page->id, 'strip' => 'h'], ['page' => $page->id]]);
+
+    expect($found->stripPath($page->id, 'a'))->toBe('/lid-worden#cards')
+        ->and($found->stripPath($page->id, 'h'))->toBeNull()
+        ->and($found->stripPath($page->id, 'x'))->toBeNull()
+        ->and($found->pagePath($page->id))->toBe('/lid-worden');
+});
+
 it('gives the lasting link of a file, which needs no media disk', function (): void {
     config(['made-cms-package.media.disk' => 'missing']);
     $file = Media::factory()->document()->create(['name' => 'reglement']);
@@ -87,10 +132,11 @@ it('gives the lasting link of a file a link stored before it had a destination g
 });
 
 it('reads the destinations of a page in the same number of queries however many links it has', function (): void {
-    $pages = Page::factory()->count(10)->published()->create();
     $files = Media::factory()->count(10)->document()->create();
-    $one = [['link' => storedLink(['page' => $pages[0]->id])->id], ['page' => $pages[1]->id], ['link' => storedLink(['file' => $files[0]->id])->id], ['file' => $files[1]->id]];
-    $all = [...$files->map(static fn (Media $file): array => ['link' => storedLink(['file' => $file->id])->id])->all(), ...$files->map(static fn (Media $file): array => ['file' => $file->id])->all(), ...$pages->map(static fn (Page $page): array => ['link' => storedLink(['page' => $page->id])->id])->all(), ...$pages->map(static fn (Page $page): array => ['page' => $page->id])->all()];
+    useStripTypes();
+    $pages = Page::factory()->count(10)->published()->withStrips([storedStrip('cards', id: 'a')])->create();
+    $one = [['link' => storedLink(['page' => $pages[0]->id])->id], ['page' => $pages[1]->id], ['link' => storedLink(['file' => $files[0]->id])->id], ['file' => $files[1]->id], ['link' => storedLink(['page' => $pages[0]->id, 'strip' => 'a'])->id], ['page' => $pages[1]->id, 'strip' => 'a']];
+    $all = [...$files->map(static fn (Media $file): array => ['link' => storedLink(['file' => $file->id])->id])->all(), ...$files->map(static fn (Media $file): array => ['file' => $file->id])->all(), ...$pages->map(static fn (Page $page): array => ['link' => storedLink(['page' => $page->id])->id])->all(), ...$pages->map(static fn (Page $page): array => ['page' => $page->id])->all(), ...$pages->map(static fn (Page $page): array => ['link' => storedLink(['page' => $page->id, 'strip' => 'a'])->id])->all(), ...$pages->map(static fn (Page $page): array => ['page' => $page->id, 'strip' => 'a'])->all()];
 
     DB::enableQueryLog();
     FindLinks::run($one);

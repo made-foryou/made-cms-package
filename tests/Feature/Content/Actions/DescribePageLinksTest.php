@@ -102,6 +102,33 @@ it('counts a link to an article as a link to the site, and as broken once the ar
     expect([describedLinks($page)->site, describedLinks($page)->broken])->toBe([0, 1]);
 });
 
+it('counts a link to a strip as a link to the site, and as broken once the strip is hidden or gone', function (): void {
+    $page = linksPage();
+    $target = Page::factory()->published()->at('/lid-worden')->withStrips([storedStrip('cards', id: 'a'), storedStrip('cards', id: 'b', visible: false)])->create(['title' => 'Lid worden']);
+    linkedFrom($page, Link::factory()->toStrip($target, 'a')->create(), 'c');
+
+    expect([describedLinks($page)->site, describedLinks($page)->broken])->toBe([1, 0]);
+
+    linkedFrom($page, Link::factory()->toStrip($target, 'b')->create(), 'c');
+    linkedFrom($page, Link::factory()->toStrip($target, 'x')->create(), 't');
+    $links = describedLinks($page);
+
+    expect([$links->site, $links->broken])->toBe([1, 2])
+        ->and($links->firstBroken)->toEqual(new BrokenLink('Lid worden', 'strip_hidden'));
+
+    $target->forceDelete();
+
+    expect(describedLinks($page)->firstBroken)->toEqual(new BrokenLink('', 'gone'));
+});
+
+it('names a strip that left its page as gone from that page', function (): void {
+    $page = linksPage();
+    $target = Page::factory()->published()->at('/lid-worden')->withStrips([])->create(['title' => 'Lid worden']);
+    linkedFrom($page, Link::factory()->toStrip($target, 'x')->create());
+
+    expect(describedLinks($page)->firstBroken)->toEqual(new BrokenLink('Lid worden', 'strip_gone'));
+});
+
 it('names the first broken link in the order of the page, also a page in the bin or gone', function (): void {
     $page = linksPage();
     linkedFrom($page, Link::factory()->create(['kind' => LinkKind::Page, 'url' => null, 'page_id' => null, 'target_key' => LinkTarget::page(999_999)->key()]), 't');

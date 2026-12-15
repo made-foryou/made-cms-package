@@ -13,6 +13,7 @@ it('says whether a link goes to the site itself, elsewhere, to a file, or to an 
     expect(LinkScope::of($kind, $url))->toBe($scope);
 })->with([
     'a page' => [LinkKind::Page, null, LinkScope::Site],
+    'a strip on a page' => [LinkKind::Strip, null, LinkScope::Site],
     'a path' => [LinkKind::Address, '/competitie-2024', LinkScope::Site],
     'a path with a query' => [LinkKind::Address, '/teams?jaar=2026', LinkScope::Site],
     'an anchor' => [LinkKind::Address, '#lid-worden', LinkScope::Site],

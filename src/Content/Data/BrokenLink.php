@@ -27,14 +27,17 @@ final readonly class BrokenLink
     {
         $standing = LinkStanding::ofLink($link);
 
+        $stripOnPage = $link->kind === LinkKind::Strip && $link->page !== null;
+
         return new self(
-            match ($standing) {
-                LinkStanding::InBin => (string) $link->page?->title,
-                LinkStanding::Gone => '',
+            match (true) {
+                $standing === LinkStanding::InBin, $stripOnPage => (string) $link->page?->title,
+                $standing === LinkStanding::Gone => '',
                 default => (string) $link->url,
             },
             match (true) {
                 $link->kind === LinkKind::File => 'file_gone',
+                $stripOnPage && in_array($standing, [LinkStanding::Hidden, LinkStanding::Gone], true) => 'strip_'.$standing->value,
                 $standing === LinkStanding::Broken => $link->check_reason->value ?? $standing->value,
                 default => $standing->value,
             },

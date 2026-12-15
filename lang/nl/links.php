@@ -19,6 +19,8 @@ return [
         'in_bin' => 'de pagina :target ligt in de prullenbak',
         'gone' => 'de pagina is weg',
         'file_gone' => 'het bestand is weg',
+        'strip_hidden' => 'de strook op :target staat verborgen',
+        'strip_gone' => 'de strook op :target is weg',
         'broken' => ':target werkt niet',
     ],
 ];

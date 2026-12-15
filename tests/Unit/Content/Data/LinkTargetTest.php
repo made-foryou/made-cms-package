@@ -19,6 +19,8 @@ it('reads a destination from the way a field takes it', function (mixed $value, 
 })->with([
     'a page' => [['page' => 12], LinkKind::Page, null, ['page' => 12]],
     'a page as a string' => [['page' => '12'], LinkKind::Page, null, ['page' => 12]],
+    'a strip on a page' => [['page' => 12, 'strip' => '3f2a9c1e-7b4d-4c1a-9e3b-2d5f6a7b8c9d'], LinkKind::Strip, null, ['page' => 12, 'strip' => '3f2a9c1e-7b4d-4c1a-9e3b-2d5f6a7b8c9d']],
+    'a page without a strip' => [['page' => 12, 'strip' => null], LinkKind::Page, null, ['page' => 12]],
     'a file' => [['file' => 5], LinkKind::File, null, ['file' => 5]],
     'a file as a string' => [['file' => '5'], LinkKind::File, null, ['file' => 5]],
     'an address' => [['url' => ' https://www.nttb.nl/competitie '], LinkKind::Address, 'https://www.nttb.nl/competitie', ['url' => 'https://www.nttb.nl/competitie']],
@@ -42,6 +44,11 @@ it('reads nothing from what is no destination', function (mixed $value): void {
     'no file id' => [['file' => 'reglement.pdf']],
     'a file and a page' => [['file' => 5, 'page' => 12]],
     'a subject with a file' => [['file' => 5, 'subject' => 'Lid worden']],
+    'a strip without a page' => [['strip' => 'a']],
+    'a strip with an address' => [['url' => '/teams', 'strip' => 'a']],
+    'an empty strip' => [['page' => 12, 'strip' => '']],
+    'a strip that is no id' => [['page' => 12, 'strip' => 'over ons']],
+    'a strip id that is too long' => [['page' => 12, 'strip' => str_repeat('a', 65)]],
     'two slashes' => [['url' => '//evil.example']],
     'a backslash after the slash' => [['url' => '/\\evil.example']],
     'javascript' => [['url' => 'javascript:alert(1)']],
@@ -62,6 +69,7 @@ it('opens an address on another site and a file in a new tab, and everything els
     'this site' => [['url' => 'https://ttvmerwestad.nl/teams'], false],
     'a path on this site' => [['url' => '/teams'], false],
     'a page' => [['page' => 3], false],
+    'a strip on a page' => [['page' => 3, 'strip' => 'a'], false],
     'an email' => [['email' => 'info@ttvmerwestad.nl'], false],
     'a phone number' => [['tel' => '0786130000'], false],
 ]);
@@ -78,6 +86,7 @@ it('reads an address on this site from its root', function (array $value, ?strin
     'a site whose name ends like this one' => [['url' => 'https://nietttvmerwestad.nl/teams'], null],
     'an anchor' => [['url' => '#jeugd'], null],
     'a page' => [['page' => 3], null],
+    'a strip on a page' => [['page' => 3, 'strip' => 'a'], null],
     'a file' => [['file' => 3], null],
     'an email' => [['email' => 'info@ttvmerwestad.nl'], null],
 ]);
@@ -89,7 +98,11 @@ it('keys a destination by what it is, so the same one is found again', function 
         ->toBe(LinkTarget::from(['email' => 'INFO@ttvmerwestad.nl', 'subject' => 'Lid worden'])?->key())
         ->not->toBe(LinkTarget::from(['email' => 'info@ttvmerwestad.nl'])?->key())
         ->and(LinkTarget::from(['page' => 3])?->key())->not->toBe(LinkTarget::from(['url' => '/3'])?->key())
-        ->and(LinkTarget::from(['file' => 3])?->key())->not->toBe(LinkTarget::from(['page' => 3])?->key());
+        ->and(LinkTarget::from(['file' => 3])?->key())->not->toBe(LinkTarget::from(['page' => 3])?->key())
+        ->and(LinkTarget::strip(3, 'a')->key())->toBe(LinkTarget::from(['page' => '3', 'strip' => 'a'])?->key())
+        ->not->toBe(LinkTarget::page(3)->key())
+        ->not->toBe(LinkTarget::strip(3, 'b')->key())
+        ->not->toBe(LinkTarget::strip(4, 'a')->key());
 });
 
 it('gives the domain of an address on the web, without www', function (array $value, ?string $host): void {
@@ -103,3 +116,13 @@ it('gives the domain of an address on the web, without www', function (array $va
     'a page' => [['page' => 3], null],
     'an email' => [['email' => 'info@ttvmerwestad.nl'], null],
 ]);
+
+it('gives a strip on a page back as its page and strip', function (): void {
+    $target = LinkTarget::strip(12, 'a');
+
+    expect($target->kind)->toBe(LinkKind::Strip)
+        ->and($target->pageId)->toBe(12)
+        ->and($target->stripId)->toBe('a')
+        ->and($target->fields())->toBe(['page' => 12, 'strip' => 'a'])
+        ->and($target->href())->toBeNull();
+});

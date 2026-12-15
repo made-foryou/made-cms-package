@@ -8,10 +8,12 @@ use Made\CmsPackage\Content\Actions\ResolveLink;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Data\LinkTargetFile;
 use Made\CmsPackage\Content\Data\LinkTargetPlace;
+use Made\CmsPackage\Content\Data\LinkTargetStrip;
 use Made\CmsPackage\Content\Enums\LinkCheckStatus;
 use Made\CmsPackage\Content\Enums\LinkKind;
 use Made\CmsPackage\Content\Enums\LinkRel;
 use Made\CmsPackage\Content\Enums\LinkStanding;
+use Made\CmsPackage\Content\Enums\StripPresence;
 use Made\CmsPackage\Content\Enums\UsageVersion;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\LinkUsage;
@@ -163,6 +165,59 @@ it('gives the address a visitor opens, and none for a page he cannot open', func
         ->and(DescribeLinkTarget::run(LinkTarget::page($draft->id))->href)->toBeNull()
         ->and(DescribeLinkTarget::run(LinkTarget::page($binned->id))->href)->toBeNull()
         ->and(DescribeLinkTarget::run(LinkTarget::page(missingId()))->href)->toBeNull();
+});
+
+describe('a strip', function (): void {
+    beforeEach(function (): void {
+        useStripTypes();
+    });
+
+    it('lists the strips of the working copy of a page to choose from, with what a visitor finds of each', function (): void {
+        $page = Page::factory()->published()->at('/lid-worden')
+            ->withStrips([storedStrip('cards', ['kaarten' => [['titel' => 'Trainen']]], id: 'a'), storedStrip('hero', ['kop' => 'Welkom'], id: 'b')])
+            ->withDraft([
+                storedStrip('hero', ['kop' => 'Welkom'], id: 'b'),
+                storedStrip('cards', ['kaarten' => [['titel' => 'Trainen']]], id: 'a'),
+                storedStrip('cards', id: 'n'),
+                storedStrip('cards', id: 'h', visible: false),
+                storedStrip('oud', id: 'o'),
+            ])
+            ->create();
+
+        expect(DescribeLinkTarget::run(LinkTarget::page($page->id))->strips)->toEqual([
+            new LinkTargetStrip('b', 'Hero', 'Welkom', 'hero', StripPresence::Shown),
+            new LinkTargetStrip('a', 'Kaarten', 'Trainen', 'cards', StripPresence::Shown),
+            new LinkTargetStrip('n', 'Kaarten', null, 'cards-2', StripPresence::Draft),
+            new LinkTargetStrip('h', 'Kaarten', null, 'cards-3', StripPresence::Hidden),
+        ])
+            ->and(DescribeLinkTarget::run(LinkTarget::strip($page->id, 'a'))->strips)->toHaveCount(4)
+            ->and(DescribeLinkTarget::run(linkTarget(['url' => 'https://elsewhere.example']))->strips)->toBe([]);
+    });
+
+    it('describes a strip by its page, the strip, its standing and the address with its anchor', function (): void {
+        $page = Page::factory()->published()->at('/lid-worden')
+            ->withStrips([storedStrip('cards', id: 'a'), storedStrip('cards', id: 'h', visible: false)])
+            ->create(['title' => 'Lid worden']);
+
+        $shown = DescribeLinkTarget::run(LinkTarget::strip($page->id, 'a'));
+        $hidden = DescribeLinkTarget::run(LinkTarget::strip($page->id, 'h'));
+        $gone = DescribeLinkTarget::run(LinkTarget::strip($page->id, 'x'));
+
+        expect($shown->page?->title)->toBe('Lid worden')
+            ->and($shown->strip)->toEqual(new LinkTargetStrip('a', 'Kaarten', null, 'cards', StripPresence::Shown))
+            ->and($shown->standing)->toBe(LinkStanding::Works)
+            ->and($shown->href)->toBe('/lid-worden#cards')
+            ->and($shown->defaults->newTab)->toBeFalse()
+            ->and($hidden->strip?->presence)->toBe(StripPresence::Hidden)
+            ->and($hidden->standing)->toBe(LinkStanding::Hidden)
+            ->and($hidden->href)->toBeNull()
+            ->and($gone->strip)->toBeNull()
+            ->and($gone->standing)->toBe(LinkStanding::Gone);
+
+        ResolveLink::run(LinkTarget::strip($page->id, 'h'));
+
+        expect(DescribeLinkTarget::run(LinkTarget::strip($page->id, 'h'))->standing)->toBe(LinkStanding::Hidden);
+    });
 });
 
 describe('a document', function (): void {

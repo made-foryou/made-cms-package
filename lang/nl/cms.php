@@ -333,11 +333,17 @@ return [
         'link_target' => [
             'gone' => 'Deze bestemming bestaat niet meer',
             'gone_sub' => 'Kies een andere bestemming',
+            'strip_gone' => 'Deze strook bestaat niet meer',
+            'title_strip' => ':page › :strip',
             'sub' => [
                 'page' => 'Pagina · :path',
                 'page_draft' => 'Pagina (concept) · :path',
                 'article' => 'Bericht · :path',
                 'article_draft' => 'Bericht (concept) · :path',
+                'strip' => 'Strook op een pagina · :path',
+                'strip_draft' => 'Strook (concept) · :path',
+                'strip_hidden' => 'Strook (verborgen) · :path',
+                'article_strip' => 'Strook in een bericht · :path',
                 'in_bin' => 'In de prullenbak',
                 'elsewhere' => 'Extern adres',
                 'site' => 'Adres op je site',
@@ -375,6 +381,12 @@ return [
             'elsewhere' => '{1}Deze bestemming staat ook op 1 andere pagina|[2,*]Deze bestemming staat ook op :count andere pagina’s',
             'place_text' => 'linktekst “:text”',
             'more' => '{1}en op 1 andere pagina|[2,*]en op :count andere pagina’s',
+            // The strips of the page to choose from under "Naar een plek op …".
+            'strips' => [
+                'name' => ':label · :summary',
+                'draft' => ':name (concept)',
+                'hidden' => ':name (verborgen)',
+            ],
         ],
         'structure_texts' => [
             'eyebrow_strip' => 'Inhoud van de strook',

@@ -14,7 +14,7 @@ use Made\CmsPackage\Content\Data\LinkTarget;
  */
 enum LinkScope: string
 {
-    /** A page of the site, a path or the address of the site itself, or an anchor on the page. */
+    /** A page or a strip of the site, a path or the address of the site itself, or an anchor on the page. */
     case Site = 'site';
 
     /** An address on another site. */
@@ -30,7 +30,7 @@ enum LinkScope: string
     {
         if ($kind !== LinkKind::Address) {
             return match ($kind) {
-                LinkKind::Page => self::Site,
+                LinkKind::Page, LinkKind::Strip => self::Site,
                 LinkKind::File => self::File,
                 default => self::Contact,
             };

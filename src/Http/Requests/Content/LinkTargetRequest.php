@@ -15,7 +15,7 @@ use Made\CmsPackage\Http\Requests\LauncherRequest;
  */
 final class LinkTargetRequest extends LauncherRequest
 {
-    private const array TARGET = ['page', 'url', 'email', 'subject', 'tel', 'file'];
+    private const array TARGET = ['page', 'strip', 'url', 'email', 'subject', 'tel', 'file'];
 
     public function toData(): ?LinkTarget
     {

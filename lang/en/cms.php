@@ -333,11 +333,17 @@ return [
         'link_target' => [
             'gone' => 'This destination no longer exists',
             'gone_sub' => 'Choose another destination',
+            'strip_gone' => 'This strip no longer exists',
+            'title_strip' => ':page › :strip',
             'sub' => [
                 'page' => 'Page · :path',
                 'page_draft' => 'Page (draft) · :path',
                 'article' => 'Article · :path',
                 'article_draft' => 'Article (draft) · :path',
+                'strip' => 'Strip on a page · :path',
+                'strip_draft' => 'Strip (draft) · :path',
+                'strip_hidden' => 'Strip (hidden) · :path',
+                'article_strip' => 'Strip in an article · :path',
                 'in_bin' => 'In the bin',
                 'elsewhere' => 'Outside address',
                 'site' => 'Address on your site',
@@ -375,6 +381,12 @@ return [
             'elsewhere' => '{1}This destination is on 1 other page as well|[2,*]This destination is on :count other pages as well',
             'place_text' => 'link text “:text”',
             'more' => '{1}and on 1 other page|[2,*]and on :count other pages',
+            // The strips of the page to choose from under "To a place on …".
+            'strips' => [
+                'name' => ':label · :summary',
+                'draft' => ':name (draft)',
+                'hidden' => ':name (hidden)',
+            ],
         ],
         'structure_texts' => [
             'eyebrow_strip' => 'Content of the strip',

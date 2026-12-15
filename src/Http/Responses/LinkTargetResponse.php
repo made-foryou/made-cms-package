@@ -8,10 +8,12 @@ use Illuminate\Http\JsonResponse;
 use Made\CmsPackage\Content\Data\LinkOptions;
 use Made\CmsPackage\Content\Data\LinkTargetDescription;
 use Made\CmsPackage\Content\Data\LinkTargetPlace;
+use Made\CmsPackage\Content\Data\LinkTargetStrip;
 use Made\CmsPackage\Content\Enums\LinkKind;
 use Made\CmsPackage\Content\Enums\LinkRel;
 use Made\CmsPackage\Content\Enums\LinkScope;
 use Made\CmsPackage\Content\Enums\LinkStanding;
+use Made\CmsPackage\Content\Enums\StripPresence;
 use Made\CmsPackage\Content\Strips\Emphasis;
 use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\MediaDetails;
@@ -55,6 +57,7 @@ final class LinkTargetResponse
             'default_text' => self::defaultText($description, $options),
             'check' => self::checkOf($description),
             'elsewhere' => self::elsewhereOf($description),
+            'strips' => self::stripsOf($description),
         ]);
     }
 
@@ -69,7 +72,7 @@ final class LinkTargetResponse
     private static function kindOf(LinkTargetDescription $description): string
     {
         return match ($description->target->kind) {
-            LinkKind::Page => $description->page?->article === true ? 'article' : 'page',
+            LinkKind::Page, LinkKind::Strip => $description->page?->article === true ? 'article' : 'page',
             LinkKind::Address => 'address',
             LinkKind::Email => 'email',
             LinkKind::Phone => 'phone',
@@ -78,14 +81,14 @@ final class LinkTargetResponse
     }
 
     /**
-     * The switches of "Voor deze plek": a new tab for a page, an address and a file, the rel only for an address.
+     * The switches of "Voor deze plek": a new tab for a page, a strip, an address and a file, the rel only for an address.
      *
      * @return list<string>
      */
     private static function optionsOf(LinkTargetDescription $description): array
     {
         return match ($description->target->kind) {
-            LinkKind::Page => $description->page === null ? [] : ['new_tab'],
+            LinkKind::Page, LinkKind::Strip => $description->page === null ? [] : ['new_tab'],
             LinkKind::File => $description->file === null ? [] : ['new_tab'],
             LinkKind::Address => ['new_tab', ...array_map(static fn (LinkRel $rel): string => $rel->value, LinkRel::cases())],
             LinkKind::Email, LinkKind::Phone => [],
@@ -98,6 +101,11 @@ final class LinkTargetResponse
 
         return match ($target->kind) {
             LinkKind::Page => $description->page === null ? self::text('gone') : Emphasis::plain($description->page->title),
+            LinkKind::Strip => match (true) {
+                $description->page === null => self::text('gone'),
+                $description->strip === null => self::text('strip_gone'),
+                default => self::text('title_strip', ['page' => Emphasis::plain($description->page->title), 'strip' => self::nameOf($description->strip, $description->strips)]),
+            },
             LinkKind::Address => (string) preg_replace('~^https?://(www\.)?~i', '', (string) $target->url),
             LinkKind::Email => (string) $target->email,
             LinkKind::Phone => (string) $target->phone,
@@ -115,6 +123,15 @@ final class LinkTargetResponse
                 $page === null => self::text('gone_sub'),
                 $page->path === null || $description->standing === LinkStanding::InBin => self::text('sub.in_bin'),
                 default => self::text('sub.'.($page->article ? 'article' : 'page').($description->standing === LinkStanding::Draft ? '_draft' : ''), ['path' => $page->path->value]),
+            },
+            LinkKind::Strip => match (true) {
+                $page === null || $description->strip === null => self::text('gone_sub'),
+                $page->path === null || $description->standing === LinkStanding::InBin => self::text('sub.in_bin'),
+                default => self::text(match ($description->standing) {
+                    LinkStanding::Draft => 'sub.strip_draft',
+                    LinkStanding::Hidden => 'sub.strip_hidden',
+                    default => $page->article ? 'sub.article_strip' : 'sub.strip',
+                }, ['path' => $page->path->value.'#'.$description->strip->anchor]),
             },
             LinkKind::Address => implode(' · ', array_filter([
                 self::text(LinkScope::of($target->kind, $target->url) === LinkScope::Elsewhere ? 'sub.elsewhere' : 'sub.site'),
@@ -136,7 +153,7 @@ final class LinkTargetResponse
         return match ($description->target->kind) {
             LinkKind::Email => self::text('line.email'),
             LinkKind::Phone => self::text('line.phone'),
-            LinkKind::Page, LinkKind::Address, LinkKind::File => self::optionsOf($description) === []
+            LinkKind::Page, LinkKind::Strip, LinkKind::Address, LinkKind::File => self::optionsOf($description) === []
                 ? ''
                 : self::text($chosen->newTab ? 'line.new_tab' : 'line.same_tab').($differs ? ' '.self::text('line.differs') : ''),
         };
@@ -203,7 +220,7 @@ final class LinkTargetResponse
      */
     private static function elsewhereOf(LinkTargetDescription $description): ?array
     {
-        if ($description->target->kind === LinkKind::Page || $description->pages === 0) {
+        if (in_array($description->target->kind, [LinkKind::Page, LinkKind::Strip], true) || $description->pages === 0) {
             return null;
         }
 
@@ -218,6 +235,39 @@ final class LinkTargetResponse
             ], $description->places),
             'more' => $more > 0 ? self::choice('more', $more) : null,
         ];
+    }
+
+    /**
+     * The strips of the page of a page or a strip destination as the picker offers them, with what a visitor finds of a
+     * strip that is no plain choice.
+     *
+     * @return list<array{id: string, label: string, anchor: string}>
+     */
+    private static function stripsOf(LinkTargetDescription $description): array
+    {
+        return array_map(static fn (LinkTargetStrip $strip): array => [
+            'id' => $strip->id,
+            'label' => match ($strip->presence) {
+                StripPresence::Draft => self::text('strips.draft', ['name' => self::nameOf($strip, $description->strips)]),
+                StripPresence::Hidden => self::text('strips.hidden', ['name' => self::nameOf($strip, $description->strips)]),
+                default => self::nameOf($strip, $description->strips),
+            },
+            'anchor' => $strip->anchor,
+        ], $description->strips);
+    }
+
+    /**
+     * The name of a strip: the name of its type, with its summary when another strip of the page has the same name.
+     *
+     * @param  list<LinkTargetStrip>  $strips
+     */
+    private static function nameOf(LinkTargetStrip $strip, array $strips): string
+    {
+        $same = count(array_filter($strips, static fn (LinkTargetStrip $other): bool => $other->label === $strip->label));
+
+        return $same > 1 && $strip->summary !== null && $strip->summary !== ''
+            ? self::text('strips.name', ['label' => $strip->label, 'summary' => Emphasis::plain($strip->summary)])
+            : $strip->label;
     }
 
     /**

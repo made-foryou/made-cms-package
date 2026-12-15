@@ -35,7 +35,7 @@ final class DeletePage
      *
      * With a destination, a page that stood on the site (ArticleState::wasOnSite(): published, or an article taken off
      * it) leaves a permanent redirect at the address it frees to that page (origin deleted, by the editor), and every
-     * link and redirect to it goes to that page as well (ReplaceLinkDestination);
+     * link and redirect to it, and every link to a strip on it, goes to that page as well (ReplaceLinkDestination);
      * its own strips stay as they are, so it comes back as it was. Without one, links to it render as nothing and
      * redirects to it answer 404 until it is restored. The pages of the tree close the gap it leaves; an article
      * leaves the tree alone.
@@ -64,13 +64,13 @@ final class DeletePage
         self::checkNothingUnder($page);
 
         $removed = DB::transaction(function () use ($page, $address, $destinationId, $editorId): RemovedPage {
-            $from = Link::query()->withKey(LinkTarget::page($page->id)->key())->first();
-            $holders = $from === null ? [] : LinkUsage::query()->ofLink($from)->where('page_id', '!=', $page->id)->get(['page_id'])
+            $from = array_values(Link::query()->leadingTo($page)->orderBy('id')->get()->all());
+            $holders = $from === [] ? [] : LinkUsage::query()->ofLink(...$from)->where('page_id', '!=', $page->id)->get(['page_id'])
                 ->map(static fn (LinkUsage $usage): int => $usage->page_id)->unique()->values()->all();
             $locked = Page::query()->lockedForChange([$page->id, ...($destinationId === null ? [] : [$destinationId]), ...$holders])->get()->keyBy('id');
 
-            if ($from !== null) {
-                Redirect::query()->pointingAt($from)->orderBy('id')->lockForUpdate()->get();
+            if ($from !== []) {
+                Redirect::query()->pointingAt(...$from)->orderBy('id')->lockForUpdate()->get();
             }
 
             $stored = $locked->get($page->id);
@@ -112,9 +112,7 @@ final class DeletePage
                 : null;
 
             $to = $redirect->link ?? ResolveLink::run(LinkTarget::page($destination->id)) ?? throw RemovalDestinationRefused::for($page, $destination->id);
-            $moved = $from === null
-                ? new ReplacedLinkDestination(pages: 0, places: 0, redirects: 0)
-                : ReplaceLinkDestination::run($from, $to, except: [$page->id]);
+            $moved = ReplaceLinkDestination::run($from, $to, except: [$page->id]);
 
             return new RemovedPage($page, $address, $destination, $forwarded, $moved);
         });

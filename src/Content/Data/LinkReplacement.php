@@ -7,12 +7,29 @@ namespace Made\CmsPackage\Content\Data;
 use Made\CmsPackage\Content\Models\Link;
 
 /**
- * A destination whose places go to another destination.
+ * Destinations whose places go to another destination.
  */
 final readonly class LinkReplacement
 {
+    /**
+     * @param  list<Link>  $from
+     */
     public function __construct(
-        public Link $from,
+        public array $from,
         public Link $to,
     ) {}
+
+    /**
+     * The destination with this id when the replacement takes it away.
+     */
+    public function of(int $linkId): ?Link
+    {
+        foreach ($this->from as $link) {
+            if ($link->id === $linkId) {
+                return $link;
+            }
+        }
+
+        return null;
+    }
 }

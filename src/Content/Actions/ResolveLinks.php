@@ -27,7 +27,7 @@ final class ResolveLinks
      * Makes every link of both versions of a page a destination ({"link": id}, ResolveLink), with how it opens there
      * only where that differs from the destination: what the side panel, a seeder, an import or a link stored before
      * there were destinations gave. It only changes the attributes of the model; the caller saves (ChangeDraft,
-     * RebuildLinks, ReplaceLinkDestination). A destination stays as it is, unless it is the one a replacement takes
+     * RebuildLinks, ReplaceLinkDestination). A destination stays as it is, unless it is one a replacement takes
      * away: its places go to the destination that replaces it and open there as they did. The lasting link of a document
      * becomes that document (MatchAddressToFile), an address with the anchor of a strip that strip, a bare anchor one on
      * this page (MatchAddressToStrip). A link that cannot be a destination (a page that is gone for good: it renders as nothing and publishing refuses it) stays as it is, and
@@ -81,9 +81,9 @@ final class ResolveLinks
     private function destination(array $value, Page $page, ?LinkReplacement $replacement): array
     {
         if (isset($value['link'])) {
-            return $replacement !== null && is_numeric($value['link']) && (int) $value['link'] === $replacement->from->id
-                ? $this->replaced($value, $replacement)
-                : $value;
+            $from = $replacement !== null && is_numeric($value['link']) ? $replacement->of((int) $value['link']) : null;
+
+            return $replacement !== null && $from !== null ? $this->replaced($value, $from, $replacement->to) : $value;
         }
 
         $target = LinkTarget::from(Arr::except($value, ['new_tab', 'rel']));
@@ -99,18 +99,18 @@ final class ResolveLinks
     }
 
     /**
-     * A place of the destination a replacement takes away, at the destination that replaces it, opening as it did.
+     * A place of a destination a replacement takes away, at the destination that replaces it, opening as it did.
      *
      * @param  array<mixed>  $value
      * @return array<mixed>
      */
-    private function replaced(array $value, LinkReplacement $replacement): array
+    private function replaced(array $value, Link $from, Link $to): array
     {
         $given = LinkField::normalizeTarget($value);
         $options = is_array($given) ? Arr::only($given, ['new_tab', 'rel']) : [];
-        $before = $this->defaultsOf($replacement->from);
+        $before = $this->defaultsOf($from);
 
-        return $this->pointedAt($replacement->to, [
+        return $this->pointedAt($to, [
             'new_tab' => $options['new_tab'] ?? $before->newTab,
             'rel' => $options['rel'] ?? $before->relValues(),
         ]);

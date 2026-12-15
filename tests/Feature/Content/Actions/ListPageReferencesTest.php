@@ -44,6 +44,18 @@ it('names every other page that links to a page once, with the number of links a
     ));
 });
 
+it('counts the links to the strips of a page as links to it', function (): void {
+    $location = Page::factory()->published()->at('/locatie')->withStrips([storedStrip('hero', id: 'l')])->create();
+    $home = pageWithLinksTo(Link::factory()->toStrip($location, 'l')->create(), 'Home');
+    $contact = pageWithLinksTo(Link::factory()->toPage($location)->create(), 'Contact');
+
+    expect(ListPageReferences::run($location))->toEqual(new PageReferences(
+        pages: [new ReferringPage($contact->id, 'Contact'), new ReferringPage($home->id, 'Home')],
+        links: 2,
+        redirects: 0,
+    ));
+});
+
 it('leaves out the page itself and the pages in the bin', function (): void {
     $location = Page::factory()->published()->at('/locatie')->withStrips([])->create();
     $link = Link::factory()->toPage($location)->create();

@@ -22,6 +22,14 @@ final class LinkBuilder extends Builder
         return $this->where('target_key', $key);
     }
 
+    /**
+     * The destinations that take a visitor to a page: the page itself and every strip on it.
+     */
+    public function leadingTo(Page $page): self
+    {
+        return $this->where('page_id', $page->id)->whereIn('kind', [LinkKind::Page, LinkKind::Strip]);
+    }
+
     public function ofKind(LinkKind $kind): self
     {
         return $this->where('kind', $kind);

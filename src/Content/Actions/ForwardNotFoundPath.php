@@ -64,9 +64,7 @@ final class ForwardNotFoundPath
 
             $followed = ListLinkReferences::run($from);
 
-            foreach ($from as $link) {
-                ReplaceLinkDestination::run($link, $to);
-            }
+            ReplaceLinkDestination::run($from, $to);
 
             return new ForwardedNotFoundPath($redirect, $followed);
         });

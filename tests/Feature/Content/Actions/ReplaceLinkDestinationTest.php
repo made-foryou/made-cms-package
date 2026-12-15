@@ -58,7 +58,7 @@ it('sends the links of both versions of every page that holds a destination to a
         ->create(['updated_by' => $editor->id, 'updated_at' => '2026-11-01 10:00:00']);
     SyncLinkUsage::run($page);
 
-    $replaced = ReplaceLinkDestination::run($from, $to);
+    $replaced = ReplaceLinkDestination::run([$from], $to);
 
     $page->refresh();
 
@@ -75,7 +75,7 @@ it('makes no draft for a page without one', function (): void {
     [$from, $to] = destinationsToReplace();
     $page = pageLinkingTo($from);
 
-    ReplaceLinkDestination::run($from, $to);
+    ReplaceLinkDestination::run([$from], $to);
 
     expect($page->refresh()->draft_strips)->toBeNull()
         ->and($page->draft_started_at)->toBeNull();
@@ -93,7 +93,7 @@ it('lets a draft fall away that changed nothing but the link, with the places of
     SyncLinkUsage::run($page);
     SyncMediaUsage::run($page);
 
-    ReplaceLinkDestination::run($from, $to);
+    ReplaceLinkDestination::run([$from], $to);
 
     expect($page->refresh()->draft_strips)->toBeNull()
         ->and($page->draft_started_at)->toBeNull()
@@ -105,7 +105,7 @@ it('also sends the links of a page in the bin on, but never those of a page it l
     $binned = pageLinkingTo($from, ['deleted_at' => now()]);
     $left = pageLinkingTo($from);
 
-    ReplaceLinkDestination::run($from, $to, except: [$left->id]);
+    ReplaceLinkDestination::run([$from], $to, except: [$left->id]);
 
     expect(Page::query()->withTrashed()->find($binned->id)?->strips[0]['values']['actie']['link'])->toBe(['link' => $to->id])
         ->and($left->refresh()->strips[0]['values']['actie']['link'])->toBe(['link' => $from->id]);
@@ -117,7 +117,7 @@ it('sends the redirects to the destination on, and keeps the destination itself'
     $first = Redirect::factory()->at('/locatie-oud')->create(['link_id' => $from->id]);
     $second = Redirect::factory()->at('/route')->create(['link_id' => $from->id]);
 
-    $replaced = ReplaceLinkDestination::run($from, $to);
+    $replaced = ReplaceLinkDestination::run([$from], $to);
 
     expect($replaced->redirects)->toBe(2)
         ->and($first->refresh()->link_id)->toBe($to->id)
@@ -131,7 +131,7 @@ it('changes nothing when a destination replaces itself', function (): void {
     [$from] = destinationsToReplace();
     pageLinkingTo($from);
 
-    expect(ReplaceLinkDestination::run($from, $from))->toEqual(new ReplacedLinkDestination(pages: 0, places: 0, redirects: 0));
+    expect(ReplaceLinkDestination::run([$from], $from))->toEqual(new ReplacedLinkDestination(pages: 0, places: 0, redirects: 0));
 });
 
 it('sends a link in a text on', function (): void {
@@ -139,7 +139,23 @@ it('sends a link in a text on', function (): void {
     $page = Page::factory()->published()->withStrips([storedStrip('hero', ['tekst' => "<p>De <a data-cms-link=\"{$from->id}\">route</a></p>"], id: 'a')])->create();
     SyncLinkUsage::run($page);
 
-    expect(ReplaceLinkDestination::run($from, $to))->toEqual(new ReplacedLinkDestination(pages: 1, places: 1, redirects: 0))
+    expect(ReplaceLinkDestination::run([$from], $to))->toEqual(new ReplacedLinkDestination(pages: 1, places: 1, redirects: 0))
         ->and($page->refresh()->strips[0]['values']['tekst'])->toBe("<p>De <a data-cms-link=\"{$to->id}\">route</a></p>")
         ->and(LinkUsage::query()->ofLink($to)->sole()->field)->toBe("tekst.{$to->id}.1");
+});
+
+it('sends the places of several destinations to another at once, counting each place once', function (): void {
+    [$from, $to] = destinationsToReplace();
+    $strip = Link::factory()->toStrip(Page::query()->findOrFail($from->page_id), 'l')->create()->refresh();
+    $page = Page::factory()->published()
+        ->withStrips([storedStrip('hero', ['actie' => ['text' => 'Route', 'link' => ['link' => $from->id]], 'knoppen' => [['id' => 'k1', 'tekst' => 'Kom', 'gaat_naar' => ['link' => $strip->id]]]], id: 'a')])
+        ->create();
+    SyncLinkUsage::run($page);
+
+    $replaced = ReplaceLinkDestination::run([$from, $strip], $to);
+
+    expect($page->refresh()->strips[0]['values']['actie']['link'])->toBe(['link' => $to->id])
+        ->and($page->strips[0]['values']['knoppen'][0]['gaat_naar'])->toBe(['link' => $to->id])
+        ->and($replaced)->toEqual(new ReplacedLinkDestination(pages: 1, places: 2, redirects: 0))
+        ->and(ReplaceLinkDestination::run([], $to))->toEqual(new ReplacedLinkDestination(pages: 0, places: 0, redirects: 0));
 });

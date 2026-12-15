@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 
 const TEXT_EDITOR = '[data-path="tekst"] [contenteditable]';
@@ -152,6 +153,46 @@ it('puts the title of the destination in the text when nothing is selected, also
     expect($shell->script(waitUntil(savedAsDraft())))->toBeTrue()
         ->and($shell->script(valueAfter(frameReloaded(), 500)))->toBeFalse()
         ->and(draftText($page))->toBe('<p>Kom langs. Lees ook <a data-cms-link="'.Link::query()->where('page_id', $this->article->id)->sole()->id.'">De open dag</a>!</p>');
+
+    $shell->assertNoJavaScriptErrors();
+});
+
+it('links words to a document of Media, which the site opens at its lasting link in a new tab', function (): void {
+    $rules = Media::factory()->document()->create(['name' => 'reglement', 'path' => 'media/a/reglement.pdf', 'size' => 140_000]);
+    $page = pageWithText('<p>Kom langs. Lees het reglement.</p>');
+    $shell = textShell($page);
+
+    $shell->script(markFrame());
+    $shell->script(selectWords('reglement'));
+    $shell->click('[data-path="tekst"] [data-command="link"]')
+        ->click('[data-link-picker] [data-kind="file"]');
+
+    expect($shell->script(waitUntil("document.querySelectorAll('[data-slot=\"link-picker-files\"] .linkrij').length === 1")))->toBeTrue();
+
+    $shell->click('[data-slot="link-picker-files"] .linkrij');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-name\"]').textContent === 'reglement.pdf'")))->toBeTrue();
+
+    $shell->click('[data-slot="link-picker-use"]');
+
+    expect($shell->script(linkLineSays('reglement.pdf', 'Bestand uit Media · pdf · 140 kB · Opent in een nieuw tabblad.')))->toBeTrue()
+        ->and($shell->script(waitUntil(textOnSite()."?.includes('/made-cms/file/{$rules->ulid}/reglement\">reglement</a>')")))->toBeTrue()
+        ->and($shell->script(waitUntil(savedAsDraft())))->toBeTrue()
+        ->and(draftText($page))->toBe('<p>Kom langs. Lees het <a data-cms-link="'.Link::query()->where('media_id', $rules->id)->sole()->id.'">reglement</a>.</p>');
+
+    $shell->assertNoJavaScriptErrors();
+});
+
+it('says where a stored link to a document goes when the text opens', function (): void {
+    $rules = Media::factory()->document()->create(['name' => 'reglement', 'path' => 'media/a/reglement.pdf', 'size' => 140_000]);
+    $page = pageWithText('<p>Kom langs. Lees het <a data-cms-file="'.$rules->id.'">reglement</a>.</p>');
+    $shell = textShell($page);
+
+    expect($shell->script("() => document.querySelector('".TEXT_EDITOR." a')?.getAttribute('href')"))->toBe('#');
+
+    $shell->script(selectWords('reglement', caret: true));
+
+    expect($shell->script(linkLineSays('reglement.pdf', 'Bestand uit Media · pdf · 140 kB · Opent in een nieuw tabblad.')))->toBeTrue();
 
     $shell->assertNoJavaScriptErrors();
 });

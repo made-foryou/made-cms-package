@@ -5893,6 +5893,49 @@ button.schakel {
     visibility: visible;
 }
 
+/* A document of Media: its icon, its name over its kind, size and folder, and the tick. */
+.linkrij-bestand {
+    align-items: center;
+    gap: 12px;
+}
+
+.linkrij-icoon {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+    background: var(--made-oppervlak-verhoogd);
+    color: var(--made-inhoud-subtiel);
+}
+
+.linkrij-bestand[aria-pressed="true"] .linkrij-icoon,
+.linkrij-bestand:hover .linkrij-icoon {
+    background: var(--made-oppervlak);
+}
+
+.linkrij-tekst {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.linkkiezer-bestanden-kop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.linkkiezer-upload .upload-vlak {
+    padding: 20px 16px;
+}
+
 .linkkiezer-controle {
     display: flex;
     align-items: center;

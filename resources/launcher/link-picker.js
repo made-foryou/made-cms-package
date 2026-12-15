@@ -3,8 +3,8 @@
  * editor chooses where a Link field, the link of a button or a link in rich text goes.
  *
  * The side panel opens it with made-cms:choose-link on the dialog, {value, field, place, pages, opener, choose(value,
- * described)}: value is the link as the panel holds it ({page}, {url}, {email, subject}, {tel}, with new_tab and rel
- * where the place differs, {link} for a page that is gone, or null), pages the pages of the site in the order of the
+ * described)}: value is the link as the panel holds it ({page}, {url}, {email, subject}, {tel}, {file}, with new_tab and
+ * rel where the place differs, {link} for a destination that is gone, or null), pages the pages of the site in the order of the
  * menu with their depth. "Deze link gebruiken" closes it and calls choose with the destination as the server names it,
  * with new_tab and rel where the place differs from the default of the destination; the server decides that again when
  * it stores the link. Escape, "Annuleren", the cross and a click beside it close it without a choice, and the focus goes
@@ -13,6 +13,11 @@
  * What a destination is (its title and line, its default, the check, the other places, whether the place differs)
  * comes from the server (urls.link_target), which the side panel asks through made-cms:describe-link {value,
  * done(described)} too, so one place talks to it. The script only mirrors: it never words a destination itself.
+ *
+ * The documents come from the list of Media (urls.media_files), newest first. A document uploaded in the upload field
+ * of the kind (upload.js) is chosen at once; the field goes into the folder the editor opened last in the picker of
+ * Media (made-cms:media-folder). Before the picker closes the field is finished (made-cms:upload-finish), so a typed
+ * description is stored; one the server refused keeps the picker open. Closing stops a document still on its way.
  */
 
 const config = JSON.parse(document.querySelector('script[data-config]')?.textContent ?? '{}');
@@ -23,7 +28,7 @@ const urls = config.urls ?? {};
 const SEARCH_AFTER = 250;
 
 /** The parts of a destination the server reads, in the order of LinkTargetRequest::TARGET. */
-const TARGET = ['page', 'url', 'email', 'subject', 'tel'];
+const TARGET = ['page', 'url', 'email', 'subject', 'tel', 'file'];
 const RELS = ['nofollow', 'sponsored', 'ugc'];
 
 /** The answers of the server per question, for the side panel, which asks again for every strip it opens. */
@@ -113,6 +118,11 @@ function picker(dialog) {
         articleSearch: slot('article-search'),
         articles: slot('articles'),
         articlesStatus: slot('articles-status'),
+        fileSearch: slot('file-search'),
+        files: slot('files'),
+        filesStatus: slot('files-status'),
+        fileUpload: slot('file-upload'),
+        upload: slot('upload'),
         url: slot('url'),
         urlError: slot('url-error'),
         check: slot('check'),
@@ -149,6 +159,7 @@ function picker(dialog) {
     let kind = 'page';
     let chosenPage = null;
     let chosenArticle = null;
+    let chosenFile = null;
     // How this place opens the link where the editor chose so: {new_tab?, rel?}; a missing key follows the default.
     let options = {};
     let described = null;
@@ -157,6 +168,8 @@ function picker(dialog) {
     let searching = null;
     let articlesAsked = 0;
     let articlesFor = null;
+    let filesAsked = 0;
+    let filesFor = null;
     let downOutside = false;
 
     /** The destination as the current kind holds it, or null while it holds none. */
@@ -172,6 +185,8 @@ function picker(dialog) {
                 return ui.email.value.trim() === '' ? null : { email: ui.email.value.trim(), subject: ui.subject.value.trim() };
             case 'phone':
                 return ui.tel.value.trim() === '' ? null : { tel: ui.tel.value.trim() };
+            case 'file':
+                return chosenFile === null ? null : { file: chosenFile };
             default:
                 return null;
         }
@@ -327,6 +342,20 @@ function picker(dialog) {
         stops(list);
     }
 
+    /** The JSON of a list the picker asks for; null when the server could not answer. */
+    async function list(address, query) {
+        try {
+            const response = await fetch(address + '?' + query, {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            });
+
+            return response.ok ? await response.json() : null;
+        } catch {
+            return null;
+        }
+    }
+
     /** The articles of the site, newest first, or those a search finds; asked when the kind shows. */
     async function loadArticles() {
         if (! ui.articles || ! urls.link_articles) {
@@ -344,18 +373,7 @@ function picker(dialog) {
         ui.articles.setAttribute('aria-busy', 'true');
         ui.articlesStatus.textContent = texts.loading ?? '';
 
-        let data = null;
-
-        try {
-            const response = await fetch(urls.link_articles + '?' + new URLSearchParams({ q: text }), {
-                credentials: 'same-origin',
-                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            });
-
-            data = response.ok ? await response.json() : null;
-        } catch {
-            data = null;
-        }
+        const data = await list(urls.link_articles, new URLSearchParams({ q: text }));
 
         if (ticket !== articlesAsked) {
             return;
@@ -389,6 +407,70 @@ function picker(dialog) {
         }));
         ui.articlesStatus.textContent = (data.articles ?? []).length === 0 ? texts.no_articles ?? '' : (text === '' ? texts.articles_more ?? '' : '');
         stops(ui.articles);
+    }
+
+    function fileRow(file) {
+        const element = dialog.querySelector('template[data-link-picker-file]').content.firstElementChild.cloneNode(true);
+
+        element.setAttribute('aria-pressed', String(String(file.id) === String(chosenFile)));
+        element.querySelector('[data-slot="link-picker-file-name"]').textContent = file.name + '.' + file.extension;
+        element.querySelector('[data-slot="link-picker-file-meta"]').textContent = [
+            file.extension,
+            file.meta,
+            file.folder ? format(texts.file_folder, { folder: file.folder }) : null,
+        ].filter(Boolean).join(' · ');
+        element.addEventListener('click', () => {
+            chosenFile = file.id;
+            markRows(ui.files, element);
+            ask();
+        });
+
+        return element;
+    }
+
+    /** The documents of Media, newest first, or those a search finds; asked when the kind shows and after an upload. */
+    async function loadFiles() {
+        if (! ui.files || ! urls.media_files) {
+            return;
+        }
+
+        const text = ui.fileSearch.value.trim();
+
+        if (filesFor === text) {
+            return;
+        }
+
+        const ticket = ++filesAsked;
+
+        ui.files.setAttribute('aria-busy', 'true');
+        ui.filesStatus.textContent = texts.loading ?? '';
+
+        const data = await list(urls.media_files, new URLSearchParams([['kinds[]', 'document'], ['q', text]]));
+
+        if (ticket !== filesAsked) {
+            return;
+        }
+
+        ui.files.setAttribute('aria-busy', 'false');
+
+        if (data === null) {
+            ui.filesStatus.textContent = texts.failed ?? '';
+
+            return;
+        }
+
+        const files = data.files ?? [];
+
+        filesFor = text;
+        ui.files.replaceChildren(...files.map(fileRow));
+
+        if (files.length === 0) {
+            ui.filesStatus.textContent = text === '' ? texts.no_files_yet ?? '' : texts.no_files ?? '';
+        } else {
+            ui.filesStatus.textContent = data.more ? texts.files_more ?? '' : '';
+        }
+
+        stops(ui.files);
     }
 
     /* ------------------------------------------------------------------------------------------------------------
@@ -432,7 +514,7 @@ function picker(dialog) {
         ui.check.dataset.state = check?.state ?? '';
         ui.checkText.textContent = check?.text ?? '';
 
-        const elsewhere = ['address', 'email', 'phone'].includes(kind) ? described?.elsewhere ?? null : null;
+        const elsewhere = ['address', 'email', 'phone', 'file'].includes(kind) ? described?.elsewhere ?? null : null;
 
         ui.elsewhere.hidden = elsewhere === null;
         ui.elsewhereTitle.textContent = elsewhere?.text ?? '';
@@ -467,10 +549,14 @@ function picker(dialog) {
             loadArticles();
         }
 
+        if (kind === 'file') {
+            loadFiles();
+        }
+
         ask();
 
         if (focus) {
-            ({ page: ui.pageSearch, article: ui.articleSearch, address: ui.url, email: ui.email, phone: ui.tel })[kind]?.focus();
+            ({ page: ui.pageSearch, article: ui.articleSearch, address: ui.url, email: ui.email, phone: ui.tel, file: ui.fileSearch })[kind]?.focus();
         }
     }
 
@@ -486,6 +572,10 @@ function picker(dialog) {
 
         if (value?.tel !== undefined) {
             return 'phone';
+        }
+
+        if (value?.file !== undefined) {
+            return 'file';
         }
 
         return 'page';
@@ -524,6 +614,11 @@ function picker(dialog) {
             ui.articles.replaceChildren();
             articlesFor = null;
         }
+
+        ui.fileSearch.value = '';
+        ui.files.replaceChildren();
+        filesFor = null;
+        chosenFile = target?.file ?? null;
 
         const page = target?.page ?? null;
         const inTree = page !== null && (request.pages ?? []).some((candidate) => String(candidate.id) === String(page));
@@ -567,6 +662,53 @@ function picker(dialog) {
         rove(ui.articles, ui.articleSearch);
     }
 
+    ui.fileSearch.addEventListener('input', () => {
+        window.clearTimeout(searching);
+        searching = window.setTimeout(loadFiles, SEARCH_AFTER);
+    });
+    rove(ui.files, ui.fileSearch);
+
+    /* ------------------------------------------------------------------------------------------------------------
+     * Uploading a document: "Uploaden" shows the upload field of the kind, and a document it takes is the choice.
+     * --------------------------------------------------------------------------------------------------------- */
+
+    const uploadField = ui.upload?.querySelector('[data-upload]') ?? null;
+
+    function showUpload(open) {
+        ui.upload.hidden = ! open;
+        ui.fileUpload.setAttribute('aria-expanded', String(open));
+    }
+
+    ui.fileUpload?.addEventListener('click', () => {
+        const open = ui.upload.hidden;
+
+        showUpload(open);
+
+        if (open) {
+            uploadField?.querySelector('button, input')?.focus();
+        }
+    });
+
+    uploadField?.addEventListener('made-cms:uploaded', (event) => {
+        const file = event.detail?.file ?? null;
+
+        // The list holds the new document from now on, also when it comes in after the picker closed.
+        filesFor = null;
+
+        if (file?.kind !== 'document' || ! request || kind !== 'file') {
+            return;
+        }
+
+        chosenFile = file.id;
+        ui.fileSearch.value = '';
+        loadFiles();
+        ask();
+    });
+
+    dialog.closest('[data-edit-shell]')?.addEventListener('made-cms:media-folder', (event) => {
+        uploadField?.dispatchEvent(new CustomEvent('made-cms:upload-folder', { detail: { folder: event.detail?.folder ?? null } }));
+    });
+
     for (const input of [ui.url, ui.email, ui.subject, ui.tel]) {
         input.addEventListener('input', () => {
             quiet();
@@ -605,8 +747,28 @@ function picker(dialog) {
         ask();
     });
 
+    /** Finishes the upload field before the picker closes; true unless it kept a description the server refused. */
+    async function finished() {
+        if (! uploadField) {
+            return true;
+        }
+
+        const waits = [];
+
+        uploadField.dispatchEvent(new CustomEvent('made-cms:upload-finish', { detail: { wait: (promise) => waits.push(promise) } }));
+
+        return (await Promise.all(waits)).every((result) => result !== false);
+    }
+
+    /** Closes without a choice, once the upload field is finished. */
+    async function leave() {
+        if (await finished() && dialog.open) {
+            dialog.close();
+        }
+    }
+
     async function use() {
-        if (! request) {
+        if (! request || ! await finished() || ! request) {
             return;
         }
 
@@ -634,8 +796,14 @@ function picker(dialog) {
     }
 
     ui.use.addEventListener('click', use);
-    ui.cancel.addEventListener('click', () => dialog.close());
-    ui.close.addEventListener('click', () => dialog.close());
+    ui.cancel.addEventListener('click', leave);
+    ui.close.addEventListener('click', leave);
+
+    // Escape leaves like "Annuleren", after the upload field finished.
+    dialog.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        leave();
+    });
 
     // Enter in a typed field uses the link, as a form would.
     for (const input of [ui.url, ui.email, ui.subject, ui.tel]) {
@@ -659,7 +827,7 @@ function picker(dialog) {
     });
     dialog.addEventListener('click', (event) => {
         if (downOutside && outside(event)) {
-            dialog.close();
+            leave();
         }
 
         downOutside = false;
@@ -689,6 +857,11 @@ function picker(dialog) {
         window.clearTimeout(typing);
         window.clearTimeout(searching);
         asked++;
+
+        // However it closed (the browser may close it on a second Escape without asking): a document whose bytes still
+        // travel stops, one the server is storing lands in Media, and a typed description is stored.
+        uploadField?.dispatchEvent(new CustomEvent('made-cms:upload-stop'));
+        uploadField?.dispatchEvent(new CustomEvent('made-cms:upload-finish', { detail: { wait: () => {} } }));
 
         const opener = request?.opener ?? null;
 

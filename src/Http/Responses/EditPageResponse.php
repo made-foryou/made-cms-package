@@ -98,8 +98,9 @@ final class EditPageResponse
             'picker' => MediaBrowser::picker($folder),
             // "Bijsnijden" and an upload in the picker open the crop step; moving a file is for the library's editors.
             'crop' => CropStep::make(in_array(Screen::Media, $screens, true)),
-            // The picker of a link: one dialog in the shell, which the Link fields of the panel open.
-            'linkPicker' => ['articles' => $articles],
+            // The picker of a link: one dialog in the shell, which the Link fields of the panel open. A document can be
+            // uploaded there when the library takes documents.
+            'linkPicker' => ['articles' => $articles, 'upload' => $uploadFiles['document'] ?? null],
             'linkPickerScript' => LauncherAssetController::url('link-picker.js'),
             // The tab Koppen is only UI, for whoever chooses the level of a heading.
             'headingLevels' => $headingLevels,
@@ -117,6 +118,8 @@ final class EditPageResponse
                     'pages' => $pagesUrl,
                     'link_target' => $base.route('made-cms-package.pages.links.target', ['page' => $page], false),
                     'link_articles' => $articles ? $base.route('made-cms-package.pages.links.articles', ['page' => $page], false) : null,
+                    // The documents a link can go to come from the list of Media, which opens for whoever edits a page.
+                    'media_files' => $base.route('made-cms-package.media.files', [], false),
                 ],
                 // Where "Bewerken stoppen" leads: the page as visitors see it (never the edit mode), or the pages screen
                 // when visitors do not see it; after publishing, the page is on the site.

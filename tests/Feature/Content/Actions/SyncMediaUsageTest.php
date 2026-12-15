@@ -16,12 +16,14 @@ use Made\CmsPackage\Content\Actions\SetStripVisibility;
 use Made\CmsPackage\Content\Actions\SyncMediaUsage;
 use Made\CmsPackage\Content\Actions\UpdateStrip;
 use Made\CmsPackage\Content\Data\PageStrips;
+use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaUsage;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Columns;
 use Made\CmsPackage\Tests\Fixtures\Strips\Downloads;
+use Made\CmsPackage\Tests\Fixtures\Strips\Valid\Nested\Cards;
 
 beforeEach(function (): void {
     useStripTypes();
@@ -480,4 +482,74 @@ it('gives no place to a file in a field the choice hides, so the library may del
 
     expect(usageRows($page))->toBe([])
         ->and(DeleteMedia::run([$photo->id])->deleted)->toHaveCount(1);
+});
+
+describe('a link to a document', function (): void {
+    it('gives the document a place, in a button, a link in a list and a text, in either version', function (): void {
+        $file = Media::factory()->document()->create();
+        $page = Page::factory()->published()->withStrips([storedStrip('hero', ['kop' => 'Welkom'], id: 'h')])->create();
+
+        UpdateStrip::run($page, 'h', [
+            'kop' => 'Welkom',
+            'actie' => ['text' => 'Reglement', 'link' => ['file' => $file->id]],
+            'knoppen' => [['id' => 'k1', 'tekst' => 'Reglement', 'gaat_naar' => ['file' => $file->id]]],
+            'tekst' => '<p>Lees <a data-cms-file="'.$file->id.'">het reglement</a>.</p>',
+        ], chooseLevels: true);
+        $link = Link::query()->where('media_id', $file->id)->sole();
+        $draft = usageRows($page);
+        $item = PageStrips::fromArray($page->refresh()->draft_strips ?? [])->find('h')?->values['knoppen'][0]['id'];
+
+        PublishPage::run($page);
+
+        expect($draft)->toBe([
+            "draft h actie.link {$file->id}",
+            "draft h knoppen.{$item}.gaat_naar {$file->id}",
+            "draft h tekst.{$link->id}.1 {$file->id}",
+        ])
+            ->and(usageRows($page))->toBe(array_map(static fn (string $row): string => str_replace('draft', 'published', $row), $draft));
+    });
+
+    it('keeps the document in the library as long as a page links to it, also a page in the bin', function (): void {
+        recordMediaDisk();
+        $file = Media::factory()->document()->create();
+        $page = Page::factory()->published()->withStrips([storedStrip('hero', ['kop' => 'Welkom', 'actie' => ['text' => 'Reglement', 'link' => ['file' => $file->id]]], id: 'h')])->create();
+        SetStripVisibility::run($page, 'h', false);
+        $page->delete();
+
+        expect(DeleteMedia::run([$file->id])->kept)->toHaveCount(1);
+
+        $page->restore();
+        RemoveStrip::run($page, 'h');
+        PublishPage::run($page);
+
+        expect(usageRows($page))->toBe([])
+            ->and(DeleteMedia::run([$file->id])->deleted)->toHaveCount(1)
+            ->and(Link::query()->sole()->media_id)->toBeNull();
+    });
+
+    it('keeps the place in a strip whose type left the catalogue, also when its draft is published', function (): void {
+        [$old, $new] = Media::factory()->count(2)->document()->create()->all();
+        $to = static fn (Media $file): array => storedStrip('hero', [
+            'kop' => 'Welkom',
+            'actie' => ['text' => 'Reglement', 'link' => ['file' => $file->id]],
+            'tekst' => '<p>Lees <a data-cms-file="'.$file->id.'">het reglement</a>.</p>',
+        ], id: 'h');
+        $page = Page::factory()->published()->withStrips([$to($old)])->withDraft([$to($new), storedStrip('cards', id: 'c')])->create();
+        SetStripVisibility::run($page, 'c', false);
+        app()->instance(StripTypes::class, new StripTypes([new Cards]));
+
+        PublishPage::run($page);
+
+        $link = Link::query()->where('media_id', $new->id)->sole();
+
+        expect(usageRows($page))->toBe(["published h actie.link {$new->id}", "published h tekst.{$link->id}.1 {$new->id}"]);
+    });
+
+    it('gives a link to a page or an address no place', function (): void {
+        $page = Page::factory()->published()->withStrips([storedStrip('hero', ['kop' => 'Welkom', 'actie' => ['text' => 'Bond', 'link' => ['url' => 'https://www.nttb.example']]], id: 'h')])->create();
+
+        SetStripVisibility::run($page, 'h', false);
+
+        expect(usageRows($page))->toBe([]);
+    });
 });

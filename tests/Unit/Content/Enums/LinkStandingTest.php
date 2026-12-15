@@ -33,6 +33,11 @@ it('takes an email and a phone number as working, whatever a check says', functi
         ->and(LinkStanding::of($kind, LinkCheckStatus::Broken))->toBe(LinkStanding::Works);
 })->with([LinkKind::Email, LinkKind::Phone]);
 
+it('takes a file as working while it is in the library', function (): void {
+    expect(LinkStanding::of(LinkKind::File, null))->toBe(LinkStanding::Works)
+        ->and(LinkStanding::of(LinkKind::File, null, fileGone: true))->toBe(LinkStanding::Gone);
+});
+
 it('counts only what a visitor cannot reach and nothing brings back as broken', function (): void {
     expect(array_map(fn (LinkStanding $standing): bool => $standing->isBroken(), array_column(LinkStanding::cases(), null, 'value')))->toBe([
         'works' => false,
@@ -52,6 +57,8 @@ it('judges a link loaded with its page, also one in the bin', function (Closure 
     'a draft' => [fn (): Link => linkToPageIn(PageStatus::Draft), LinkStanding::Draft],
     'a page in the bin' => [fn (): Link => linkToPageIn(PageStatus::Published, inBin: true), LinkStanding::InBin],
     'a page gone for good' => [fn (): Link => (new Link)->forceFill(['kind' => LinkKind::Page])->setRelation('page', null), LinkStanding::Gone],
+    'a file' => [fn (): Link => (new Link)->forceFill(['kind' => LinkKind::File, 'media_id' => 5]), LinkStanding::Works],
+    'a file that is gone' => [fn (): Link => (new Link)->forceFill(['kind' => LinkKind::File, 'media_id' => null]), LinkStanding::Gone],
     'a broken address' => [fn (): Link => (new Link)->forceFill(['kind' => LinkKind::Address, 'url' => 'https://oud-forum.example', 'check_status' => LinkCheckStatus::Broken]), LinkStanding::Broken],
 ]);
 

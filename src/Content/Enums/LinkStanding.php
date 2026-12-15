@@ -10,7 +10,8 @@ use Made\CmsPackage\Content\Models\Link;
  * Whether a visitor reaches the destination of a link, and else why not: the one rule the attention point, the screen
  * Redirects and later the screen Links (#82) and the card of a page (#96) read. A page is judged as it is now (the rule
  * of FindLinks: while it is published), so one moved to the bin is broken at once; an address as its last check left
- * it (RecordLinkCheck); an email and a phone number always work, as LinkTarget refuses one in another form.
+ * it (RecordLinkCheck); a file while it is in the library; an email and a phone number always work, as LinkTarget
+ * refuses one in another form.
  */
 enum LinkStanding: string
 {
@@ -32,14 +33,15 @@ enum LinkStanding: string
     /** A page in the bin: the link stays away until an editor acts. */
     case InBin = 'in_bin';
 
-    /** A page removed for good. */
+    /** A page removed for good, or a file that left the library. */
     case Gone = 'gone';
 
     /**
      * @param  PageStatus|null  $page  the status of the page of a page destination, null when it is gone for good
      * @param  bool  $inBin  whether that page is in the bin
+     * @param  bool  $fileGone  whether the file of a file destination left the library
      */
-    public static function of(LinkKind $kind, ?LinkCheckStatus $check, ?PageStatus $page = null, bool $inBin = false): self
+    public static function of(LinkKind $kind, ?LinkCheckStatus $check, ?PageStatus $page = null, bool $inBin = false, bool $fileGone = false): self
     {
         return match ($kind) {
             LinkKind::Page => match (true) {
@@ -55,6 +57,7 @@ enum LinkStanding: string
                 LinkCheckStatus::CannotCheck => self::CannotCheck,
             },
             LinkKind::Email, LinkKind::Phone => self::Works,
+            LinkKind::File => $fileGone ? self::Gone : self::Works,
         };
     }
 
@@ -64,7 +67,7 @@ enum LinkStanding: string
      */
     public static function ofLink(Link $link): self
     {
-        return self::of($link->kind, $link->check_status, $link->page?->status, $link->page?->trashed() ?? false);
+        return self::of($link->kind, $link->check_status, $link->page?->status, $link->page?->trashed() ?? false, $link->media_id === null);
     }
 
     /**

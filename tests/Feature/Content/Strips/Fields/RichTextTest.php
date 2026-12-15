@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\Fields\RichText;
 
@@ -19,8 +20,9 @@ function refusalsOfText(mixed $html): array
 it('takes a text whose links go to a page or a destination there is, or to an address', function (): void {
     $page = Page::factory()->published()->at('/over-ons')->create();
     $link = Link::factory()->create();
+    $file = Media::factory()->document()->create();
 
-    expect(refusalsOfText("<p><a data-cms-page=\"{$page->id}\">Een</a> <a data-cms-link=\"{$link->id}\">Twee</a> <a href=\"https://example.org\">Drie</a></p>"))->toBe([])
+    expect(refusalsOfText("<p><a data-cms-page=\"{$page->id}\">Een</a> <a data-cms-link=\"{$link->id}\">Twee</a> <a href=\"https://example.org\">Drie</a> <a data-cms-file=\"{$file->id}\">Vier</a></p>"))->toBe([])
         ->and(refusalsOfText('<p><a href="lid-worden">Een</a> <a href="javascript:alert(1)">Twee</a> <a>Drie</a></p>'))->toBe([])
         ->and(refusalsOfText('<p>Geen link</p>'))->toBe([])
         ->and(refusalsOfText(null))->toBe([]);
@@ -33,6 +35,8 @@ it('refuses a link to a page or a destination that is not there, once', function
 })->with([
     'a page' => [fn (): string => '<p><a data-cms-page="'.missingId().'">Een</a> <a data-cms-page="'.(missingId() + 1).'">Twee</a></p>', 'De gekozen pagina bij Tekst bestaat niet.'],
     'a destination' => [fn (): string => '<p><a data-cms-link="'.missingId().'">Een</a></p>', 'De gekozen bestemming bij Tekst bestaat niet.'],
+    'a file' => [fn (): string => '<p><a data-cms-file="'.missingId().'">Een</a></p>', 'Het gekozen bestand bij Tekst staat niet meer bij de documenten in Media.'],
+    'a photo' => [fn (): string => '<p><a data-cms-file="'.Media::factory()->create()->id.'">Een</a></p>', 'Het gekozen bestand bij Tekst staat niet meer bij de documenten in Media.'],
 ]);
 
 it('looks a destination of several links up once', function (): void {

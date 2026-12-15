@@ -28,8 +28,8 @@ final class ResolveLinks
      * only where that differs from the destination: what the side panel, a seeder, an import or a link stored before
      * there were destinations gave. It only changes the attributes of the model; the caller saves (ChangeDraft,
      * RebuildLinks, ReplaceLinkDestination). A destination stays as it is, unless it is the one a replacement takes
-     * away: its places go to the destination that replaces it and open there as they did. A link that cannot be a
-     * destination (a page that is gone for good: it renders as nothing and publishing refuses it) stays as it is, and
+     * away: its places go to the destination that replaces it and open there as they did. The lasting link of a document
+     * becomes that document (MatchAddressToFile). A link that cannot be a destination (a page that is gone for good: it renders as nothing and publishing refuses it) stays as it is, and
      * so does every link of a strip whose type left the catalogue.
      */
     public function handle(Page $page, ?LinkReplacement $replacement = null): void
@@ -86,7 +86,7 @@ final class ResolveLinks
         }
 
         $target = LinkTarget::from(Arr::except($value, ['new_tab', 'rel']));
-        $link = $target === null ? null : ResolveLink::run($target);
+        $link = $target === null ? null : ResolveLink::run(MatchAddressToFile::run($target));
 
         if ($link === null) {
             return $value;

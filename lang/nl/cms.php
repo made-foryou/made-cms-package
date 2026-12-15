@@ -263,11 +263,17 @@ return [
                 'address' => 'Extern adres',
                 'email' => 'E-mail',
                 'phone' => 'Telefoon',
+                'file' => 'Bestand uit Media',
             ],
             'page_search' => 'Zoek een pagina',
             'page_search_hint' => 'Zoek op naam of adres.',
             'article_search' => 'Zoek een bericht',
             'article_search_hint' => 'Zoek op titel of adres. Het nieuwste staat bovenaan.',
+            'files' => 'Documenten in Media',
+            'file_search' => 'Zoek een document',
+            'file_search_hint' => 'Zoek op naam. Het nieuwste staat bovenaan.',
+            'file_upload' => 'Uploaden',
+            'file_hint' => 'De link wijst naar het bestand, niet naar een kopie: vervang je het in Media, dan verandert het hier mee.',
             'address' => 'Adres',
             'address_placeholder' => 'https://',
             'address_hint' => 'Een adres op een andere site, met https://. Een pagina van je site kies je bij Pagina van je site.',
@@ -311,6 +317,10 @@ return [
                 'failed' => 'Dit lukte niet. Probeer het nog eens.',
                 'no_pages' => 'Geen pagina gevonden.',
                 'no_articles' => 'Geen bericht gevonden.',
+                'no_files' => 'Geen document gevonden.',
+                'no_files_yet' => 'Er staan nog geen documenten in Media. Upload er een.',
+                'file_folder' => 'map :folder',
+                'files_more' => 'Zie je het niet? Zoek op de naam.',
                 'wrong_address' => 'Dit is geen adres dat een link kan hebben. Begin met https://.',
                 'wrong_email' => 'Dit is geen e-mailadres.',
                 'wrong_phone' => 'Een telefoonnummer bestaat uit cijfers, met hoogstens een + vooraan.',
@@ -321,8 +331,8 @@ return [
         // What the server says of the destination of a link (LinkTargetResponse): the button in the side panel, the
         // default, the check and the other places.
         'link_target' => [
-            'gone' => 'Deze pagina bestaat niet meer',
-            'gone_sub' => 'Kies een andere pagina of een adres',
+            'gone' => 'Deze bestemming bestaat niet meer',
+            'gone_sub' => 'Kies een andere bestemming',
             'sub' => [
                 'page' => 'Pagina · :path',
                 'page_draft' => 'Pagina (concept) · :path',
@@ -334,6 +344,8 @@ return [
                 'email' => 'E-mail',
                 'email_subject' => 'E-mail · onderwerp: :subject',
                 'phone' => 'Telefoon',
+                'file' => 'Bestand uit Media',
+                'folder' => 'map :folder',
                 'others' => '{1}ook op 1 andere pagina|[2,*]ook op :count andere pagina’s',
             ],
             'line' => [

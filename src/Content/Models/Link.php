@@ -18,13 +18,14 @@ use Made\CmsPackage\Content\Enums\LinkProblem;
 use Made\CmsPackage\Database\Factories\Content\LinkFactory;
 
 /**
- * A destination of links on the site, stored once (ResolveLink): a page, an address, an email or a phone number, with
+ * A destination of links on the site, stored once (ResolveLink): a page, an address, an email, a phone number or a document, with
  * the default of every place that links there.
  *
  * @property int $id
  * @property LinkKind $kind
  * @property string $target_key the sha256 of the destination in its normalised form (LinkTarget::key())
  * @property int|null $page_id null for another kind, or once the page is removed for good
+ * @property int|null $media_id null for another kind, or once the file left the library
  * @property string|null $url
  * @property string|null $email
  * @property string|null $subject
@@ -42,6 +43,7 @@ use Made\CmsPackage\Database\Factories\Content\LinkFactory;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  * @property-read Page|null $page
+ * @property-read Media|null $media
  * @property-read Collection<int, LinkUsage> $usages
  * @property-read Collection<int, Redirect> $redirects
  *
@@ -58,6 +60,7 @@ class Link extends Model
         'kind',
         'target_key',
         'page_id',
+        'media_id',
         'url',
         'email',
         'subject',
@@ -76,6 +79,7 @@ class Link extends Model
         return [
             'kind' => LinkKind::class,
             'page_id' => 'integer',
+            'media_id' => 'integer',
             'new_tab' => 'boolean',
             'nofollow' => 'boolean',
             'sponsored' => 'boolean',
@@ -97,6 +101,16 @@ class Link extends Model
     public function page(): BelongsTo
     {
         return $this->belongsTo(Page::class, 'page_id');
+    }
+
+    /**
+     * The document of the media library it goes to.
+     *
+     * @return BelongsTo<Media, $this>
+     */
+    public function media(): BelongsTo
+    {
+        return $this->belongsTo(Media::class, 'media_id');
     }
 
     /**

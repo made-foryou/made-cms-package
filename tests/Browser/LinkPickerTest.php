@@ -2,9 +2,13 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Storage;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\LinkUsage;
+use Made\CmsPackage\Content\Models\Media;
+use Made\CmsPackage\Content\Models\MediaFolder;
+use Made\CmsPackage\Content\Models\MediaUsage;
 use Made\CmsPackage\Content\Models\Page;
 
 beforeEach(function (): void {
@@ -238,6 +242,109 @@ it('opens the link of a button on its kind, below its text', function (): void {
 
     $shell->assertSeeIn('[data-slot="link-picker-for"]', 'voor Knop › Gaat naar')
         ->assertNoJavaScriptErrors();
+});
+
+it('chooses a document of Media, the newest first, found by its name, which opens in a new tab', function (): void {
+    $folder = MediaFolder::factory()->create(['name' => 'Documenten']);
+    $rules = Media::factory()->document()->in($folder)->create(['name' => 'reglement', 'path' => 'media/a/reglement.pdf', 'size' => 140_000, 'created_at' => now()->subDays(2)]);
+    Media::factory()->document()->create(['name' => 'jaarverslag', 'path' => 'media/b/jaarverslag.pdf', 'size' => 2_400_000, 'created_at' => now()->subDay()]);
+    Media::factory()->create(['name' => 'teamfoto']);
+
+    $shell = openFirstCard($this->page);
+
+    $shell->click('[data-path="kaarten.0.link"] .linkknop')
+        ->click('[data-link-picker] [data-kind="file"]');
+
+    expect($shell->script(linkPickerShows('file')))->toBeTrue()
+        ->and($shell->script(waitUntil("document.activeElement?.dataset.slot === 'link-picker-file-search'")))->toBeTrue()
+        ->and($shell->script(waitUntil("document.querySelectorAll('[data-slot=\"link-picker-files\"] .linkrij').length === 2")))->toBeTrue()
+        ->and($shell->script("() => [...document.querySelectorAll('[data-slot=\"link-picker-files\"] .linkrij')].map((row) => [row.querySelector('[data-slot=\"link-picker-file-name\"]').textContent, row.querySelector('[data-slot=\"link-picker-file-meta\"]').textContent])"))
+        ->toBe([['jaarverslag.pdf', 'pdf · 2,4 MB'], ['reglement.pdf', 'pdf · 140 kB · map Documenten']]);
+
+    $shell->assertSee('vervang je het in Media, dan verandert het hier mee')
+        ->type('[data-slot="link-picker-file-search"]', 'regl');
+
+    expect($shell->script(waitUntil("document.querySelectorAll('[data-slot=\"link-picker-files\"] .linkrij').length === 1")))->toBeTrue();
+
+    $shell->keys('[data-slot="link-picker-file-search"]', 'ArrowDown');
+    $shell->keys('[data-slot="link-picker-files"] .linkrij', 'Enter');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-name\"]').textContent === 'reglement.pdf'")))->toBeTrue()
+        ->and($shell->script("() => document.querySelector('[data-slot=\"link-picker-files\"] .linkrij').getAttribute('aria-pressed')"))->toBe('true')
+        // Only the new tab is a choice for this place: a file takes no rel.
+        ->and($shell->script("() => [...document.querySelectorAll('[data-link-picker] [data-option]')].filter((option) => ! option.hidden).map((option) => option.dataset.option)"))->toBe(['new_tab'])
+        ->and($shell->script("() => document.querySelector('[data-switch=\"new_tab\"]').getAttribute('aria-checked')"))->toBe('true');
+
+    $shell->assertSeeIn('[data-slot="link-picker-sub"]', 'Bestand uit Media · pdf · 140 kB · map Documenten')
+        ->click('[data-slot="link-picker-use"]');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-path=\"kaarten.0.link\"] [data-slot=\"link-title\"]').textContent === 'reglement.pdf'")))->toBeTrue();
+
+    $shell->assertSeeIn('[data-path="kaarten.0.link"] [data-slot="link-line"]', 'Opent in een nieuw tabblad.')
+        ->click('[data-slot="done"]');
+
+    $link = Link::query()->where('media_id', $rules->id)->sole();
+
+    expect($shell->script(waitUntil(savedAsDraft())))->toBeTrue()
+        ->and(draftOf($this->page, 'cards')['values']['kaarten'][0]['link'] ?? null)->toBe(['link' => $link->id])
+        // The document is used on the page from now on, so Media keeps it.
+        ->and(MediaUsage::query()->where('media_id', $rules->id)->where('page_id', $this->page->id)->exists())->toBeTrue()
+        ->and($shell->script(waitUntil("document.querySelector('.bewerkframe').contentDocument?.querySelector('[data-cms-strip=\"cards\"] a[href$=\"/made-cms/file/".$rules->ulid."/reglement\"]') !== null")))->toBeTrue();
+
+    $shell->assertNoJavaScriptErrors();
+});
+
+it('uploads a document in the picker into the folder opened last and chooses it at once', function (): void {
+    Storage::fake('public');
+    $shell = openFirstCard($this->page);
+
+    $shell->click('[data-path="kaarten.0.link"] .linkknop')
+        ->click('[data-link-picker] [data-kind="file"]');
+
+    expect($shell->script(linkPickerShows('file')))->toBeTrue()
+        ->and($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-files-status\"]').textContent === 'Er staan nog geen documenten in Media. Upload er een.'")))->toBeTrue()
+        ->and($shell->script("() => document.querySelector('[data-slot=\"link-picker-upload\"]').hidden"))->toBeTrue();
+
+    $shell->assertAttribute('[data-slot="link-picker-file-upload"]', 'aria-expanded', 'false')
+        ->click('[data-slot="link-picker-file-upload"]');
+
+    expect($shell->script(waitUntil("! document.querySelector('[data-slot=\"link-picker-upload\"]').hidden && document.activeElement?.dataset.slot === 'upload-choose'")))->toBeTrue();
+
+    $shell->assertAttribute('[data-slot="link-picker-file-upload"]', 'aria-expanded', 'true')
+        ->assertSeeIn('[data-link-picker] [data-slot="upload-title"]', 'Sleep je document hierheen')
+        ->attach('[data-link-picker] [data-slot="upload-input"]', mediaFixture('wedstrijdschema.pdf', 'Inschrijfformulier.pdf'));
+
+    expect($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-name\"]').textContent === 'inschrijfformulier.pdf'")))->toBeTrue()
+        ->and($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-files\"] .linkrij[aria-pressed=\"true\"] [data-slot=\"link-picker-file-name\"]')?.textContent === 'inschrijfformulier.pdf'")))->toBeTrue();
+
+    $media = Media::query()->where('name', 'inschrijfformulier')->sole();
+
+    $shell->type('[data-link-picker] [data-slot="upload-row-alt-input"]', 'Inschrijfformulier 2026')
+        ->click('[data-slot="link-picker-use"]');
+
+    expect($shell->script(waitUntil("! document.querySelector('[data-link-picker]').open && document.querySelector('[data-path=\"kaarten.0.link\"] [data-slot=\"link-title\"]').textContent === 'inschrijfformulier.pdf'")))->toBeTrue()
+        // The picker stores the description that was typed before it closes, and leaves its upload field at rest.
+        ->and($media->refresh()->alt)->toBe('Inschrijfformulier 2026')
+        ->and($shell->script("() => document.querySelector('[data-link-picker] [data-upload]').dataset.moment"))->toBe('rest');
+
+    // Opened again, the picker shows the document chosen and the list, the upload field folded away.
+    $shell->click('[data-path="kaarten.0.link"] .linkknop');
+
+    expect($shell->script(linkPickerShows('file')))->toBeTrue()
+        ->and($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-files\"] .linkrij[aria-pressed=\"true\"] [data-slot=\"link-picker-file-name\"]')?.textContent === 'inschrijfformulier.pdf'")))->toBeTrue()
+        ->and($shell->script("() => document.querySelector('[data-slot=\"link-picker-upload\"]').hidden"))->toBeTrue();
+
+    $shell->assertAttribute('[data-slot="link-picker-file-upload"]', 'aria-expanded', 'false')
+        ->keys('[data-slot="link-picker-file-search"]', 'Escape');
+
+    expect($shell->script(waitUntil("! document.querySelector('[data-link-picker]').open")))->toBeTrue();
+
+    $shell->click('[data-slot="done"]');
+
+    expect($shell->script(waitUntil(savedAsDraft())))->toBeTrue()
+        ->and(draftOf($this->page, 'cards')['values']['kaarten'][0]['link'] ?? null)->toBe(['link' => Link::query()->where('media_id', $media->id)->sole()->id]);
+
+    $shell->assertNoJavaScriptErrors();
 });
 
 it('shows the picker in the dark theme', function (): void {

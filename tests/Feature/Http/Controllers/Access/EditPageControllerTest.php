@@ -280,16 +280,19 @@ it('hands the picker of a link its addresses and texts, the articles only on a s
     $with = editShellConfig((string) $this->actingAs($editor, 'made-cms')->get('made-cms/pages/'.$page->id.'/edit')->getContent());
 
     expect($without['urls']['link_target'])->toBe('/made-cms/pages/'.$page->id.'/links/target')
+        ->and($without['urls']['media_files'])->toBe('/made-cms/media/files')
         ->and($without['urls']['link_articles'])->toBeNull()
         ->and($with['urls']['link_articles'])->toBe('/made-cms/pages/'.$page->id.'/links/articles')
         ->and($with['texts']['link'])->toMatchArray([
             'label' => ':field: :title, :sub. :action',
             'change' => 'Wijzigen',
             'choose' => 'Kiezen',
-            'gone' => 'Deze pagina bestaat niet meer',
-            'gone_sub' => 'Kies een andere pagina of een adres',
+            'gone' => 'Deze bestemming bestaat niet meer',
+            'gone_sub' => 'Kies een andere bestemming',
             'for' => 'voor :field · :place',
             'no_articles' => 'Geen bericht gevonden.',
+            'no_files' => 'Geen document gevonden.',
+            'file_folder' => 'map :folder',
             'clear' => ':field weghalen',
             'nothing' => 'Nog geen bestemming',
         ]);
@@ -308,7 +311,28 @@ it('puts the picker of a link in the shell once, with a kind Bericht only on a s
         ->and($with)->toContain('data-kind="article"')
         ->and($with)->toContain(LauncherAssetController::url('link-picker.js'))
         ->and($without)->not->toContain('data-kind="article"')
-        ->and($without)->toContain('data-kind="phone"');
+        ->and($without)->toContain('data-kind="phone"')
+        ->and($without)->toContain('data-kind="file"');
+});
+
+it('lets the picker of a link upload a document into the folder chosen last, only when the library takes documents', function (): void {
+    $page = Page::factory()->at('/over-ons')->create();
+    $editor = Editor::factory()->create();
+    $picker = fn (): ?Element => HTMLDocument::createFromString((string) $this->actingAs($editor, 'made-cms')->get('made-cms/pages/'.$page->id.'/edit')->getContent(), LIBXML_NOERROR)
+        ->querySelector('dialog[data-link-picker]');
+
+    $taking = $picker();
+    $upload = json_decode((string) $taking?->querySelector('[data-upload]')?->getAttribute('data-config'), true);
+    config(['made-cms-package.media.allowed_mimes' => ['image/jpeg']]);
+    $refusing = $picker();
+
+    expect($taking?->querySelector('[data-slot="link-picker-file-upload"]')?->textContent)->toBe('Uploaden')
+        ->and($upload['kinds'] ?? null)->toBe(['document'])
+        ->and($upload['one'] ?? null)->toBeTrue()
+        ->and($taking?->querySelector('[data-part-of="file"]')?->textContent)->toContain('vervang je het in Media, dan verandert het hier mee')
+        ->and($refusing?->querySelector('[data-kind="file"]'))->not->toBeNull()
+        ->and($refusing?->querySelector('[data-upload]'))->toBeNull()
+        ->and($refusing?->querySelector('[data-slot="link-picker-file-upload"]'))->toBeNull();
 });
 
 it('hands the strips of the working copy and the texts to the script', function (): void {
@@ -437,11 +461,12 @@ it('gives the media element of the side panel the upload field for one photo, in
         ->and($upload['folder'] ?? null)->toBe(['id' => null, 'label' => 'Alle bestanden'])
         ->and($upload['urls'] ?? null)->toBe(['upload' => '/made-cms/media', 'alt' => '/made-cms/media/:media/alt'])
         // The only fields on the page are those of the picker: one photo, several from an item of a list, and one file
-        // for each stand of a file field.
+        // for each stand of a file field; and the one of a document in the picker of a link.
         ->and(array_map(
             static fn (Element $field): bool => $field->closest('dialog[data-media-picker]') !== null,
             iterator_to_array($document->querySelectorAll('[data-upload]')),
-        ))->toBe([true, true, true, true, true])
+        ))->toBe([true, true, true, true, true, false])
+        ->and($document->querySelectorAll('dialog[data-link-picker] [data-upload]')->length)->toBe(1)
         ->and($template('template[data-field="image"]')->querySelector('[data-slot="image-upload"]')?->textContent)->toBe('Uploaden')
         ->and($template('template[data-field="image"]')->querySelector('[data-slot="image-pick"]')?->textContent)->toBe('Kiezen uit media')
         // A file field has a media element of its own and the upload field of one file of its kinds per stand.

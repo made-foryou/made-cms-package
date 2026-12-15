@@ -9,6 +9,8 @@ use Made\CmsPackage\Content\Actions\ResolveLink;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Enums\LinkCheckStatus;
 use Made\CmsPackage\Content\Models\LinkUsage;
+use Made\CmsPackage\Content\Models\Media;
+use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
 
 beforeEach(function (): void {
@@ -70,8 +72,8 @@ it('says a page is a draft, an article is an article, and a page that is gone is
         ])
         ->and(describeTarget($page, ['page' => $binned->id])['button']['sub'])->toBe('In de prullenbak')
         ->and(describeTarget($page, ['page' => missingId()])['button'])->toBe([
-            'title' => 'Deze pagina bestaat niet meer',
-            'sub' => 'Kies een andere pagina of een adres',
+            'title' => 'Deze bestemming bestaat niet meer',
+            'sub' => 'Kies een andere bestemming',
             'line' => '',
         ]);
 });
@@ -143,6 +145,38 @@ it('makes an address of the site that is a page that page', function (): void {
             'target' => ['url' => '/agenda'],
             'kind' => 'address',
             'button' => ['title' => '/agenda', 'sub' => 'Adres op je site', 'line' => 'Opent in hetzelfde tabblad.'],
+        ]);
+});
+
+it('names a document of the media library by its file name, its kind, its size and its folder, opening in a new tab', function (): void {
+    $page = Page::factory()->create();
+    $file = Media::factory()->document()->in(MediaFolder::factory()->create(['name' => 'Documenten']))->create(['name' => 'reglement', 'size' => 140_000]);
+    $loose = Media::factory()->document()->create(['name' => 'folder', 'size' => 2_400_000]);
+
+    $answer = describeTarget($page, ['file' => (string) $file->id]);
+
+    expect($answer['target'])->toBe(['file' => $file->id])
+        ->and($answer['kind'])->toBe('file')
+        ->and($answer['button'])->toBe(['title' => 'reglement.pdf', 'sub' => 'Bestand uit Media · pdf · 140 kB · map Documenten', 'line' => 'Opent in een nieuw tabblad.'])
+        ->and($answer['href'])->toBe("https://site.example/made-cms/file/{$file->ulid}/reglement")
+        ->and($answer['options'])->toBe(['new_tab'])
+        ->and($answer['defaults'])->toBe(['new_tab' => true, 'rel' => []])
+        ->and($answer['default_text'])->toBe('Standaard voor deze bestemming: nieuw tabblad.')
+        ->and($answer['check'])->toBeNull()
+        ->and(describeTarget($page, ['file' => $file->id, 'new_tab' => '0'])['button']['line'])->toBe('Opent in hetzelfde tabblad. Wijkt af van de standaard.')
+        ->and(describeTarget($page, ['file' => $loose->id])['button']['sub'])->toBe('Bestand uit Media · pdf · 2,4 MB');
+});
+
+it('makes the lasting link of a document that document, and says a file that left the library is gone', function (): void {
+    $page = Page::factory()->create();
+    $file = Media::factory()->document()->create(['name' => 'reglement']);
+
+    expect(describeTarget($page, ['url' => "https://site.example/made-cms/file/{$file->ulid}/reglement"])['target'])->toBe(['file' => $file->id])
+        ->and(describeTarget($page, ['file' => missingId()]))->toMatchArray([
+            'kind' => 'file',
+            'href' => null,
+            'options' => [],
+            'button' => ['title' => 'Deze bestemming bestaat niet meer', 'sub' => 'Kies een andere bestemming', 'line' => ''],
         ]);
 });
 

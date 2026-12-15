@@ -18,6 +18,7 @@ return [
         'blocked' => ':target ligt op een eigen netwerk en wordt niet gecontroleerd',
         'in_bin' => 'de pagina :target ligt in de prullenbak',
         'gone' => 'de pagina is weg',
+        'file_gone' => 'het bestand is weg',
         'broken' => ':target werkt niet',
     ],
 ];

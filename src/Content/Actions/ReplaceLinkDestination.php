@@ -54,8 +54,8 @@ final class ReplaceLinkDestination
                 }
 
                 Page::withoutTimestamps(static fn (): bool => $page->save());
-                SyncMediaUsage::run($page);
                 SyncLinkUsage::run($page);
+                SyncMediaUsage::run($page);
                 $changed++;
             }
 

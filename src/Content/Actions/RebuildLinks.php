@@ -15,8 +15,8 @@ final class RebuildLinks
     use AsAction;
 
     /**
-     * Makes the links of every page destinations (ResolveLinks) and builds where they are again (SyncLinkUsage),
-     * deleted pages too: once on a site that had links before there were destinations, and after content was written
+     * Makes the links of every page destinations (ResolveLinks) and builds where they are again (SyncLinkUsage), also
+     * in the library for a link to a document (SyncMediaUsage), deleted pages too: once on a site that had links before there were destinations, and after content was written
      * without the Actions (a seeder, an import). Every page goes in a transaction of its own with its row locked, so
      * an editor can keep working meanwhile. Making links destinations changes nothing a visitor sees, so it moves
      * neither updated_at nor updated_by. A second run changes nothing.
@@ -42,6 +42,7 @@ final class RebuildLinks
                 }
 
                 SyncLinkUsage::run($page);
+                SyncMediaUsage::run($page);
             });
         }
 

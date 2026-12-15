@@ -7,6 +7,7 @@ use Made\CmsPackage\Content\Actions\FindLinks;
 use Made\CmsPackage\Content\Actions\RewritePagePaths;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Models\Link as LinkDestination;
+use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\Fields\Button;
 use Made\CmsPackage\Content\Strips\Fields\Items;
@@ -140,4 +141,24 @@ it('renders a link to an article as the address it has now, also after its overv
     RewritePagePaths::run($overview, PagePath::fromString('/actueel'));
 
     expect($render())->toBe(['href' => '/actueel/open-dag', 'target' => null, 'rel' => null]);
+});
+
+it('accepts a document of the media library, and refuses a photo or a file that is gone', function (): void {
+    $file = Media::factory()->document()->create();
+    $error = ['knoppen.0.knop.link' => ['Het gekozen bestand bij Gaat naar staat niet meer bij de documenten in Media.']];
+
+    expect(linkErrors(['knoppen' => [['knop' => ['text' => 'Reglement', 'link' => ['file' => $file->id, 'new_tab' => false]]]]]))->toBe([])
+        ->and(linkErrors(['knoppen' => [['knop' => ['text' => 'Foto', 'link' => ['file' => Media::factory()->create()->id]]]]]))->toBe($error)
+        ->and(linkErrors(['knoppen' => [['knop' => ['text' => 'Weg', 'link' => ['file' => missingId()]]]]]))->toBe($error)
+        ->and(array_keys(linkErrors(['knoppen' => [['knop' => ['text' => 'Ga', 'link' => ['file' => $file->id, 'page' => 1]]]]])))->toBe(['knoppen.0.knop.link']);
+});
+
+it('renders a file as its lasting link in a new tab, so a new version is what a visitor opens', function (): void {
+    config(['app.url' => 'https://ttvmerwestad.example']);
+    $file = Media::factory()->document()->create(['name' => 'reglement']);
+    $url = 'https://ttvmerwestad.example/made-cms/file/'.$file->ulid.'/reglement';
+
+    expect(Link::make('gaat_naar')->render(['file' => $file->id], null, FindLinks::run([['file' => $file->id]])))->toBe(['href' => $url, 'target' => '_blank', 'rel' => 'noopener'])
+        ->and(Link::make('gaat_naar')->render(['file' => $file->id, 'new_tab' => false], null, FindLinks::run([['file' => $file->id]])))->toBe(['href' => $url, 'target' => null, 'rel' => null])
+        ->and(Link::make('gaat_naar')->render(['file' => missingId()], null, FindLinks::run([['file' => missingId()]])))->toBeNull();
 });

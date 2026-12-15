@@ -6,7 +6,10 @@ use Made\CmsPackage\Content\Actions\RebuildLinks;
 use Made\CmsPackage\Content\Data\RebuiltLinks;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\LinkUsage;
+use Made\CmsPackage\Content\Models\Media;
+use Made\CmsPackage\Content\Models\MediaUsage;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Support\MediaLink;
 
 beforeEach(function (): void {
     config(['app.url' => 'https://ttvmerwestad.nl']);
@@ -57,4 +60,23 @@ it('makes the links in a text destinations, and changes nothing the second time'
     expect($stored[0]['values']['tekst'])->toBe("<p>Jan &amp; <a data-cms-link=\"{$about->id}\">wij</a> zijn &#039;thuis&#039; bij <a href=\"lid-worden\">ons</a>.</p>")
         ->and(RebuildLinks::run())->toEqual(new RebuiltLinks(pages: 2, converted: 0, places: 1))
         ->and($page->refresh()->strips)->toBe($stored);
+});
+
+it('makes the pasted link of a document that document, so the library knows it is used', function (): void {
+    $file = Media::factory()->document()->create(['name' => 'reglement']);
+    $url = MediaLink::url($file->ulid, $file->name);
+    $page = Page::factory()->published()->withStrips([storedStrip('hero', [
+        'actie' => ['text' => 'Reglement', 'link' => ['url' => $url]],
+        'tekst' => '<p>Lees <a href="'.$url.'">het reglement</a>.</p>',
+    ], id: 'a')])->create();
+
+    expect(RebuildLinks::run())->toEqual(new RebuiltLinks(pages: 1, converted: 1, places: 2));
+
+    $link = Link::query()->where('media_id', $file->id)->sole();
+    $places = MediaUsage::query()->orderBy('field')->pluck('media_id', 'field')->all();
+
+    expect($page->refresh()->strips[0]['values']['actie']['link'])->toBe(['link' => $link->id])
+        ->and($places)->toBe(['actie.link' => $file->id, "tekst.{$link->id}.1" => $file->id])
+        ->and(RebuildLinks::run())->toEqual(new RebuiltLinks(pages: 1, converted: 0, places: 2))
+        ->and(MediaUsage::query()->count())->toBe(2);
 });

@@ -224,8 +224,8 @@ const ADDRESS = /^(?:https?:\/\/\S+|mailto:\S+|tel:\S+|\/(?![/\\])\S*|#\S*)$/i;
 
 /*
  * A link renders as its address; a page only while it is published, as on the site. The panel gets and sends a link
- * as a page or an address (ExpandLinks); a destination it got as {link} has a page that is gone for good. Null when a
- * visitor cannot open it, undefined when only the server knows: an article, until the server said where it is.
+ * as a page, a file or an address (ExpandLinks); a destination it got as {link} is gone for good. Null when a visitor
+ * cannot open it, undefined when only the server knows: an article or a file, until the server said where it is.
  */
 function linkUrl(value) {
     const described = knownLinks.get(linkKey(value));
@@ -1728,8 +1728,8 @@ function look(state, element, field, owner, path, follow) {
  * Link (design 11.3): a button that says where the link goes and opens the picker of a link (link-picker.js) with
  * made-cms:choose-link. What a destination is, its title, its line and whether this place differs from its default,
  * comes from the server through the picker (made-cms:describe-link), so the panel never words a destination itself.
- * The value is what the picker hands back: {page}, {url}, {email, subject} or {tel}, with new_tab and rel where the
- * place differs; a destination the panel got as {link} has a page that is gone for good.
+ * The value is what the picker hands back: {page}, {url}, {email, subject}, {tel} or {file}, with new_tab and rel where
+ * the place differs; a destination the panel got as {link} is gone for good.
  * ------------------------------------------------------------------------------------------------------------ */
 
 const linkPicker = document.querySelector('[data-link-picker]');
@@ -1746,11 +1746,11 @@ function pageOf(id) {
 }
 
 function linkKey(value) {
-    return JSON.stringify(['page', 'url', 'email', 'subject', 'tel', 'link'].map((key) => value?.[key] ?? null));
+    return JSON.stringify(['page', 'url', 'email', 'subject', 'tel', 'file', 'link'].map((key) => value?.[key] ?? null));
 }
 
 function hasLink(value) {
-    return ['page', 'url', 'email', 'tel', 'link'].some((key) => isSet(value?.[key]));
+    return ['page', 'url', 'email', 'tel', 'file', 'link'].some((key) => isSet(value?.[key]));
 }
 
 function linkText(value) {
@@ -1820,6 +1820,9 @@ function linkDrawer(show) {
             show('page', words.gone ?? '', words.gone_sub ?? '', '');
         } else if (isSet(value.page)) {
             show('page', linkText(value), pageOf(value.page)?.path ?? '', '');
+        } else if (isSet(value.file)) {
+            // Only the server names a file: until it answers, the button says what it said of it before, if anything.
+            show('file', linkText(value), '', '');
         } else {
             show(isSet(value.url) ? 'address' : (isSet(value.email) ? 'email' : 'phone'), linkText(value), '', '');
         }
@@ -1937,21 +1940,32 @@ function safeHref(href) {
 const RELS = ['nofollow', 'sponsored', 'ugc'];
 
 /*
- * The link an <a> in rich text holds, read as the server reads it (RichTextLinks): {link} for a page that is gone for
- * good, {page} or {url}, also for an email and a phone number, with new_tab and rel where this place differs. Null for
- * an <a> that goes nowhere a link may go.
+ * The link an <a> in rich text holds, read as the server reads it (RichTextLinks): {link} for a destination that is
+ * gone for good, {page}, {file} or {url}, also for an email and a phone number, with new_tab and rel where this place
+ * differs. Null for an <a> that goes nowhere a link may go.
  */
 function linkIn(anchor) {
-    const { cmsLink, cmsPage, cmsNewTab, cmsRel } = anchor.dataset;
+    const { cmsLink, cmsPage, cmsFile, cmsNewTab, cmsRel } = anchor.dataset;
     const id = (text) => /^[0-9]+$/.test(text ?? '');
     const url = safeHref(anchor.getAttribute('href'));
+    const target = () => {
+        if (id(cmsLink)) {
+            return { link: Number(cmsLink) };
+        }
 
-    if (! id(cmsLink) && ! id(cmsPage) && url === null) {
+        if (id(cmsPage)) {
+            return { page: Number(cmsPage) };
+        }
+
+        return id(cmsFile) ? { file: Number(cmsFile) } : { url };
+    };
+
+    if (! id(cmsLink) && ! id(cmsPage) && ! id(cmsFile) && url === null) {
         return null;
     }
 
     return {
-        ...(id(cmsLink) ? { link: Number(cmsLink) } : (id(cmsPage) ? { page: Number(cmsPage) } : { url })),
+        ...target(),
         ...(cmsNewTab === 'true' || cmsNewTab === 'false' ? { new_tab: cmsNewTab === 'true' } : {}),
         ...(cmsRel === undefined ? {} : { rel: RELS.filter((rel) => cmsRel.split(' ').includes(rel)) }),
     };
@@ -1959,8 +1973,20 @@ function linkIn(anchor) {
 
 /* The attributes that write a link in rich text, in the order of RichTextLinks, so the same link is the same text. */
 function linkAttributes(link) {
+    const target = () => {
+        if (isSet(link.link)) {
+            return { 'data-cms-link': String(link.link) };
+        }
+
+        if (isSet(link.page)) {
+            return { 'data-cms-page': String(link.page) };
+        }
+
+        return isSet(link.file) ? { 'data-cms-file': String(link.file) } : { href: link.url };
+    };
+
     return {
-        ...(isSet(link.link) ? { 'data-cms-link': String(link.link) } : (isSet(link.page) ? { 'data-cms-page': String(link.page) } : { href: link.url })),
+        ...target(),
         ...(typeof link.new_tab === 'boolean' ? { 'data-cms-new-tab': String(link.new_tab) } : {}),
         ...(Array.isArray(link.rel) ? { 'data-cms-rel': link.rel.join(' ') } : {}),
     };
@@ -2738,7 +2764,7 @@ function richText(state, element, editor, field, path, value, set) {
 
         chooseLink(state, field, path, current === null ? null : linkIn(current), { isConnected: true, focus: back }, (next, described) => {
             // Rich text writes an email and a phone number as the address a visitor opens.
-            const target = isSet(next.page) ? next : { url: described.href, new_tab: next.new_tab, rel: next.rel };
+            const target = isSet(next.page) || isSet(next.file) ? next : { url: described.href, new_tab: next.new_tab, rel: next.rel };
             const caret = range === null || range.collapsed;
 
             learnLink(target, described);
@@ -2917,7 +2943,7 @@ function richText(state, element, editor, field, path, value, set) {
 
     giveAddresses();
 
-    // The address of an article comes from the server, so the frame can show its link once the editor types.
+    // The address of an article and a file comes from the server, so the frame can show its link once the editor types.
     for (const anchor of editor.querySelectorAll('a')) {
         const found = linkIn(anchor);
 

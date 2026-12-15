@@ -13,7 +13,9 @@ use Made\CmsPackage\Content\Data\MediaFiles;
 use Made\CmsPackage\Content\Enums\LinkKind;
 use Made\CmsPackage\Content\Enums\LinkRel;
 use Made\CmsPackage\Content\Enums\LinkTextSource;
+use Made\CmsPackage\Content\Enums\MediaKind;
 use Made\CmsPackage\Content\Models\Link as LinkDestination;
+use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 
 /**
@@ -21,13 +23,13 @@ use Made\CmsPackage\Content\Models\Page;
  * from the default of the destination: {"link": id, "new_tab": true, "rel": ["nofollow"]}.
  *
  * It takes a destination as {"page": id}, {"url": "…"} (http(s), mailto, tel, a path on the site or an anchor),
- * {"email": "…", "subject": "…"} or {"tel": "…"}; ResolveLinks makes it a destination when the page is saved. A page
- * keeps working when its path changes.
+ * {"email": "…", "subject": "…"}, {"tel": "…"} or {"file": id}, a document of the media library; ResolveLinks makes it
+ * a destination when the page is saved. A page keeps working when its path changes, a file when it is replaced.
  */
 final class Link extends Field
 {
     /** The keys a link may hold: one destination, and how it opens here. */
-    public const string SHAPE = 'array:page,url,email,subject,tel,link,new_tab,rel';
+    public const string SHAPE = 'array:page,url,email,subject,tel,file,link,new_tab,rel';
 
     public static function make(string $key): self
     {
@@ -99,7 +101,7 @@ final class Link extends Field
                 return;
             }
 
-            $given = array_keys(Arr::only($target, ['page', 'url', 'email', 'tel']));
+            $given = array_keys(Arr::only($target, LinkTarget::FIELDS));
 
             if (count($given) !== 1 || (array_key_exists('subject', $target) && $given !== ['email'])) {
                 $fail(self::message('link'));
@@ -107,9 +109,12 @@ final class Link extends Field
                 return;
             }
 
-            if (LinkTarget::from($target) === null || ($given === ['page'] && ! self::pageExists($target['page']))) {
+            $destination = LinkTarget::from($target);
+
+            if ($destination === null || ! self::isThere($destination)) {
                 $fail(self::message(match ($given[0]) {
                     'page' => 'link_page',
+                    'file' => 'link_file',
                     'url' => 'link_url',
                     'email' => 'link_email',
                     default => 'link_phone',
@@ -119,7 +124,7 @@ final class Link extends Field
     }
 
     /**
-     * Stores a destination in one form (a page by its id, anything else as its address) and how it opens here: a new
+     * Stores a destination in one form (a page and a file by their id, anything else as its address) and how it opens here: a new
      * tab as true or false, the rel in the order of LinkRel, each once. What is no destination stays as it is, so the
      * validation can say what is wrong with it.
      */
@@ -144,7 +149,7 @@ final class Link extends Field
      * A stored link as a visitor gets it: where it goes, and how it opens there (a new tab with "noopener", and the
      * rel a search engine reads), from its destination unless the place differs. A link stored before it had a
      * destination renders as its destination would. Null for a destination a visitor cannot open (a page that is a
-     * draft, gone or without an address, a destination that is not among the links), and for an address the
+     * draft, gone or without an address, a file that left the library, a destination that is not among the links), and for an address the
      * validation would refuse, such as a script that reached the database another way (a seeder, an import).
      *
      * @param  LinkDestinations|null  $links  the destinations of the page (FindLinks); a link renders as null without them, an address as it is
@@ -161,7 +166,11 @@ final class Link extends Field
             $defaults = $links?->defaults((int) $value['link']);
         } else {
             $target = LinkTarget::from(Arr::except($value, ['new_tab', 'rel']));
-            $href = $target?->kind === LinkKind::Page ? $links?->pagePath((int) $target->pageId) : $target?->href();
+            $href = match ($target?->kind) {
+                LinkKind::Page => $links?->pagePath((int) $target->pageId),
+                LinkKind::File => $links?->fileUrl((int) $target->mediaId),
+                default => $target?->href(),
+            };
             $defaults = $target?->defaults();
         }
 
@@ -232,13 +241,16 @@ final class Link extends Field
         return (is_int($link) || (is_string($link) && ctype_digit($link))) && LinkDestination::query()->whereKey((int) $link)->exists();
     }
 
-    private static function pageExists(mixed $page): bool
+    /**
+     * Whether the page or the document a target goes to is there; any other target needs nothing.
+     */
+    private static function isThere(LinkTarget $target): bool
     {
-        if (! is_int($page) && ! (is_string($page) && ctype_digit($page))) {
-            return false;
-        }
-
-        return Page::query()->whereKey((int) $page)->exists();
+        return match ($target->kind) {
+            LinkKind::Page => Page::query()->whereKey($target->pageId)->exists(),
+            LinkKind::File => Media::query()->ofKind(MediaKind::Document)->whereKey($target->mediaId)->exists(),
+            default => true,
+        };
     }
 
     private static function message(string $key): string

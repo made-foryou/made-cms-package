@@ -3,7 +3,7 @@
     destination. Without $linkIcon it holds all of them, each with data-icon, and the script shows the one of the kind; an
     svg has no hidden property, so it toggles the attribute.
 --}}
-@php($linkIcons = isset($linkIcon) ? [$linkIcon] : ['none', 'page', 'article', 'address', 'email', 'phone'])
+@php($linkIcons = isset($linkIcon) ? [$linkIcon] : ['none', 'page', 'article', 'address', 'email', 'phone', 'file'])
 @foreach ($linkIcons as $icon)
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" data-icon="{{ $icon }}"@if (! isset($linkIcon) && $icon !== 'none') hidden @endif>
         @switch($icon)
@@ -18,6 +18,9 @@
                 @break
             @case('email')
                 <rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/>
+                @break
+            @case('file')
+                <path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h5"/><path d="M10 17h5"/>
                 @break
             @case('phone')
                 <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>

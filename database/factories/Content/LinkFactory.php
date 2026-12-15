@@ -10,6 +10,7 @@ use Made\CmsPackage\Content\Enums\LinkCheckStatus;
 use Made\CmsPackage\Content\Enums\LinkKind;
 use Made\CmsPackage\Content\Enums\LinkProblem;
 use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 
 /**
@@ -44,6 +45,17 @@ final class LinkFactory extends Factory
             'page_id' => $page->id,
             'url' => null,
             'new_tab' => false,
+        ]);
+    }
+
+    public function toFile(Media $file): self
+    {
+        return $this->state(fn (): array => [
+            'kind' => LinkKind::File,
+            'target_key' => LinkTarget::file($file->id)->key(),
+            'media_id' => $file->id,
+            'url' => null,
+            'new_tab' => true,
         ]);
     }
 

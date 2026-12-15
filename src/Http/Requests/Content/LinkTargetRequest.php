@@ -10,12 +10,12 @@ use Made\CmsPackage\Http\Requests\LauncherRequest;
 
 /**
  * A destination the picker of a link asks about, as the side panel holds it: `page`, `url`, `email` with `subject`,
- * or `tel`, and how the place opens it (`new_tab`, `rel[]`; `rel` without values for none) where the place has its
+ * `tel` or `file`, and how the place opens it (`new_tab`, `rel[]`; `rel` without values for none) where the place has its
  * own. What is not a destination (yet) is no destination, never an error: the picker asks while the editor types.
  */
 final class LinkTargetRequest extends LauncherRequest
 {
-    private const array TARGET = ['page', 'url', 'email', 'subject', 'tel'];
+    private const array TARGET = ['page', 'url', 'email', 'subject', 'tel', 'file'];
 
     public function toData(): ?LinkTarget
     {

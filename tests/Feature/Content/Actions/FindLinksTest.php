@@ -8,6 +8,7 @@ use Made\CmsPackage\Content\Actions\ResolveLink;
 use Made\CmsPackage\Content\Data\LinkOptions;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 
 beforeEach(function (): void {
@@ -58,10 +59,38 @@ it('gives the path of a page a link stored before it had a destination goes to, 
         ->and($found->pagePath($draft->id))->toBeNull();
 });
 
+it('gives the lasting link of a file, which needs no media disk', function (): void {
+    config(['made-cms-package.media.disk' => 'missing']);
+    $file = Media::factory()->document()->create(['name' => 'reglement']);
+    $gone = Media::factory()->document()->create();
+    $links = ['file' => storedLink(['file' => $file->id]), 'gone' => storedLink(['file' => $gone->id])];
+    $gone->delete();
+
+    $found = FindLinks::run([['link' => $links['file']->id], ['link' => $links['gone']->id]]);
+
+    expect($found->href($links['file']->id))->toBe('https://ttvmerwestad.nl/made-cms/file/'.$file->ulid.'/reglement')
+        ->and($found->defaults($links['file']->id))->toEqual(new LinkOptions(true, []))
+        ->and($found->input($links['file']->id))->toBe(['file' => $file->id])
+        ->and($found->href($links['gone']->id))->toBeNull()
+        ->and($found->input($links['gone']->id))->toBeNull();
+});
+
+it('gives the lasting link of a file a link stored before it had a destination goes to, only of a document', function (): void {
+    $file = Media::factory()->document()->create(['name' => 'reglement']);
+    $photo = Media::factory()->create();
+
+    $found = FindLinks::run([['file' => $file->id], ['file' => (string) $photo->id], ['file' => missingId()]]);
+
+    expect($found->fileUrl($file->id))->toBe('https://ttvmerwestad.nl/made-cms/file/'.$file->ulid.'/reglement')
+        ->and($found->fileUrl($photo->id))->toBeNull()
+        ->and($found->fileUrl(missingId()))->toBeNull();
+});
+
 it('reads the destinations of a page in the same number of queries however many links it has', function (): void {
     $pages = Page::factory()->count(10)->published()->create();
-    $one = [['link' => storedLink(['page' => $pages[0]->id])->id], ['page' => $pages[1]->id]];
-    $all = [...$pages->map(static fn (Page $page): array => ['link' => storedLink(['page' => $page->id])->id])->all(), ...$pages->map(static fn (Page $page): array => ['page' => $page->id])->all()];
+    $files = Media::factory()->count(10)->document()->create();
+    $one = [['link' => storedLink(['page' => $pages[0]->id])->id], ['page' => $pages[1]->id], ['link' => storedLink(['file' => $files[0]->id])->id], ['file' => $files[1]->id]];
+    $all = [...$files->map(static fn (Media $file): array => ['link' => storedLink(['file' => $file->id])->id])->all(), ...$files->map(static fn (Media $file): array => ['file' => $file->id])->all(), ...$pages->map(static fn (Page $page): array => ['link' => storedLink(['page' => $page->id])->id])->all(), ...$pages->map(static fn (Page $page): array => ['page' => $page->id])->all()];
 
     DB::enableQueryLog();
     FindLinks::run($one);

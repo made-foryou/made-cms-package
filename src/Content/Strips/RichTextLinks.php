@@ -17,14 +17,14 @@ use Made\CmsPackage\Content\Strips\Fields\Link;
  *
  * A link is stored as <a data-cms-link="7">, a destination of the site (cms_links), with how it opens here only when
  * that differs: data-cms-new-tab="true" or "false", and data-cms-rel with its values, empty for none. The side panel,
- * a seeder or an import gives a page as <a data-cms-page="12"> and anything else by its address, <a href="…">. The
- * attributes always come in one order, so the same link is always the same text. A visitor only gets the address, and
- * the target and rel it opens with.
+ * a seeder or an import gives a page as <a data-cms-page="12">, a document of the media library as
+ * <a data-cms-file="5"> and anything else by its address, <a href="…">. The attributes always come in one order, so
+ * the same link is always the same text. A visitor only gets the address, and the target and rel it opens with.
  */
 final readonly class RichTextLinks
 {
     /** The attributes of a link as it is stored and as the side panel gets and sends it. */
-    public const array STORED = ['href', 'data-cms-link', 'data-cms-page', 'data-cms-new-tab', 'data-cms-rel'];
+    public const array STORED = ['href', 'data-cms-link', 'data-cms-page', 'data-cms-file', 'data-cms-new-tab', 'data-cms-rel'];
 
     /** The attributes of a link a visitor gets. */
     public const array RENDERED = ['href', 'target', 'rel'];
@@ -133,20 +133,22 @@ final readonly class RichTextLinks
     }
 
     /**
-     * The value of a link as a link field takes it: its destination, else its page, else its address, with how it
-     * opens here. Null for an <a> that goes nowhere.
+     * The value of a link as a link field takes it: its destination, else its page, its file or its address, with how
+     * it opens here. Null for an <a> that goes nowhere.
      *
-     * @return array{link?: int, page?: int, url?: string, new_tab?: bool, rel?: list<string>}|null
+     * @return array{link?: int, page?: int, file?: int, url?: string, new_tab?: bool, rel?: list<string>}|null
      */
     private static function valueOf(Element $link): ?array
     {
         $destination = self::idIn($link, 'data-cms-link');
         $page = self::idIn($link, 'data-cms-page');
+        $file = self::idIn($link, 'data-cms-file');
         $address = $link->getAttribute('href') ?? '';
 
         $target = match (true) {
             $destination !== null => ['link' => $destination],
             $page !== null => ['page' => $page],
+            $file !== null => ['file' => $file],
             $address !== '' => ['url' => $address],
             default => null,
         };
@@ -189,6 +191,8 @@ final readonly class RichTextLinks
             $attributes['data-cms-link'] = (string) $value['link'];
         } elseif (is_int($value['page'] ?? null)) {
             $attributes['data-cms-page'] = (string) $value['page'];
+        } elseif (is_int($value['file'] ?? null)) {
+            $attributes['data-cms-file'] = (string) $value['file'];
         } elseif (is_string($value['url'] ?? null)) {
             $attributes['href'] = $value['url'];
         } else {

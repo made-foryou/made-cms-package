@@ -93,6 +93,14 @@ final class Button extends Field
         )];
     }
 
+    /**
+     * Its link has no name of its own: an editor knows the place as the button.
+     */
+    public function placeLabels(array $rest, mixed $value): ?array
+    {
+        return $rest === ['link'] ? [$this->getLabel()] : parent::placeLabels($rest, $value);
+    }
+
     public function mapLinks(mixed $value, Closure $map): mixed
     {
         if (is_array($value) && is_array($value['link'] ?? null)) {

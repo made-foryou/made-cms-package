@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 
 const TEXT_EDITOR = '[data-path="tekst"] [contenteditable]';
@@ -156,6 +157,46 @@ it('puts the title of the destination in the text when nothing is selected, also
     $shell->assertNoJavaScriptErrors();
 });
 
+it('links words to a document of Media, which the site opens at its lasting link in a new tab', function (): void {
+    $rules = Media::factory()->document()->create(['name' => 'reglement', 'path' => 'media/a/reglement.pdf', 'size' => 140_000]);
+    $page = pageWithText('<p>Kom langs. Lees het reglement.</p>');
+    $shell = textShell($page);
+
+    $shell->script(markFrame());
+    $shell->script(selectWords('reglement'));
+    $shell->click('[data-path="tekst"] [data-command="link"]')
+        ->click('[data-link-picker] [data-kind="file"]');
+
+    expect($shell->script(waitUntil("document.querySelectorAll('[data-slot=\"link-picker-files\"] .linkrij').length === 1")))->toBeTrue();
+
+    $shell->click('[data-slot="link-picker-files"] .linkrij');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-name\"]').textContent === 'reglement.pdf'")))->toBeTrue();
+
+    $shell->click('[data-slot="link-picker-use"]');
+
+    expect($shell->script(linkLineSays('reglement.pdf', 'Bestand uit Media · pdf · 140 kB · Opent in een nieuw tabblad.')))->toBeTrue()
+        ->and($shell->script(waitUntil(textOnSite()."?.includes('/made-cms/file/{$rules->ulid}/reglement\">reglement</a>')")))->toBeTrue()
+        ->and($shell->script(waitUntil(savedAsDraft())))->toBeTrue()
+        ->and(draftText($page))->toBe('<p>Kom langs. Lees het <a data-cms-link="'.Link::query()->where('media_id', $rules->id)->sole()->id.'">reglement</a>.</p>');
+
+    $shell->assertNoJavaScriptErrors();
+});
+
+it('says where a stored link to a document goes when the text opens', function (): void {
+    $rules = Media::factory()->document()->create(['name' => 'reglement', 'path' => 'media/a/reglement.pdf', 'size' => 140_000]);
+    $page = pageWithText('<p>Kom langs. Lees het <a data-cms-file="'.$rules->id.'">reglement</a>.</p>');
+    $shell = textShell($page);
+
+    expect($shell->script("() => document.querySelector('".TEXT_EDITOR." a')?.getAttribute('href')"))->toBe('#');
+
+    $shell->script(selectWords('reglement', caret: true));
+
+    expect($shell->script(linkLineSays('reglement.pdf', 'Bestand uit Media · pdf · 140 kB · Opent in een nieuw tabblad.')))->toBeTrue();
+
+    $shell->assertNoJavaScriptErrors();
+});
+
 it('says in a line where the link under the caret goes, and hides it outside a link', function (): void {
     $gone = Page::factory()->published()->at('/weg')->create(['title' => 'Weg']);
     $page = pageWithText('<p>Kom langs. <a data-cms-page="'.$this->article->id.'">Bericht</a>, <a data-cms-page="'.$this->draft->id.'">kamp</a>, <a href="https://www.example.org/standen">standen</a>, <a href="mailto:info@example.org">mail</a> en <a data-cms-page="'.$gone->id.'">weg</a>.</p>');
@@ -168,7 +209,7 @@ it('says in a line where the link under the caret goes, and hides it outside a l
         'kamp' => ['Zomerkamp', 'Pagina (concept) · /zomerkamp · Opent in hetzelfde tabblad.'],
         'standen' => ['example.org/standen', 'Extern adres · Opent in een nieuw tabblad.'],
         'mail' => ['info@example.org', 'E-mail · Opent het e-mailprogramma van de bezoeker.'],
-        'weg' => ['Deze pagina bestaat niet meer', 'Kies een andere pagina of een adres'],
+        'weg' => ['Deze bestemming bestaat niet meer', 'Kies een andere bestemming'],
     ] as $words => [$title, $sub]) {
         $shell->script(selectWords($words, caret: true));
 

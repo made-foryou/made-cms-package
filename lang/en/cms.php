@@ -263,11 +263,17 @@ return [
                 'address' => 'Outside address',
                 'email' => 'Email',
                 'phone' => 'Phone',
+                'file' => 'File from Media',
             ],
             'page_search' => 'Find a page',
             'page_search_hint' => 'Search by name or address.',
             'article_search' => 'Find an article',
             'article_search_hint' => 'Search by title or address. The newest comes first.',
+            'files' => 'Documents in Media',
+            'file_search' => 'Find a document',
+            'file_search_hint' => 'Search by name. The newest comes first.',
+            'file_upload' => 'Upload',
+            'file_hint' => 'The link points at the file, not at a copy: replace it in Media and it changes here too.',
             'address' => 'Address',
             'address_placeholder' => 'https://',
             'address_hint' => 'An address on another site, with https://. A page of your site you choose under Page of your site.',
@@ -311,6 +317,10 @@ return [
                 'failed' => 'That did not work. Please try again.',
                 'no_pages' => 'No page found.',
                 'no_articles' => 'No article found.',
+                'no_files' => 'No document found.',
+                'no_files_yet' => 'There are no documents in Media yet. Upload one.',
+                'file_folder' => 'folder :folder',
+                'files_more' => 'Not there? Search by the name.',
                 'wrong_address' => 'This is not an address a link can have. Start with https://.',
                 'wrong_email' => 'This is not an email address.',
                 'wrong_phone' => 'A phone number holds digits, with at most a + in front.',
@@ -321,8 +331,8 @@ return [
         // What the server says of the destination of a link (LinkTargetResponse): the button in the side panel, the
         // default, the check and the other places.
         'link_target' => [
-            'gone' => 'This page no longer exists',
-            'gone_sub' => 'Choose another page or an address',
+            'gone' => 'This destination no longer exists',
+            'gone_sub' => 'Choose another destination',
             'sub' => [
                 'page' => 'Page · :path',
                 'page_draft' => 'Page (draft) · :path',
@@ -334,6 +344,8 @@ return [
                 'email' => 'Email',
                 'email_subject' => 'Email · subject: :subject',
                 'phone' => 'Phone',
+                'file' => 'File from Media',
+                'folder' => 'folder :folder',
                 'others' => '{1}also on 1 other page|[2,*]also on :count other pages',
             ],
             'line' => [

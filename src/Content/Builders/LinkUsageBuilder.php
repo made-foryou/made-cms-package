@@ -32,6 +32,16 @@ final class LinkUsageBuilder extends Builder
     }
 
     /**
+     * The places that link to a document of the media library, with their destination.
+     */
+    public function toFiles(): self
+    {
+        return $this->with('link')->whereHas('link', static function (LinkBuilder $link): void {
+            $link->whereNotNull('media_id');
+        });
+    }
+
+    /**
      * With the destination of every place and the page of that, also a page in the bin, so whether a visitor reaches
      * it can be told without another query (LinkStanding).
      */

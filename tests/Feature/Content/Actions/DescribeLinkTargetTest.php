@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Made\CmsPackage\Content\Actions\DescribeLinkTarget;
 use Made\CmsPackage\Content\Actions\ResolveLink;
 use Made\CmsPackage\Content\Data\LinkTarget;
+use Made\CmsPackage\Content\Data\LinkTargetFile;
 use Made\CmsPackage\Content\Data\LinkTargetPlace;
 use Made\CmsPackage\Content\Enums\LinkCheckStatus;
 use Made\CmsPackage\Content\Enums\LinkKind;
@@ -14,7 +15,10 @@ use Made\CmsPackage\Content\Enums\LinkStanding;
 use Made\CmsPackage\Content\Enums\UsageVersion;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\LinkUsage;
+use Made\CmsPackage\Content\Models\Media;
+use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Support\MediaLink;
 
 beforeEach(function (): void {
     config(['app.url' => 'https://site.example']);
@@ -159,4 +163,56 @@ it('gives the address a visitor opens, and none for a page he cannot open', func
         ->and(DescribeLinkTarget::run(LinkTarget::page($draft->id))->href)->toBeNull()
         ->and(DescribeLinkTarget::run(LinkTarget::page($binned->id))->href)->toBeNull()
         ->and(DescribeLinkTarget::run(LinkTarget::page(missingId()))->href)->toBeNull();
+});
+
+describe('a document', function (): void {
+    it('describes it by its name, its extension, its size and its folder, with the lasting link a visitor opens in a new tab', function (): void {
+        $folder = MediaFolder::factory()->create(['name' => 'Documenten']);
+        $file = Media::factory()->document()->in($folder)->create(['name' => 'reglement', 'size' => 140_000]);
+
+        $described = DescribeLinkTarget::run(LinkTarget::file($file->id));
+
+        expect($described->file)->toEqual(new LinkTargetFile(id: $file->id, name: 'reglement', extension: 'pdf', size: 140_000, folder: 'Documenten'))
+            ->and($described->href)->toBe("https://site.example/made-cms/file/{$file->ulid}/reglement")
+            ->and($described->exists)->toBeFalse()
+            ->and($described->defaults->newTab)->toBeTrue()
+            ->and($described->standing)->toBe(LinkStanding::Works)
+            ->and($described->page)->toBeNull();
+    });
+
+    it('describes the lasting link of a document as that document, as a link to it becomes', function (string $address): void {
+        $file = Media::factory()->document()->create(['name' => 'reglement']);
+
+        $described = DescribeLinkTarget::run(linkTarget(['url' => str_replace('{ulid}', $file->ulid, $address)]));
+
+        expect($described->target)->toEqual(LinkTarget::file($file->id))
+            ->and($described->file?->name)->toBe('reglement');
+    })->with([
+        'its path' => ['/made-cms/file/{ulid}/reglement'],
+        'the whole address' => ['https://site.example/made-cms/file/{ulid}/reglement'],
+        'without its name' => ['/made-cms/file/{ulid}'],
+    ]);
+
+    it('leaves the lasting link of a photo an address', function (): void {
+        $photo = Media::factory()->create();
+
+        expect(DescribeLinkTarget::run(linkTarget(['url' => MediaLink::url($photo->ulid, $photo->name)]))->target->kind)->toBe(LinkKind::Address);
+    });
+
+    it('says a document that left the library is gone, also once a link went to it', function (): void {
+        recordMediaDisk();
+        $file = Media::factory()->document()->create();
+        Link::factory()->toFile($file)->create();
+        $photo = Media::factory()->create();
+
+        $file->delete();
+
+        foreach ([LinkTarget::file($file->id), LinkTarget::file($photo->id)] as $target) {
+            $described = DescribeLinkTarget::run($target);
+
+            expect($described->standing)->toBe(LinkStanding::Gone)
+                ->and($described->file)->toBeNull()
+                ->and($described->href)->toBeNull();
+        }
+    });
 });

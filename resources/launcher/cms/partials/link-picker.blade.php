@@ -3,8 +3,10 @@
     above the edit shell. The side panel opens it with made-cms:choose-link on the dialog (link-picker.js). On the left
     the kinds of destination, on the right the part of the chosen kind and the block "Voor deze plek", at the foot the
     choice. What a destination is (its title, its default, the check, the other places) comes from the server
-    (urls.link_target); the articles too (urls.link_articles), only on a site with a collection. Its slots are named
-    link-picker-*, so the side panel, which takes the first slot of a name in the shell, never finds them.
+    (urls.link_target); the articles too (urls.link_articles), only on a site with a collection, and the documents from
+    the list of Media (urls.media_files). A document can be uploaded here too, with the one upload field, when the
+    library takes documents. Its slots are named link-picker-*, so the side panel, which takes the first slot of a name
+    in the shell, never finds them.
 --}}
 @php($p = fn (string $key, array $replace = []): string => $t('cms.edit.link_picker.'.$key, $replace))
 <dialog class="kiezer linkkiezer" data-link-picker aria-modal="true" aria-labelledby="made-cms-linkkiezer-kop" aria-describedby="made-cms-linkkiezer-voor">
@@ -20,7 +22,7 @@
     <div class="linkkiezer-lijf">
         <div class="linkkiezer-soorten">
             <div class="linkkiezer-soortlijst" role="group" aria-label="{{ $p('kinds') }}">
-                @foreach (['page', 'article', 'address', 'email', 'phone'] as $kind)
+                @foreach (['page', 'article', 'address', 'email', 'phone', 'file'] as $kind)
                     @continue($kind === 'article' && ! $linkPicker['articles'])
                     <button type="button" class="kmap" aria-pressed="false" data-kind="{{ $kind }}"><span class="kicoon">@include('made-cms-package-launcher::cms.partials.link-icons', ['linkIcon' => $kind])</span><span class="kmap-naam">{{ $p('kind.'.$kind) }}</span></button>
                 @endforeach
@@ -83,6 +85,28 @@
                 </div>
             </section>
 
+            <section class="linkkiezer-soort" data-part-of="file" aria-label="{{ $p('kind.file') }}" hidden>
+                <div class="veld linkkiezer-zoek">
+                    <label for="made-cms-linkkiezer-bestand">{{ $p('file_search') }}</label>
+                    <input type="search" id="made-cms-linkkiezer-bestand" autocomplete="off" spellcheck="false" aria-describedby="made-cms-linkkiezer-bestand-hint" data-slot="link-picker-file-search">
+                    <p class="veld-hint" id="made-cms-linkkiezer-bestand-hint">{{ $p('file_search_hint') }}</p>
+                </div>
+                <div class="linkkiezer-bestanden-kop">
+                    <span class="veld-label" id="made-cms-linkkiezer-bestanden">{{ $p('files') }}</span>
+                    @if ($linkPicker['upload'] !== null)
+                        <button type="button" class="actie klein" aria-expanded="false" aria-controls="made-cms-linkkiezer-upload" data-slot="link-picker-file-upload">{{ $p('file_upload') }}</button>
+                    @endif
+                </div>
+                @if ($linkPicker['upload'] !== null)
+                    <div class="linkkiezer-upload" id="made-cms-linkkiezer-upload" data-slot="link-picker-upload" hidden>
+                        @include('made-cms-package-launcher::cms.partials.upload', ['upload' => $linkPicker['upload']])
+                    </div>
+                @endif
+                <div class="linkkiezer-rijen" role="group" aria-labelledby="made-cms-linkkiezer-bestanden" aria-busy="false" data-slot="link-picker-files"></div>
+                <p class="veld-hint" role="status" data-slot="link-picker-files-status"></p>
+                <p class="veld-hint">{{ $p('file_hint') }}</p>
+            </section>
+
             {{-- Where the destination stands elsewhere on the site, with the text of each link there. --}}
             <div class="linkkiezer-elders" data-slot="link-picker-elsewhere" hidden>
                 <span class="veld-label" data-slot="link-picker-elsewhere-title"></span>
@@ -134,6 +158,17 @@
             <span class="linkrij-pad" data-slot="link-picker-row-path"></span>
             <span class="pil" data-slot="link-picker-row-pill" hidden></span>
             <span class="linkrij-datum" data-slot="link-picker-row-date"></span>
+            <span class="linkrij-vink" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5L20 7"/></svg></span>
+        </button>
+    </template>
+    {{-- A document of Media to choose: its name with its extension, and its kind, size and folder. --}}
+    <template data-link-picker-file>
+        <button type="button" class="linkrij linkrij-bestand" aria-pressed="false">
+            <span class="linkrij-icoon" aria-hidden="true">@include('made-cms-package-launcher::cms.partials.link-icons', ['linkIcon' => 'file'])</span>
+            <span class="linkrij-tekst">
+                <span class="linkrij-naam" data-slot="link-picker-file-name"></span>
+                <span class="linkrij-pad" data-slot="link-picker-file-meta"></span>
+            </span>
             <span class="linkrij-vink" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5L20 7"/></svg></span>
         </button>
     </template>

@@ -63,7 +63,7 @@ final class RichText extends Field
     /**
      * A cleaned link without a destination: the sanitizer refused its address, such as javascript: …
      */
-    private const string LINK_TO_NOWHERE = '~<a\b(?![^>]*\s(?:href|data-cms-link|data-cms-page)=)[^>]*>(.*?)</a>~s';
+    private const string LINK_TO_NOWHERE = '~<a\b(?![^>]*\s(?:href|data-cms-link|data-cms-page|data-cms-file)=)[^>]*>(.*?)</a>~s';
 
     /**
      * What a sanitizer lets through, per combination of tables, sub-heading levels and attributes of a link, each made
@@ -271,6 +271,14 @@ final class RichText extends Field
     }
 
     /**
+     * A link in the text ("7.2", RichTextLinks::places()) is named by the text it is in.
+     */
+    public function placeLabels(array $rest, mixed $value): ?array
+    {
+        return count($rest) === 2 ? [$this->getLabel()] : parent::placeLabels($rest, $value);
+    }
+
+    /**
      * The text stays as it is when the map changes none of its links. Otherwise it comes back cleaned with everything
      * any rich text takes, also the tables and sub-headings this field does not: the links of every strip of a page
      * change together, and that may not cost a text more than its links.
@@ -295,8 +303,8 @@ final class RichText extends Field
     }
 
     /**
-     * The rule that wants every page and destination a link in the text goes to to be there, as a link field does. An
-     * address is never refused here: what no link can hold is cleaned away.
+     * The rule that wants every page, file and destination a link in the text goes to to be there, as a link field
+     * does. An address is never refused here: what no link can hold is cleaned away.
      */
     private static function destinations(): Closure
     {

@@ -119,6 +119,22 @@ final readonly class LinkTarget
     }
 
     /**
+     * The destination as the picker of a link shows it again: a page by its id, an email with its subject, a phone
+     * number, anything else as its address. The side panel sends it back as it is, so a link keeps its kind.
+     *
+     * @return array{page: int}|array{url: string}|array{email: string, subject?: string}|array{tel: string}
+     */
+    public function fields(): array
+    {
+        return match ($this->kind) {
+            LinkKind::Page => ['page' => (int) $this->pageId],
+            LinkKind::Address => ['url' => (string) $this->url],
+            LinkKind::Email => ['email' => (string) $this->email, ...($this->subject === null ? [] : ['subject' => $this->subject])],
+            LinkKind::Phone => ['tel' => (string) $this->phone],
+        };
+    }
+
+    /**
      * The address on this site as from its root ("/teams?jaar=2026#jeugd"): a path, or an http(s) address on the host
      * of the site, with or without www. Null for an address elsewhere, an anchor and any other kind.
      */

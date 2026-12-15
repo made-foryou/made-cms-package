@@ -56,7 +56,7 @@ final class FindLinks
             $defaults[$link->id] = LinkOptions::fromColumns($link->new_tab, $link->nofollow, $link->sponsored, $link->ugc);
 
             if ($target !== null) {
-                $inputs[$link->id] = $target->input();
+                $inputs[$link->id] = $target->fields();
             }
         }
 

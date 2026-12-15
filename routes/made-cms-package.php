@@ -28,6 +28,7 @@ use Made\CmsPackage\Http\Controllers\Access\WhatsNewController;
 use Made\CmsPackage\Http\Controllers\Content\AddPageToMenuController;
 use Made\CmsPackage\Http\Controllers\Content\AddStripController;
 use Made\CmsPackage\Http\Controllers\Content\AltTextsController;
+use Made\CmsPackage\Http\Controllers\Content\ArticleChoicesController;
 use Made\CmsPackage\Http\Controllers\Content\ChangeArticleDateController;
 use Made\CmsPackage\Http\Controllers\Content\CreateMediaFolderController;
 use Made\CmsPackage\Http\Controllers\Content\CropMediaController;
@@ -37,6 +38,7 @@ use Made\CmsPackage\Http\Controllers\Content\DeleteMediaFolderController;
 use Made\CmsPackage\Http\Controllers\Content\DeletePageController;
 use Made\CmsPackage\Http\Controllers\Content\DeleteTagController;
 use Made\CmsPackage\Http\Controllers\Content\DescribeImageController;
+use Made\CmsPackage\Http\Controllers\Content\DescribeLinkTargetController;
 use Made\CmsPackage\Http\Controllers\Content\DestroyRedirectController;
 use Made\CmsPackage\Http\Controllers\Content\DestroyRobotsRuleController;
 use Made\CmsPackage\Http\Controllers\Content\DiscardDraftController;
@@ -316,6 +318,10 @@ Route::prefix($prefix)
                     ->whereNumber('page')
                     ->where('strip', '[A-Za-z0-9-]+')
                     ->name('pages.strips.visibility');
+
+                // The picker of a link asks what a destination is and which articles it can go to.
+                Route::get('pages/{page}/links/target', DescribeLinkTargetController::class)->whereNumber('page')->name('pages.links.target');
+                Route::get('pages/{page}/links/articles', ArticleChoicesController::class)->whereNumber('page')->name('pages.links.articles');
 
                 // The opbouw of the edit shell: adding, moving, removing a strip and putting a removed one back. Every
                 // answer holds the new list of strips, so the shell keeps its places in step with the draft.

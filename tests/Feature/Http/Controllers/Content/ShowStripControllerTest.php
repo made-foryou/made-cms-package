@@ -158,7 +158,7 @@ it('hands the side panel no files for a strip without images, and none for a fil
         ->assertJsonPath('strip.media', []);
 });
 
-it('offers every page of the site as a link, in the order of the menu', function (): void {
+it('offers every page of the site as a link, in the order of the menu and with its depth in the tree', function (): void {
     $home = Page::factory()->published()->atPosition(0)->at('/')->create(['title' => 'Home']);
     $about = Page::factory()->atPosition(1)->at('/over-ons')->create(['title' => 'Over ons']);
     Page::factory()->under($about)->at('/over-ons/team')->create(['title' => 'Team']);
@@ -168,8 +168,9 @@ it('offers every page of the site as a link, in the order of the menu', function
         ->getJson('made-cms/pages/'.$page->id.'/strips/a')
         ->json('pages');
 
-    expect($pages)->toContain(['id' => $home->id, 'title' => 'Home', 'path' => '/', 'status' => 'published'])
+    expect($pages)->toContain(['id' => $home->id, 'title' => 'Home', 'path' => '/', 'status' => 'published', 'depth' => 0])
         ->and(array_column($pages, 'title'))->toBe(['Home', 'Over ons', 'Team', 'Nieuw'])
+        ->and(array_column($pages, 'depth'))->toBe([0, 0, 1, 0])
         ->and($pages[1]['status'])->toBe('draft');
 });
 

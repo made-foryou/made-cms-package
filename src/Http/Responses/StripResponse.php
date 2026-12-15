@@ -19,7 +19,7 @@ final class StripResponse
 {
     /**
      * The fields and values of a strip, the files its fields hold (images, documents and videos) and the pages of the site a link can go to (in the
-     * order of the menu). The values stay in their stored form (a file as its id), so the panel sends
+     * order of the menu, with their depth in the tree, which the picker of a link indents). The values stay in their stored form (a file as its id), so the panel sends
      * them back as they are; `media` lists the files by id with what the panel shows and what the site renders
      * (MediaDetails).
      */
@@ -32,6 +32,7 @@ final class StripResponse
                 'title' => $page->title,
                 'path' => $page->path?->value,
                 'status' => $page->status->value,
+                'depth' => $page->depth,
             ], $pages->flatten()),
         ]);
     }

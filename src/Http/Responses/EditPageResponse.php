@@ -8,6 +8,7 @@ use Illuminate\Http\Response;
 use Made\CmsPackage\Access\Data\WhatsNew;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Collections\Collections;
 use Made\CmsPackage\Content\Data\DraftChanges;
 use Made\CmsPackage\Content\Data\EditableStrips;
 use Made\CmsPackage\Content\Enums\MediaKind;
@@ -62,6 +63,8 @@ final class EditPageResponse
         // The media element uploads a photo into the folder the editor chose last in the picker, the element of a file
         // field a file of its kinds.
         $upload = UploadField::image($folder);
+        // The picker of a link offers the articles only on a site with a collection.
+        $articles = app(Collections::class)->first() !== null;
         $uploadFiles = array_filter([
             'document' => UploadField::file($folder, MediaKind::Document),
             'video' => UploadField::file($folder, MediaKind::Video),
@@ -95,6 +98,9 @@ final class EditPageResponse
             'picker' => MediaBrowser::picker($folder),
             // "Bijsnijden" and an upload in the picker open the crop step; moving a file is for the library's editors.
             'crop' => CropStep::make(in_array(Screen::Media, $screens, true)),
+            // The picker of a link: one dialog in the shell, which the Link fields of the panel open.
+            'linkPicker' => ['articles' => $articles],
+            'linkPickerScript' => LauncherAssetController::url('link-picker.js'),
             // The tab Koppen is only UI, for whoever chooses the level of a heading.
             'headingLevels' => $headingLevels,
             'headingsScript' => $headingLevels ? LauncherAssetController::url('headings.js') : null,
@@ -109,6 +115,8 @@ final class EditPageResponse
                     'draft' => $base.route('made-cms-package.pages.draft.show', ['page' => $page], false),
                     'publish' => $base.route('made-cms-package.pages.publish', ['page' => $page], false),
                     'pages' => $pagesUrl,
+                    'link_target' => $base.route('made-cms-package.pages.links.target', ['page' => $page], false),
+                    'link_articles' => $articles ? $base.route('made-cms-package.pages.links.articles', ['page' => $page], false) : null,
                 ],
                 // Where "Bewerken stoppen" leads: the page as visitors see it (never the edit mode), or the pages screen
                 // when visitors do not see it; after publishing, the page is on the site.
@@ -142,6 +150,16 @@ final class EditPageResponse
                     'hidden' => $t('hidden'),
                     'panel' => self::panelTexts($locale),
                     'structure' => self::texts('cms.edit.structure_texts', $locale),
+                    'link' => [
+                        ...self::texts('cms.edit.link_picker.texts', $locale),
+                        'label' => $t('link_target.label'),
+                        'change' => $t('link_picker.change'),
+                        'choose' => $t('link_picker.choose'),
+                        'gone' => $t('link_target.gone'),
+                        'gone_sub' => $t('link_target.gone_sub'),
+                        'nothing' => $t('link_picker.nothing'),
+                        'nothing_hint' => $t('link_picker.nothing_hint'),
+                    ],
                     'bar' => [
                         'live' => (string) __('made-cms-package::pages.status.'.PageStatus::Published->value, [], $locale),
                         'draft' => (string) __('made-cms-package::pages.status.'.PageStatus::Draft->value, [], $locale),

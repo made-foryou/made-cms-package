@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Made\CmsPackage\Content\Actions;
+
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Lorisleiva\Actions\Concerns\AsAction;
+use Made\CmsPackage\Content\Builders\LinkUsageBuilder;
+use Made\CmsPackage\Content\Data\LinkOptions;
+use Made\CmsPackage\Content\Data\LinkTarget;
+use Made\CmsPackage\Content\Data\LinkTargetDescription;
+use Made\CmsPackage\Content\Data\LinkTargetPage;
+use Made\CmsPackage\Content\Data\LinkTargetPlace;
+use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Enums\LinkKind;
+use Made\CmsPackage\Content\Enums\LinkStanding;
+use Made\CmsPackage\Content\Enums\UsageVersion;
+use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\LinkUsage;
+use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Strips\Emphasis;
+
+final class DescribeLinkTarget
+{
+    use AsAction;
+
+    /** The places it lists; the pages counts them all. */
+    public const int PLACES = 5;
+
+    /**
+     * What the picker of a link shows of a destination before it is chosen, without storing anything: the destination
+     * a link to it becomes (MatchAddressToPage), how it opens by default (its own when it is stored, else that of its
+     * kind), whether a visitor reaches it, and where it stands on other pages. A place in the draft and in the
+     * published version counts once, with the text of the draft, as the editor sees it; a page in the bin and the
+     * page being edited are left out.
+     */
+    public function handle(LinkTarget $target, ?int $exceptPage = null): LinkTargetDescription
+    {
+        $target = MatchAddressToPage::run($target);
+        $page = $target->kind === LinkKind::Page ? Page::query()->withTrashed()->with('route')->find($target->pageId) : null;
+        $link = Link::query()->withKey($target->key())->with(['page' => static function (BelongsTo $page): void {
+            $page->withTrashed();
+        }])->first();
+
+        if ($link === null) {
+            return new LinkTargetDescription(
+                target: $target,
+                exists: false,
+                defaults: $target->defaults(),
+                standing: LinkStanding::of($target->kind, null, $page?->status, $page?->trashed() ?? false),
+                responseMs: null,
+                checkedAt: null,
+                places: [],
+                pages: 0,
+                page: $this->pageOf($page),
+            );
+        }
+
+        $places = $this->placesOf($link, $exceptPage);
+
+        return new LinkTargetDescription(
+            target: $target,
+            exists: true,
+            defaults: LinkOptions::fromColumns($link->new_tab, $link->nofollow, $link->sponsored, $link->ugc),
+            standing: LinkStanding::ofLink($link),
+            responseMs: $link->response_ms,
+            checkedAt: $link->checked_at,
+            places: array_slice($places, 0, self::PLACES),
+            pages: count(array_unique(array_map(static fn (LinkTargetPlace $place): int => $place->pageId, $places))),
+            page: $this->pageOf($page),
+        );
+    }
+
+    private function pageOf(?Page $page): ?LinkTargetPage
+    {
+        return $page === null ? null : new LinkTargetPage(
+            id: $page->id,
+            title: $page->title,
+            path: $page->route === null ? null : PagePath::fromString($page->route->path),
+            article: $page->collection !== null,
+        );
+    }
+
+    /**
+     * Every place of the destination on a page outside the bin, in the order of the titles of their pages as an editor
+     * reads them.
+     *
+     * @return list<LinkTargetPlace>
+     */
+    private function placesOf(Link $link, ?int $exceptPage): array
+    {
+        $usages = LinkUsage::query()->ofLink($link)
+            ->whereIn('page_id', Page::query()->select('id'))
+            ->when($exceptPage !== null, static fn (LinkUsageBuilder $query): LinkUsageBuilder => $query->where('page_id', '!=', $exceptPage))
+            ->with('page')
+            ->orderBy('id')
+            ->get();
+
+        /** @var array<string, LinkUsage> $byPlace */
+        $byPlace = [];
+
+        foreach ($usages as $usage) {
+            $place = $usage->page_id.'|'.$usage->strip_id.'|'.$usage->field;
+
+            if (! isset($byPlace[$place]) || $usage->version === UsageVersion::Draft) {
+                $byPlace[$place] = $usage;
+            }
+        }
+
+        $places = array_values($byPlace);
+        usort($places, static fn (LinkUsage $one, LinkUsage $other): int => [Emphasis::plain($one->page->title ?? ''), $one->page_id] <=> [Emphasis::plain($other->page->title ?? ''), $other->page_id]);
+
+        return array_map(static fn (LinkUsage $usage): LinkTargetPlace => new LinkTargetPlace(
+            pageId: $usage->page_id,
+            pageTitle: $usage->page->title ?? '',
+            text: $usage->text,
+        ), $places);
+    }
+}

@@ -86,6 +86,26 @@ it('patches the text and the address of a button in an item of a list', function
     $shell->assertNoJavaScriptErrors();
 });
 
+it('patches the address of a button to an article, which only the server knows', function (): void {
+    Page::factory()->article(newsOverview())->published()->at('/nieuws/open-dag')->datedAt(now()->subDays(3))->create(['title' => 'Open dag', 'slug' => 'open-dag']);
+
+    $shell = openStrip($this->page, 'hero', "document.querySelectorAll('[data-path=\"knoppen\"] li').length === 2");
+    $button = siteInFrame()."?.querySelector('[data-cms-items=\"knoppen\"]')?.children[0]";
+
+    $shell->script(markFrame());
+    $shell->click('[data-path="knoppen"] li:nth-child(1) [data-slot="edit"]')
+        ->click('[data-path="knoppen.0.knop.link"] .linkknop')
+        ->click('[data-link-picker] [data-kind="article"]')
+        ->click('[data-slot="link-picker-articles"] .linkrij')
+        ->click('[data-slot="link-picker-use"]');
+
+    expect($shell->script(waitUntil("{$button}?.getAttribute('href') === '/nieuws/open-dag'")))->toBeTrue()
+        ->and($shell->script(waitUntil(savedAsDraft())))->toBeTrue()
+        ->and($shell->script(valueAfter(frameReloaded(), 500)))->toBeFalse();
+
+    $shell->assertNoJavaScriptErrors();
+});
+
 it('patches the text of a heading in an item while the element is its level, and keeps the level', function (): void {
     $shell = openStrip($this->page, 'cards', "document.querySelectorAll('[data-path=\"kaarten\"] li').length === 2");
     $title = siteInFrame()."?.querySelectorAll('[data-cms-strip=\"cards\"] li')[1]?.querySelector('h3[data-cms-field=\"titel\"]')?.textContent";

@@ -327,7 +327,7 @@
                 <button type="button" class="opmaak-knop" data-command="bold" aria-pressed="false" aria-label="{{ $t('cms.edit.bold') }}" title="{{ $t('cms.edit.bold') }}"><strong aria-hidden="true">B</strong></button>
                 {{-- Emphasis is an em: the site decides how it looks, so the button tells it; panel.js points it at the explanation. --}}
                 <button type="button" class="opmaak-knop" data-command="emphasis" aria-pressed="false" aria-label="{{ $t('cms.edit.emphasis') }}" title="{{ $t('cms.edit.emphasis_title') }}"><em aria-hidden="true">I</em><span class="sr-only" data-slot="emphasis-explained">{{ $t('cms.edit.emphasis_explained') }}</span></button>
-                <button type="button" class="opmaak-knop" data-command="link" aria-pressed="false">{{ $t('cms.edit.link') }}</button>
+                <button type="button" class="opmaak-knop" aria-haspopup="dialog" data-command="link" aria-pressed="false">{{ $t('cms.edit.link') }}</button>
                 <button type="button" class="opmaak-knop" data-command="bullets" aria-pressed="false"><span aria-hidden="true">•</span> {{ $t('cms.edit.bullets') }}</button>
                 <button type="button" class="opmaak-knop" data-command="numbers" aria-pressed="false"><span aria-hidden="true">1.</span> {{ $t('cms.edit.numbers') }}</button>
                 <button type="button" class="opmaak-knop" data-command="table" aria-pressed="false" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/></svg> {{ $t('cms.edit.table') }}</button>
@@ -352,16 +352,19 @@
                     <button type="button" class="opmaak-knop" data-command="table-remove">{{ $t('cms.edit.table_remove') }}</button>
                 </div>
             </div>
-            <div class="opmaak-tekst" contenteditable="true" role="textbox" aria-multiline="true" data-slot="input"></div>
-            <div class="opmaak-link" data-slot="link" hidden>
-                <label data-slot="link-label">{{ $t('cms.edit.link_address') }}</label>
-                <input type="text" data-slot="link-input" autocomplete="off" spellcheck="false">
-                <div class="knoppen">
-                    <button type="button" class="actie klein" data-command="link-apply">{{ $t('cms.edit.link_apply') }}</button>
-                    <button type="button" class="tekstlink klein" data-command="link-remove">{{ $t('cms.edit.link_remove') }}</button>
-                    <button type="button" class="tekstlink klein" data-command="link-cancel">{{ $t('cms.edit.link_cancel') }}</button>
-                </div>
+            {{-- Where the link under the caret goes, and the buttons that change it; the picker of a link chooses. --}}
+            <div class="opmaak-link" role="group" data-slot="link" hidden>
+                <span class="linkicoon" aria-hidden="true" data-slot="link-icon">@include('made-cms-package-launcher::cms.partials.link-icons')</span>
+                <span class="linkknop-tekst">
+                    <span class="linkknop-titel" data-slot="link-title"></span>
+                    <span class="linkknop-sub" data-slot="link-sub"></span>
+                </span>
+                <span class="opmaak-groep">
+                    <button type="button" class="opmaak-knop" aria-haspopup="dialog" data-command="link-change" aria-label="{{ $t('cms.edit.link_change') }}" title="{{ $t('cms.edit.link_change') }}">{{ $t('cms.edit.link_picker.change') }}</button>
+                    <button type="button" class="opmaak-knop" data-command="link-remove" aria-label="{{ $t('cms.edit.link_remove') }}" title="{{ $t('cms.edit.link_remove') }}">{{ $t('cms.edit.link_delete') }}</button>
+                </span>
             </div>
+            <div class="opmaak-tekst" contenteditable="true" role="textbox" aria-multiline="true" data-slot="input"></div>
         </div>
         <p class="veld-hint" data-slot="hint" hidden></p>
         <p class="veld-fout" data-slot="error" hidden></p>

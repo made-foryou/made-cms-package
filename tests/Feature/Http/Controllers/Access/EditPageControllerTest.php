@@ -511,7 +511,8 @@ it('gives rich text a hidden button for a table and the buttons of a table below
         // The buttons of a table stand between the toolbar with the blocks and the text, so Shift+Tab from the first
         // cell reaches them.
         ->and($bar?->previousElementSibling?->getAttribute('data-slot'))->toBe('blocks')
-        ->and($bar?->nextElementSibling?->getAttribute('data-slot'))->toBe('input')
+        ->and($bar?->nextElementSibling?->getAttribute('data-slot'))->toBe('link')
+        ->and($bar?->nextElementSibling?->nextElementSibling?->getAttribute('data-slot'))->toBe('input')
         ->and($bar?->hasAttribute('hidden'))->toBeTrue()
         ->and($bar?->getAttribute('role'))->toBe('toolbar')
         ->and($bar?->getAttribute('aria-label'))->toBe('Tabel bewerken')
@@ -531,6 +532,34 @@ it('gives rich text a hidden button for a table and the buttons of a table below
         ->and(array_map(
             static fn (Element $each): string => $each->getAttribute('type') ?? '',
             iterator_to_array($bar?->querySelectorAll('button') ?? []),
+        ))->each->toBe('button');
+});
+
+it('gives rich text a hidden line for the link under the caret, with the buttons that change it', function (): void {
+    $page = Page::factory()->at('/over-ons')->create();
+
+    $response = $this->actingAs(Editor::factory()->create(), 'made-cms')->get('made-cms/pages/'.$page->id.'/edit');
+    $document = HTMLDocument::createFromString((string) $response->getContent(), LIBXML_NOERROR);
+    $control = HTMLDocument::createFromString('<!doctype html><body>'.$document->querySelector('template[data-field="rich_text"]')?->innerHTML, LIBXML_NOERROR);
+    $line = $control->querySelector('.opmaak > [data-slot="link"]');
+    $change = $line?->querySelector('button[data-command="link-change"]');
+    $remove = $line?->querySelector('button[data-command="link-remove"]');
+
+    expect($line?->hasAttribute('hidden'))->toBeTrue()
+        ->and($line?->getAttribute('role'))->toBe('group')
+        ->and($line?->querySelector('[data-slot="link-title"]'))->not->toBeNull()
+        ->and($line?->querySelector('[data-slot="link-sub"]'))->not->toBeNull()
+        ->and(trim((string) $change?->textContent))->toBe('Wijzigen')
+        ->and($change?->getAttribute('aria-label'))->toBe('Link wijzigen')
+        ->and($change?->getAttribute('aria-haspopup'))->toBe('dialog')
+        ->and(trim((string) $remove?->textContent))->toBe('Weghalen')
+        ->and($remove?->getAttribute('aria-label'))->toBe('Link weghalen')
+        // The picker of a link asks for the address, so the text holds no form of its own.
+        ->and($control->querySelector('.opmaak input'))->toBeNull()
+        ->and($control->querySelector('.opmaak button[data-command="link"]')?->getAttribute('aria-haspopup'))->toBe('dialog')
+        ->and(array_map(
+            static fn (Element $each): string => $each->getAttribute('type') ?? '',
+            iterator_to_array($line?->querySelectorAll('button') ?? []),
         ))->each->toBe('button');
 });
 

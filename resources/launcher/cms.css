@@ -5510,6 +5510,11 @@ button.schakel {
     color: var(--made-link);
 }
 
+/* A link to a page that is gone for good: visitors read only its words. */
+.opmaak-tekst a[data-cms-link] {
+    text-decoration: underline dashed var(--made-alarm);
+}
+
 /* A sub-heading weighs at most 500: Chromium reads bold from the style, and Vet must not look pressed in it. The font
    comes in 700 only, so it still looks bold. */
 .opmaak-tekst :is(h1, h2, h3, h4, h5, h6) {
@@ -5548,18 +5553,6 @@ button.schakel {
     margin: 6px;
 }
 
-.opmaak-link {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 10px 12px 12px;
-    border-top: 1px solid var(--made-rand);
-}
-
-.opmaak-link .knoppen {
-    gap: 12px;
-}
-
 .opmaak-knop svg {
     vertical-align: -2px;
 }
@@ -5592,6 +5585,36 @@ button.schakel {
     padding: 0 4px 0 3px;
     color: var(--made-inhoud-zwak);
     font: 600 12px/1 var(--font-tekst);
+}
+
+/* Where the link under the caret goes, below the toolbar and the buttons of a table. */
+
+.opmaak-link {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 8px 6px 8px 10px;
+    border-bottom: 1px solid var(--made-rand);
+    background: var(--made-oppervlak);
+}
+
+.opmaak-link .linkicoon {
+    width: 28px;
+    height: 28px;
+    background: var(--made-oppervlak-verhoogd);
+}
+
+.opmaak-link .linkknop-tekst {
+    flex-basis: 150px;
+}
+
+.opmaak-link .linkknop-sub {
+    white-space: normal;
+}
+
+.opmaak-link .opmaak-groep {
+    margin-left: auto;
 }
 
 /* A table in the text: a grid as wide as its cells need, that scrolls on its own when the text is narrower. */

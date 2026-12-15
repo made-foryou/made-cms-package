@@ -224,28 +224,64 @@ const ADDRESS = /^(?:https?:\/\/\S+|mailto:\S+|tel:\S+|\/(?![/\\])\S*|#\S*)$/i;
 
 /*
  * A link renders as its address; a page only while it is published, as on the site. The panel gets and sends a link
- * as a page or an address (ExpandLinks); a destination it got as {link} has a page that is gone for good.
+ * as a page or an address (ExpandLinks); a destination it got as {link} has a page that is gone for good. Null when a
+ * visitor cannot open it, undefined when only the server knows: an article, until the server said where it is.
  */
 function linkUrl(value) {
-    if (value?.page !== undefined && value?.page !== null) {
-        const page = pageOf(value.page);
+    const described = knownLinks.get(linkKey(value));
 
-        return page?.status === 'published' ? page.path : null;
+    if (described !== undefined) {
+        return described.href;
     }
 
-    return typeof value?.url === 'string' && value.url.length <= 2048 && ADDRESS.test(value.url) ? value.url : null;
+    if (isSet(value?.page)) {
+        const page = pageOf(value.page);
+
+        return page === null ? undefined : (page.status === 'published' ? page.path : null);
+    }
+
+    if (isSet(value?.link)) {
+        return null;
+    }
+
+    return typeof value?.url === 'string' && value.url.length <= 2048 && ADDRESS.test(value.url) ? value.url : undefined;
+}
+
+/*
+ * The links of rich text as a visitor gets them: their address, or only their words where a visitor cannot open it.
+ * Null when the panel does not know the address of one, so the frame waits for the server.
+ */
+function renderedLinks(html) {
+    const body = new DOMParser().parseFromString(html, 'text/html').body;
+
+    for (const anchor of body.querySelectorAll('a')) {
+        const link = linkIn(anchor);
+        const href = link?.url ?? linkUrl(link);
+
+        if (href === undefined) {
+            return null;
+        }
+
+        if (href === null) {
+            anchor.replaceWith(...anchor.childNodes);
+        } else {
+            anchor.replaceWith(Object.assign(document.createElement('a'), { href, innerHTML: anchor.innerHTML }));
+        }
+    }
+
+    return body.innerHTML;
 }
 
 function rendered(field, value) {
     switch (field.type) {
         case 'link': {
             // As the site renders it, {href, target, rel}; the frame only changes the href, so how it opens waits for the server.
-            const href = linkUrl(value);
+            const href = linkUrl(value) ?? null;
 
             return href === null ? null : { href };
         }
         case 'button': {
-            const href = linkUrl(value?.link);
+            const href = linkUrl(value?.link) ?? null;
 
             return typeof value?.text === 'string' && value.text !== '' && href !== null ? { text: value.text, link: { href } } : null;
         }
@@ -269,7 +305,7 @@ function rendered(field, value) {
             // edit.js puts rich text into the site as HTML, so it only ever gets the markup the panel builds itself.
             const html = typeof value === 'string' ? richHtml(new DOMParser().parseFromString(value, 'text/html').body, field) : '';
 
-            return html === '' ? null : html;
+            return html === '' ? null : renderedLinks(html);
         }
         default:
             return value ?? null;
@@ -660,7 +696,7 @@ function control(state, field, owner, path, follow = null) {
             input.addEventListener('input', () => set(input.value === '' ? null : input.value));
             break;
         case 'rich_text':
-            richText(element, input, owner[key], set, field);
+            richText(state, element, input, field, path, owner[key], set);
             break;
         case 'link':
             linkControl(state, element, input, field, path, owner[key], set);
@@ -1697,31 +1733,38 @@ function look(state, element, field, owner, path, follow) {
  * ------------------------------------------------------------------------------------------------------------ */
 
 const linkPicker = document.querySelector('[data-link-picker]');
-// The title the server gave a destination, by its value, so a summary names an article or an email too.
-const linkTitles = new Map();
+// What the server said of a destination, by its value: its title, so a summary names an article or an email too, and
+// the address a visitor opens (null when they cannot), so the frame can watch along.
+const knownLinks = new Map();
+
+function isSet(value) {
+    return value !== undefined && value !== null;
+}
 
 function pageOf(id) {
     return pages.find((page) => String(page.id) === String(id)) ?? null;
 }
 
 function linkKey(value) {
-    return JSON.stringify(['page', 'url', 'email', 'subject', 'tel'].map((key) => value?.[key] ?? null));
+    return JSON.stringify(['page', 'url', 'email', 'subject', 'tel', 'link'].map((key) => value?.[key] ?? null));
 }
 
 function hasLink(value) {
-    return ['page', 'url', 'email', 'tel', 'link'].some((key) => value?.[key] !== undefined && value?.[key] !== null);
+    return ['page', 'url', 'email', 'tel', 'link'].some((key) => isSet(value?.[key]));
 }
 
 function linkText(value) {
-    if (! hasLink(value) || (value.link !== undefined && value.link !== null)) {
+    if (! hasLink(value) || isSet(value.link)) {
         return '';
     }
 
-    if (linkTitles.has(linkKey(value))) {
-        return linkTitles.get(linkKey(value));
+    const described = knownLinks.get(linkKey(value));
+
+    if (described !== undefined) {
+        return described.title;
     }
 
-    if (value.page !== undefined && value.page !== null) {
+    if (isSet(value.page)) {
         return pageOf(value.page)?.title ?? '';
     }
 
@@ -1741,97 +1784,118 @@ function describeLink(value) {
     });
 }
 
+function learnLink(value, described) {
+    knownLinks.set(linkKey(value), { title: described.button.title, href: described.href });
+}
+
+/* Opens the picker for a link of a field; choose gets the new value and what the server says of it. */
+function chooseLink(state, field, path, value, opener, choose) {
+    linkPicker?.dispatchEvent(new CustomEvent('made-cms:choose-link', {
+        detail: {
+            value: clone(value),
+            field: field.picker_label ?? field.label,
+            place: stripPlace(state, path),
+            pages,
+            opener,
+            choose: (next, described) => {
+                learnLink(next, described);
+                choose(next, described);
+            },
+        },
+    }));
+}
+
+/*
+ * Draws what a link is: at once with what the panel knows itself, then with what the server says of it. An answer for
+ * a link that was drawn over since is dropped. Show gets the kind, the title, the line below it and how it opens.
+ */
+function linkDrawer(show) {
+    const words = config.texts?.link ?? {};
+    let asked = 0;
+
+    const local = (value) => {
+        if (! hasLink(value)) {
+            show('none', words.nothing ?? '', words.nothing_hint ?? '', '');
+        } else if (isSet(value.link)) {
+            show('page', words.gone ?? '', words.gone_sub ?? '', '');
+        } else if (isSet(value.page)) {
+            show('page', linkText(value), pageOf(value.page)?.path ?? '', '');
+        } else {
+            show(isSet(value.url) ? 'address' : (isSet(value.email) ? 'email' : 'phone'), linkText(value), '', '');
+        }
+    };
+
+    const answered = (described) => show(described.kind, described.button.title, described.button.sub ?? '', described.button.line ?? '');
+
+    return {
+        /* Draws a link of which the server said what it is. */
+        described: (described) => {
+            asked++;
+            answered(described);
+        },
+        draw: async (value) => {
+            const ticket = ++asked;
+
+            local(value);
+
+            if (! hasLink(value) || isSet(value.link)) {
+                return;
+            }
+
+            const described = await describeLink(value);
+
+            if (described) {
+                learnLink(value, described);
+            }
+
+            if (ticket === asked && described) {
+                answered(described);
+            }
+        },
+    };
+}
+
+function showLinkIcon(holder, kind) {
+    holder.querySelectorAll('[data-icon]').forEach((svg) => svg.toggleAttribute('hidden', svg.dataset.icon !== kind));
+}
+
 function linkControl(state, element, input, field, path, value, set) {
     const words = config.texts?.link ?? {};
-    const icon = slot('link-icon', element);
-    const title = slot('link-title', element);
-    const sub = slot('link-sub', element);
     const line = slot('link-line', element);
     const clear = slot('link-clear', element);
-    const change = slot('link-change', element);
     let chosen = value ?? null;
-    let asked = 0;
 
     clear.setAttribute('aria-label', format(words.clear, { field: field.label }));
     clear.title = clear.getAttribute('aria-label');
 
-    const show = (kind, heading, below, how = '') => {
+    const drawer = linkDrawer((kind, title, sub, how) => {
         const action = kind === 'none' ? words.choose : words.change;
 
-        icon.querySelectorAll('[data-icon]').forEach((svg) => svg.toggleAttribute('hidden', svg.dataset.icon !== kind));
-        change.textContent = action ?? '';
-        title.textContent = heading;
-        sub.textContent = below;
+        showLinkIcon(slot('link-icon', element), kind);
+        slot('link-change', element).textContent = action ?? '';
+        slot('link-title', element).textContent = title;
+        slot('link-sub', element).textContent = sub;
         line.textContent = how;
         line.hidden = how === '';
         clear.hidden = ! hasLink(chosen);
-        input.classList.toggle('weg', chosen?.link !== undefined && chosen?.link !== null);
-        input.setAttribute('aria-label', format(words.label, { field: field.label, title: heading, sub: below, action }));
-    };
-
-    /* What the panel knows itself, while the server has not answered or could not be asked. */
-    const showLocal = () => {
-        if (! hasLink(chosen)) {
-            show('none', words.nothing ?? '', words.nothing_hint ?? '');
-        } else if (chosen.link !== undefined && chosen.link !== null) {
-            show('page', words.gone ?? '', words.gone_sub ?? '');
-        } else if (chosen.page !== undefined && chosen.page !== null) {
-            const page = pageOf(chosen.page);
-
-            show('page', linkText(chosen), page?.path ?? '');
-        } else {
-            show(chosen.url !== undefined ? 'address' : (chosen.email !== undefined ? 'email' : 'phone'), linkText(chosen), '');
-        }
-    };
-
-    const showDescribed = (described) => {
-        linkTitles.set(linkKey(chosen), described.button.title);
-        show(described.kind, described.button.title, described.button.sub ?? '', described.button.line ?? '');
-    };
-
-    const draw = async () => {
-        const ticket = ++asked;
-
-        showLocal();
-
-        if (! hasLink(chosen) || (chosen.link !== undefined && chosen.link !== null)) {
-            return;
-        }
-
-        const described = await describeLink(chosen);
-
-        if (ticket === asked && described) {
-            showDescribed(described);
-        }
-    };
-
-    input.addEventListener('click', () => {
-        linkPicker?.dispatchEvent(new CustomEvent('made-cms:choose-link', {
-            detail: {
-                value: clone(chosen),
-                field: field.picker_label ?? field.label,
-                place: stripPlace(state, path),
-                pages,
-                opener: input,
-                choose: (next, described) => {
-                    asked++;
-                    chosen = next;
-                    set(next);
-                    showDescribed(described);
-                },
-            },
-        }));
+        input.classList.toggle('weg', isSet(chosen?.link));
+        input.setAttribute('aria-label', format(words.label, { field: field.label, title, sub, action }));
     });
 
+    input.addEventListener('click', () => chooseLink(state, field, path, chosen, input, (next, described) => {
+        chosen = next;
+        set(next);
+        drawer.described(described);
+    }));
+
     clear.addEventListener('click', () => {
-        asked++;
         chosen = null;
         set(null);
-        showLocal();
+        drawer.draw(null);
         input.focus();
     });
 
-    draw();
+    drawer.draw(chosen);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
@@ -1869,6 +1933,39 @@ function safeHref(href) {
     return scheme === undefined || ['http', 'https', 'mailto', 'tel'].includes(scheme) ? value : null;
 }
 
+/* The values a place may give the rel of a link, in their one order (LinkRel). */
+const RELS = ['nofollow', 'sponsored', 'ugc'];
+
+/*
+ * The link an <a> in rich text holds, read as the server reads it (RichTextLinks): {link} for a page that is gone for
+ * good, {page} or {url}, also for an email and a phone number, with new_tab and rel where this place differs. Null for
+ * an <a> that goes nowhere a link may go.
+ */
+function linkIn(anchor) {
+    const { cmsLink, cmsPage, cmsNewTab, cmsRel } = anchor.dataset;
+    const id = (text) => /^[0-9]+$/.test(text ?? '');
+    const url = safeHref(anchor.getAttribute('href'));
+
+    if (! id(cmsLink) && ! id(cmsPage) && url === null) {
+        return null;
+    }
+
+    return {
+        ...(id(cmsLink) ? { link: Number(cmsLink) } : (id(cmsPage) ? { page: Number(cmsPage) } : { url })),
+        ...(cmsNewTab === 'true' || cmsNewTab === 'false' ? { new_tab: cmsNewTab === 'true' } : {}),
+        ...(cmsRel === undefined ? {} : { rel: RELS.filter((rel) => cmsRel.split(' ').includes(rel)) }),
+    };
+}
+
+/* The attributes that write a link in rich text, in the order of RichTextLinks, so the same link is the same text. */
+function linkAttributes(link) {
+    return {
+        ...(isSet(link.link) ? { 'data-cms-link': String(link.link) } : (isSet(link.page) ? { 'data-cms-page': String(link.page) } : { href: link.url })),
+        ...(typeof link.new_tab === 'boolean' ? { 'data-cms-new-tab': String(link.new_tab) } : {}),
+        ...(Array.isArray(link.rel) ? { 'data-cms-rel': link.rel.join(' ') } : {}),
+    };
+}
+
 function inline(node) {
     if (node.nodeType === Node.TEXT_NODE) {
         return escapeHtml(node.textContent.replaceAll(' ', ' '));
@@ -1896,9 +1993,9 @@ function inline(node) {
         case 'I':
             return '<em>' + content + '</em>';
         case 'A': {
-            const href = safeHref(node.getAttribute('href'));
+            const link = linkIn(node);
 
-            return href === null ? content : '<a href="' + escapeHtml(href) + '">' + content + '</a>';
+            return link === null ? content : '<a' + Object.entries(linkAttributes(link)).map(([name, text]) => ' ' + name + '="' + escapeHtml(text) + '"').join('') + '>' + content + '</a>';
         }
         default:
             return content;
@@ -2187,23 +2284,48 @@ function blockChoice(element, editor, field, changed) {
     return show;
 }
 
-function richText(element, editor, value, set, field) {
+/*
+ * In the editor every link has an address, also one to a page: the browser only treats an <a> with one as a link, so
+ * what is typed at its end stays outside it and a screen reader names it. The value leaves that address out.
+ */
+const NO_ADDRESS = '#';
+// The address the browser makes a new link with, so the editor finds it again and gives it its destination.
+const NEW_LINK = '#made-cms-new-link';
+// How long after a click in the text a second one still makes it a double click, in ms.
+const DOUBLE_CLICK = 350;
+
+function richText(state, element, editor, field, path, value, set) {
     const tables = field.tables === true;
     const toolbar = slot('toolbar', element);
-    const linkBox = slot('link', element);
-    const linkInput = slot('link-input', element);
+    const linkLine = slot('link', element);
+    const linkButton = toolbar.querySelector('[data-command="link"]');
     const tableBar = slot('table', element);
     const tableButton = toolbar.querySelector('[data-command="table"]');
+    // The selection in the text when the picker of a link opened: the picker takes the focus, closing it puts it back.
     let range = null;
-    // The cell the caret was in last: the buttons of a table work on it, also when they have the focus.
+    // The link and the cell the caret was in last: their buttons work on them, also when they have the focus.
+    let link = null;
     let cell = null;
+    let clicked = null;
 
-    slot('link-label', element).htmlFor = linkInput.id = 'paneel-' + (++uid);
+    linkLine.setAttribute('aria-labelledby', ['link-title', 'link-sub'].map((name) => (slot(name, element).id = 'paneel-' + (++uid))).join(' '));
     toolbar.querySelector('[data-command="emphasis"]').setAttribute('aria-describedby', slot('emphasis-explained', element).id = 'paneel-' + (++uid));
     tableButton.hidden = ! tables;
 
     // The value comes from the server already cleaned; it is cleaned once more before it enters the panel.
     editor.innerHTML = richHtml(new DOMParser().parseFromString(value ?? '', 'text/html').body, field);
+
+    const linkDrawn = linkDrawer((kind, title, sub, how) => {
+        showLinkIcon(slot('link-icon', element), kind);
+        slot('link-title', element).textContent = title;
+        slot('link-sub', element).textContent = [sub, how].filter((text) => text !== '').join(' · ');
+    });
+
+    const giveAddresses = () => {
+        for (const anchor of editor.querySelectorAll('a:not([href])')) {
+            anchor.setAttribute('href', NO_ADDRESS);
+        }
+    };
 
     const update = () => {
         const html = richHtml(editor, field);
@@ -2237,6 +2359,8 @@ function richText(element, editor, value, set, field) {
     };
 
     const pressed = () => {
+        window.clearTimeout(clicked);
+
         const anchor = document.getSelection()?.anchorNode ?? null;
         const inside = editor.contains(anchor);
 
@@ -2254,6 +2378,10 @@ function richText(element, editor, value, set, field) {
 
         const table = cell?.closest('table') ?? null;
 
+        if (inside || (link !== null && ! editor.contains(link))) {
+            showLink(linkOfSelection());
+        }
+
         tableButton.setAttribute('aria-pressed', String(cell !== null));
         tableBar.hidden = cell === null;
 
@@ -2264,33 +2392,60 @@ function richText(element, editor, value, set, field) {
         }
     };
 
-    const linkAround = () => {
-        let node = document.getSelection()?.anchorNode ?? null;
+    const selected = () => {
+        const selection = document.getSelection();
+        const found = selection?.rangeCount > 0 ? selection.getRangeAt(0) : null;
 
-        while (node && node !== editor) {
-            if (node.nodeType === Node.ELEMENT_NODE && node.tagName === 'A') {
-                return node;
-            }
-
-            node = node.parentNode;
-        }
-
-        return null;
+        return found !== null && editor.contains(found.commonAncestorContainer) ? found : null;
     };
 
-    const restore = () => {
-        editor.focus();
+    const select = (found) => {
+        const selection = document.getSelection();
 
-        if (range) {
-            const selection = document.getSelection();
-            selection.removeAllRanges();
-            selection.addRange(range);
+        editor.focus();
+        selection.removeAllRanges();
+        selection.addRange(found);
+    };
+
+    /*
+     * The link the selection is in, also when it holds exactly the words of one link: the browser may put the ends of
+     * a selection just outside it. A selection with more words than a link makes a new one.
+     */
+    const linkOfSelection = () => {
+        const found = selected();
+
+        if (found === null) {
+            return null;
+        }
+
+        const node = found.commonAncestorContainer;
+        const around = (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement).closest('a');
+
+        if (around !== null && editor.contains(around)) {
+            return around;
+        }
+
+        const touched = found.collapsed ? [] : [...editor.querySelectorAll('a')].filter((each) => found.intersectsNode(each));
+
+        return touched.length === 1 && touched[0].textContent.trim() === found.toString().trim() ? touched[0] : null;
+    };
+
+    const showLink = (found, described = null) => {
+        const same = found !== null && found === link;
+
+        link = found;
+        linkLine.hidden = link === null;
+        linkButton.setAttribute('aria-pressed', String(link !== null));
+
+        if (described !== null) {
+            linkDrawn.described(described);
+        } else if (link !== null && ! same) {
+            linkDrawn.draw(linkIn(link));
         }
     };
 
     /* The caret at the start or the end of an element, or its whole content selected. */
     const putCaret = (target, where) => {
-        const selection = document.getSelection();
         const caret = document.createRange();
 
         caret.selectNodeContents(target);
@@ -2299,9 +2454,7 @@ function richText(element, editor, value, set, field) {
             caret.collapse(where === 'start');
         }
 
-        editor.focus();
-        selection.removeAllRanges();
-        selection.addRange(caret);
+        select(caret);
     };
 
     const emptyCell = (kind) => {
@@ -2513,6 +2666,7 @@ function richText(element, editor, value, set, field) {
 
     const command = (name) => {
         editor.focus();
+        pressed();
         document.execCommand('defaultParagraphSeparator', false, 'p');
 
         if (name === 'bullets' || name === 'numbers') {
@@ -2529,12 +2683,7 @@ function richText(element, editor, value, set, field) {
 
             return;
         } else if (name === 'link') {
-            const selection = document.getSelection();
-
-            range = selection.rangeCount > 0 && editor.contains(selection.anchorNode) ? selection.getRangeAt(0).cloneRange() : null;
-            linkInput.value = linkAround()?.getAttribute('href') ?? '';
-            linkBox.hidden = false;
-            linkInput.focus();
+            pickLink(linkOfSelection());
 
             return;
         }
@@ -2560,24 +2709,83 @@ function richText(element, editor, value, set, field) {
         })[name]?.();
     };
 
-    const applyLink = () => {
-        const href = safeHref(linkInput.value);
-
-        restore();
-
-        if (href !== null) {
-            if (range && ! range.collapsed) {
-                document.execCommand('createLink', false, href);
-            } else {
-                document.execCommand('insertHTML', false, '<a href="' + escapeHtml(href) + '">' + escapeHtml(href) + '</a>');
-            }
+    /* Puts the link in the text: the selected words become it, or without them the title of where it goes. */
+    const makeLink = (title) => {
+        if (title === null) {
+            document.execCommand('createLink', false, NEW_LINK);
+        } else {
+            document.execCommand('insertHTML', false, '<a href="' + NEW_LINK + '">' + escapeHtml(title) + '</a>');
         }
 
-        linkBox.hidden = true;
-        update();
+        // A selection over several paragraphs or cells makes a link in each.
+        return [...editor.querySelectorAll('a[href="' + NEW_LINK + '"]')];
     };
 
-    for (const bar of [toolbar, tableBar]) {
+    /*
+     * Opens the picker for the link in the text, or for a new one. The browser makes a new link, so its undo takes it
+     * back; another destination changes the link itself, which only "Ongedaan maken" takes back.
+     */
+    const pickLink = (current) => {
+        range = selected()?.cloneRange() ?? null;
+
+        const back = () => {
+            if (range === null) {
+                editor.focus();
+            } else {
+                select(range);
+            }
+        };
+
+        chooseLink(state, field, path, current === null ? null : linkIn(current), { isConnected: true, focus: back }, (next, described) => {
+            // Rich text writes an email and a phone number as the address a visitor opens.
+            const target = isSet(next.page) ? next : { url: described.href, new_tab: next.new_tab, rel: next.rel };
+            const caret = range === null || range.collapsed;
+
+            learnLink(target, described);
+            back();
+
+            const made = current === null ? makeLink(caret ? described.button.title : null) : [current];
+
+            for (const anchor of made) {
+                for (const name of anchor.getAttributeNames()) {
+                    anchor.removeAttribute(name);
+                }
+
+                for (const [name, text] of Object.entries(linkAttributes(target))) {
+                    anchor.setAttribute(name, text);
+                }
+            }
+
+            giveAddresses();
+
+            if (current === null && caret && made.length > 0) {
+                putCaret(made[0], 'end');
+            }
+
+            range = selected()?.cloneRange() ?? null;
+            update();
+            pressed();
+            showLink(link, described);
+        });
+    };
+
+    /* The words of the link stay; the browser takes it away, so its undo puts it back. */
+    const removeLink = () => {
+        const found = selected();
+        const ends = found === null ? null : [found.startContainer, found.startOffset, found.endContainer, found.endOffset];
+
+        putCaret(link, 'whole');
+        document.execCommand('unlink');
+
+        if (ends !== null && editor.contains(ends[0]) && editor.contains(ends[2])) {
+            document.getSelection().setBaseAndExtent(...ends);
+        }
+
+        update();
+        pressed();
+    };
+
+    for (const bar of [toolbar, tableBar, linkLine]) {
         // A button keeps the selection in the text, so it knows where to work.
         bar.addEventListener('mousedown', (event) => event.preventDefault());
     }
@@ -2598,35 +2806,17 @@ function richText(element, editor, value, set, field) {
         }
     });
 
-    linkBox.addEventListener('click', (event) => {
+    linkLine.addEventListener('click', (event) => {
         const name = event.target.closest('[data-command]')?.dataset.command;
 
-        if (name === 'link-apply') {
-            applyLink();
-        } else if (name === 'link-remove') {
-            restore();
-            const link = linkAround();
-
-            if (link) {
-                link.replaceWith(...link.childNodes);
-            }
-
-            linkBox.hidden = true;
-            update();
-        } else if (name === 'link-cancel') {
-            linkBox.hidden = true;
-            restore();
+        if (link === null || ! editor.contains(link)) {
+            return;
         }
-    });
 
-    linkInput.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            applyLink();
-        } else if (event.key === 'Escape') {
-            event.preventDefault();
-            linkBox.hidden = true;
-            restore();
+        if (name === 'link-change') {
+            pickLink(link);
+        } else if (name === 'link-remove') {
+            removeLink();
         }
     });
 
@@ -2683,6 +2873,7 @@ function richText(element, editor, value, set, field) {
 
         if (table || heading) {
             document.execCommand('insertHTML', false, pastedHtml(html, field));
+            giveAddresses();
             changedTable(null, 'start');
 
             return;
@@ -2700,7 +2891,13 @@ function richText(element, editor, value, set, field) {
         update();
     });
     editor.addEventListener('keyup', pressed);
-    editor.addEventListener('mouseup', pressed);
+    // The lines of a table and a link move the text when they come or go. After a click they wait until it can no longer
+    // be the first of a double click, so the second one lands on the same word.
+    editor.addEventListener('mousedown', () => window.clearTimeout(clicked));
+    editor.addEventListener('mouseup', () => {
+        window.clearTimeout(clicked);
+        clicked = window.setTimeout(pressed, DOUBLE_CLICK);
+    });
 
     // Koppen opens the text at one of its headings: the caret at its start. A heading that is gone leaves the focus.
     element.toHeading = (nth) => {
@@ -2717,6 +2914,17 @@ function richText(element, editor, value, set, field) {
         return true;
     };
     editor.addEventListener('focus', () => document.execCommand('defaultParagraphSeparator', false, 'p'));
+
+    giveAddresses();
+
+    // The address of an article comes from the server, so the frame can show its link once the editor types.
+    for (const anchor of editor.querySelectorAll('a')) {
+        const found = linkIn(anchor);
+
+        if (linkUrl(found) === undefined) {
+            describeLink(found).then((described) => described && learnLink(found, described));
+        }
+    }
 
     if (tables) {
         keepParagraphs();
@@ -2747,13 +2955,6 @@ function expandable(state, field, element, label, path) {
  */
 function enlarge(state, field, element, path) {
     shrink();
-
-    // The form of a link keeps where its link goes as a place in the text, which moving the text loses: "Annuleren".
-    const link = slot('link', element);
-
-    if (link && ! link.hidden) {
-        link.querySelector('[data-command="link-cancel"]').click();
-    }
 
     const head = element.querySelector(':scope > .veld-kop');
     const caret = caretIn(element.input);

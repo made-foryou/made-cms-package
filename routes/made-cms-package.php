@@ -30,6 +30,7 @@ use Made\CmsPackage\Http\Controllers\Content\AddStripController;
 use Made\CmsPackage\Http\Controllers\Content\AltTextsController;
 use Made\CmsPackage\Http\Controllers\Content\ArticleChoicesController;
 use Made\CmsPackage\Http\Controllers\Content\ChangeArticleDateController;
+use Made\CmsPackage\Http\Controllers\Content\CheckLinkController;
 use Made\CmsPackage\Http\Controllers\Content\CreateMediaFolderController;
 use Made\CmsPackage\Http\Controllers\Content\CropMediaController;
 use Made\CmsPackage\Http\Controllers\Content\DeleteCategoryController;
@@ -49,6 +50,7 @@ use Made\CmsPackage\Http\Controllers\Content\FlattenRedirectController;
 use Made\CmsPackage\Http\Controllers\Content\ForwardNotFoundPathController;
 use Made\CmsPackage\Http\Controllers\Content\GenerateStripTypesController;
 use Made\CmsPackage\Http\Controllers\Content\IgnoreNotFoundPathController;
+use Made\CmsPackage\Http\Controllers\Content\LinksController;
 use Made\CmsPackage\Http\Controllers\Content\ListMediaController;
 use Made\CmsPackage\Http\Controllers\Content\ListMediaFoldersController;
 use Made\CmsPackage\Http\Controllers\Content\MakeRedirectPermanentController;
@@ -97,6 +99,7 @@ use Made\CmsPackage\Http\Controllers\Content\ShowPageController;
 use Made\CmsPackage\Http\Controllers\Content\ShowStripController;
 use Made\CmsPackage\Http\Controllers\Content\ShowStripsController;
 use Made\CmsPackage\Http\Controllers\Content\SitemapScreenController;
+use Made\CmsPackage\Http\Controllers\Content\StartLinkCheckController;
 use Made\CmsPackage\Http\Controllers\Content\StoreArticleController;
 use Made\CmsPackage\Http\Controllers\Content\StoreCategoryController;
 use Made\CmsPackage\Http\Controllers\Content\StorePageController;
@@ -108,6 +111,7 @@ use Made\CmsPackage\Http\Controllers\Content\UnscheduleArticleController;
 use Made\CmsPackage\Http\Controllers\Content\UpdateAltTextController;
 use Made\CmsPackage\Http\Controllers\Content\UpdateArticleBasicsController;
 use Made\CmsPackage\Http\Controllers\Content\UpdateArticleListingController;
+use Made\CmsPackage\Http\Controllers\Content\UpdateLinkDefaultsController;
 use Made\CmsPackage\Http\Controllers\Content\UpdateMetaTagsController;
 use Made\CmsPackage\Http\Controllers\Content\UpdatePageController;
 use Made\CmsPackage\Http\Controllers\Content\UpdatePageMetaController;
@@ -174,7 +178,7 @@ Route::prefix($prefix)
             // Every screen opens at its own address; until a screen is built, it shows that it is coming. A built screen
             // leaves the loop and keeps the name screens.<screen>, which the menu links to.
             foreach (Screen::cases() as $screen) {
-                if (in_array($screen, [Screen::Pages, Screen::News, Screen::Media, Screen::MetaTags, Screen::AltTexts, Screen::Redirects, Screen::Sitemap], true)) {
+                if (in_array($screen, [Screen::Pages, Screen::News, Screen::Media, Screen::MetaTags, Screen::AltTexts, Screen::Links, Screen::Redirects, Screen::Sitemap], true)) {
                     continue;
                 }
 
@@ -227,6 +231,16 @@ Route::prefix($prefix)
             Route::middleware(EnsureScreenAccess::using(Screen::AltTexts))->group(function (): void {
                 Route::get('alt-texts', AltTextsController::class)->name('screens.alt-texts');
                 Route::put('alt-texts/{media}', DescribeImageController::class)->whereNumber('media')->name('alt-texts.update');
+            });
+
+            // Links: every destination the pages link to and every page with its links, read from the address. The
+            // default of a destination and a check are plain forms that come back at the panel; a round over every
+            // address goes on after the answer (StartLinkCheck).
+            Route::middleware(EnsureScreenAccess::using(Screen::Links))->group(function (): void {
+                Route::get('links', LinksController::class)->name('screens.links');
+                Route::post('links/check', StartLinkCheckController::class)->name('links.check-all');
+                Route::put('links/{link}', UpdateLinkDefaultsController::class)->whereNumber('link')->name('links.update');
+                Route::post('links/{link}/check', CheckLinkController::class)->whereNumber('link')->name('links.check');
             });
 
             // Redirects: the addresses where visitors found a dead door, each sent on or ignored, and the redirects of the

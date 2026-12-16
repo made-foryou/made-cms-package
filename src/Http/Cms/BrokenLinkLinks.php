@@ -37,7 +37,7 @@ final class BrokenLinkLinks
     public static function url(array $screens, Page $page, ?string $strip): ?string
     {
         return match (self::screen($screens, $page)) {
-            Screen::Links => Menu::url(Screen::Links),
+            Screen::Links => LinksAddress::page($page->id),
             null => null,
             default => PageLinks::edit($page, $strip),
         };

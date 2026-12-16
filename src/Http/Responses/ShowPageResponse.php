@@ -43,9 +43,9 @@ use Made\CmsPackage\Http\Cms\AttentionCard;
 use Made\CmsPackage\Http\Cms\CardWords;
 use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\GoogleCard;
+use Made\CmsPackage\Http\Cms\LinksAddress;
 use Made\CmsPackage\Http\Cms\MediaDetails;
 use Made\CmsPackage\Http\Cms\MediaLinks;
-use Made\CmsPackage\Http\Cms\Menu;
 use Made\CmsPackage\Http\Cms\MissingAltLinks;
 use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\PageTypeName;
@@ -294,7 +294,7 @@ final class ShowPageResponse
                 ['number' => $links->broken, 'text' => $broken, 'alarm' => $links->broken > 0],
             ] : [],
             'incoming' => $incoming === [] ? $text('nothing') : implode(' ', $incoming),
-            'url' => in_array(Screen::Links, $screens, true) ? Menu::url(Screen::Links) : null,
+            'url' => in_array(Screen::Links, $screens, true) ? LinksAddress::page($page->id) : null,
         ];
     }
 

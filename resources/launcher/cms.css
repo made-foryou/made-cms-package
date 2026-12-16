@@ -12618,3 +12618,520 @@ a.sitemaprij-elders {
         padding-left: 84px;
     }
 }
+
+/* The screen Links (design 9.3, 9.4; dark 10.3): the filters with the choice of the view and the last check, then the
+   destinations with a slanted mark for how each stands beside the panel of the open one, or the pages with the links
+   of the open one. The rows, the panel and the empty card are those of the Meta-overzicht and Redirects. */
+
+.linkstand {
+    justify-content: space-between;
+}
+
+.linkstand-rechts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+}
+
+.linkweergave {
+    display: inline-flex;
+    gap: 3px;
+    padding: 3px;
+    border: 2px solid var(--made-rand-sterk);
+    border-radius: var(--made-radius-pil);
+}
+
+.linkweergave-keuze {
+    padding: 9px 14px;
+    border-radius: var(--made-radius-pil);
+    font: 700 14px/1 var(--font-kop);
+    color: var(--made-inhoud-zwak);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.linkweergave-keuze:hover {
+    color: var(--made-inhoud);
+}
+
+.linkweergave-keuze[aria-current="true"] {
+    background: var(--made-pil-vlak);
+    color: var(--made-pil-tekst);
+}
+
+.linkcontrole {
+    font-size: 13px;
+    color: var(--made-inhoud-zwak);
+}
+
+.linkcontrole .tekstlink {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: 600 13px/1.5 var(--font-tekst);
+    color: var(--made-inhoud);
+    text-decoration: underline;
+    text-decoration-color: var(--made-accent);
+    cursor: pointer;
+}
+
+.linkronde {
+    margin-bottom: 28px;
+}
+
+.linklijst {
+    flex-basis: 480px;
+}
+
+.linklijst-kop {
+    margin: 0;
+    font: 400 14px/1.5 var(--font-tekst);
+    letter-spacing: 0;
+    color: var(--made-inhoud-zwak);
+}
+
+.bestemmingrij .metarij-naam {
+    overflow-wrap: anywhere;
+}
+
+.linkmerk {
+    flex-shrink: 0;
+    width: 5px;
+    height: 34px;
+    border-radius: 3px;
+    background: var(--made-inhoud-subtiel);
+    transform: skewX(-20deg);
+}
+
+.linkmerk.klein {
+    width: 4px;
+    height: 28px;
+}
+
+.linkmerk.goed,
+.linkpaneel-stand .deurrij-bol.goed {
+    background: var(--made-status);
+}
+
+.linkmerk.let {
+    background: var(--made-amber);
+}
+
+.linkmerk.alarm {
+    background: var(--made-alarm);
+}
+
+.linkchips {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    max-width: 45%;
+}
+
+.relchip {
+    padding: 5px 10px;
+    border-radius: var(--made-radius-pil);
+    background: var(--made-pil-vlak);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    color: var(--made-pil-tekst);
+    white-space: nowrap;
+}
+
+.linkintern {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 18px;
+    padding: 14px 16px;
+    border: 1.5px dashed var(--made-rand-sterk);
+    border-radius: var(--made-radius-m);
+    font-size: 15px;
+}
+
+.linkpaneel {
+    display: flex;
+    flex: 1 1 400px;
+    flex-direction: column;
+}
+
+.linkpaneel-naam {
+    font-size: 22px;
+    line-height: 1.25;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.linkpaneel-stand {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 2px 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--made-inhoud-zwak);
+}
+
+.linkpaneel-acties {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-top: 8px;
+}
+
+.linkpaneel .klein:not(.tekstlink, .actie),
+.linkpagina .klein:not(.linkmerk, .actie) {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--made-inhoud-zwak);
+}
+
+.linkplekken {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.linkplekken h3 {
+    margin: 0;
+    font-family: var(--font-tekst);
+}
+
+.linkplekken-lijst {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.linkplek {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--made-rand);
+}
+
+.linkplek:last-child {
+    border-bottom: 0;
+}
+
+.linkplek-tekst {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.linkplek-naam {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--made-inhoud);
+    text-decoration: none;
+}
+
+/* The whole place is the way to its strip, while a screen reader hears only the name of the page. */
+a.linkplek-naam::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+}
+
+a.linkplek-naam:hover {
+    color: var(--made-link);
+}
+
+a.linkplek-naam:focus-visible {
+    outline: none;
+}
+
+a.linkplek-naam:focus-visible::after {
+    outline: 2px solid var(--made-focus);
+    outline-offset: 2px;
+}
+
+.linkplek-pijl {
+    flex-shrink: 0;
+    color: var(--made-inhoud-subtiel);
+}
+
+.linkplekken-meer > summary {
+    width: fit-content;
+    padding: 6px 0;
+    cursor: pointer;
+}
+
+.linkvaag {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--made-link);
+}
+
+.linkopties {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.linkopties fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.linkopties legend {
+    margin-bottom: 14px;
+    padding: 0;
+    font: 700 15px/1.3 var(--font-kop);
+}
+
+.linkoptie {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--made-rand);
+    border-radius: var(--made-radius-s);
+    font-size: 15px;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.linkoptie:hover {
+    border-color: var(--made-rand-sterk);
+}
+
+.linkoptie input {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin: 3px 0 0;
+    accent-color: var(--made-accent);
+}
+
+.linkoptie strong {
+    font-weight: 600;
+}
+
+.linkoptie .klein {
+    display: block;
+}
+
+.linkopties-voet {
+    padding-top: 16px;
+    border-top: 1px solid var(--made-rand);
+}
+
+.linkopties-voet .metapaneel-noot {
+    flex: 1 1 220px;
+}
+
+.linkpaginas {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.linkpagina {
+    border: 1.5px solid var(--made-rand);
+    border-radius: var(--made-radius-m);
+    background: var(--made-oppervlak-verhoogd);
+    scroll-margin-top: 12px;
+}
+
+.linkpagina:hover,
+.linkpagina.open {
+    border-color: var(--made-rand-sterk);
+}
+
+.linkpagina:focus {
+    outline: none;
+}
+
+.linkpagina-kop {
+    display: flex;
+    align-items: center;
+    gap: 10px 18px;
+    padding: 14px 16px;
+    border-radius: var(--made-radius-m);
+    color: var(--made-inhoud);
+    text-decoration: none;
+}
+
+.linkpagina-tellers {
+    display: flex;
+    flex-shrink: 0;
+    gap: 18px;
+    font-size: 14px;
+    color: var(--made-inhoud-zwak);
+    white-space: nowrap;
+}
+
+.linkpagina-tellers strong {
+    font-weight: 600;
+    color: var(--made-inhoud);
+}
+
+.linkpagina-tellers .alarm,
+.linkpagina-tellers .alarm strong {
+    color: var(--made-alarm);
+}
+
+.linkpagina-pijl {
+    flex-shrink: 0;
+    color: var(--made-inhoud-subtiel);
+}
+
+.linkpagina.open .linkpagina-pijl {
+    transform: rotate(90deg);
+}
+
+.linkpagina-leeg {
+    margin: 0;
+    padding: 14px 18px;
+    border-top: 1px solid var(--made-rand-sterk);
+    font-size: 14px;
+    color: var(--made-inhoud-zwak);
+}
+
+.linkpagina-links {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--made-rand-sterk);
+    list-style: none;
+}
+
+.paginalink {
+    display: flex;
+    align-items: center;
+    gap: 10px 16px;
+    padding: 12px 18px 12px 24px;
+    border-bottom: 1px solid var(--made-rand);
+}
+
+.paginalink:last-child {
+    border-bottom: 0;
+}
+
+.paginalink-tekst {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.paginalink-doel {
+    align-self: flex-start;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--made-inhoud-zwak);
+    text-decoration-color: var(--made-rand-sterk);
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere;
+}
+
+.paginalink-doel:hover {
+    color: var(--made-link);
+}
+
+.paginalink-stand {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--made-inhoud-zwak);
+}
+
+.paginalink-stand.alarm {
+    color: var(--made-alarm);
+}
+
+.paginalink-stand.let {
+    color: var(--made-link);
+}
+
+.paginalink-soort {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    max-width: 40%;
+}
+
+.paginalink-soort .linkchips {
+    max-width: none;
+}
+
+/* On a phone the labels and the counts go below the name they belong to, in line with it. */
+@media (max-width: 720px) {
+    .metarij.bestemmingrij {
+        flex-wrap: wrap;
+        gap: 8px 14px;
+    }
+
+    .bestemmingrij .metarij-tekst {
+        flex: 1 1 0;
+    }
+
+    .bestemmingrij .linkchips {
+        flex-basis: 100%;
+        justify-content: flex-start;
+        max-width: none;
+        padding-left: 19px;
+    }
+
+    .linkpagina-kop {
+        position: relative;
+        flex-wrap: wrap;
+        padding-right: 48px;
+    }
+
+    .linkpagina-kop .metarij-tekst {
+        flex-basis: 100%;
+    }
+
+    .linkpagina-tellers {
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        font-size: 13px;
+    }
+
+    .linkpagina-pijl {
+        position: absolute;
+        top: 22px;
+        right: 16px;
+    }
+
+    .paginalink {
+        flex-wrap: wrap;
+        padding: 12px 16px;
+    }
+
+    .paginalink .metarij-tekst {
+        flex: 1 1 0;
+    }
+
+    .paginalink-soort {
+        flex: 1 1 auto;
+        justify-content: flex-start;
+        max-width: none;
+        padding-left: 20px;
+    }
+}

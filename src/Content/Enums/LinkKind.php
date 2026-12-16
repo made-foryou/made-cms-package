@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Content\Enums;
 
 /**
- * What a link goes to: a page of the site, an address (on the site or elsewhere), an email, a phone number or a document
- * of the media library. An anchor in a strip (#78) joins later.
+ * What a link goes to: a page of the site, a strip on a page of the site, an address (on the site or elsewhere), an
+ * email, a phone number or a document of the media library.
  */
 enum LinkKind: string
 {
@@ -15,4 +15,5 @@ enum LinkKind: string
     case Email = 'email';
     case Phone = 'phone';
     case File = 'file';
+    case Strip = 'strip';
 }

@@ -78,6 +78,60 @@ it('says a page is a draft, an article is an article, and a page that is gone is
         ]);
 });
 
+it('names a strip on a page with the page and the strip, the address with its anchor, and lists the strips to choose from', function (): void {
+    $page = Page::factory()->create(['title' => 'Hier']);
+    $target = Page::factory()->published()->at('/lid-worden')
+        ->withStrips([storedStrip('hero', ['kop' => 'Welkom'], id: 'a'), storedStrip('cards', ['kaarten' => [['titel' => 'Trainen']]], id: 'b'), storedStrip('cards', id: 'h', visible: false)])
+        ->withDraft([storedStrip('hero', ['kop' => 'Welkom'], id: 'a'), storedStrip('cards', ['kaarten' => [['titel' => 'Trainen']]], id: 'b'), storedStrip('cards', id: 'h', visible: false), storedStrip('cards', id: 'n')])
+        ->create(['title' => 'Lid *worden*']);
+
+    $answer = describeTarget($page, ['page' => $target->id, 'strip' => 'b']);
+
+    expect($answer['target'])->toBe(['page' => $target->id, 'strip' => 'b'])
+        ->and($answer['kind'])->toBe('page')
+        ->and($answer['button'])->toBe(['title' => 'Lid worden › Kaarten · Trainen', 'sub' => 'Strook op een pagina · /lid-worden#cards', 'line' => 'Opent in hetzelfde tabblad.'])
+        ->and($answer['href'])->toBe('/lid-worden#cards')
+        ->and($answer['options'])->toBe(['new_tab'])
+        ->and($answer['elsewhere'])->toBeNull()
+        ->and($answer['strips'])->toBe([
+            ['id' => 'a', 'label' => 'Hero', 'anchor' => 'hero'],
+            ['id' => 'b', 'label' => 'Kaarten · Trainen', 'anchor' => 'cards'],
+            ['id' => 'h', 'label' => 'Kaarten (verborgen)', 'anchor' => 'cards-2'],
+            ['id' => 'n', 'label' => 'Kaarten (concept)', 'anchor' => 'cards-3'],
+        ])
+        ->and($answer['strips_title'])->toBe('Naar een plek op Lid worden')
+        ->and($answer['icon'])->toBe('strip')
+        ->and(describeTarget($page, ['page' => $target->id])['strips'])->toHaveCount(4)
+        ->and(describeTarget($page, ['page' => $target->id])['icon'])->toBe('page')
+        ->and(describeTarget($page, ['page' => Page::factory()->create()->id])['strips_title'])->toBeNull()
+        ->and(describeTarget($page, ['url' => 'https://elsewhere.example'])['strips'])->toBe([])
+        ->and(describeTarget($page, ['url' => 'https://elsewhere.example'])['strips_title'])->toBeNull();
+});
+
+it('says a strip is a draft, hidden or gone, and names a strip of an article', function (): void {
+    useCollections();
+    $page = Page::factory()->create(['title' => 'Hier']);
+    $target = Page::factory()->published()->at('/lid-worden')
+        ->withStrips([storedStrip('hero', id: 'a'), storedStrip('hero', id: 'h', visible: false)])
+        ->withDraft([storedStrip('hero', id: 'a'), storedStrip('hero', id: 'h', visible: false), storedStrip('hero', id: 'n')])
+        ->create(['title' => 'Lid worden']);
+    $article = Page::factory()->article(newsOverview())->published()->at('/nieuws/open-dag')->withStrips([storedStrip('hero', id: 'a')])->create(['title' => 'Open dag']);
+
+    expect(describeTarget($page, ['page' => $target->id, 'strip' => 'n'])['button']['sub'])->toBe('Strook (concept) · /lid-worden#hero-3')
+        ->and(describeTarget($page, ['page' => $target->id, 'strip' => 'h'])['button']['sub'])->toBe('Strook (verborgen) · /lid-worden#hero-2')
+        ->and(describeTarget($page, ['page' => $target->id, 'strip' => 'h'])['href'])->toBeNull()
+        ->and(describeTarget($page, ['page' => $target->id, 'strip' => 'x'])['button'])->toBe([
+            'title' => 'Deze strook bestaat niet meer',
+            'sub' => 'Kies een andere bestemming',
+            'line' => 'Opent in hetzelfde tabblad.',
+        ])
+        ->and(describeTarget($page, ['page' => $article->id, 'strip' => 'a']))->toMatchArray([
+            'kind' => 'article',
+            'href' => '/nieuws/open-dag#hero',
+            'button' => ['title' => 'Open dag › Hero', 'sub' => 'Strook in een bericht · /nieuws/open-dag#hero', 'line' => 'Opent in hetzelfde tabblad.'],
+        ]);
+});
+
 it('says how a place differs from the default of its destination', function (): void {
     $page = Page::factory()->create();
 
@@ -213,6 +267,8 @@ it('answers no destination for what is not one (yet), never an error', function 
     'two at once' => [['url' => 'https://elsewhere.example/', 'tel' => '0780000000']],
     'a subject without an email' => [['url' => 'https://elsewhere.example/', 'subject' => 'Hallo']],
     'a page that is not a number' => [['page' => 'teams']],
+    'a strip without a page' => [['strip' => 'a']],
+    'a strip that is no id' => [['page' => '5', 'strip' => 'over ons']],
 ]);
 
 it('is never kept by the browser', function (): void {

@@ -19,6 +19,10 @@ final readonly class LinkTargetDescription
      * @param  list<LinkTargetPlace>  $places
      * @param  string|null  $href  the address a visitor opens; null for a page he cannot open or a file that is gone
      * @param  LinkTargetFile|null  $file  the document it goes to; null for another kind, or a file that left the library
+     * @param  list<LinkTargetStrip>  $strips  the strips of the working copy of the page of a page or a strip destination
+     *                                         to choose from, in order; only of types in the catalogue
+     * @param  LinkTargetStrip|null  $strip  the strip a strip destination goes to; null for another kind, or a strip
+     *                                       that left its page
      */
     public function __construct(
         public LinkTarget $target,
@@ -32,5 +36,7 @@ final readonly class LinkTargetDescription
         public ?LinkTargetPage $page = null,
         public ?string $href = null,
         public ?LinkTargetFile $file = null,
+        public array $strips = [],
+        public ?LinkTargetStrip $strip = null,
     ) {}
 }

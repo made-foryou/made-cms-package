@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Content\Enums;
 
+use Made\CmsPackage\Content\Actions\LocateStrip;
 use Made\CmsPackage\Content\Models\Link;
 
 /**
@@ -33,22 +34,30 @@ enum LinkStanding: string
     /** A page in the bin: the link stays away until an editor acts. */
     case InBin = 'in_bin';
 
-    /** A page removed for good, or a file that left the library. */
+    /** A page removed for good, a strip that left its page, or a file that left the library. */
     case Gone = 'gone';
 
+    /** A strip its page holds hidden: the link stays away until an editor shows the strip again. */
+    case Hidden = 'hidden';
+
     /**
-     * @param  PageStatus|null  $page  the status of the page of a page destination, null when it is gone for good
+     * @param  PageStatus|null  $page  the status of the page of a page or strip destination, null when it is gone for good
      * @param  bool  $inBin  whether that page is in the bin
      * @param  bool  $fileGone  whether the file of a file destination left the library
+     * @param  StripPresence|null  $strip  whether a visitor finds the strip of a strip destination on its page (LocateStrip)
      */
-    public static function of(LinkKind $kind, ?LinkCheckStatus $check, ?PageStatus $page = null, bool $inBin = false, bool $fileGone = false): self
+    public static function of(LinkKind $kind, ?LinkCheckStatus $check, ?PageStatus $page = null, bool $inBin = false, bool $fileGone = false, ?StripPresence $strip = null): self
     {
         return match ($kind) {
-            LinkKind::Page => match (true) {
-                $inBin => self::InBin,
-                $page === null => self::Gone,
-                $page !== PageStatus::Published => self::Draft,
-                default => self::Works,
+            LinkKind::Page => self::ofPage($page, $inBin),
+            LinkKind::Strip => match (self::ofPage($page, $inBin)) {
+                self::Works => match ($strip) {
+                    StripPresence::Shown => self::Works,
+                    StripPresence::Draft => self::Draft,
+                    StripPresence::Hidden => self::Hidden,
+                    StripPresence::Gone, null => self::Gone,
+                },
+                default => self::ofPage($page, $inBin),
             },
             LinkKind::Address => match ($check) {
                 null => self::Unchecked,
@@ -67,7 +76,11 @@ enum LinkStanding: string
      */
     public static function ofLink(Link $link): self
     {
-        return self::of($link->kind, $link->check_status, $link->page?->status, $link->page?->trashed() ?? false, $link->media_id === null);
+        $strip = $link->kind === LinkKind::Strip && $link->page !== null && $link->strip_id !== null
+            ? LocateStrip::run($link->page, $link->strip_id)
+            : null;
+
+        return self::of($link->kind, $link->check_status, $link->page?->status, $link->page?->trashed() ?? false, $link->media_id === null, $strip);
     }
 
     /**
@@ -76,6 +89,16 @@ enum LinkStanding: string
      */
     public function isBroken(): bool
     {
-        return in_array($this, [self::Broken, self::InBin, self::Gone], true);
+        return in_array($this, [self::Broken, self::InBin, self::Gone, self::Hidden], true);
+    }
+
+    private static function ofPage(?PageStatus $page, bool $inBin): self
+    {
+        return match (true) {
+            $inBin => self::InBin,
+            $page === null => self::Gone,
+            $page !== PageStatus::Published => self::Draft,
+            default => self::Works,
+        };
     }
 }

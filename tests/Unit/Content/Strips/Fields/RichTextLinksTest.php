@@ -33,6 +33,8 @@ it('reads a link in the text as a field takes it', function (string $anchor, arr
     'a destination' => ['data-cms-link="7"', ['link' => 7]],
     'a page' => ['data-cms-page="12"', ['page' => 12]],
     'a page with its address beside it' => ['href="/over-ons" data-cms-page="12"', ['page' => 12]],
+    'a strip on a page' => ['data-cms-strip-id="a" href="/over-ons#hero" data-cms-page="12"', ['page' => 12, 'strip' => 'a']],
+    'a strip without its page' => ['data-cms-strip-id="a" href="/over-ons#hero"', ['url' => '/over-ons#hero']],
     'a file' => ['data-cms-file="5"', ['file' => 5]],
     'a file with its address beside it' => ['href="/made-cms/file/x/reglement" data-cms-file="5" data-cms-new-tab="false"', ['file' => 5, 'new_tab' => false]],
     'an address' => ['href="https://example.org/club"', ['url' => 'https://example.org/club']],
@@ -61,6 +63,7 @@ it('writes what the map makes of a link, in one form', function (array $value, s
     'how it opens here' => [['rel' => ['nofollow', 'ugc'], 'new_tab' => true, 'link' => 7], 'data-cms-link="7" data-cms-new-tab="true" data-cms-rel="nofollow ugc"'],
     'the same tab and no rel here' => [['link' => 7, 'new_tab' => false, 'rel' => []], 'data-cms-link="7" data-cms-new-tab="false" data-cms-rel'],
     'a page' => [['page' => 12], 'data-cms-page="12"'],
+    'a strip' => [['page' => 12, 'strip' => 'a', 'new_tab' => true], 'data-cms-page="12" data-cms-strip-id="a" data-cms-new-tab="true"'],
     'a file' => [['file' => 5, 'new_tab' => false], 'data-cms-file="5" data-cms-new-tab="false"'],
     'an address' => [['url' => 'https://example.org/club'], 'href="https://example.org/club"'],
     'an email' => [['email' => 'info@example.org', 'subject' => 'Lid worden'], 'href="mailto:info&#64;example.org?subject&#61;Lid%20worden"'],
@@ -84,6 +87,8 @@ it('stores a link in one form, however it was written', function (string $writte
 })->with([
     'the attributes in another order' => ['<a data-cms-rel="ugc nofollow nofollow" data-cms-new-tab="true" data-cms-link="07" class="knop">Meer</a>', '<a data-cms-link="7" data-cms-new-tab="true" data-cms-rel="nofollow ugc">Meer</a>'],
     'a page with its address' => ['<a href="/over-ons" target="_blank" rel="noopener" data-cms-page="12">Meer</a>', '<a data-cms-page="12">Meer</a>'],
+    'a strip with its address' => ['<a data-cms-strip-id="a" href="/over-ons#hero" data-cms-page="012">Meer</a>', '<a data-cms-page="12" data-cms-strip-id="a">Meer</a>'],
+    'a strip without a page' => ['<a data-cms-strip-id="a">Meer</a>', 'Meer'],
     'a file with its address' => ['<a data-cms-new-tab="true" href="/made-cms/file/x/reglement" data-cms-file="05">Meer</a>', '<a data-cms-file="5" data-cms-new-tab="true">Meer</a>'],
     'a destination that is no number' => ['<a data-cms-link="7&quot;&gt;&lt;script&gt;">Meer</a>', 'Meer'],
     'an address that can be no destination' => ['<a href="lid-worden">Meer</a>', '<a href="lid-worden">Meer</a>'],
@@ -131,6 +136,7 @@ it('renders a link with the address of its destination and how it opens', functi
         defaults: [7 => new LinkOptions(false, []), 8 => new LinkOptions(true, [LinkRel::Nofollow]), 9 => new LinkOptions(false, [])],
         pagePaths: [12 => '/lid-worden'],
         fileUrls: [5 => 'https://site.example/made-cms/file/01kc/reglement'],
+        stripPaths: [12 => ['a' => '/lid-worden#hero']],
     );
 
     expect(RichText::make('tekst')->render("<p>Lees {$stored}.</p>", null, $links))->toBe("<p>Lees {$rendered}.</p>");
@@ -142,6 +148,8 @@ it('renders a link with the address of its destination and how it opens', functi
     'a destination that is not there' => ['<a data-cms-link="99">meer</a>', 'meer'],
     'a page before it is a destination' => ['<a data-cms-page="12">meer</a>', '<a href="/lid-worden">meer</a>'],
     'a page before it is a destination that cannot be opened' => ['<a data-cms-page="13">meer</a>', 'meer'],
+    'a strip before it is a destination' => ['<a data-cms-page="12" data-cms-strip-id="a">meer</a>', '<a href="/lid-worden#hero">meer</a>'],
+    'a strip a visitor does not find' => ['<a data-cms-page="12" data-cms-strip-id="b">meer</a>', 'meer'],
     'a file before it is a destination' => ['<a data-cms-file="5">het reglement</a>', '<a href="https://site.example/made-cms/file/01kc/reglement" target="_blank" rel="noopener">het reglement</a>'],
     'a file that left the library' => ['<a data-cms-file="6">het reglement</a>', 'het reglement'],
     'an address on another site before it is a destination' => ['<a href="https://example.org">meer</a>', '<a href="https://example.org" target="_blank" rel="noopener">meer</a>'],

@@ -150,6 +150,7 @@ final class EditPageResponse
                     'position' => $t('position'),
                     'unknown' => $t('unknown'),
                     'missing' => $t('missing'),
+                    'missing_anchor' => $t('missing_anchor'),
                     'hidden' => $t('hidden'),
                     'panel' => self::panelTexts($locale),
                     'structure' => self::texts('cms.edit.structure_texts', $locale),

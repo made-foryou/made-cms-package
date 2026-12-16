@@ -102,6 +102,26 @@ it('links to a page in the bin, which works again once it is back, but to no pag
         ->and(Link::query()->count())->toBe(1);
 });
 
+it('links to a strip of a page while one version of the page holds it, also a page in the bin', function (): void {
+    useStripTypes();
+    $page = Page::factory()->published()->withStrips([storedStrip('cards', id: 'a')])->withDraft([storedStrip('cards', id: 'n')])->create();
+    $trashed = Page::factory()->withStrips([storedStrip('cards', id: 't')])->create();
+    $trashed->delete();
+
+    $link = resolveLink(['page' => $page->id, 'strip' => 'a']);
+
+    expect($link?->kind)->toBe(LinkKind::Strip)
+        ->and($link?->page_id)->toBe($page->id)
+        ->and($link?->strip_id)->toBe('a')
+        ->and($link?->new_tab)->toBeFalse()
+        ->and(resolveLink(['page' => (string) $page->id, 'strip' => 'a'])?->id)->toBe($link?->id)
+        ->and(resolveLink(['page' => $page->id, 'strip' => 'n'])?->strip_id)->toBe('n')
+        ->and(resolveLink(['page' => $trashed->id, 'strip' => 't'])?->strip_id)->toBe('t')
+        ->and(resolveLink(['page' => $page->id, 'strip' => 'x']))->toBeNull()
+        ->and(resolveLink(['page' => missingId(), 'strip' => 'a']))->toBeNull()
+        ->and(Link::query()->count())->toBe(3);
+});
+
 it('links to a document of the media library, in a new tab, but to no photo and to no file that is gone', function (): void {
     $file = Media::factory()->document()->create();
     $photo = Media::factory()->create();

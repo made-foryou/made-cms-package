@@ -48,6 +48,18 @@ final class LinkFactory extends Factory
         ]);
     }
 
+    public function toStrip(Page $page, string $stripId): self
+    {
+        return $this->state(fn (): array => [
+            'kind' => LinkKind::Strip,
+            'target_key' => LinkTarget::strip($page->id, $stripId)->key(),
+            'page_id' => $page->id,
+            'strip_id' => $stripId,
+            'url' => null,
+            'new_tab' => false,
+        ]);
+    }
+
     public function toFile(Media $file): self
     {
         return $this->state(fn (): array => [

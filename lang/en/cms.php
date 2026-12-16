@@ -269,6 +269,9 @@ return [
             'page_search_hint' => 'Search by name or address.',
             'article_search' => 'Find an article',
             'article_search_hint' => 'Search by title or address. The newest comes first.',
+            'strips_optional' => 'optional',
+            'strips_top' => 'Top of the page',
+            'strips_hint' => 'A strip as the destination follows the strip, also when it moves or gets another name. Visitors land right on it.',
             'files' => 'Documents in Media',
             'file_search' => 'Find a document',
             'file_search_hint' => 'Search by name. The newest comes first.',
@@ -333,11 +336,17 @@ return [
         'link_target' => [
             'gone' => 'This destination no longer exists',
             'gone_sub' => 'Choose another destination',
+            'strip_gone' => 'This strip no longer exists',
+            'title_strip' => ':page › :strip',
             'sub' => [
                 'page' => 'Page · :path',
                 'page_draft' => 'Page (draft) · :path',
                 'article' => 'Article · :path',
                 'article_draft' => 'Article (draft) · :path',
+                'strip' => 'Strip on a page · :path',
+                'strip_draft' => 'Strip (draft) · :path',
+                'strip_hidden' => 'Strip (hidden) · :path',
+                'article_strip' => 'Strip in an article · :path',
                 'in_bin' => 'In the bin',
                 'elsewhere' => 'Outside address',
                 'site' => 'Address on your site',
@@ -375,6 +384,13 @@ return [
             'elsewhere' => '{1}This destination is on 1 other page as well|[2,*]This destination is on :count other pages as well',
             'place_text' => 'link text “:text”',
             'more' => '{1}and on 1 other page|[2,*]and on :count other pages',
+            // The strips of the page to choose from under "To a place on …".
+            'strips' => [
+                'title' => 'To a place on :page',
+                'name' => ':label · :summary',
+                'draft' => ':name (draft)',
+                'hidden' => ':name (hidden)',
+            ],
         ],
         'structure_texts' => [
             'eyebrow_strip' => 'Content of the strip',
@@ -455,6 +471,7 @@ return [
         'fields' => '{0} No fields|{1} :count field|[2,*] :count fields',
         'unknown' => 'Strip',
         'missing' => 'Made CMS: strip :id (:type) is on the page, but the site shows no element with data-cms-strip=":id". Put that attribute on the root of the view of this strip type, or editors cannot choose the strip.',
+        'missing_anchor' => 'Made CMS: strip :id (:type) has no element with id=":anchor" on the site. Put the anchor of the strip as the id on the root of the view of this strip type, or a link to this strip lands at the top of the page.',
         'counts' => [
             'strips' => '{0} No strips yet|{1} 1 strip|[2,*] :count strips',
             'hidden' => ':count hidden',

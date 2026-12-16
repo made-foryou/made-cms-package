@@ -21,9 +21,9 @@ it('lists the strips of the working copy in order with the name, the number of f
     ])->create();
 
     expect(ListEditableStrips::run($page)->toArray())->toBe([
-        ['id' => 'a', 'type' => 'hero', 'label' => 'Hero', 'visible' => true, 'known' => true, 'fields' => 7, 'summary' => 'TTV Merwestad', 'headings' => [], 'heading_texts' => []],
-        ['id' => 'b', 'type' => 'cards', 'label' => 'Kaarten', 'visible' => true, 'known' => true, 'fields' => 1, 'summary' => 'Trainen, Spelen', 'headings' => [], 'heading_texts' => []],
-        ['id' => 'c', 'type' => 'cards', 'label' => 'Kaarten', 'visible' => true, 'known' => true, 'fields' => 1, 'summary' => null, 'headings' => [], 'heading_texts' => []],
+        ['id' => 'a', 'type' => 'hero', 'label' => 'Hero', 'visible' => true, 'known' => true, 'fields' => 7, 'summary' => 'TTV Merwestad', 'headings' => [], 'heading_texts' => [], 'anchor' => 'hero'],
+        ['id' => 'b', 'type' => 'cards', 'label' => 'Kaarten', 'visible' => true, 'known' => true, 'fields' => 1, 'summary' => 'Trainen, Spelen', 'headings' => [], 'heading_texts' => [], 'anchor' => 'cards'],
+        ['id' => 'c', 'type' => 'cards', 'label' => 'Kaarten', 'visible' => true, 'known' => true, 'fields' => 1, 'summary' => null, 'headings' => [], 'heading_texts' => [], 'anchor' => 'cards-2'],
     ]);
 });
 
@@ -64,7 +64,7 @@ it('keeps strips of a type that is no longer in the catalogue in their place, ma
     $strips = ListEditableStrips::run($page)->toArray();
 
     expect(array_column($strips, 'id'))->toBe(['a', 'b', 'c'])
-        ->and($strips[1])->toBe(['id' => 'b', 'type' => 'oud', 'label' => 'oud', 'visible' => false, 'known' => false, 'fields' => 0, 'summary' => null, 'headings' => [], 'heading_texts' => []]);
+        ->and($strips[1])->toBe(['id' => 'b', 'type' => 'oud', 'label' => 'oud', 'visible' => false, 'known' => false, 'fields' => 0, 'summary' => null, 'headings' => [], 'heading_texts' => [], 'anchor' => 'oud']);
 });
 
 it('names the fields of a strip that are headings, so the edit shell finds a heading at "Geen kop" on the site', function (): void {

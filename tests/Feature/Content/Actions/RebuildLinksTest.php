@@ -80,3 +80,16 @@ it('makes the pasted link of a document that document, so the library knows it i
         ->and(RebuildLinks::run())->toEqual(new RebuiltLinks(pages: 1, converted: 0, places: 2))
         ->and(MediaUsage::query()->count())->toBe(2);
 });
+
+it('fixes the anchors of the strips of every page, and changes nothing the second time', function (): void {
+    $page = Page::factory()->published()->withStrips([storedStrip('hero', id: 'a'), storedStrip('hero', id: 'b')])->create(['updated_at' => '2026-11-20 10:30:00']);
+    Page::factory()->create();
+
+    expect(RebuildLinks::run())->toEqual(new RebuiltLinks(pages: 2, converted: 1, places: 0));
+
+    $stored = Page::query()->findOrFail($page->id);
+
+    expect($stored->strip_anchors)->toBe(['a' => 'hero', 'b' => 'hero-2'])
+        ->and($stored->updated_at->format('Y-m-d H:i:s'))->toBe('2026-11-20 10:30:00')
+        ->and(RebuildLinks::run())->toEqual(new RebuiltLinks(pages: 2, converted: 0, places: 0));
+});

@@ -5924,6 +5924,47 @@ button.schakel {
     min-width: 0;
 }
 
+.linkkiezer-plek {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 16px;
+    border-top: 1px solid var(--made-rand);
+}
+
+.linkkiezer-ankers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.linkkiezer-anker {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    padding: 8px 13px;
+    border: 2px solid var(--made-rand-sterk);
+    border-radius: var(--made-radius-pil);
+    background: transparent;
+    color: var(--made-inhoud);
+    font: 700 13px/1.2 var(--font-kop);
+    text-align: left;
+    cursor: pointer;
+}
+
+.linkkiezer-anker:hover {
+    border-color: var(--made-accent);
+}
+
+.linkkiezer-anker[aria-pressed="true"] {
+    border-color: var(--made-inhoud);
+    background: var(--made-oppervlak-verhoogd);
+}
+
+.linkicoon-accent {
+    stroke: var(--made-amber);
+}
+
 .linkkiezer-bestanden-kop {
     display: flex;
     flex-wrap: wrap;

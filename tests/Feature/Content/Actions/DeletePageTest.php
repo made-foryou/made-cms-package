@@ -182,6 +182,25 @@ it('sends the links and the redirects to the page on to the page chosen, leaving
         ->and(Destination::query()->whereKey($destination->id)->exists())->toBeTrue();
 });
 
+it('sends the links to the strips of the page on to the top of the page chosen, also when no link goes to the page itself', function (): void {
+    useStripTypes();
+    $location = Page::factory()->published()->at('/locatie')->withStrips([storedStrip('hero', id: 'l')])->create(['slug' => 'locatie']);
+    $strip = Destination::factory()->toStrip($location, 'l')->create();
+    $button = static fn (string $heading, int $to): array => storedStrip('hero', ['kop' => $heading, 'actie' => ['text' => 'Route', 'link' => ['link' => $to]]], id: 'a');
+    $contact = Page::factory()->published()->at('/contact')->withStrips([$button('Contact', $strip->id)])->withDraft([$button('Nieuw', $strip->id)])->create(['slug' => 'contact']);
+    SyncLinkUsage::run($contact);
+    $home = Page::factory()->published()->at('/')->create(['slug' => 'home']);
+
+    $removed = DeletePage::run($location, $home->id);
+
+    $homeDestination = Destination::query()->withKey(LinkTarget::page($home->id)->key())->sole();
+
+    expect($contact->refresh()->strips[0]['values']['actie']['link'])->toBe(['link' => $homeDestination->id])
+        ->and($contact->draft_strips[0]['values']['actie']['link'] ?? null)->toBe(['link' => $homeDestination->id])
+        ->and($removed->moved->pages)->toBe(1)
+        ->and($removed->moved->places)->toBe(1);
+});
+
 it('leaves no redirect for a page that was never published, but sends what points at it on', function (): void {
     [$location, $contact] = pageWithReferences();
     $location->forceFill(['status' => 'draft', 'published_at' => null])->save();

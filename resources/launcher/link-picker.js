@@ -28,7 +28,7 @@ const urls = config.urls ?? {};
 const SEARCH_AFTER = 250;
 
 /** The parts of a destination the server reads, in the order of LinkTargetRequest::TARGET. */
-const TARGET = ['page', 'url', 'email', 'subject', 'tel', 'file'];
+const TARGET = ['page', 'strip', 'url', 'email', 'subject', 'tel', 'file'];
 const RELS = ['nofollow', 'sponsored', 'ugc'];
 
 /** The answers of the server per question, for the side panel, which asks again for every strip it opens. */
@@ -132,6 +132,9 @@ function picker(dialog) {
         subject: slot('subject'),
         tel: slot('tel'),
         telError: slot('tel-error'),
+        strips: slot('strips'),
+        stripsTitle: slot('strips-title'),
+        stripList: slot('strip-list'),
         elsewhere: slot('elsewhere'),
         elsewhereTitle: slot('elsewhere-title'),
         places: slot('places'),
@@ -159,6 +162,8 @@ function picker(dialog) {
     let kind = 'page';
     let chosenPage = null;
     let chosenArticle = null;
+    // A strip on the chosen page or article; null is the top of it.
+    let chosenStrip = null;
     let chosenFile = null;
     // How this place opens the link where the editor chose so: {new_tab?, rel?}; a missing key follows the default.
     let options = {};
@@ -176,9 +181,9 @@ function picker(dialog) {
     function target() {
         switch (kind) {
             case 'page':
-                return chosenPage === null ? null : { page: chosenPage };
+                return chosenPage === null ? null : onPage(chosenPage);
             case 'article':
-                return chosenArticle === null ? null : { page: chosenArticle };
+                return chosenArticle === null ? null : onPage(chosenArticle);
             case 'address':
                 return ui.url.value.trim() === '' ? null : { url: ui.url.value.trim() };
             case 'email':
@@ -190,6 +195,10 @@ function picker(dialog) {
             default:
                 return null;
         }
+    }
+
+    function onPage(page) {
+        return chosenStrip === null ? { page } : { page, strip: chosenStrip };
     }
 
     /** Asks the server about the destination as it stands now; loud says what is wrong with a typed one. */
@@ -324,6 +333,7 @@ function picker(dialog) {
             });
 
             element.addEventListener('click', () => {
+                chosenStrip = String(page.id) === String(chosenPage) ? chosenStrip : null;
                 chosenPage = page.id;
                 markRows(ui.pages, element);
                 ask();
@@ -398,6 +408,7 @@ function picker(dialog) {
             });
 
             element.addEventListener('click', () => {
+                chosenStrip = String(article.id) === String(chosenArticle) ? chosenStrip : null;
                 chosenArticle = article.id;
                 markRows(ui.articles, element);
                 ask();
@@ -529,16 +540,85 @@ function picker(dialog) {
         ui.more.textContent = elsewhere?.more ?? '';
         ui.more.hidden = ! elsewhere?.more;
 
-        showIcon(ui.icon, described ? described.kind : 'none');
+        drawStrips();
+        showIcon(ui.icon, described ? described.icon ?? described.kind : 'none');
         ui.name.textContent = described ? described.button.title : ui.name.dataset.nothing;
         ui.sub.textContent = described ? [described.button.sub, described.button.line].filter(Boolean).join(' · ') : ui.sub.dataset.nothing;
         ui.use.setAttribute('aria-disabled', String(described === null));
     }
 
+    /* ------------------------------------------------------------------------------------------------------------
+     * A place on the chosen page or article: "Bovenaan de pagina" or one of its strips, as the server named them. One
+     * tab stop for the group, the arrows go from pill to pill.
+     * --------------------------------------------------------------------------------------------------------- */
+
+    let stripsDrawn = null;
+
+    function drawStrips() {
+        const page = kind === 'page' ? chosenPage : (kind === 'article' ? chosenArticle : null);
+        // An answer about another page than the chosen one is still on its way back: its strips are not this page's.
+        const strips = page !== null && String(described?.target?.page) === String(page) ? described.strips ?? [] : [];
+        const drawn = JSON.stringify(strips);
+
+        ui.strips.hidden = strips.length === 0;
+        ui.stripsTitle.textContent = described?.strips_title ?? '';
+
+        // The same pills stay, so the focus stays on the one the editor chose.
+        if (drawn !== stripsDrawn) {
+            stripsDrawn = drawn;
+            ui.stripList.replaceChildren(ui.stripList.querySelector('[data-strip=""]'), ...strips.map((strip) => {
+                const pill = dialog.querySelector('template[data-link-picker-strip]').content.firstElementChild.cloneNode(true);
+
+                pill.dataset.strip = strip.id;
+                pill.textContent = strip.label;
+
+                return pill;
+            }));
+        }
+
+        const pills = [...ui.stripList.querySelectorAll('[data-strip]')];
+        const chosen = pills.find((pill) => pill.dataset.strip === (chosenStrip ?? ''));
+
+        pills.forEach((pill) => {
+            pill.setAttribute('aria-pressed', String(pill === chosen));
+            pill.tabIndex = pill === (chosen ?? pills[0]) ? 0 : -1;
+        });
+    }
+
+    ui.stripList.addEventListener('click', (event) => {
+        const pill = event.target.closest('[data-strip]');
+
+        if (pill) {
+            chosenStrip = pill.dataset.strip === '' ? null : pill.dataset.strip;
+            drawStrips();
+            ask();
+        }
+    });
+
+    ui.stripList.addEventListener('keydown', (event) => {
+        const pills = [...ui.stripList.querySelectorAll('[data-strip]')];
+        const index = pills.indexOf(document.activeElement);
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+
+        if (index < 0 || (step === undefined && ! ['Home', 'End'].includes(event.key))) {
+            return;
+        }
+
+        event.preventDefault();
+
+        const next = { Home: 0, End: pills.length - 1 }[event.key] ?? Math.min(Math.max(index + step, 0), pills.length - 1);
+
+        pills.forEach((pill, position) => {
+            pill.tabIndex = position === next ? 0 : -1;
+        });
+        pills[next].focus();
+    });
+
     /** Shows a kind and puts the focus where it starts. */
     function show(next, { focus = true } = {}) {
         if (next !== kind) {
             options = {};
+            chosenStrip = null;
         }
 
         kind = next;
@@ -631,6 +711,7 @@ function picker(dialog) {
         kind = known?.kind === 'article' ? 'page' : (known?.kind ?? kindOf(value));
         chosenPage = page !== null && ! article ? page : null;
         chosenArticle = page !== null && article ? page : null;
+        chosenStrip = page !== null ? target?.strip ?? null : null;
         options = {
             ...(typeof value?.new_tab === 'boolean' ? { new_tab: value.new_tab } : {}),
             ...(Array.isArray(value?.rel) ? { rel: [...value.rel] } : {}),

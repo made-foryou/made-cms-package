@@ -229,17 +229,32 @@ class Outlines {
         return null;
     }
 
-    /* A visible strip of the page that the site shows without the attribute cannot be chosen: tell the developer. */
+    /*
+     * A visible strip of the page that the site shows without the attribute cannot be chosen, and a link to one the site
+     * shows without its anchor as an id lands at the top of the page: tell the developer, once per strip.
+     */
     warnLater() {
         this.win.clearTimeout(this.warnTimer);
         this.warnTimer = this.win.setTimeout(() => {
             for (const strip of strips.values()) {
-                if (strip.visible && strip.known !== false && ! this.warned.has(strip.id) && ! this.has(strip.id)) {
-                    this.warned.add(strip.id);
-                    console.warn(format(texts.missing, { id: strip.id, type: strip.type }));
+                if (! strip.visible || strip.known === false) {
+                    continue;
+                }
+
+                if (! this.has(strip.id)) {
+                    this.warnOnce(strip.id, format(texts.missing, { id: strip.id, type: strip.type }));
+                } else if (strip.anchor && ! this.doc.getElementById(strip.anchor)) {
+                    this.warnOnce('#' + strip.id, format(texts.missing_anchor, { id: strip.id, type: strip.type, anchor: strip.anchor }));
                 }
             }
         }, WARN_AFTER);
+    }
+
+    warnOnce(key, message) {
+        if (! this.warned.has(key)) {
+            this.warned.add(key);
+            console.warn(message);
+        }
     }
 }
 

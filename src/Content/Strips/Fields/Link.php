@@ -10,6 +10,7 @@ use Made\CmsPackage\Content\Data\LinkDestinations;
 use Made\CmsPackage\Content\Data\LinkPlace;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Data\MediaFiles;
+use Made\CmsPackage\Content\Data\PageStrips;
 use Made\CmsPackage\Content\Enums\LinkKind;
 use Made\CmsPackage\Content\Enums\LinkRel;
 use Made\CmsPackage\Content\Enums\LinkTextSource;
@@ -29,7 +30,7 @@ use Made\CmsPackage\Content\Models\Page;
 final class Link extends Field
 {
     /** The keys a link may hold: one destination, and how it opens here. */
-    public const string SHAPE = 'array:page,url,email,subject,tel,file,link,new_tab,rel';
+    public const string SHAPE = 'array:page,strip,url,email,subject,tel,file,link,new_tab,rel';
 
     public static function make(string $key): self
     {
@@ -103,7 +104,7 @@ final class Link extends Field
 
             $given = array_keys(Arr::only($target, LinkTarget::FIELDS));
 
-            if (count($given) !== 1 || (array_key_exists('subject', $target) && $given !== ['email'])) {
+            if (count($given) !== 1 || (array_key_exists('subject', $target) && $given !== ['email']) || (array_key_exists('strip', $target) && $given !== ['page'])) {
                 $fail(self::message('link'));
 
                 return;
@@ -113,7 +114,7 @@ final class Link extends Field
 
             if ($destination === null || ! self::isThere($destination)) {
                 $fail(self::message(match ($given[0]) {
-                    'page' => 'link_page',
+                    'page' => array_key_exists('strip', $target) ? 'link_strip' : 'link_page',
                     'file' => 'link_file',
                     'url' => 'link_url',
                     'email' => 'link_email',
@@ -124,7 +125,8 @@ final class Link extends Field
     }
 
     /**
-     * Stores a destination in one form (a page and a file by their id, anything else as its address) and how it opens here: a new
+     * Stores a destination in one form (a page and a file by their id, a strip by its page and its id, anything else as
+     * its address) and how it opens here: a new
      * tab as true or false, the rel in the order of LinkRel, each once. What is no destination stays as it is, so the
      * validation can say what is wrong with it.
      */
@@ -149,7 +151,8 @@ final class Link extends Field
      * A stored link as a visitor gets it: where it goes, and how it opens there (a new tab with "noopener", and the
      * rel a search engine reads), from its destination unless the place differs. A link stored before it had a
      * destination renders as its destination would. Null for a destination a visitor cannot open (a page that is a
-     * draft, gone or without an address, a file that left the library, a destination that is not among the links), and for an address the
+     * draft, gone or without an address, a strip the published page does not show, a file that left the library, a
+     * destination that is not among the links), and for an address the
      * validation would refuse, such as a script that reached the database another way (a seeder, an import).
      *
      * @param  LinkDestinations|null  $links  the destinations of the page (FindLinks); a link renders as null without them, an address as it is
@@ -168,6 +171,7 @@ final class Link extends Field
             $target = LinkTarget::from(Arr::except($value, ['new_tab', 'rel']));
             $href = match ($target?->kind) {
                 LinkKind::Page => $links?->pagePath((int) $target->pageId),
+                LinkKind::Strip => $links?->stripPath((int) $target->pageId, (string) $target->stripId),
                 LinkKind::File => $links?->fileUrl((int) $target->mediaId),
                 default => $target?->href(),
             };
@@ -242,12 +246,14 @@ final class Link extends Field
     }
 
     /**
-     * Whether the page or the document a target goes to is there; any other target needs nothing.
+     * Whether the page, the strip on its page (in either version) or the document a target goes to is there; any other
+     * target needs nothing.
      */
     private static function isThere(LinkTarget $target): bool
     {
         return match ($target->kind) {
             LinkKind::Page => Page::query()->whereKey($target->pageId)->exists(),
+            LinkKind::Strip => ($page = Page::query()->find($target->pageId)) !== null && PageStrips::ofBothVersions($page)->find((string) $target->stripId) !== null,
             LinkKind::File => Media::query()->ofKind(MediaKind::Document)->whereKey($target->mediaId)->exists(),
             default => true,
         };

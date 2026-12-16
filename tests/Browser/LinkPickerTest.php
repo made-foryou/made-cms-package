@@ -120,6 +120,73 @@ it('chooses an article, the newest first and a draft without a date last', funct
     $shell->assertNoJavaScriptErrors();
 });
 
+it('chooses a strip on a page, with the arrows from pill to pill, and goes back to its top for another page', function (): void {
+    $this->join->update(['strips' => [storedStrip('hero', ['kop' => 'Lid worden'], id: 'a'), storedStrip('cards', ['kop' => 'Contributie'], id: 'b')]]);
+    $pills = "() => [...document.querySelectorAll('[data-slot=\"link-picker-strip-list\"] [data-strip]')].map((pill) => [pill.textContent.trim(), pill.getAttribute('aria-pressed')])";
+    $choosePage = fn (string $title): string => "() => [...document.querySelectorAll('[data-slot=\"link-picker-pages\"] .linkrij')].find((row) => row.querySelector('[data-slot=\"link-picker-row-title\"]').textContent === '{$title}').click()";
+    $shell = openFirstCard($this->page);
+
+    $shell->click('[data-path="kaarten.0.link"] .linkknop');
+
+    // Over ons has no strips, so there is no place to choose on it.
+    expect($shell->script(linkPickerShows('page')))->toBeTrue()
+        ->and($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-name\"]').textContent === 'Over ons'")))->toBeTrue()
+        ->and($shell->script("() => document.querySelector('[data-slot=\"link-picker-strips\"]').hidden"))->toBeTrue();
+
+    $shell->script($choosePage('Lid worden'));
+
+    expect($shell->script(waitUntil("! document.querySelector('[data-slot=\"link-picker-strips\"]').hidden")))->toBeTrue()
+        ->and($shell->script("() => document.querySelector('[data-slot=\"link-picker-strips-title\"]').textContent"))->toBe('Naar een plek op Lid worden')
+        ->and($shell->script($pills))->toBe([['Bovenaan de pagina', 'true'], ['Hero', 'false'], ['Kaarten', 'false']]);
+
+    $shell->click('[data-slot="link-picker-strip-list"] [data-strip="b"]');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-name\"]').textContent === 'Lid worden › Kaarten'")))->toBeTrue()
+        ->and($shell->script("() => document.querySelector('[data-slot=\"link-picker-sub\"]').textContent"))->toBe('Strook op een pagina · /lid-worden#cards · Opent in hetzelfde tabblad.')
+        ->and($shell->script("() => [...document.querySelectorAll('[data-slot=\"link-picker-icon\"] [data-icon]')].filter((icon) => ! icon.hasAttribute('hidden')).map((icon) => icon.dataset.icon)"))->toBe(['strip'])
+        ->and($shell->script($pills))->toBe([['Bovenaan de pagina', 'false'], ['Hero', 'false'], ['Kaarten', 'true']])
+        ->and($shell->script('() => document.activeElement?.dataset.strip'))->toBe('b');
+
+    // The arrows move the focus from pill to pill without choosing; the group is one tab stop.
+    $shell->keys('[data-slot="link-picker-strip-list"] [data-strip="b"]', 'ArrowLeft');
+
+    expect($shell->script('() => document.activeElement?.dataset.strip'))->toBe('a')
+        ->and($shell->script("() => [...document.querySelectorAll('[data-slot=\"link-picker-strip-list\"] [data-strip]')].map((pill) => pill.tabIndex)"))->toBe([-1, 0, -1]);
+
+    $shell->keys('[data-slot="link-picker-strip-list"] [data-strip="a"]', 'Home');
+
+    expect($shell->script('() => document.activeElement?.dataset.strip'))->toBe('')
+        ->and($shell->script($pills))->toBe([['Bovenaan de pagina', 'false'], ['Hero', 'false'], ['Kaarten', 'true']]);
+
+    $shell->click('[data-slot="link-picker-use"]');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-path=\"kaarten.0.link\"] [data-slot=\"link-title\"]').textContent === 'Lid worden › Kaarten'")))->toBeTrue();
+
+    $shell->assertSeeIn('[data-path="kaarten.0.link"] [data-slot="link-sub"]', 'Strook op een pagina · /lid-worden#cards')
+        ->click('[data-slot="done"]');
+
+    expect($shell->script(waitUntil(savedAsDraft())))->toBeTrue()
+        ->and(draftOf($this->page, 'cards')['values']['kaarten'][0]['link'] ?? null)->toBe(['link' => Link::query()->where('page_id', $this->join->id)->where('strip_id', 'b')->sole()->id]);
+
+    // It opens on the strip; another page starts at its top, and so does the first one chosen again.
+    $shell->click('[data-path="kaarten"] li:nth-child(1) [data-slot="edit"]');
+    $shell->click('[data-path="kaarten.0.link"] .linkknop');
+
+    expect($shell->script(linkPickerShows('page')))->toBeTrue()
+        ->and($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-strip-list\"] [data-strip=\"b\"]')?.getAttribute('aria-pressed') === 'true'")))->toBeTrue();
+
+    $shell->script($choosePage('Over ons'));
+
+    expect($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-name\"]').textContent === 'Over ons' && document.querySelector('[data-slot=\"link-picker-strips\"]').hidden")))->toBeTrue();
+
+    $shell->script($choosePage('Lid worden'));
+
+    expect($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-name\"]').textContent === 'Lid worden'")))->toBeTrue()
+        ->and($shell->script($pills))->toBe([['Bovenaan de pagina', 'true'], ['Hero', 'false'], ['Kaarten', 'false']]);
+
+    $shell->assertNoJavaScriptErrors();
+});
+
 it('shows where an address stands already and keeps a choice that differs from the default for this place only', function (): void {
     $link = linkTo('https://www.example.org/standen');
     $competition = Page::factory()->published()->atPosition(3)->at('/competitie')->create(['title' => 'Competitie']);

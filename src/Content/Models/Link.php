@@ -25,6 +25,7 @@ use Made\CmsPackage\Database\Factories\Content\LinkFactory;
  * @property LinkKind $kind
  * @property string $target_key the sha256 of the destination in its normalised form (LinkTarget::key())
  * @property int|null $page_id null for another kind, or once the page is removed for good
+ * @property string|null $strip_id the strip on the page of page_id a strip destination lands on; null for another kind
  * @property int|null $media_id null for another kind, or once the file left the library
  * @property string|null $url
  * @property string|null $email
@@ -60,6 +61,7 @@ class Link extends Model
         'kind',
         'target_key',
         'page_id',
+        'strip_id',
         'media_id',
         'url',
         'email',

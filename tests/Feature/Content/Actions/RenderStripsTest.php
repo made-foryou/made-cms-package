@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Made\CmsPackage\Content\Actions\ChangeDraft;
 use Made\CmsPackage\Content\Actions\RenderStrips;
 use Made\CmsPackage\Content\Actions\ReplaceMedia;
 use Made\CmsPackage\Content\Actions\UploadMedia;
@@ -35,10 +36,11 @@ it('renders the visible strips of a page in order as their id, type and rendered
     ])->create();
 
     expect(RenderStrips::run($page)->toArray())->toBe([
-        ['id' => 'a', 'type' => 'cards', 'kaarten' => [['id' => null, 'titel' => 'Een', 'icoon' => null]], 'aantal' => 1],
+        ['id' => 'a', 'type' => 'cards', 'anchor' => 'cards', 'kaarten' => [['id' => null, 'titel' => 'Een', 'icoon' => null]], 'aantal' => 1],
         [
             'id' => 'b',
             'type' => 'hero',
+            'anchor' => 'hero',
             'label' => null,
             'kop' => 'TTV Merwestad',
             'intro' => null,
@@ -190,7 +192,7 @@ it('keeps the id and type of a strip when the extra data of the site uses those 
     ])->create();
 
     expect(RenderStrips::run($page)->toArray())->toBe([
-        ['id' => 'a', 'type' => 'teaser', 'kop' => 'Uit with', 'lees_meer' => ['href' => '/nieuws', 'target' => null, 'rel' => null], 'doel' => ['href' => '/nieuws', 'target' => null, 'rel' => null]],
+        ['id' => 'a', 'type' => 'teaser', 'anchor' => 'teaser', 'kop' => 'Uit with', 'lees_meer' => ['href' => '/nieuws', 'target' => null, 'rel' => null], 'doel' => ['href' => '/nieuws', 'target' => null, 'rel' => null]],
     ]);
 });
 
@@ -219,7 +221,7 @@ it('hands the extra data the page of the route in the edit mode, with the strips
         ->create(['title' => 'Webapplicatie']);
 
     expect(RenderStrips::run($page)->toArray())->toBe([
-        ['id' => 'a', 'type' => 'kruimelpad', 'kop' => ['text' => 'Concept', 'tag' => 'h1'], 'kruimelpad' => [['titel' => 'Diensten', 'href' => '/diensten']], 'pagina' => 'Webapplicatie'],
+        ['id' => 'a', 'type' => 'kruimelpad', 'anchor' => 'kruimelpad', 'kop' => ['text' => 'Concept', 'tag' => 'h1'], 'kruimelpad' => [['titel' => 'Diensten', 'href' => '/diensten']], 'pagina' => 'Webapplicatie'],
     ]);
 });
 
@@ -231,8 +233,8 @@ it('renders a heading as its text and level, also one stored as text', function 
     ])->create();
 
     expect(RenderStrips::run($page)->toArray())->toBe([
-        ['id' => 'a', 'type' => 'banner', 'kop' => ['text' => 'Welkom', 'tag' => 'h1'], 'label' => null, 'kaarten' => [['id' => 'k1', 'titel' => ['text' => 'Teams', 'tag' => 'h3']]]],
-        ['id' => 'b', 'type' => 'banner', 'kop' => ['text' => 'Agenda', 'tag' => 'h2'], 'label' => null, 'kaarten' => []],
+        ['id' => 'a', 'type' => 'banner', 'anchor' => 'banner', 'kop' => ['text' => 'Welkom', 'tag' => 'h1'], 'label' => null, 'kaarten' => [['id' => 'k1', 'titel' => ['text' => 'Teams', 'tag' => 'h3']]]],
+        ['id' => 'b', 'type' => 'banner', 'anchor' => 'banner-2', 'kop' => ['text' => 'Agenda', 'tag' => 'h2'], 'label' => null, 'kaarten' => []],
     ]);
 });
 
@@ -243,7 +245,7 @@ it('renders a heading with styles as its text, level and style, also one stored 
     ])->create();
 
     expect(RenderStrips::run($page)->toArray())->toBe([
-        ['id' => 'a', 'type' => 'poster', 'kop' => ['text' => 'Welkom', 'tag' => 'span', 'style' => 'h1'], 'kaarten' => [['id' => 'k1', 'titel' => ['text' => 'Teams', 'tag' => 'h3', 'style' => 'h3']]]],
+        ['id' => 'a', 'type' => 'poster', 'anchor' => 'poster', 'kop' => ['text' => 'Welkom', 'tag' => 'span', 'style' => 'h1'], 'kaarten' => [['id' => 'k1', 'titel' => ['text' => 'Teams', 'tag' => 'h3', 'style' => 'h3']]]],
     ]);
 });
 
@@ -255,8 +257,8 @@ it('renders a number as an int and an amount as its cents and currency, also one
     ])->create();
 
     expect(RenderStrips::run($page)->toArray())->toBe([
-        ['id' => 'a', 'type' => 'membership', 'kop' => null, 'leden' => 120, 'inschrijfgeld' => ['cents' => 2500, 'currency' => 'EUR'], 'tarieven' => [['id' => 'k1', 'groep' => null, 'bedrag' => ['cents' => 18750, 'currency' => 'EUR']]]],
-        ['id' => 'b', 'type' => 'membership', 'kop' => null, 'leden' => null, 'inschrijfgeld' => ['cents' => 2500, 'currency' => 'EUR'], 'tarieven' => []],
+        ['id' => 'a', 'type' => 'membership', 'anchor' => 'membership', 'kop' => null, 'leden' => 120, 'inschrijfgeld' => ['cents' => 2500, 'currency' => 'EUR'], 'tarieven' => [['id' => 'k1', 'groep' => null, 'bedrag' => ['cents' => 18750, 'currency' => 'EUR']]]],
+        ['id' => 'b', 'type' => 'membership', 'anchor' => 'membership-2', 'kop' => null, 'leden' => null, 'inschrijfgeld' => ['cents' => 2500, 'currency' => 'EUR'], 'tarieven' => []],
     ]);
 });
 
@@ -467,4 +469,29 @@ it('renders a link in a text as its current address, as its words once a visitor
 
     expect(RenderStrips::run($page)->strips[0]->tekst)->toStartWith('<p>Wij en <a')
         ->and(RenderStrips::run($page)->strips[1]->vragen[0]['antwoord'])->toBe('<p>Nog niet omgezet</p>');
+});
+
+it('renders the anchor of every strip, the same one before and after it is fixed', function (): void {
+    $page = Page::factory()->published()->withStrips([
+        storedStrip('cards', id: 'a'),
+        storedStrip('hero', id: 'b'),
+        storedStrip('cards', id: 'c'),
+    ])->create();
+
+    $before = array_column(RenderStrips::run($page)->toArray(), 'anchor', 'id');
+
+    ChangeDraft::run($page, static fn (): null => null);
+
+    expect($before)->toBe(['a' => 'cards', 'b' => 'hero', 'c' => 'cards-2'])
+        ->and(array_column(RenderStrips::run(Page::query()->findOrFail($page->id))->toArray(), 'anchor', 'id'))->toBe($before)
+        ->and(RenderStrips::run($page)->strips[2]->anchor)->toBe('cards-2');
+});
+
+it('keeps the anchor of a hidden strip for itself, so the strip after it keeps its own', function (): void {
+    $page = Page::factory()->published()->withStrips([
+        storedStrip('cards', id: 'a', visible: false),
+        storedStrip('cards', id: 'b'),
+    ])->create();
+
+    expect(array_column(RenderStrips::run($page)->toArray(), 'anchor', 'id'))->toBe(['b' => 'cards-2']);
 });

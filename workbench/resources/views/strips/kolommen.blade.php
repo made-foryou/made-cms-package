@@ -2,7 +2,7 @@
     Text in one, two or three columns. A column the choice hides comes as null, a button that goes to a page has no
     document and one that downloads a document no link: the view prints what it gets.
 --}}
-<section data-cms-strip="{{ $strip->id }}" data-aantal="{{ $strip->aantal }}" class="kolommen">
+<section data-cms-strip="{{ $strip->id }}" id="{{ $strip->anchor }}" data-aantal="{{ $strip->aantal }}" class="kolommen">
     <x-made-cms::heading :heading="$strip->kop" field="kop" />
 
     <div style="display: grid; grid-template-columns: repeat({{ (int) $strip->aantal }}, 1fr); gap: 24px">

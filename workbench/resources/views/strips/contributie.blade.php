@@ -3,7 +3,7 @@
     writes an amount as it likes. The number of members prints its digits as they are, so it carries data-cms-field
     and the frame shows a new number while an editor types; an amount reloads the frame after its save.
 --}}
-<section data-cms-strip="{{ $strip->id }}">
+<section data-cms-strip="{{ $strip->id }}" id="{{ $strip->anchor }}">
     <x-made-cms::heading :heading="$strip->kop" field="kop" />
 
     @if ($strip->leden !== null)

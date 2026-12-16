@@ -22,6 +22,9 @@ final readonly class LinkTarget
 
     public const int MAX_SUBJECT_LENGTH = 255;
 
+    /** The id of a strip a link goes to: what MakeStrip gives (a uuid), and the letters, digits and dashes of an older one. */
+    public const string STRIP_PATTERN = '/^[A-Za-z0-9_-]{1,64}$/';
+
     // A path never starts with two slashes, also not with "/\": the browser reads both as another site.
     private const string URL_PATTERN = '~^(?:https?://\S+|mailto:\S+|tel:\S+|/(?![/\\\\])\S*|#\S*)$~i';
 
@@ -36,11 +39,20 @@ final readonly class LinkTarget
         public ?string $subject = null,
         public ?string $phone = null,
         public ?int $mediaId = null,
+        public ?string $stripId = null,
     ) {}
 
     public static function page(int $id): self
     {
         return new self(LinkKind::Page, pageId: $id);
+    }
+
+    /**
+     * A strip on a page, by the id it keeps for its life: the link lands on the strip wherever it moves.
+     */
+    public static function strip(int $pageId, string $stripId): self
+    {
+        return new self(LinkKind::Strip, pageId: $pageId, stripId: $stripId);
     }
 
     /**
@@ -52,9 +64,10 @@ final readonly class LinkTarget
     }
 
     /**
-     * The destination of a value as a field takes it: {"page": id}, {"url": "…"}, {"email": "…", "subject": "…"},
-     * {"tel": "…"} or {"file": id}, exactly one of them. An address with mailto: or tel: is an email or a phone number
-     * when it is nothing more. Null for anything else, also for an address a browser would read as another site.
+     * The destination of a value as a field takes it: {"page": id}, {"page": id, "strip": "…"}, {"url": "…"},
+     * {"email": "…", "subject": "…"}, {"tel": "…"} or {"file": id}, exactly one of them. An address with mailto: or tel:
+     * is an email or a phone number when it is nothing more. Null for anything else, also for an address a browser would
+     * read as another site.
      */
     public static function from(mixed $value): ?self
     {
@@ -64,12 +77,12 @@ final readonly class LinkTarget
 
         $given = array_values(array_filter(self::FIELDS, static fn (string $key): bool => ($value[$key] ?? null) !== null));
 
-        if (count($given) !== 1 || (isset($value['subject']) && $given[0] !== 'email')) {
+        if (count($given) !== 1 || (isset($value['subject']) && $given[0] !== 'email') || (isset($value['strip']) && $given[0] !== 'page')) {
             return null;
         }
 
         return match ($given[0]) {
-            'page' => self::of($value['page'], self::page(...)),
+            'page' => isset($value['strip']) ? self::stripOf($value['page'], $value['strip']) : self::of($value['page'], self::page(...)),
             'file' => self::of($value['file'], self::file(...)),
             'url' => self::fromUrl($value['url']),
             'email' => self::email($value['email'], $value['subject'] ?? null),
@@ -98,6 +111,7 @@ final readonly class LinkTarget
             LinkKind::Email => $this->email."\n".$this->subject,
             LinkKind::Phone => (string) $this->phone,
             LinkKind::File => (string) $this->mediaId,
+            LinkKind::Strip => $this->pageId.'#'.$this->stripId,
         });
     }
 
@@ -117,12 +131,12 @@ final readonly class LinkTarget
     }
 
     /**
-     * The address a browser opens; null for a page and a file, whose address is looked up (FindLinks).
+     * The address a browser opens; null for a page, a strip and a file, whose address is looked up (FindLinks).
      */
     public function href(): ?string
     {
         return match ($this->kind) {
-            LinkKind::Page, LinkKind::File => null,
+            LinkKind::Page, LinkKind::Strip, LinkKind::File => null,
             LinkKind::Address => $this->url,
             LinkKind::Email => 'mailto:'.$this->email.($this->subject === null ? '' : '?subject='.rawurlencode($this->subject)),
             LinkKind::Phone => 'tel:'.$this->phone,
@@ -130,30 +144,33 @@ final readonly class LinkTarget
     }
 
     /**
-     * The destination as a field stores it until it is one (ResolveLinks): a page and a file by their id, anything else
-     * as its address.
+     * The destination as a field stores it until it is one (ResolveLinks): a page and a file by their id, a strip by its
+     * page and its id, anything else as its address.
      *
-     * @return array{page: int}|array{file: int}|array{url: string}
+     * @return array{page: int}|array{page: int, strip: string}|array{file: int}|array{url: string}
      */
     public function input(): array
     {
         return match ($this->kind) {
             LinkKind::Page => ['page' => (int) $this->pageId],
+            LinkKind::Strip => ['page' => (int) $this->pageId, 'strip' => (string) $this->stripId],
             LinkKind::File => ['file' => (int) $this->mediaId],
             default => ['url' => (string) $this->href()],
         };
     }
 
     /**
-     * The destination as the picker of a link shows it again: a page and a file by their id, an email with its subject,
-     * a phone number, anything else as its address. The side panel sends it back as it is, so a link keeps its kind.
+     * The destination as the picker of a link shows it again: a page and a file by their id, a strip by its page and its
+     * id, an email with its subject, a phone number, anything else as its address. The side panel sends it back as it
+     * is, so a link keeps its kind.
      *
-     * @return array{page: int}|array{url: string}|array{email: string, subject?: string}|array{tel: string}|array{file: int}
+     * @return array{page: int}|array{page: int, strip: string}|array{url: string}|array{email: string, subject?: string}|array{tel: string}|array{file: int}
      */
     public function fields(): array
     {
         return match ($this->kind) {
             LinkKind::Page => ['page' => (int) $this->pageId],
+            LinkKind::Strip => ['page' => (int) $this->pageId, 'strip' => (string) $this->stripId],
             LinkKind::Address => ['url' => (string) $this->url],
             LinkKind::Email => ['email' => (string) $this->email, ...($this->subject === null ? [] : ['subject' => $this->subject])],
             LinkKind::Phone => ['tel' => (string) $this->phone],
@@ -197,6 +214,15 @@ final readonly class LinkTarget
     private static function of(mixed $id, Closure $make): ?self
     {
         return is_int($id) || (is_string($id) && ctype_digit($id)) ? $make((int) $id) : null;
+    }
+
+    private static function stripOf(mixed $pageId, mixed $stripId): ?self
+    {
+        if (! is_string($stripId) || preg_match(self::STRIP_PATTERN, $stripId) !== 1) {
+            return null;
+        }
+
+        return self::of($pageId, static fn (int $id): self => self::strip($id, $stripId));
     }
 
     private static function fromUrl(mixed $url): ?self

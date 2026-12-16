@@ -269,6 +269,9 @@ return [
             'page_search_hint' => 'Zoek op naam of adres.',
             'article_search' => 'Zoek een bericht',
             'article_search_hint' => 'Zoek op titel of adres. Het nieuwste staat bovenaan.',
+            'strips_optional' => 'niet verplicht',
+            'strips_top' => 'Bovenaan de pagina',
+            'strips_hint' => 'Een strook als bestemming volgt de strook, ook als die verhuist of een andere naam krijgt. Bezoekers landen er direct op.',
             'files' => 'Documenten in Media',
             'file_search' => 'Zoek een document',
             'file_search_hint' => 'Zoek op naam. Het nieuwste staat bovenaan.',
@@ -333,11 +336,17 @@ return [
         'link_target' => [
             'gone' => 'Deze bestemming bestaat niet meer',
             'gone_sub' => 'Kies een andere bestemming',
+            'strip_gone' => 'Deze strook bestaat niet meer',
+            'title_strip' => ':page › :strip',
             'sub' => [
                 'page' => 'Pagina · :path',
                 'page_draft' => 'Pagina (concept) · :path',
                 'article' => 'Bericht · :path',
                 'article_draft' => 'Bericht (concept) · :path',
+                'strip' => 'Strook op een pagina · :path',
+                'strip_draft' => 'Strook (concept) · :path',
+                'strip_hidden' => 'Strook (verborgen) · :path',
+                'article_strip' => 'Strook in een bericht · :path',
                 'in_bin' => 'In de prullenbak',
                 'elsewhere' => 'Extern adres',
                 'site' => 'Adres op je site',
@@ -375,6 +384,13 @@ return [
             'elsewhere' => '{1}Deze bestemming staat ook op 1 andere pagina|[2,*]Deze bestemming staat ook op :count andere pagina’s',
             'place_text' => 'linktekst “:text”',
             'more' => '{1}en op 1 andere pagina|[2,*]en op :count andere pagina’s',
+            // The strips of the page to choose from under "Naar een plek op …".
+            'strips' => [
+                'title' => 'Naar een plek op :page',
+                'name' => ':label · :summary',
+                'draft' => ':name (concept)',
+                'hidden' => ':name (verborgen)',
+            ],
         ],
         'structure_texts' => [
             'eyebrow_strip' => 'Inhoud van de strook',
@@ -455,6 +471,7 @@ return [
         'fields' => '{0} Geen velden|{1} :count veld|[2,*] :count velden',
         'unknown' => 'Strook',
         'missing' => 'Made CMS: strook :id (:type) staat op de pagina, maar de site toont geen element met data-cms-strip=":id". Zet dat attribuut op de root van de view van dit striptype, anders kan een redacteur de strook niet kiezen.',
+        'missing_anchor' => 'Made CMS: strook :id (:type) heeft op de site geen element met id=":anchor". Zet het anker van de strook als id op de root van de view van dit striptype, anders landt een link naar deze strook bovenaan de pagina.',
         'counts' => [
             'strips' => '{0} Nog geen stroken|{1} 1 strook|[2,*] :count stroken',
             'hidden' => ':count verborgen',

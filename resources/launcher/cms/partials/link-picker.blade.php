@@ -1,8 +1,8 @@
 {{--
     The picker of a link (design 11.4, 11.5, 12.2): where a Link field or the link of a button goes, in a modal dialog
     above the edit shell. The side panel opens it with made-cms:choose-link on the dialog (link-picker.js). On the left
-    the kinds of destination, on the right the part of the chosen kind and the block "Voor deze plek", at the foot the
-    choice. What a destination is (its title, its default, the check, the other places) comes from the server
+    the kinds of destination, on the right the part of the chosen kind, under a page or an article the place on it (its
+    top or a strip) and the block "Voor deze plek", at the foot the choice. What a destination is (its title, its default, the check, the other places) comes from the server
     (urls.link_target); the articles too (urls.link_articles), only on a site with a collection, and the documents from
     the list of Media (urls.media_files). A document can be uploaded here too, with the one upload field, when the
     library takes documents. Its slots are named link-picker-*, so the side panel, which takes the first slot of a name
@@ -52,6 +52,18 @@
                     <p class="veld-hint" role="status" data-slot="link-picker-articles-status"></p>
                 </section>
             @endif
+
+            {{-- A place on the chosen page or article: its top or one of its strips, which the server names. --}}
+            <div class="linkkiezer-plek" data-slot="link-picker-strips" hidden>
+                <div class="linkkiezer-bestanden-kop">
+                    <span class="veld-label" id="made-cms-linkkiezer-plek" data-slot="link-picker-strips-title"></span>
+                    <span class="veld-hint">{{ $p('strips_optional') }}</span>
+                </div>
+                <div class="linkkiezer-ankers" role="group" aria-labelledby="made-cms-linkkiezer-plek" data-slot="link-picker-strip-list">
+                    <button type="button" class="linkkiezer-anker" aria-pressed="true" data-strip="">{{ $p('strips_top') }}</button>
+                </div>
+                <p class="veld-hint">{{ $p('strips_hint') }}</p>
+            </div>
 
             <section class="linkkiezer-soort" data-part-of="address" aria-label="{{ $p('kind.address') }}" hidden>
                 <div class="veld">
@@ -171,6 +183,9 @@
             </span>
             <span class="linkrij-vink" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5L20 7"/></svg></span>
         </button>
+    </template>
+    <template data-link-picker-strip>
+        <button type="button" class="linkkiezer-anker" aria-pressed="false"></button>
     </template>
     <template data-link-picker-place>
         <li><span class="linkkiezer-plek-titel" data-slot="link-picker-place-title"></span> <span class="veld-hint" data-slot="link-picker-place-text"></span></li>

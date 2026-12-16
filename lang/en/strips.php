@@ -58,6 +58,7 @@ return [
         'money_whole' => 'Fill in an amount without cents for :attribute.',
         'link' => 'Choose a page or enter an address for :attribute.',
         'link_page' => 'The chosen page for :attribute does not exist.',
+        'link_strip' => 'The chosen strip for :attribute is no longer on that page.',
         'link_file' => 'The chosen file for :attribute is no longer among the documents in Media.',
         'link_url' => 'The address for :attribute is invalid. Start with https://, mailto:, tel:, / or #.',
         'link_email' => 'The email address for :attribute is invalid.',

@@ -25,7 +25,8 @@ final class RenderStrips
      * The images of every strip come from the media library at once (FindMedia), as their url, alt text, size and
      * focal point; an image whose file is gone or is no image renders as null. The destinations of every link come at
      * once too (FindLinks): a link to a page a visitor cannot open renders as null. Every strip type gets the page for
-     * its extra data (StripType::withPage()), also in the edit mode.
+     * its extra data (StripType::withPage()), also in the edit mode. Every strip has its anchor (AnchorStrips), the one
+     * a link to it lands on, also while a strip before it is hidden.
      *
      * @throws MediaDiskNotUsable when the page shows an image and the media disk gives no url a visitor can open
      */
@@ -42,10 +43,16 @@ final class RenderStrips
 
         $media = FindMedia::run(array_values(array_unique($ids)));
         $destinations = FindLinks::run($links);
+        $anchors = AnchorStrips::run($page);
         $rendered = [];
 
         foreach ($shown as $strip) {
-            $rendered[] = new RenderedStrip($strip->strip->id, $strip->strip->type, $strip->type->render($strip->strip->values, $media, $destinations, $page));
+            $rendered[] = new RenderedStrip(
+                $strip->strip->id,
+                $strip->strip->type,
+                $anchors->of($strip->strip->id) ?? $strip->strip->type,
+                $strip->type->render($strip->strip->values, $media, $destinations, $page),
+            );
         }
 
         return new RenderedStrips($rendered);

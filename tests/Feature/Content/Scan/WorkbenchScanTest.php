@@ -15,7 +15,8 @@ use Made\CmsPackage\Content\Scan\Html;
 /*
 | The scan of the workbench site, whose strip types and views are known: the
 | hero and the cards. The pages are rendered by the workbench and scanned
-| without their data-cms attributes, as a site looks before it is coupled.
+| without their data-cms attributes and the anchors of their strips, as a site
+| looks before it is coupled.
 */
 
 beforeEach(function (): void {
@@ -47,13 +48,14 @@ beforeEach(function (): void {
 });
 
 /**
- * The page as the workbench renders it, with or without its data-cms attributes.
+ * The page as the workbench renders it, with or without its data-cms attributes and the anchor of every strip, which
+ * its view puts as the id next to data-cms-strip.
  */
 function workbenchHtml(string $url, bool $coupled = false): string
 {
     $html = (string) test()->get($url)->assertOk()->getContent();
 
-    return $coupled ? $html : (string) preg_replace('/\sdata-cms-[a-z-]+="[^"]*"/', '', $html);
+    return $coupled ? $html : (string) preg_replace(['/(\sdata-cms-strip="[^"]*")\sid="[^"]*"/', '/\sdata-cms-[a-z-]+="[^"]*"/'], ['$1', ''], $html);
 }
 
 function workbenchScan(): ScanResult
@@ -66,7 +68,8 @@ function workbenchScan(): ScanResult
 
 it('scans a page without the attributes of the coupling', function (): void {
     expect(workbenchHtml('/'))->not->toContain('data-cms-')
-        ->and(workbenchHtml('/', coupled: true))->toContain('data-cms-strip="hero"');
+        ->and(workbenchHtml('/'))->not->toContain('id="hero"')
+        ->and(workbenchHtml('/', coupled: true))->toContain('data-cms-strip="hero" id="hero"');
 });
 
 it('proposes the hero and the cards, with the cards on both pages as one type', function (): void {

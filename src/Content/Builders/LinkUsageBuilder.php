@@ -18,9 +18,9 @@ final class LinkUsageBuilder extends Builder
     /**
      * The places on a page, in both its versions, also when the page is deleted.
      */
-    public function onPage(Page $page): self
+    public function onPage(Page|int $page): self
     {
-        return $this->where('page_id', $page->id);
+        return $this->where('page_id', $page instanceof Page ? $page->id : $page);
     }
 
     /**

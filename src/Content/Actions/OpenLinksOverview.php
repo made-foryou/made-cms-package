@@ -215,7 +215,7 @@ final class OpenLinksOverview
      */
     private function linksOn(int $page, array $links): array
     {
-        $places = ListLinkPlaces::run(LinkUsage::query()->where('page_id', $page)->outsideBin()->orderBy('id')->get());
+        $places = ListLinkPlaces::run(LinkUsage::query()->onPage($page)->outsideBin()->orderBy('id')->get());
 
         return array_values(array_filter(array_map(
             static fn (LinkedPlace $place): ?LinkOnPage => isset($links[$place->linkId]) ? new LinkOnPage($place, $links[$place->linkId]) : null,

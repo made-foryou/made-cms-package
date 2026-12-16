@@ -51,10 +51,14 @@ function accountOpen(string $root = 'document'): string
     return "() => { const menu = {$root}.querySelector('[data-account]'); return menu.open && menu.querySelector('summary').getAttribute('aria-expanded') === 'true'; }";
 }
 
-/** Waits until account.js runs: the button of the menu then stops the details element from opening by itself. */
+/**
+ * Waits until account.js runs: the button of the menu then stops the details element from opening by itself. Its element
+ * in the page does not say so, because the page also finishes loading when the request for the script failed. Importing
+ * the same address does: it waits for the module of the page, never runs it twice, and fails when it cannot load.
+ */
 function waitForAccountScript(mixed $screen): void
 {
-    expect($screen->script(waitUntil("[...document.scripts].some((script) => script.src.includes('account.js'))")))->toBeTrue();
+    expect($screen->script("() => import([...document.scripts].find((script) => script.src.includes('account.js')).src).then(() => true)"))->toBeTrue();
 }
 
 it('opens the menu of the shell with the focus on its first item, goes along its items and closes with Escape', function (): void {

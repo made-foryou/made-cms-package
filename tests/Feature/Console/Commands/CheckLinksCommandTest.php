@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Http;
+use Made\CmsPackage\Content\Actions\StartLinkCheck;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Enums\LinkCheckStatus;
 use Made\CmsPackage\Content\Models\Link;
@@ -36,4 +37,25 @@ it('checks when it is run by hand, also with the nightly check switched off', fu
     $this->artisan('made-cms:links:check')
         ->expectsOutputToContain('Geen adressen nagelopen: de site linkt naar geen enkel adres.')
         ->assertSuccessful();
+});
+
+it('leaves the round to one that runs already', function (): void {
+    Http::fake();
+    StartLinkCheck::claim();
+    LinkUsage::factory()->create(['link_id' => Link::factory()->create()->id]);
+
+    $this->artisan('made-cms:links:check')
+        ->expectsOutputToContain('Er loopt al een controle van de links.')
+        ->assertSuccessful();
+
+    Http::assertNothingSent();
+    expect(StartLinkCheck::since())->not->toBeNull();
+});
+
+it('makes way for the next round when it is done', function (): void {
+    Http::fake();
+
+    $this->artisan('made-cms:links:check')->assertSuccessful();
+
+    expect(StartLinkCheck::since())->toBeNull();
 });

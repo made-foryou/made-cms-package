@@ -66,6 +66,7 @@ return [
         'places' => '{0} no links|{1} 1 place with a link|[2,*] :count places with a link',
     ],
     'links_check' => [
+        'running' => 'A check of the links is running already.',
         'checked' => ':addresses checked. Works: :works · Broken: :broken · Cannot check: :cannot_check · Failed once: :failing.',
         'addresses' => '{1} 1 address|[2,*] :count addresses',
         'nothing' => 'No addresses checked: the site links to no address.',

@@ -137,20 +137,29 @@ class DatabaseSeeder extends Seeder
         // A shared link to "Over ons" shows the photo of the club evening (the card "Hoe je link gedeeld wordt").
         SetPageShareImage::run($about, $evening->id);
 
-        Page::factory()->published()->atPosition(3)->at('/fotos')->withStrips([
+        // The site still links to the source code here, the draft no longer does, which Links says of the place
+        // (MADE-212).
+        $photos = [
             $this->strip('hero', ['kop' => 'Foto’s']),
             $this->strip('gallery', ['fotos' => [
                 ['foto' => $evening->id, 'bijschrift' => 'Clubavond in de kantine'],
                 ['foto' => $youth->id, 'bijschrift' => 'De jeugd'],
                 ['foto' => $training->id, 'bijschrift' => 'Jeugdtraining'],
             ]]),
-        ])->create(['title' => 'Foto’s', 'slug' => 'fotos']);
+        ];
+
+        Page::factory()->published()->atPosition(3)->at('/fotos')->withStrips([
+            ...$photos,
+            $this->strip('tekst', ['kop' => 'Zelf foto’s plaatsen', 'tekst' => '<p>Hoe dat werkt lees je bij <a href="https://github.com/made-foryou/made-cms-package">de broncode</a>.</p>']),
+        ])->withDraft($photos)->create(['title' => 'Foto’s', 'slug' => 'fotos']);
 
         // Downloads: a document from the library, with the link text of the strip or else the description of the file.
         // It lived at "/bestanden" first: renaming it left a redirect there (issue #94), which its address names.
         $downloads = Page::factory()->published()->atPosition(4)->at('/bestanden')->withStrips([
             $this->strip('hero', ['kop' => 'Downloads']),
             $this->strip('downloads', ['kop' => 'Voor de competitie', 'bestanden' => [['bestand' => $schedule->id, 'titel' => null]]]),
+            // A link whose text says nothing, and which chooses for itself how it opens: Links says both (MADE-212).
+            $this->strip('tekst', ['kop' => 'Reglementen', 'tekst' => '<p>De reglementen van de bond staan <a href="https://www.nttb.nl" data-cms-new-tab="false" data-cms-rel="nofollow">hier</a>.</p>']),
         ])->create(['title' => 'Downloads', 'slug' => 'bestanden']);
 
         // A hidden page: its address serves it, with noindex, but the menu and the sitemap leave it out.

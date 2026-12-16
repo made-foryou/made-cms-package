@@ -153,7 +153,7 @@ Every editor holds one or more fixed roles. A role decides which screens of the 
 | Role | Value | Screens |
 |---|---|---|
 | Admin | `admin` | every screen, also screens added later |
-| Webmaster | `webmaster` | pages, news, media, messages, redirects, users and roles, forms, backups, log, domain |
+| Webmaster | `webmaster` | pages, news, media, messages, links, redirects, users and roles, forms, backups, log, domain |
 | Content manager | `content-manager` | pages, news, media, messages |
 | SEO specialist | `seo-specialist` | pages, meta tags, alt texts, links, redirects, sitemap, keywords |
 | Owner | `owner` | pages, news, messages |
@@ -186,7 +186,7 @@ In the menu the screens sit in four groups, in this order: your site (pages), co
 
 An article of a [collection](#news) belongs to the news screen: its edit shell, its edit mode and "Bewerken" on the site open for an editor who opens the news, and the pages screen does not know it.
 
-Every screen has its own route, `/made-cms/<screen>` (named `made-cms-package.screens.<screen>`, e.g. `/made-cms/redirects`). The pages screen, the media library, the Meta-overzicht, Alt-teksten, Redirects and the screen Sitemap are built; the other screens show that they are coming until they are. The routes are guarded by the `EnsureScreenAccess` middleware: a guest is sent to the login page, an editor without a role for the screen gets a 403.
+Every screen has its own route, `/made-cms/<screen>` (named `made-cms-package.screens.<screen>`, e.g. `/made-cms/redirects`). The pages screen, the media library, the Meta-overzicht, Alt-teksten, Links, Redirects and the screen Sitemap are built; the other screens show that they are coming until they are. The routes are guarded by the `EnsureScreenAccess` middleware: a guest is sent to the login page, an editor without a role for the screen gets a 403.
 
 ```php
 use Made\CmsPackage\Http\Middleware\EnsureScreenAccess;
@@ -232,7 +232,7 @@ The pages screen at `/made-cms/pages` lists every page of the site in a block pe
 - **How Google sees it**, a card of its own on that screen, changes the title and the description in Google, with counters that follow the typing and the result as Google shows it, and the switches "Staat in de sitemap" and "Mag Google hem tonen"; under the first it says when Googlebot last fetched the page, as the counts of the site know it ("Laatst door Google bekeken: 3 dagen geleden.", `FindGooglebotVisit::run($page)`). It saves on its own and holds for the site at once; see [Page meta](#page-meta) for printing it. `UpdatePageMeta` stores it, `MeasureMeta` counts a text as Google gets it (60 characters of a title, 155 of a description).
 - **How a shared link shows it** ("Hoe je link gedeeld wordt"), the card below it, shows a link to the page as WhatsApp, LinkedIn and Facebook show it, with the title and the description of the card of Google, and gives the page an image of its own for it: chosen from the media library or uploaded (the crop step follows and asks its alt text), cropped or taken away. It warns about a small photo, another shape than 1200 × 630 and a missing alt text, without stopping a save, and saves on its own. The file counts as used in the media library ("Over ons › Deelafbeelding"). `SetPageShareImage` stores it; see [Page meta](#page-meta) for the tags.
 - **Files on this page** ("Bestanden op deze pagina"), after the pages under it, shows the photos, documents and videos in the strips of the page as an editor works on them (the draft while there is one), small and in the order of the page; the share image has its own card. A photo without an alt text gets an amber dot, and a line says where it is filled in: in Media, where it holds everywhere the file is used. For whoever opens Media a file opens there chosen and "Open in Media" searches the library for the name of the page. "In het kort" counts them ("2 foto’s, 1 document"). `ListPageMedia::run($page)` gives the same files.
-- **Links from and to this page** ("Links van en naar deze pagina"), after the files, counts the links on the page as an editor works on it (the draft while there is one): to other pages of the site, elsewhere with their domains ("2 links naar buiten · nttb.nl, dordrechtsport.nl") and broken with the first and why ("1 gebroken · /competitie-2024 bestaat niet meer"), each place once; an email or a phone number counts for neither. Under "Hier komen bezoekers vandaan" it names the pages that link here and the redirects to the page with how often they were used in 30 days. "Bekijk in Links" shows for whoever opens Links. `DescribePageLinks::run($page)` gives the same.
+- **Links from and to this page** ("Links van en naar deze pagina"), after the files, counts the links on the page as an editor works on it (the draft while there is one): to other pages of the site, elsewhere with their domains ("2 links naar buiten · nttb.nl, dordrechtsport.nl") and broken with the first and why ("1 gebroken · /competitie-2024 bestaat niet meer"), each place once; an email or a phone number counts for neither. Under "Hier komen bezoekers vandaan" it names the pages that link here and the redirects to the page with how often they were used in 30 days. "Bekijk in Links" opens the page on the screen [Links](#links-screen), for whoever opens that. `DescribePageLinks::run($page)` gives the same.
 - **What happened before** ("Wat er eerder gebeurde · elke publicatie is een versie"): every publication keeps the strips that went live as a version, listed newest first with what it changed ("2 stroken gewijzigd: ‘Teams’ en ‘Competitie’"), when and by whom, and "nu live" at the one visitors see. "Terugzetten" puts the strips of an older version back as the draft, so you look at them on the site and then publish; a draft that is there goes, so the card asks first. Only the strips come back: the name, the address, the meta and the rest stay as they are. A version holds no files in use, so the media library can delete a file only an older version shows. The package keeps the 20 newest versions of every page (`pages.keep_versions`, pruned by `made-cms:prune`). `ListPageVersions::run($page)` lists them, `RestorePageVersion::run($page, $version, editorId: $editor->id)` puts one back.
 - **Hiding** ("Zichtbaar voor bezoekers" off in the basics, or "Verbergen" in the card "Weghalen") keeps a page for its direct link only, such as a privacy statement or the thank-you page after a form: its address still serves it, but the menu of the site leaves it out with the pages under it, Google gets noindex and the sitemap will leave it out. It holds at once, outside the draft, and "Weer tonen" undoes it. The tree calls it "Verborgen"; a page that was never published stays "Concept". The home page is never hidden. `SetPageVisibility` stores it, `PageState::of($status, $hidden)` gives the word.
 - **Publishing at a moment** ("Publiceren op een moment" in "De basis"): switch it on, choose the date and time and save; the draft goes live by itself at that moment, as it is by then, checked as "Publiceren" checks it and kept as the next version in the name of the editor who planned it. "Toch nu publiceren" puts it live at once. The moment is in the timezone of the app (`app.timezone`); the field names it when that is not Europe/Amsterdam. Publishing, throwing the draft away and deleting the page take the plan along. In the edit shell "Gepland · 14 nov 09:00" takes the place of "Publiceren". A draft a strip stops stays and asks for attention, and a plan that is more than five minutes late asks for attention too: then the scheduler does not run (see [Scheduler](#scheduler)). `SchedulePublication::run($page, $at, editorId: $editor->id)` plans it, `CancelScheduledPublication::run($page)` takes it away.
@@ -1629,7 +1629,29 @@ A page, a document, an email and a phone number need no request: a link to a pag
 ],
 ```
 
-`enabled` leaves the nightly check out; the command still checks when it is run by hand. `CheckLink::run($link)` checks one destination at once.
+`enabled` leaves the nightly check out; the command still checks when it is run by hand. `CheckLink::run($link)` checks one destination at once. `StartLinkCheck::run()` starts a round over every address after the answer of the request is sent, and returns `false` while a round runs already; the command shares that lock, which lapses after 15 minutes. On a site with the `null` cache nothing holds a second round back.
+
+### Links screen
+
+The screen Links at `/made-cms/links` (the admin, the SEO specialist and the webmaster) shows every destination at least one page links to, in the published version or the draft, and not only on a page in the bin:
+
+- **Per destination** ("Per bestemming"), the one on most pages first, with how it stands ("gebroken: domein bestaat niet meer") and how it opens (a new tab, nofollow, sponsored, ugc). The filters count destinations: "Gebroken", "Extern", "Intern" and "Alle"; a document, an email and a phone number are only under "Alle". The screen opens at what is broken, else at the external ones.
+- **The panel** of a destination lists its places: the page, the text of the link, the strip, that only the draft or only the site still has it, what the place chose for itself, and a text that says nothing ("hier", "lees meer"), with the title of the page it goes to as a better one. Each place leads to its strip in the edit shell, for an editor who opens the screen of that page.
+- **The default** ("Opslaan voor alle 3 pagina's") changes how the link opens in every place that does not choose for itself, at once and without publishing: it changes the destination, never a page. A page, a strip and a document have only the new tab, an email and a phone number nothing.
+- **Checking again.** "Nu controleren" asks one address at once; "opnieuw controleren" starts a round over all of them that goes on after the answer, one at a time. An address on another site that fails once is named, and is broken after the second failure.
+- **Per page** ("Per pagina"), the pages in the order of the menu with their internal, external and broken links; a page opens for every link on it. The attention point "Eén link is gebroken" and "Bekijk in Links" on the screen of a page land here.
+
+```php
+use Made\CmsPackage\Content\Actions\OpenLinksOverview;
+use Made\CmsPackage\Content\Actions\UpdateLinkDefaults;
+use Made\CmsPackage\Content\Data\LinkOptions;
+use Made\CmsPackage\Content\Data\LinkSearch;
+use Made\CmsPackage\Content\Enums\LinkFilter;
+use Made\CmsPackage\Content\Enums\LinkRel;
+
+OpenLinksOverview::run(new LinkSearch(filter: LinkFilter::Broken));                  // the destinations, the counts and the panel
+UpdateLinkDefaults::run($link, new LinkOptions(newTab: true, rel: [LinkRel::Sponsored]));
+```
 
 ### The data-cms attributes
 

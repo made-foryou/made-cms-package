@@ -13,6 +13,7 @@ use Made\CmsPackage\Content\Enums\LinkKind;
 use Made\CmsPackage\Content\Enums\LinkRel;
 use Made\CmsPackage\Content\Enums\StripPresence;
 use Made\CmsPackage\Content\Strips\Emphasis;
+use Made\CmsPackage\Http\Cms\LinksAddress;
 use Made\CmsPackage\Http\Cms\LinkWords;
 
 /**
@@ -27,8 +28,9 @@ final class LinkTargetResponse
     /**
      * @param  bool|null  $newTab  how the place opens it, where it has its own
      * @param  list<LinkRel>|null  $rel  the rel of the place, where it has its own
+     * @param  bool  $opensLinks  whether the editor opens the screen Links, where a stored destination has its own panel
      */
-    public static function describe(LinkTargetDescription $description, ?bool $newTab, ?array $rel): JsonResponse
+    public static function describe(LinkTargetDescription $description, ?bool $newTab, ?array $rel, bool $opensLinks): JsonResponse
     {
         $defaults = $description->defaults;
         $options = self::optionsOf($description);
@@ -55,6 +57,7 @@ final class LinkTargetResponse
             'default_text' => self::defaultText($description, $options),
             'check' => self::checkOf($description),
             'elsewhere' => self::elsewhereOf($description),
+            'links_url' => $opensLinks && $description->linkId !== null ? LinksAddress::destination($description->linkId) : null,
             'strips' => self::stripsOf($description),
             'strips_title' => $description->strips === [] || $description->page === null
                 ? null

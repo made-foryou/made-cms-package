@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Http\Controllers\Content;
 
 use Illuminate\Http\JsonResponse;
+use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Content\Actions\DescribeLinkTarget;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Http\Launcher\Visitor;
 use Made\CmsPackage\Http\Requests\Content\LinkTargetRequest;
 use Made\CmsPackage\Http\Responses\LinkTargetResponse;
 
@@ -24,6 +26,6 @@ final class DescribeLinkTargetController
             return LinkTargetResponse::none();
         }
 
-        return LinkTargetResponse::describe(DescribeLinkTarget::run($target, $page->id), $request->newTab(), $request->rel());
+        return LinkTargetResponse::describe(DescribeLinkTarget::run($target, $page->id), $request->newTab(), $request->rel(), Visitor::opens($request, Screen::Links));
     }
 }

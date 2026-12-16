@@ -292,3 +292,17 @@ it('opens for whoever edits the page, and for nobody else', function (): void {
 it('answers 401 to a guest', function (): void {
     $this->getJson('made-cms/pages/'.Page::factory()->create()->id.'/links/target?url=/agenda')->assertUnauthorized();
 });
+
+it('leads to the panel of a stored destination in Links, for an editor who opens it', function (Role $role, bool $leads): void {
+    $link = address('https://example.org/club');
+    $page = pageLinking('Teams', []);
+    $editor = Editor::factory()->withRoles($role)->create();
+
+    expect(describeTarget($page, ['url' => 'https://example.org/club'], $editor)['links_url'])
+        ->toBe($leads ? '/made-cms/links?link='.$link->id.'#made-cms-afwerken' : null)
+        ->and(describeTarget($page, ['url' => 'https://example.org/nieuw'], $editor)['links_url'])->toBeNull();
+})->with([
+    'the SEO specialist' => [Role::SeoSpecialist, true],
+    'the webmaster' => [Role::Webmaster, true],
+    'the content manager' => [Role::ContentManager, false],
+]);

@@ -26,7 +26,7 @@ final readonly class LinkTargetDescription
      */
     public function __construct(
         public LinkTarget $target,
-        public bool $exists,
+        public ?int $linkId,
         public LinkOptions $defaults,
         public LinkStanding $standing,
         public ?int $responseMs,

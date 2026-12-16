@@ -56,7 +56,7 @@ final class DescribeLinkTarget
         if ($link === null) {
             return new LinkTargetDescription(
                 target: $target,
-                exists: false,
+                linkId: null,
                 defaults: $target->defaults(),
                 standing: LinkStanding::of($target->kind, null, $page?->status, $page?->trashed() ?? false, fileGone: $file === null, strip: $strip?->presence),
                 responseMs: null,
@@ -75,7 +75,7 @@ final class DescribeLinkTarget
 
         return new LinkTargetDescription(
             target: $target,
-            exists: true,
+            linkId: $link->id,
             defaults: LinkOptions::fromColumns($link->new_tab, $link->nofollow, $link->sponsored, $link->ugc),
             standing: LinkStanding::ofLink($link),
             responseMs: $link->response_ms,

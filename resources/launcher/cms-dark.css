@@ -143,6 +143,24 @@
     border-bottom-color: var(--made-rand-sterk);
 }
 
+/* Links */
+
+/* In the dark the border colour is the colour of the cards, so the lines between the places and around the options take
+   a veil of the light text, or they would not show. */
+.linkplek,
+.paginalink,
+.linkopties-voet {
+    border-color: rgba(243, 241, 232, .12);
+}
+
+.linkoptie {
+    border-color: rgba(243, 241, 232, .2);
+}
+
+.linkoptie:hover {
+    border-color: var(--made-rand-sterk);
+}
+
 /* Sitemap */
 
 /* In the dark the border colour is the colour of the cards (design 10.5, 18.3), so the lines between the pages take a

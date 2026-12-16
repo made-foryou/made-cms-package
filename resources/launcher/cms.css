@@ -13079,7 +13079,8 @@ a.linkplek-naam:focus-visible::after {
     max-width: none;
 }
 
-/* On a phone the labels and the counts go below the name they belong to, in line with it. */
+/* On a phone the labels and the counts go below the name they belong to, in line with it, and "Bewerken" stays beside
+   it. The names of the columns have no columns left to name. */
 @media (max-width: 720px) {
     .metarij.bestemmingrij {
         flex-wrap: wrap;
@@ -13129,9 +13130,15 @@ a.linkplek-naam:focus-visible::after {
     }
 
     .paginalink-soort {
-        flex: 1 1 auto;
+        flex: 1 1 100%;
+        order: 1;
         justify-content: flex-start;
         max-width: none;
         padding-left: 20px;
+    }
+
+    .linklijst .metalijst-kolommen,
+    .linkpaginas .metalijst-kolommen {
+        display: none;
     }
 }

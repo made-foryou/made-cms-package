@@ -43,6 +43,8 @@ use Made\CmsPackage\Content\Data\ScanField;
 use Made\CmsPackage\Content\Data\ScannedPage;
 use Made\CmsPackage\Content\Data\ScanResult;
 use Made\CmsPackage\Content\Data\ScanType;
+use Made\CmsPackage\Content\Enums\LinkCheckStatus;
+use Made\CmsPackage\Content\Enums\LinkProblem;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Enums\ScanDoubt;
 use Made\CmsPackage\Content\Models\Link;
@@ -807,6 +809,14 @@ function writtenStripTypes(GeneratedStripTypes $result): StripTypes
 function heroTo(Link $link, string $id, string $text = 'Lid worden', array $own = []): array
 {
     return storedStrip('hero', ['kop' => 'Speel mee', 'actie' => ['text' => $text, 'link' => ['link' => $link->id, ...$own]]], id: $id);
+}
+
+/**
+ * An address a link goes to, with what its last check found.
+ */
+function address(string $url, LinkCheckStatus $check = LinkCheckStatus::Works, ?LinkProblem $problem = null): Link
+{
+    return Link::factory()->checked($check, $problem)->create(['url' => $url, 'target_key' => LinkTarget::from(['url' => $url])?->key()]);
 }
 
 /**

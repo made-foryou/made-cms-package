@@ -83,6 +83,7 @@ final class ListLinkPlaces
                     field: $usage->field,
                     text: $usage->text,
                     source: $usage->text_source,
+                    vague: CheckLinkTextVague::run($usage->text, $usage->text_source),
                     options: $options,
                     differs: $options != $defaults,
                     inDraft: isset($versions[UsageVersion::Draft->value]),

@@ -52,10 +52,7 @@ final class NewsAddress
      */
     public static function shown(array $query): int
     {
-        $shown = $query['shown'] ?? null;
-        $number = is_string($shown) && preg_match('/^[1-9][0-9]{0,5}$/', $shown) === 1 ? (int) $shown : 0;
-
-        return $number >= self::ROUND && $number <= self::MOST && $number % self::ROUND === 0 ? $number : self::ROUND;
+        return AddressQuery::shown($query, self::ROUND, self::MOST);
     }
 
     /**

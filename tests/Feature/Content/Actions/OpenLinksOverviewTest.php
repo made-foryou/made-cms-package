@@ -31,11 +31,6 @@ beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-12-16 12:00:00'));
 });
 
-function address(string $url, LinkCheckStatus $check = LinkCheckStatus::Works, ?LinkProblem $problem = null): Link
-{
-    return Link::factory()->checked($check, $problem)->create(['url' => $url, 'target_key' => LinkTarget::from(['url' => $url])?->key()]);
-}
-
 function openLinks(?LinkFilter $filter = null, ?int $link = null, LinkView $view = LinkView::Destinations, ?int $page = null): LinksOverview
 {
     return OpenLinksOverview::run(new LinkSearch($view, $filter, $link, $page));

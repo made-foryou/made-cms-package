@@ -24,8 +24,8 @@ use Made\CmsPackage\Http\Cms\AltTextLinks;
 use Made\CmsPackage\Http\Cms\CollectionName;
 use Made\CmsPackage\Http\Cms\MediaDetails;
 use Made\CmsPackage\Http\Cms\MediaLinks;
-use Made\CmsPackage\Http\Cms\MediaPlaceNote;
 use Made\CmsPackage\Http\Cms\Menu;
+use Made\CmsPackage\Http\Cms\PlaceNote;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Support\Locale;
 
@@ -172,7 +172,7 @@ final class AltTextsResponse
             'places' => array_map(static fn (MediaPlace $item): array => [
                 'page' => self::pageName($item->pageTitle, $item->pageCollection),
                 'where' => $item->where,
-                'note' => MediaPlaceNote::of($item, Locale::launcher()),
+                'note' => PlaceNote::ofFile($item, Locale::launcher()),
             ], $panel->places->places),
             'around' => $panel->around,
             'orphan' => ! $row->isOrphan() ? null : [

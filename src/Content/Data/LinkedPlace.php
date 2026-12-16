@@ -18,6 +18,7 @@ final readonly class LinkedPlace
      * @param  string  $stripLabel  the name of the strip type, or its key when the type left the catalogue
      * @param  string  $field  the path of the link in the strip ("knop.link", "kaarten.{id}.gaat_naar")
      * @param  string|null  $text  the text of the link in the draft, else in the published version
+     * @param  bool  $vague  whether that text says nothing about where the link goes (CheckLinkTextVague)
      * @param  LinkOptions  $options  how the link opens here: the default of the destination, or what the place chose
      * @param  bool  $differs  whether that is another way than the default
      * @param  bool  $pageHasDraft  so a place only in the published version is one the draft took away
@@ -33,6 +34,7 @@ final readonly class LinkedPlace
         public string $field,
         public ?string $text,
         public LinkTextSource $source,
+        public bool $vague,
         public LinkOptions $options,
         public bool $differs,
         public bool $inDraft,

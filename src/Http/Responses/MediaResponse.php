@@ -27,9 +27,9 @@ use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Http\Cms\CollectionName;
 use Made\CmsPackage\Http\Cms\MediaDetails;
-use Made\CmsPackage\Http\Cms\MediaPlaceNote;
 use Made\CmsPackage\Http\Cms\NewsLinks;
 use Made\CmsPackage\Http\Cms\PageLinks;
+use Made\CmsPackage\Http\Cms\PlaceNote;
 use Made\CmsPackage\Http\Cms\Words;
 use Made\CmsPackage\Support\Locale;
 use Made\CmsPackage\Support\MediaLink;
@@ -224,8 +224,8 @@ final class MediaResponse
                 $pages[$place->page]['rank'] = $rank;
             }
 
-            $pages[$place->page]['notes'][] = MediaPlaceNote::of($place, $locale);
-            $pages[$place->page]['places'][] = ['where' => $place->where, 'note' => MediaPlaceNote::of($place, $locale)];
+            $pages[$place->page]['notes'][] = PlaceNote::ofFile($place, $locale);
+            $pages[$place->page]['places'][] = ['where' => $place->where, 'note' => PlaceNote::ofFile($place, $locale)];
         }
 
         return self::json([

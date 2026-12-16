@@ -110,3 +110,10 @@ it('gives the links of one page in the order of its strips, each destination apa
         ['a', $old->id, true, true],
     ])->and($places[2]->stripId)->toBe('a');
 });
+
+it('says of a place whether its text tells where it goes', function (): void {
+    $link = Link::factory()->create();
+    pageLinking('Teams', [heroTo($link, 'a', 'Klik hier'), heroTo($link, 'b', 'De uitslagen')]);
+
+    expect(array_map(static fn (LinkedPlace $place): bool => $place->vague, placesOf($link)))->toBe([true, false]);
+});

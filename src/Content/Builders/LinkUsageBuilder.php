@@ -32,6 +32,14 @@ final class LinkUsageBuilder extends Builder
     }
 
     /**
+     * The places on a page outside the bin, in either version: the ones an editor can still see.
+     */
+    public function outsideBin(): self
+    {
+        return $this->whereIn('page_id', Page::query()->select('id'));
+    }
+
+    /**
      * The places that link to a document of the media library, with their destination.
      */
     public function toFiles(): self

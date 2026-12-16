@@ -34,7 +34,7 @@ final class ListLinkReferences
 
         $ids = LinkUsage::query()->ofLink($first, ...$others)
             ->whereNotIn('page_id', $except)
-            ->whereIn('page_id', Page::query()->select('id'))
+            ->outsideBin()
             ->distinct()
             ->pluck('page_id')
             ->all();

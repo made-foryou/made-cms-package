@@ -36,6 +36,14 @@ final class LinkBuilder extends Builder
     }
 
     /**
+     * The destinations a place on a page outside the bin links to, in either version.
+     */
+    public function linkedTo(): self
+    {
+        return $this->whereHas('usages', fn (LinkUsageBuilder $usages): LinkUsageBuilder => $usages->outsideBin());
+    }
+
+    /**
      * The addresses the site uses, which the check asks (CheckLinks): a place on a page outside the bin links there,
      * in either version, or a redirect sends its visitors there. A page, an email and a phone number are judged when
      * they are read (LinkStanding).
@@ -43,7 +51,7 @@ final class LinkBuilder extends Builder
     public function toCheck(): self
     {
         return $this->ofKind(LinkKind::Address)->where(fn (self $query): self => $query
-            ->whereHas('usages', fn (LinkUsageBuilder $usages): LinkUsageBuilder => $usages->whereIn('page_id', Page::query()->select('id')))
+            ->linkedTo()
             ->orWhereHas('redirects'));
     }
 }

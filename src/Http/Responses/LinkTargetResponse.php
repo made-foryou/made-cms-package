@@ -11,12 +11,9 @@ use Made\CmsPackage\Content\Data\LinkTargetPlace;
 use Made\CmsPackage\Content\Data\LinkTargetStrip;
 use Made\CmsPackage\Content\Enums\LinkKind;
 use Made\CmsPackage\Content\Enums\LinkRel;
-use Made\CmsPackage\Content\Enums\LinkScope;
-use Made\CmsPackage\Content\Enums\LinkStanding;
 use Made\CmsPackage\Content\Enums\StripPresence;
 use Made\CmsPackage\Content\Strips\Emphasis;
-use Made\CmsPackage\Http\Cms\Day;
-use Made\CmsPackage\Http\Cms\MediaDetails;
+use Made\CmsPackage\Http\Cms\LinkWords;
 
 /**
  * What the picker of a link and the button of a Link field say of a destination (design 11.3–11.5): the destination
@@ -47,7 +44,7 @@ final class LinkTargetResponse
             'icon' => $description->target->kind === LinkKind::Strip ? 'strip' : self::kindOf($description),
             'href' => $description->href,
             'button' => [
-                'title' => self::titleOf($description),
+                'title' => LinkWords::ofTarget($description)->title(),
                 'sub' => self::subOf($description),
                 'line' => self::lineOf($description, $chosen, $differs),
             ],
@@ -99,57 +96,12 @@ final class LinkTargetResponse
         };
     }
 
-    private static function titleOf(LinkTargetDescription $description): string
-    {
-        $target = $description->target;
-
-        return match ($target->kind) {
-            LinkKind::Page => $description->page === null ? self::text('gone') : Emphasis::plain($description->page->title),
-            LinkKind::Strip => match (true) {
-                $description->page === null => self::text('gone'),
-                $description->strip === null => self::text('strip_gone'),
-                default => self::text('title_strip', ['page' => Emphasis::plain($description->page->title), 'strip' => self::nameOf($description->strip, $description->strips)]),
-            },
-            LinkKind::Address => (string) preg_replace('~^https?://(www\.)?~i', '', (string) $target->url),
-            LinkKind::Email => (string) $target->email,
-            LinkKind::Phone => (string) $target->phone,
-            LinkKind::File => $description->file === null ? self::text('gone') : $description->file->name.'.'.$description->file->extension,
-        };
-    }
-
     private static function subOf(LinkTargetDescription $description): string
     {
-        $target = $description->target;
-        $page = $description->page;
-
-        return match ($target->kind) {
-            LinkKind::Page => match (true) {
-                $page === null => self::text('gone_sub'),
-                $page->path === null || $description->standing === LinkStanding::InBin => self::text('sub.in_bin'),
-                default => self::text('sub.'.($page->article ? 'article' : 'page').($description->standing === LinkStanding::Draft ? '_draft' : ''), ['path' => $page->path->value]),
-            },
-            LinkKind::Strip => match (true) {
-                $page === null || $description->strip === null => self::text('gone_sub'),
-                $page->path === null || $description->standing === LinkStanding::InBin => self::text('sub.in_bin'),
-                default => self::text(match ($description->standing) {
-                    LinkStanding::Draft => 'sub.strip_draft',
-                    LinkStanding::Hidden => 'sub.strip_hidden',
-                    default => $page->article ? 'sub.article_strip' : 'sub.strip',
-                }, ['path' => $page->path->value.'#'.$description->strip->anchor]),
-            },
-            LinkKind::Address => implode(' · ', array_filter([
-                self::text(LinkScope::of($target->kind, $target->url) === LinkScope::Elsewhere ? 'sub.elsewhere' : 'sub.site'),
-                $description->pages > 0 ? self::choice('sub.others', $description->pages) : null,
-            ])),
-            LinkKind::Email => $target->subject === null ? self::text('sub.email') : self::text('sub.email_subject', ['subject' => $target->subject]),
-            LinkKind::Phone => self::text('sub.phone'),
-            LinkKind::File => $description->file === null ? self::text('gone_sub') : implode(' · ', array_filter([
-                self::text('sub.file'),
-                $description->file->extension,
-                MediaDetails::size($description->file->size),
-                $description->file->folder === null ? null : self::text('sub.folder', ['folder' => $description->file->folder]),
-            ])),
-        };
+        return implode(' · ', array_filter([
+            LinkWords::ofTarget($description)->sub(),
+            $description->target->kind === LinkKind::Address && $description->pages > 0 ? self::choice('sub.others', $description->pages) : null,
+        ]));
     }
 
     private static function lineOf(LinkTargetDescription $description, LinkOptions $chosen, bool $differs): string
@@ -191,30 +143,9 @@ final class LinkTargetResponse
      */
     private static function checkOf(LinkTargetDescription $description): ?array
     {
-        $word = match ($description->standing) {
-            LinkStanding::Works => 'works',
-            LinkStanding::Broken => 'broken',
-            LinkStanding::CannotCheck => 'cannot_check',
-            default => null,
-        };
+        $text = LinkWords::ofTarget($description)->check();
 
-        if ($description->target->kind !== LinkKind::Address || $description->checkedAt === null || $word === null) {
-            return null;
-        }
-
-        $locale = app()->getLocale();
-        $speed = $description->standing === LinkStanding::Works && $description->responseMs !== null
-            ? self::text('check.speed', ['seconds' => number_format($description->responseMs / 1000, 1, self::text('decimal'), '')])
-            : null;
-
-        return [
-            'text' => implode(' · ', array_filter([
-                self::text('check.'.$word),
-                $speed,
-                self::text('check.checked', ['day' => Day::ago($description->checkedAt, $locale)]),
-            ])),
-            'state' => $description->standing->value,
-        ];
+        return $text === null ? null : ['text' => $text, 'state' => $description->standing->value];
     }
 
     /**
@@ -252,26 +183,12 @@ final class LinkTargetResponse
         return array_map(static fn (LinkTargetStrip $strip): array => [
             'id' => $strip->id,
             'label' => match ($strip->presence) {
-                StripPresence::Draft => self::text('strips.draft', ['name' => self::nameOf($strip, $description->strips)]),
-                StripPresence::Hidden => self::text('strips.hidden', ['name' => self::nameOf($strip, $description->strips)]),
-                default => self::nameOf($strip, $description->strips),
+                StripPresence::Draft => self::text('strips.draft', ['name' => LinkWords::nameOfStrip($strip, $description->strips)]),
+                StripPresence::Hidden => self::text('strips.hidden', ['name' => LinkWords::nameOfStrip($strip, $description->strips)]),
+                default => LinkWords::nameOfStrip($strip, $description->strips),
             },
             'anchor' => $strip->anchor,
         ], $description->strips);
-    }
-
-    /**
-     * The name of a strip: the name of its type, with its summary when another strip of the page has the same name.
-     *
-     * @param  list<LinkTargetStrip>  $strips
-     */
-    private static function nameOf(LinkTargetStrip $strip, array $strips): string
-    {
-        $same = count(array_filter($strips, static fn (LinkTargetStrip $other): bool => $other->label === $strip->label));
-
-        return $same > 1 && $strip->summary !== null && $strip->summary !== ''
-            ? self::text('strips.name', ['label' => $strip->label, 'summary' => Emphasis::plain($strip->summary)])
-            : $strip->label;
     }
 
     /**

@@ -40,6 +40,21 @@ final class LinkUsageBuilder extends Builder
     }
 
     /**
+     * The places these rows hold with their destination, one in the draft and in the published version once; a place
+     * that links elsewhere in each version counts for both destinations.
+     *
+     * @return list<array{link: int, page: int}>
+     */
+    public function placesPerDestination(): array
+    {
+        $rows = $this->clone()->select(['link_id', 'page_id', 'strip_id', 'field'])->distinct()
+            ->orderBy('page_id')->orderBy('link_id')->orderBy('strip_id')->orderBy('field')
+            ->get();
+
+        return array_values($rows->map(static fn (LinkUsage $usage): array => ['link' => $usage->link_id, 'page' => $usage->page_id])->all());
+    }
+
+    /**
      * The places that link to a document of the media library, with their destination.
      */
     public function toFiles(): self

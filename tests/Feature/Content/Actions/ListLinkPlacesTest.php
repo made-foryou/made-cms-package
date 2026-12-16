@@ -3,43 +3,17 @@
 declare(strict_types=1);
 
 use Made\CmsPackage\Content\Actions\ListLinkPlaces;
-use Made\CmsPackage\Content\Actions\SyncLinkUsage;
 use Made\CmsPackage\Content\Data\LinkedPlace;
 use Made\CmsPackage\Content\Enums\LinkRel;
 use Made\CmsPackage\Content\Enums\LinkTextSource;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\LinkUsage;
-use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\StripTypes;
 use Made\CmsPackage\Tests\Fixtures\Strips\Valid\Nested\Cards;
 
 beforeEach(function (): void {
     useStripTypes();
 });
-
-/**
- * A hero with a button to a destination.
- *
- * @param  array<string, mixed>  $own  how the link opens here, where it differs
- * @return array<string, mixed>
- */
-function heroTo(Link $link, string $id, string $text = 'Lid worden', array $own = []): array
-{
-    return storedStrip('hero', ['kop' => 'Speel mee', 'actie' => ['text' => $text, 'link' => ['link' => $link->id, ...$own]]], id: $id);
-}
-
-/**
- * @param  list<array<string, mixed>>  $published
- * @param  list<array<string, mixed>>|null  $draft
- */
-function pageLinking(string $title, array $published, ?array $draft = null): Page
-{
-    $factory = Page::factory()->published()->withStrips($published);
-    $page = ($draft === null ? $factory : $factory->withDraft($draft))->create(['title' => $title]);
-    SyncLinkUsage::run($page);
-
-    return $page;
-}
 
 /**
  * @return list<LinkedPlace>

@@ -144,13 +144,18 @@ it('reads what is typed as an address: a path, an address elsewhere, an email ad
     'an international phone number' => ['+31 10 1234567', ['kind' => 'phone', 'phone' => '+31101234567']],
 ]);
 
-it('names the redirects that stay at the old destination', function (): void {
-    Redirect::factory()->at('/club')->create(['link_id' => $this->link->id]);
+it('names the redirects that stay at the old destination', function (array $paths, string $said): void {
+    foreach ($paths as $path) {
+        Redirect::factory()->at($path)->create(['link_id' => $this->link->id]);
+    }
 
     $location = (string) $this->post('made-cms/links/'.$this->link->id.'/replace', ['to_kind' => 'address', 'address' => 'info@example.org'])->headers->get('Location');
 
-    expect(linksAfter($location))->toContain('De redirect van /club stuurt nog naar de oude bestemming: hierheen kan hij niet.');
-});
+    expect(linksAfter($location))->toContain($said);
+})->with([
+    'one' => [['/club'], 'De redirect van /club stuurt nog naar de oude bestemming: hierheen kan hij niet.'],
+    'two' => [['/club', '/vereniging'], 'De redirects van /club en /vereniging sturen nog naar de oude bestemming: hierheen kunnen ze niet.'],
+]);
 
 it('goes back to the open form with the reason when it is refused, and changes nothing', function (array $input, string $field, string $said): void {
     $draft = Page::factory()->at('/concept')->create();

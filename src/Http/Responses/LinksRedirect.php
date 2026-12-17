@@ -11,6 +11,7 @@ use Made\CmsPackage\Content\Data\ReplacedLink;
 use Made\CmsPackage\Content\Enums\LinkCheckStatus;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Http\Cms\LinksAddress;
+use Made\CmsPackage\Http\Cms\Words;
 use Made\CmsPackage\Support\Locale;
 
 /**
@@ -60,7 +61,7 @@ final class LinksRedirect
         $said = array_filter([
             self::choice('replaced', $moved->pages),
             $moved->redirects === 0 ? '' : self::choice('replaced_redirects', $moved->redirects),
-            $moved->keptRedirects === [] ? '' : self::choice('replaced_kept', count($moved->keptRedirects), ['paths' => implode(', ', $moved->keptRedirects)]),
+            $moved->keptRedirects === [] ? '' : self::choice('replaced_kept', count($moved->keptRedirects), ['paths' => Words::few($moved->keptRedirects, Locale::launcher())]),
         ]);
 
         return redirect()->to(LinksAddress::destination($replaced->linkId, shown: $shown))

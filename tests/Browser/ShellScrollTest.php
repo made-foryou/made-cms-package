@@ -152,7 +152,7 @@ it('shows a card that its address points to below the header', function (): void
         ->and($shell->script("() => Math.round(document.getElementById('made-cms-share').getBoundingClientRect().top)"))->toBeGreaterThanOrEqual($place['headerBottom']);
 });
 
-it('lands on a card that its address points to below the header, without help', function (): void {
+it('lands on a card that its address points to below the header, as high as the card that stays in view, without help', function (): void {
     menuEditor(Role::ContentManager);
     $page = Page::factory()->published()->at('/teams')->create(['title' => 'Teams', 'slug' => 'teams']);
 
@@ -164,7 +164,7 @@ it('lands on a card that its address points to below the header, without help', 
     expect($shell->script(waitUntil("location.search === '?again=1'")))->toBeTrue()
         ->and($shell->script(waitUntil(
             "document.querySelector('.inhoud').getAnimations().length === 0 && window.scrollY > 0"
-            ." && Math.round(document.getElementById('made-cms-share').getBoundingClientRect().top) >= Math.round(document.querySelector('.kopbalk').getBoundingClientRect().bottom)",
+            ." && Math.round(document.getElementById('made-cms-share').getBoundingClientRect().top) === Math.round(document.querySelector('.kopbalk').getBoundingClientRect().bottom) + 24",
         )))->toBeTrue();
 
     $shell->assertNoJavaScriptErrors();

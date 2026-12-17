@@ -2663,6 +2663,7 @@ a.paginabestand:hover .paginabestand-naam {
     margin-bottom: 12px;
 }
 
+/* An address that points at a card (after saving, from a link) shows it as high as the card that stays in view. */
 .kaart {
     display: flex;
     flex-direction: column;
@@ -2671,6 +2672,7 @@ a.paginabestand:hover .paginabestand-naam {
     border: 1.5px solid var(--made-rand);
     border-radius: var(--made-radius-m);
     background: var(--made-oppervlak-verhoogd);
+    scroll-margin-top: 24px;
 }
 
 .strook {

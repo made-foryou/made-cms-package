@@ -44,6 +44,19 @@ it('opens at what is broken, filters, and changes how a link opens everywhere', 
     expect($this->club->refresh()->sponsored)->toBeTrue();
 });
 
+it('says what it did inside a line of its own in the dark, where the border colour is the colour of the card', function (): void {
+    $screen = visit('/made-cms/links?filter=external')->inDarkMode()->resize(1280, 1400);
+
+    $screen->click('.linkopties button[type="submit"]')
+        ->assertSeeIn('.linkpaneel .melding', 'Opgeslagen.');
+
+    expect($screen->script("() => [getComputedStyle(document.querySelector('.linkpaneel .melding')).borderTopColor, getComputedStyle(document.querySelector('.linkpaneel')).backgroundColor]"))
+        ->sequence(
+            fn ($line) => $line->not->toBe('rgb(27, 61, 54)'),
+            fn ($card) => $card->toBe('rgb(27, 61, 54)'),
+        );
+});
+
 it('opens the links of a page with the keyboard, on its own row, and leads from a link to its destination', function (): void {
     $screen = visit('/made-cms/links?filter=all')->resize(1280, 1400);
 

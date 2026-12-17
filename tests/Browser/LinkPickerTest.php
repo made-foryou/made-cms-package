@@ -232,7 +232,7 @@ it('shows where an address stands already and keeps a choice that differs from t
     $shell->assertNoJavaScriptErrors();
 });
 
-it('leads to the destination in Links beside a half-made choice, and to its default only while the place follows it', function (): void {
+it('leads to the destination in Links beside a half-made choice, says an address is changed there once, and leads to its default only while the place follows it', function (): void {
     $this->actingAs(Editor::factory()->withRoles(Role::SeoSpecialist)->create(), 'made-cms');
     $link = linkTo('https://www.example.org/standen');
     $competition = Page::factory()->published()->atPosition(3)->at('/competitie')->create(['title' => 'Competitie']);
@@ -244,23 +244,24 @@ it('leads to the destination in Links beside a half-made choice, and to its defa
         ->click('[data-link-picker] [data-kind="address"]')
         ->type('[data-slot="link-picker-url"]', 'https://www.example.org/standen');
 
-    $hidden = "() => ['links', 'links-default'].map((slot) => document.querySelector(`[data-slot=\"link-picker-\${slot}\"]`).hidden)";
+    $hidden = "() => ['links', 'links-default', 'links-once'].map((slot) => document.querySelector(`[data-slot=\"link-picker-\${slot}\"]`).hidden)";
 
     expect($shell->script(waitUntil("! document.querySelector('[data-slot=\"link-picker-links\"]').hidden")))->toBeTrue()
-        ->and($shell->script($hidden))->toBe([false, false])
+        ->and($shell->script($hidden))->toBe([false, false, false])
+        ->and($shell->script("() => document.querySelector('[data-slot=\"link-picker-links-once\"]').textContent.trim()"))->toBe('Verandert het adres ooit, dan pas je het één keer aan in Links.')
         ->and($shell->script("() => document.querySelector('[data-slot=\"link-picker-links\"]').getAttribute('href')"))->toContain('link='.$link['link'])
         ->and($shell->script("() => document.querySelector('[data-slot=\"link-picker-links\"]').target"))->toBe('_blank');
 
     $shell->click('[data-switch="nofollow"]');
 
     expect($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-links-default\"]').hidden")))->toBeTrue()
-        ->and($shell->script($hidden))->toBe([false, true]);
+        ->and($shell->script($hidden))->toBe([false, true, false]);
 
     // An address the site does not link to yet has nothing to show in Links.
     $shell->clear('[data-slot="link-picker-url"]')->type('[data-slot="link-picker-url"]', 'https://www.example.org/nieuw');
 
     expect($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-links\"]').hidden")))->toBeTrue()
-        ->and($shell->script($hidden))->toBe([true, true]);
+        ->and($shell->script($hidden))->toBe([true, true, true]);
 
     $shell->assertNoJavaScriptErrors();
 });

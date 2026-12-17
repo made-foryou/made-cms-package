@@ -140,6 +140,7 @@ function picker(dialog) {
         places: slot('places'),
         more: slot('more'),
         links: slot('links'),
+        linksOnce: slot('links-once'),
         linksDefault: slot('links-default'),
         place: slot('place'),
         chip: slot('chip'),
@@ -554,6 +555,7 @@ function picker(dialog) {
 
         // The panel of the destination in Links; the default is changed there only where this place follows it.
         leadTo(ui.links, elsewhere === null ? null : described.links_url);
+        ui.linksOnce.hidden = ui.links.hidden;
         leadTo(ui.linksDefault, described?.differs ? null : described?.links_url);
 
         drawStrips();

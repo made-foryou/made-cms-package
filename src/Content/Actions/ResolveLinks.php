@@ -83,7 +83,7 @@ final class ResolveLinks
         if (isset($value['link'])) {
             $from = $replacement !== null && is_numeric($value['link']) ? $replacement->of((int) $value['link']) : null;
 
-            return $replacement !== null && $from !== null ? $this->replaced($value, $from, $replacement->to) : $value;
+            return $replacement !== null && $from !== null ? $this->replaced($value, $from, $replacement) : $value;
         }
 
         $target = LinkTarget::from(Arr::except($value, ['new_tab', 'rel']));
@@ -99,15 +99,25 @@ final class ResolveLinks
     }
 
     /**
-     * A place of a destination a replacement takes away, at the destination that replaces it, opening as it did.
+     * A place of a destination a replacement takes away, at the destination that replaces it: opening as it did, or
+     * with the default of that destination and only what the place chose itself, as far as that destination can do it.
      *
      * @param  array<mixed>  $value
      * @return array<mixed>
      */
-    private function replaced(array $value, Link $from, Link $to): array
+    private function replaced(array $value, Link $from, LinkReplacement $replacement): array
     {
+        $to = $replacement->to;
         $given = LinkField::normalizeTarget($value);
         $options = is_array($given) ? Arr::only($given, ['new_tab', 'rel']) : [];
+
+        if (! $replacement->keepsOpening) {
+            return ['link' => $to->id, ...Arr::only($options, array_keys(array_filter([
+                'new_tab' => $to->kind->opensInTab(),
+                'rel' => $to->kind->hasRel(),
+            ])))];
+        }
+
         $before = $this->defaultsOf($from);
 
         return $this->pointedAt($to, [

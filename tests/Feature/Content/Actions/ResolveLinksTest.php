@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use Made\CmsPackage\Content\Actions\ResolveLink;
 use Made\CmsPackage\Content\Actions\ResolveLinks;
 use Made\CmsPackage\Content\Data\LinkReplacement;
+use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\StripTypes;
@@ -78,6 +80,42 @@ it('keeps how a link opens at its place, as a difference from the destination th
     expect($page->strips[0]['values']['knoppen'][0]['gaat_naar'])->toBe(['link' => $to->id, 'new_tab' => true])
         ->and($page->strips[0]['values']['knoppen'][1]['gaat_naar'])->toBe(['link' => $to->id, 'rel' => ['nofollow']]);
 });
+
+it('lets a place follow the default of the destination that replaces it and keeps what the place chose, when asked', function (): void {
+    $from = Link::factory()->create(['url' => 'https://old.example.org', 'new_tab' => true, 'sponsored' => true])->refresh();
+    $to = Link::factory()->create(['url' => 'https://new.example.org', 'new_tab' => false])->refresh();
+    $page = Page::factory()->published()->withStrips([storedStrip('hero', ['knoppen' => [
+        ['id' => 'k1', 'tekst' => 'Zoals de bestemming', 'gaat_naar' => ['link' => $from->id]],
+        ['id' => 'k2', 'tekst' => 'Eigen keuze', 'gaat_naar' => ['link' => $from->id, 'new_tab' => false, 'rel' => ['nofollow']]],
+        ['id' => 'k3', 'tekst' => 'Eigen keuze, nu gelijk', 'gaat_naar' => ['link' => $from->id, 'new_tab' => false]],
+    ]], id: 'a')])->create();
+
+    ResolveLinks::run($page, new LinkReplacement([$from], $to, keepsOpening: false));
+
+    expect(array_column($page->strips[0]['values']['knoppen'], 'gaat_naar'))->toBe([
+        ['link' => $to->id],
+        ['link' => $to->id, 'new_tab' => false, 'rel' => ['nofollow']],
+        ['link' => $to->id, 'new_tab' => false],
+    ]);
+});
+
+it('drops what a place chose that the destination replacing it cannot do', function (string $kind, array $after): void {
+    $from = Link::factory()->create(['url' => 'https://old.example.org'])->refresh();
+    $to = ResolveLink::run(LinkTarget::from(match ($kind) {
+        'page' => ['page' => Page::factory()->published()->at('/contact')->create()->id],
+        default => ['email' => 'info@example.org'],
+    }));
+    $page = Page::factory()->published()->withStrips([storedStrip('hero', ['knoppen' => [
+        ['id' => 'k1', 'tekst' => 'Eigen keuze', 'gaat_naar' => ['link' => $from->id, 'new_tab' => true, 'rel' => ['nofollow']]],
+    ]], id: 'a')])->create();
+
+    ResolveLinks::run($page, new LinkReplacement([$from], $to, keepsOpening: false));
+
+    expect($page->strips[0]['values']['knoppen'][0]['gaat_naar'])->toBe(['link' => $to->id, ...$after]);
+})->with([
+    'a page has no rel' => ['page', ['new_tab' => true]],
+    'an email address opens no tab' => ['email', []],
+]);
 
 it('leaves a strip whose type left the catalogue as it is when it replaces a destination', function (): void {
     $from = Link::factory()->create()->refresh();

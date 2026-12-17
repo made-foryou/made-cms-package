@@ -18,6 +18,9 @@ final class LinksAddress
 {
     public const string PANEL = 'made-cms-afwerken';
 
+    /** The form "Vervang" in the panel of a destination. */
+    public const string REPLACE = 'made-cms-vervang';
+
     /** How many destinations or pages the screen shows at a time. */
     public const int ROUND = 50;
 
@@ -51,6 +54,14 @@ final class LinksAddress
     public static function destination(?int $link = null, ?LinkFilter $filter = null, int $shown = self::ROUND): string
     {
         return self::url(new LinkSearch(filter: $filter, linkId: $link), $shown).($link === null ? '' : '#'.self::PANEL);
+    }
+
+    /**
+     * The screen at the form "Vervang" of a destination.
+     */
+    public static function replacing(int $link, ?LinkFilter $filter = null, int $shown = self::ROUND): string
+    {
+        return self::url(new LinkSearch(filter: $filter, linkId: $link), $shown).'#'.self::REPLACE;
     }
 
     /**
@@ -103,6 +114,14 @@ final class LinksAddress
     public static function check(int $link): string
     {
         return self::route('links.check', ['link' => $link]);
+    }
+
+    /**
+     * Where "Vervang" sends every place of a destination to another.
+     */
+    public static function replace(int $link): string
+    {
+        return self::route('links.replace', ['link' => $link]);
     }
 
     /**

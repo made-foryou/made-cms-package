@@ -18,6 +18,7 @@ use Made\CmsPackage\Content\Enums\LinkFilter;
 use Made\CmsPackage\Content\Enums\LinkKind;
 use Made\CmsPackage\Content\Enums\LinkScope;
 use Made\CmsPackage\Content\Enums\LinkView;
+use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\LinkUsage;
 use Made\CmsPackage\Content\Strips\Emphasis;
@@ -31,7 +32,8 @@ final class OpenLinksOverview
      * pages: the destinations a page outside the bin links to, in its draft or its published version, the counts of the
      * filters, and what is open.
      *
-     * By destination the panel opens the one asked for, also one no place has any more, else the first of the list.
+     * By destination the panel opens the one asked for, also one no place has any more, else the first of the list,
+     * with the published pages its places can go to instead.
      * Without a filter the screen shows the one that holds that destination, else what is broken, else the links to
      * other sites, else all. By page it lists every page of the site with its links, and opens only the page asked for.
      * A filter that holds nothing, or that hides the open page, gives way.
@@ -188,6 +190,10 @@ final class OpenLinksOverview
             $link,
             ListLinkPlaces::run(LinkUsage::query()->ofLink($stored)->outsideBin()->orderBy('id')->get()),
             ListIncomingRedirects::run($stored),
+            $link->pages === 0 ? [] : array_values(array_filter(
+                ListPages::run()->flatten(),
+                static fn (PageNode $page): bool => $page->status === PageStatus::Published && $page->path !== null,
+            )),
         );
     }
 

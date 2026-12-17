@@ -9,7 +9,9 @@ use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\StartLinkCheck;
 use Made\CmsPackage\Content\Enums\LinkCheckStatus;
+use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Content\Models\Redirect;
 
 beforeEach(function (): void {
     useStripTypes();
@@ -116,6 +118,60 @@ it('starts no second round while one runs, and says so', function (): void {
     Http::assertNothingSent();
 });
 
+it('replaces a destination by a page at once and opens the panel of that page with what moved', function (): void {
+    $contact = Page::factory()->published()->at('/contact')->create();
+
+    $location = (string) $this->post('made-cms/links/'.$this->link->id.'/replace', ['to_kind' => 'page', 'page' => (string) $contact->id, 'filter' => 'external', 'shown' => '100'])
+        ->headers->get('Location');
+    $to = Link::query()->where('page_id', $contact->id)->sole();
+
+    expect($location)->toEndWith('/made-cms/links?link='.$to->id.'&shown=100#made-cms-afwerken')
+        ->and($this->page->refresh()->strips[0]['values']['actie']['link'])->toBe(['link' => $to->id])
+        ->and(linksAfter($location))->toContain('Vervangen: de link op 1 pagina gaat nu hierheen.');
+});
+
+it('reads what is typed as an address: a path, an address elsewhere, an email address or a phone number', function (string $typed, array $expected): void {
+    Http::fake(['*' => Http::response()]);
+
+    $this->post('made-cms/links/'.$this->link->id.'/replace', ['to_kind' => 'address', 'address' => $typed])->assertRedirect();
+
+    expect(Link::query()->findOrFail($this->page->refresh()->strips[0]['values']['actie']['link']['link']))->toMatchArray($expected);
+})->with([
+    'a path without its slash' => ['contact', ['kind' => 'address', 'url' => '/contact']],
+    'an address elsewhere' => [' https://example.org/nieuw ', ['kind' => 'address', 'url' => 'https://example.org/nieuw']],
+    'an email address' => ['Info@Example.org', ['kind' => 'email', 'email' => 'info@example.org']],
+    'a phone number' => ['010 123 45 67', ['kind' => 'phone', 'phone' => '0101234567']],
+    'an international phone number' => ['+31 10 1234567', ['kind' => 'phone', 'phone' => '+31101234567']],
+]);
+
+it('names the redirects that stay at the old destination', function (): void {
+    Redirect::factory()->at('/club')->create(['link_id' => $this->link->id]);
+
+    $location = (string) $this->post('made-cms/links/'.$this->link->id.'/replace', ['to_kind' => 'address', 'address' => 'info@example.org'])->headers->get('Location');
+
+    expect(linksAfter($location))->toContain('De redirect van /club stuurt nog naar de oude bestemming: hierheen kan hij niet.');
+});
+
+it('goes back to the open form with the reason when it is refused, and changes nothing', function (array $input, string $field, string $said): void {
+    $draft = Page::factory()->at('/concept')->create();
+    $input = array_map(static fn (string $value): string => str_replace('{draft}', (string) $draft->id, $value), $input);
+
+    $this->post('made-cms/links/'.$this->link->id.'/replace', [...$input, 'filter' => 'external'])
+        ->assertRedirect('/made-cms/links?filter=external&link='.$this->link->id.'#made-cms-vervang')
+        ->assertSessionHasErrors([$field => $said]);
+
+    expect($this->page->refresh()->strips[0]['values']['actie']['link'])->toBe(['link' => $this->link->id])
+        ->and((string) $this->get('/made-cms/links?filter=external&link='.$this->link->id)->getContent())
+        ->toMatch('~<details class="bevestig linkvervang" id="made-cms-vervang"\s+open\s*>~')
+        ->toContain(e($said));
+})->with([
+    'a page never published' => [['to_kind' => 'page', 'page' => '{draft}'], 'to', 'Daar komen bezoekers nog niet: het is nog niet gepubliceerd.'],
+    'the same address' => [['to_kind' => 'address', 'address' => 'https://example.org/club'], 'to', 'Dat is de bestemming die er al staat.'],
+    'an anchor alone' => [['to_kind' => 'address', 'address' => '#boven'], 'to', 'Een anker alleen kan niet: zet het pad van de pagina ervoor, zoals /lid-worden#contributie.'],
+    'no address' => [['to_kind' => 'address', 'address' => ''], 'address', 'Geef een adres, zoals /contact of https://…'],
+    'no page' => [['to_kind' => 'page', 'page' => 'x'], 'page', 'Kies een pagina.'],
+]);
+
 it('keeps every action for who opens Links', function (string $method, string $path): void {
     $path = str_replace('{link}', (string) $this->link->id, $path);
 
@@ -129,9 +185,11 @@ it('keeps every action for who opens Links', function (string $method, string $p
     ['PUT', 'made-cms/links/{link}'],
     ['POST', 'made-cms/links/{link}/check'],
     ['POST', 'made-cms/links/check'],
+    ['POST', 'made-cms/links/{link}/replace'],
 ]);
 
 it('knows no destination that is gone', function (): void {
     $this->put('made-cms/links/999999', [])->assertNotFound();
     $this->post('made-cms/links/999999/check')->assertNotFound();
+    $this->post('made-cms/links/999999/replace', ['to_kind' => 'address', 'address' => '/contact'])->assertNotFound();
 });

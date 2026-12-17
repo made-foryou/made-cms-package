@@ -15,6 +15,7 @@ use Made\CmsPackage\Content\Data\LinkPanel;
 use Made\CmsPackage\Content\Data\LinkSearch;
 use Made\CmsPackage\Content\Data\LinksOverview;
 use Made\CmsPackage\Content\Data\ListedLink;
+use Made\CmsPackage\Content\Data\PageNode;
 use Made\CmsPackage\Content\Enums\LinkFilter;
 use Made\CmsPackage\Content\Enums\LinkKind;
 use Made\CmsPackage\Content\Enums\LinkRel;
@@ -30,6 +31,7 @@ use Made\CmsPackage\Http\Cms\Menu;
 use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Cms\PageScreen;
 use Made\CmsPackage\Http\Cms\PlaceNote;
+use Made\CmsPackage\Http\Cms\RedirectForm;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Cms\Words;
 use Made\CmsPackage\Support\Locale;
@@ -273,11 +275,43 @@ final class LinksResponse
                 'submit' => self::choice('panel.save', $link->pages),
                 'own' => $own === 0 ? null : self::choice('panel.own_note', $own),
             ],
+            'replace' => $link->pages === 0 ? null : self::replace($panel, $search, $shown),
             'program' => match ($link->kind) {
                 LinkKind::Email => (string) __('made-cms-package::cms.edit.link_target.line.email', [], Locale::launcher()),
                 LinkKind::Phone => (string) __('made-cms-package::cms.edit.link_target.line.phone', [], Locale::launcher()),
                 default => null,
             },
+        ];
+    }
+
+    /**
+     * "Vervang" (design 9.4): a page of the site or an address, as "Naar" of a redirect, open while the destination is
+     * broken. What the destination is now stands in the field, so a typo is fixed where it was made.
+     *
+     * @return array<string, mixed>
+     */
+    private static function replace(LinkPanel $panel, LinkSearch $search, int $shown): array
+    {
+        $link = $panel->link;
+
+        return [
+            'url' => LinksAddress::replace($link->id),
+            'anchor' => LinksAddress::REPLACE,
+            'fields' => LinksAddress::query($search, $shown),
+            'open' => $link->standing->isBroken(),
+            'toKind' => $link->kind === LinkKind::Page ? RedirectForm::PAGE : RedirectForm::ADDRESS,
+            'address' => match ($link->kind) {
+                LinkKind::Address => (string) $link->url,
+                LinkKind::Email => (string) $link->email,
+                LinkKind::Phone => (string) $link->phone,
+                default => '',
+            },
+            'destinations' => array_map(static fn (PageNode $page): array => [
+                'id' => $page->id,
+                'label' => self::text('replace.page_choice', ['title' => Emphasis::plain($page->title), 'path' => $page->path->value ?? '']),
+            ], $panel->destinations),
+            'submit' => self::choice('replace.submit', $link->pages),
+            'note' => trim(self::text('replace.note').' '.($panel->redirects === [] ? '' : self::text('replace.note_redirects'))),
         ];
     }
 
@@ -440,6 +474,9 @@ final class LinksResponse
             'vague' => self::vague($each->place, $link),
             'editUrl' => self::edit($each->place, $screens),
             'editLabel' => self::text('pages.edit_label', ['text' => $text ?? self::text('pages.no_text')]),
+            // A broken link is mended for every page at once, in the panel of its destination.
+            'replaceUrl' => $link->standing->isBroken() ? LinksAddress::replacing($link->id, LinkFilter::Broken) : null,
+            'replaceLabel' => self::text('pages.replace_label', ['text' => $text ?? self::text('pages.no_text')]),
         ];
     }
 

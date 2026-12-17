@@ -47,7 +47,9 @@
                                         <span class="pil">{{ $link['scope'] }}</span>
                                         @include('made-cms-package-launcher::cms.links.partials.chips', ['chips' => $link['chips']])
                                     </span>
-                                    @if ($link['editUrl'] !== null)
+                                    @if ($link['replaceUrl'] !== null)
+                                        <a class="actie klein" href="{{ $link['replaceUrl'] }}" aria-label="{{ $link['replaceLabel'] }}">{{ $t('links.screen.pages.replace') }}</a>
+                                    @elseif ($link['editUrl'] !== null)
                                         <a class="actie klein" href="{{ $link['editUrl'] }}" aria-label="{{ $link['editLabel'] }}">{{ $t('links.screen.pages.edit') }}</a>
                                     @endif
                                 </li>

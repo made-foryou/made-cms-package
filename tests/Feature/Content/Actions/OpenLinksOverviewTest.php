@@ -13,6 +13,7 @@ use Made\CmsPackage\Content\Data\LinkSearch;
 use Made\CmsPackage\Content\Data\LinksOverview;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Data\ListedLink;
+use Made\CmsPackage\Content\Data\PageNode;
 use Made\CmsPackage\Content\Enums\LinkCheckStatus;
 use Made\CmsPackage\Content\Enums\LinkFilter;
 use Made\CmsPackage\Content\Enums\LinkKind;
@@ -186,6 +187,18 @@ it('names the redirects that send their visitors to the open destination', funct
 
     expect($redirects)->toHaveCount(1)
         ->and($redirects[0]->from->value)->toBe('/inschrijven');
+});
+
+it('offers the published pages with an address to replace the open destination by, while it stands on a page', function (): void {
+    Page::factory()->published()->at('/')->create(['title' => 'Home']);
+    Page::factory()->at('/concept')->create(['title' => 'Concept']);
+    Page::factory()->published()->at('/contact')->create(['title' => 'Contact', 'position' => 1]);
+    $link = address('https://example.org/club');
+    pageLinking('Teams', [heroTo($link, 'a')]);
+    $alone = address('https://example.org/alleen');
+
+    expect(array_map(static fn (PageNode $page): string => $page->title, openLinks(link: $link->id)->panel->destinations ?? []))->toBe(['Home', 'Contact'])
+        ->and(openLinks(link: $alone->id)->panel?->destinations)->toBe([]);
 });
 
 it('lists every page in the order of the menu with its links, articles under their overview', function (): void {

@@ -12,6 +12,9 @@ paths:
   - "src/Content/Strips/RichText*"
   - "resources/launcher/link-picker.js"
   - "lang/*/links.php"
+  - "src/Http/**/Links*"
+  - "src/Http/Cms/LinkWords.php"
+  - "resources/launcher/cms/links/**"
 ---
 # Links
 
@@ -24,3 +27,5 @@ Rules for link destinations, where links are used and the check of the links of 
 - `LinkStanding::of()` is the one rule whether a visitor reaches a destination (`isBroken()`), `LinkScope::of()` where it takes a visitor. Only `RecordLinkCheck` writes what a check found (an address on another site breaks after `FAILURES_TO_BREAK` failures in a row). `CheckLinks` is the nightly round (`made-cms:links:check`, in the command, no queue) through `Support\HttpProbe`, never `localhost` or a private network unless it is the site itself (its host on the port of `app.url`, or on 80 or 443 when the site runs on one of those). `HttpProbe` looks up every host (`Support\HostAddresses`, which a test swaps with `resolveUsing()`), refuses a step when one of its addresses is not public, pins the connection to those addresses (`CURLOPT_RESOLVE`) and follows redirects itself; never let Guzzle or curl follow one.
 - The picker of a link is one `dialog[data-link-picker]` in the edit shell (`link-picker.js`): the panel opens it with `made-cms:choose-link` and asks it with `made-cms:describe-link` what to say on the button of a link, so one script talks to the server. What a destination is, its default, its check and its other places comes only from `DescribeLinkTarget` (`pages.links.target`), the articles from `ListArticleChoices`, the documents from the list of Media (`media.files`, `kinds[]=document`). Its upload field is the one of Media (`UploadField::file()`), finished before the picker closes. It hands back `new_tab` and `rel` only where they differ from that default, and `ResolveLinks` decides that again.
 - `ReplaceLinkDestination` is the one way to send every place of one or more destinations to another (both versions of every page, in the bin too, and the redirects to them), without publishing; removing a page sends its links and the links to its strips in one round (`LinkBuilder::leadingTo()`). What points at a page is `ListPageReferences`, at several destinations `ListLinkReferences`, the links of a page `DescribePageLinks`.
+- The places of a destination or a page come only from `ListLinkPlaces` (both versions, a place once, never a page in the bin), also for the picker. A place differs only when it really opens another way than its destination; what it stored stays, also while the default happens to be the same. `CheckLinkTextVague` is the one rule for a text that says nothing.
+- The screen Links reads all at once with `OpenLinksOverview` in a fixed number of queries; its address is `LinksAddress`, what a destination is called `LinkWords` (the picker says the same), the version of a place `PlaceNote` (as Media). `UpdateLinkDefaults` writes only the destination, never a page. A round over every address runs only between `StartLinkCheck::claim()` and `release()`, from the screen after the answer and from the command.

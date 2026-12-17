@@ -53,6 +53,14 @@
     background: var(--made-oppervlak-verhoogd);
 }
 
+/* Notices */
+
+/* In the dark the border colour is the colour of the cards, so a notice in a card takes a veil of the light text as its
+   line, or it would not show; an amber or red notice keeps its colour. */
+.melding {
+    border-color: rgba(243, 241, 232, .16);
+}
+
 /* The catalogue of the opbouw */
 
 /* A light veil on the dark card while a picture loads; the screenshot itself stays as the site shows it (22.2). */
@@ -172,4 +180,22 @@
 .nieuwpil:hover,
 .nieuwpil[aria-expanded="true"] {
     background: var(--made-krijt);
+}
+
+/* Links */
+
+/* In the dark the border colour is the colour of the cards, so the lines between the places and around the options take
+   a veil of the light text, or they would not show. */
+.linkplek,
+.paginalink,
+.linkopties-voet {
+    border-color: rgba(243, 241, 232, .12);
+}
+
+.linkoptie {
+    border-color: rgba(243, 241, 232, .2);
+}
+
+.linkoptie:hover {
+    border-color: var(--made-rand-sterk);
 }

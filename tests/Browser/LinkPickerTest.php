@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Storage;
+use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\LinkUsage;
@@ -227,6 +228,39 @@ it('shows where an address stands already and keeps a choice that differs from t
 
     expect($shell->script(waitUntil(savedAsDraft())))->toBeTrue()
         ->and(draftOf($this->page, 'cards')['values']['kaarten'][0]['link'] ?? null)->toBe(['link' => $link['link'], 'rel' => ['nofollow']]);
+
+    $shell->assertNoJavaScriptErrors();
+});
+
+it('leads to the destination in Links beside a half-made choice, and to its default only while the place follows it', function (): void {
+    $this->actingAs(Editor::factory()->withRoles(Role::SeoSpecialist)->create(), 'made-cms');
+    $link = linkTo('https://www.example.org/standen');
+    $competition = Page::factory()->published()->atPosition(3)->at('/competitie')->create(['title' => 'Competitie']);
+    LinkUsage::factory()->create(['link_id' => $link['link'], 'page_id' => $competition->id, 'strip_id' => 's1', 'text' => 'Standen bij de bond']);
+
+    $shell = openFirstCard($this->page);
+
+    $shell->click('[data-path="kaarten.0.link"] .linkknop')
+        ->click('[data-link-picker] [data-kind="address"]')
+        ->type('[data-slot="link-picker-url"]', 'https://www.example.org/standen');
+
+    $hidden = "() => ['links', 'links-default'].map((slot) => document.querySelector(`[data-slot=\"link-picker-\${slot}\"]`).hidden)";
+
+    expect($shell->script(waitUntil("! document.querySelector('[data-slot=\"link-picker-links\"]').hidden")))->toBeTrue()
+        ->and($shell->script($hidden))->toBe([false, false])
+        ->and($shell->script("() => document.querySelector('[data-slot=\"link-picker-links\"]').getAttribute('href')"))->toContain('link='.$link['link'])
+        ->and($shell->script("() => document.querySelector('[data-slot=\"link-picker-links\"]').target"))->toBe('_blank');
+
+    $shell->click('[data-switch="nofollow"]');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-links-default\"]').hidden")))->toBeTrue()
+        ->and($shell->script($hidden))->toBe([false, true]);
+
+    // An address the site does not link to yet has nothing to show in Links.
+    $shell->clear('[data-slot="link-picker-url"]')->type('[data-slot="link-picker-url"]', 'https://www.example.org/nieuw');
+
+    expect($shell->script(waitUntil("document.querySelector('[data-slot=\"link-picker-links\"]').hidden")))->toBeTrue()
+        ->and($shell->script($hidden))->toBe([true, true]);
 
     $shell->assertNoJavaScriptErrors();
 });

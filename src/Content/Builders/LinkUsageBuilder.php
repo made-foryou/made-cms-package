@@ -18,9 +18,9 @@ final class LinkUsageBuilder extends Builder
     /**
      * The places on a page, in both its versions, also when the page is deleted.
      */
-    public function onPage(Page $page): self
+    public function onPage(Page|int $page): self
     {
-        return $this->where('page_id', $page->id);
+        return $this->where('page_id', $page instanceof Page ? $page->id : $page);
     }
 
     /**
@@ -29,6 +29,29 @@ final class LinkUsageBuilder extends Builder
     public function ofLink(Link $link, Link ...$others): self
     {
         return $this->whereIn('link_id', array_map(static fn (Link $each): int => $each->id, [$link, ...$others]));
+    }
+
+    /**
+     * The places on a page outside the bin, in either version: the ones an editor can still see.
+     */
+    public function outsideBin(): self
+    {
+        return $this->whereIn('page_id', Page::query()->select('id'));
+    }
+
+    /**
+     * The places these rows hold with their destination, one in the draft and in the published version once; a place
+     * that links elsewhere in each version counts for both destinations.
+     *
+     * @return list<array{link: int, page: int}>
+     */
+    public function placesPerDestination(): array
+    {
+        $rows = $this->clone()->select(['link_id', 'page_id', 'strip_id', 'field'])->distinct()
+            ->orderBy('page_id')->orderBy('link_id')->orderBy('strip_id')->orderBy('field')
+            ->get();
+
+        return array_values($rows->map(static fn (LinkUsage $usage): array => ['link' => $usage->link_id, 'page' => $usage->page_id])->all());
     }
 
     /**

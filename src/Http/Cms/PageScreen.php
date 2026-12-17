@@ -26,7 +26,15 @@ final class PageScreen
 
     public static function of(Page $page): Screen
     {
-        return $page->collection === null ? Screen::Pages : Screen::News;
+        return self::ofCollection($page->collection);
+    }
+
+    /**
+     * The same for a page of which only the collection is known; null for a page of the tree.
+     */
+    public static function ofCollection(?string $collection): Screen
+    {
+        return $collection === null ? Screen::Pages : Screen::News;
     }
 
     /**

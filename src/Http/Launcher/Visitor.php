@@ -65,7 +65,16 @@ final class Visitor
      */
     public static function choosesHeadingLevels(Request $request): bool
     {
-        return CheckScreenAccess::run(new ScreenVisit(editor: self::editor($request), screen: Screen::MetaTags));
+        return self::opens($request, Screen::MetaTags);
+    }
+
+    /**
+     * Whether the logged-in editor opens a screen, for a link to it on another one; the route of the screen decides
+     * for itself (EnsureScreenAccess).
+     */
+    public static function opens(Request $request, Screen $screen): bool
+    {
+        return CheckScreenAccess::run(new ScreenVisit(editor: self::editor($request), screen: $screen));
     }
 
     /**

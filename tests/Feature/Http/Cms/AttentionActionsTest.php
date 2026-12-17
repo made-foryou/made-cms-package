@@ -65,7 +65,7 @@ it('points a broken link at Links for an editor who opens it, else at its strip 
     $page = Page::factory()->create();
     $item = attentionItem(AttentionReason::BrokenLink, ['count' => 1, 'target' => '/competitie-2024', 'problem' => 'not_found', 'strip' => 'c']);
 
-    expect(AttentionActions::url($item, $page, [Screen::Pages, Screen::Links]))->toBe('/made-cms/links')
+    expect(AttentionActions::url($item, $page, [Screen::Pages, Screen::Links]))->toBe('/made-cms/links?view=pages&page='.$page->id.'#made-cms-pagina-'.$page->id)
         ->and(AttentionActions::url($item, $page, [Screen::Pages]))->toBe('/made-cms/pages/'.$page->id.'/edit?strip=c');
 });
 
@@ -122,7 +122,7 @@ it('points a broken link of an article at Links, else at its strip for an editor
     $article = Page::factory()->article(newsOverview())->create();
     $item = attentionItem(AttentionReason::BrokenLink, ['count' => 1, 'target' => '/competitie-2024', 'problem' => 'not_found', 'strip' => 'c']);
 
-    expect(AttentionActions::url($item, $article, [Screen::Pages, Screen::Links]))->toBe('/made-cms/links')
+    expect(AttentionActions::url($item, $article, [Screen::Pages, Screen::Links]))->toBe('/made-cms/links?view=pages&page='.$article->id.'#made-cms-pagina-'.$article->id)
         ->and(AttentionActions::url($item, $article, [Screen::News]))->toBe('/made-cms/pages/'.$article->id.'/edit?strip=c')
         ->and(AttentionActions::url($item, $article, [Screen::Pages]))->toBeNull();
 });

@@ -152,6 +152,24 @@ it('shows a card that its address points to below the header', function (): void
         ->and($shell->script("() => Math.round(document.getElementById('made-cms-share').getBoundingClientRect().top)"))->toBeGreaterThanOrEqual($place['headerBottom']);
 });
 
+it('lands on a card that its address points to below the header, as high as the card that stays in view, without help', function (): void {
+    menuEditor(Role::ContentManager);
+    $page = Page::factory()->published()->at('/teams')->create(['title' => 'Teams', 'slug' => 'teams']);
+
+    // visit() drops a fragment, so the screen leads itself to the address with one, as a link or a redirect does.
+    $shell = visit('/made-cms/pages/'.$page->id);
+    $shell->script("() => location.assign('/made-cms/pages/{$page->id}?again=1#made-cms-share')");
+
+    // The browser jumps to the card before the height of the header is known and while the screen slides in.
+    expect($shell->script(waitUntil("location.search === '?again=1'")))->toBeTrue()
+        ->and($shell->script(waitUntil(
+            "document.querySelector('.inhoud').getAnimations().length === 0 && window.scrollY > 0"
+            ." && Math.round(document.getElementById('made-cms-share').getBoundingClientRect().top) === Math.round(document.querySelector('.kopbalk').getBoundingClientRect().bottom) + 24",
+        )))->toBeTrue();
+
+    $shell->assertNoJavaScriptErrors();
+});
+
 it('lets the header scroll away on a phone, where it would take too much of the screen', function (): void {
     menuEditor(Role::ContentManager);
     Page::factory()->published()->inMenu(false)->count(20)->sequence(fn ($sequence): array => [

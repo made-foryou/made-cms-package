@@ -30,6 +30,7 @@ use Made\CmsPackage\Content\Actions\CombinePageScans;
 use Made\CmsPackage\Content\Actions\RecognisePage;
 use Made\CmsPackage\Content\Actions\ResolveLink;
 use Made\CmsPackage\Content\Actions\ResolveLinks;
+use Made\CmsPackage\Content\Actions\SyncLinkUsage;
 use Made\CmsPackage\Content\Collections\Collection;
 use Made\CmsPackage\Content\Collections\Collections;
 use Made\CmsPackage\Content\Data\GeneratedStripTypes;
@@ -42,8 +43,11 @@ use Made\CmsPackage\Content\Data\ScanField;
 use Made\CmsPackage\Content\Data\ScannedPage;
 use Made\CmsPackage\Content\Data\ScanResult;
 use Made\CmsPackage\Content\Data\ScanType;
+use Made\CmsPackage\Content\Enums\LinkCheckStatus;
+use Made\CmsPackage\Content\Enums\LinkProblem;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Enums\ScanDoubt;
+use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\Route as PageRoute;
@@ -794,6 +798,40 @@ function writtenStripTypes(GeneratedStripTypes $result): StripTypes
     }
 
     return StripTypes::discover(config()->string('made-cms-package.strips.path'), config()->string('made-cms-package.strips.namespace'));
+}
+
+/**
+ * A hero with a button to a destination.
+ *
+ * @param  array<string, mixed>  $own  how the link opens here, where it differs
+ * @return array<string, mixed>
+ */
+function heroTo(Link $link, string $id, string $text = 'Lid worden', array $own = []): array
+{
+    return storedStrip('hero', ['kop' => 'Speel mee', 'actie' => ['text' => $text, 'link' => ['link' => $link->id, ...$own]]], id: $id);
+}
+
+/**
+ * An address a link goes to, with what its last check found.
+ */
+function address(string $url, LinkCheckStatus $check = LinkCheckStatus::Works, ?LinkProblem $problem = null): Link
+{
+    return Link::factory()->checked($check, $problem)->create(['url' => $url, 'target_key' => LinkTarget::from(['url' => $url])?->key()]);
+}
+
+/**
+ * A published page with these strips, and the places of its links counted.
+ *
+ * @param  list<array<string, mixed>>  $published
+ * @param  list<array<string, mixed>>|null  $draft
+ */
+function pageLinking(string $title, array $published, ?array $draft = null): Page
+{
+    $factory = Page::factory()->published()->withStrips($published);
+    $page = ($draft === null ? $factory : $factory->withDraft($draft))->create(['title' => $title]);
+    SyncLinkUsage::run($page);
+
+    return $page;
 }
 
 /**

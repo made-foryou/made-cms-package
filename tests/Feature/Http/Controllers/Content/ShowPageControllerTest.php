@@ -655,7 +655,7 @@ describe('the card "Hoe hij ervoor staat"', function (): void {
             ->toContain('<span class="punt-meta">/competitie-2024 bestaat niet meer, in de strook Competitie.</span>')
             ->and($link === null ? ! str_contains($html, 'Bekijk in Links') && ! str_contains($html, 'Bewerk de strook') : str_contains($html, str_replace(':page', (string) $page->id, $link)))->toBeTrue();
     })->with([
-        'the seo specialist' => [Role::SeoSpecialist, '<a class="tekstlink klein" href="/made-cms/links">Bekijk in Links</a>'],
+        'the seo specialist' => [Role::SeoSpecialist, '<a class="tekstlink klein" href="/made-cms/links?view=pages&amp;page=:page#made-cms-pagina-:page">Bekijk in Links</a>'],
         'the owner' => [Role::Owner, '<a class="tekstlink klein" href="/made-cms/pages/:page/edit?strip=c">Bewerk de strook</a>'],
     ]);
 
@@ -1271,7 +1271,9 @@ describe('the card of the links from and to the page', function (): void {
     it('leads to Links only for an editor who opens it', function (Role $role, bool $linked): void {
         $this->actingAs(Editor::factory()->withRoles($role)->create(), 'made-cms');
 
-        expect(str_contains(pageScreen(teamsWithLinks()), '<a class="tekstlink klein" href="/made-cms/links">Bekijk in Links <span aria-hidden="true">→</span></a>'))->toBe($linked);
+        $page = teamsWithLinks();
+
+        expect(str_contains(pageScreen($page), '<a class="tekstlink klein" href="/made-cms/links?view=pages&amp;page='.$page->id.'#made-cms-pagina-'.$page->id.'">Bekijk in Links <span aria-hidden="true">→</span></a>'))->toBe($linked);
     })->with([
         'the seo specialist' => [Role::SeoSpecialist, true],
         'the admin' => [Role::Admin, true],

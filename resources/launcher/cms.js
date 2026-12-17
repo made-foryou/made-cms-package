@@ -115,10 +115,42 @@ if (button && menu) {
  */
 const header = document.querySelector('.kopbalk');
 
-if (header) {
+const headerMeasured = new Promise((measured) => {
+    if (!header) {
+        measured();
+
+        return;
+    }
+
     new ResizeObserver(([entry]) => {
         root.style.setProperty('--kopbalk-hoogte', `${entry.borderBoxSize[0].blockSize}px`);
+        measured();
     }).observe(header);
+});
+
+/*
+ * An address with a fragment (a card after saving, the open page in Links) shows its target right under the header.
+ * The browser jumps to it before the height of the header is known and while the screen still slides in, so the
+ * target would end under the header: once both are done, it goes there once more. Not when the editor scrolled in the
+ * meantime, and not after a reload or going back, where the browser puts the page back where the editor left it.
+ */
+const fragment = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+
+if (fragment && performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
+    let scrolledByEditor = false;
+    const editorScrolls = () => {
+        scrolledByEditor = true;
+    };
+
+    ['wheel', 'touchstart', 'keydown'].forEach((type) => window.addEventListener(type, editorScrolls, { once: true, passive: true }));
+
+    const slides = document.querySelector('.inhoud')?.getAnimations().map((animation) => animation.finished) ?? [];
+
+    Promise.allSettled([headerMeasured, ...slides]).then(() => {
+        if (!scrolledByEditor) {
+            fragment.scrollIntoView({ block: 'start' });
+        }
+    });
 }
 
 /*

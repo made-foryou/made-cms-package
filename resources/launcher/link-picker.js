@@ -139,6 +139,8 @@ function picker(dialog) {
         elsewhereTitle: slot('elsewhere-title'),
         places: slot('places'),
         more: slot('more'),
+        links: slot('links'),
+        linksDefault: slot('links-default'),
         place: slot('place'),
         chip: slot('chip'),
         options: [...dialog.querySelectorAll('[data-option]')],
@@ -496,6 +498,16 @@ function picker(dialog) {
         return option === 'new_tab' ? described?.defaults?.new_tab === true : (described?.defaults?.rel ?? []).includes(option);
     }
 
+    function leadTo(link, url) {
+        link.hidden = ! url;
+
+        if (url) {
+            link.href = url;
+        } else {
+            link.removeAttribute('href');
+        }
+    }
+
     function draw() {
         ui.kinds.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.kind === kind)));
         ui.parts.forEach((part) => {
@@ -539,6 +551,10 @@ function picker(dialog) {
         }));
         ui.more.textContent = elsewhere?.more ?? '';
         ui.more.hidden = ! elsewhere?.more;
+
+        // The panel of the destination in Links; the default is changed there only where this place follows it.
+        leadTo(ui.links, elsewhere === null ? null : described.links_url);
+        leadTo(ui.linksDefault, described?.differs ? null : described?.links_url);
 
         drawStrips();
         showIcon(ui.icon, described ? described.icon ?? described.kind : 'none');

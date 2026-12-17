@@ -39,7 +39,7 @@ it('gives a destination that is not there yet the default of its kind and stores
     $mail = DescribeLinkTarget::run(linkTarget(['email' => 'info@site.example']));
     $page = DescribeLinkTarget::run(LinkTarget::page(Page::factory()->published()->create()->id));
 
-    expect($elsewhere->exists)->toBeFalse()
+    expect($elsewhere->linkId)->toBeNull()
         ->and($elsewhere->defaults->newTab)->toBeTrue()
         ->and($elsewhere->defaults->rel)->toBe([])
         ->and($elsewhere->standing)->toBe(LinkStanding::Unchecked)
@@ -58,7 +58,7 @@ it('gives a destination that is there its own default and what its check found',
 
     $description = DescribeLinkTarget::run(linkTarget(['url' => 'https://elsewhere.example/agenda']));
 
-    expect($description->exists)->toBeTrue()
+    expect($description->linkId)->not->toBeNull()
         ->and($description->defaults->newTab)->toBeFalse()
         ->and($description->defaults->rel)->toBe([LinkRel::Sponsored])
         ->and($description->standing)->toBe(LinkStanding::Works)
@@ -237,7 +237,7 @@ describe('a document', function (): void {
 
         expect($described->file)->toEqual(new LinkTargetFile(id: $file->id, name: 'reglement', extension: 'pdf', size: 140_000, folder: 'Documenten'))
             ->and($described->href)->toBe("https://site.example/made-cms/file/{$file->ulid}/reglement")
-            ->and($described->exists)->toBeFalse()
+            ->and($described->linkId)->toBeNull()
             ->and($described->defaults->newTab)->toBeTrue()
             ->and($described->standing)->toBe(LinkStanding::Works)
             ->and($described->page)->toBeNull();

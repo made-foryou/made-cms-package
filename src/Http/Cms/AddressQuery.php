@@ -64,6 +64,20 @@ final class AddressQuery
     }
 
     /**
+     * How many rows a list in rounds shows (`shown`): a whole number of rounds, at most $most; anything else is one
+     * round.
+     *
+     * @param  array<array-key, mixed>  $query
+     */
+    public static function shown(array $query, int $round, int $most): int
+    {
+        $shown = $query['shown'] ?? null;
+        $number = is_string($shown) && preg_match('/^[1-9][0-9]{0,5}$/', $shown) === 1 ? (int) $shown : 0;
+
+        return $number >= $round && $number <= $most && $number % $round === 0 ? $number : $round;
+    }
+
+    /**
      * The question of a card whose new name another one has, on the screens Tags and Categorieën
      * (`?merge={id}&into={other}&name={typed}`): the one that would go, the name typed and the one that has it. No
      * question without a name, or into itself.

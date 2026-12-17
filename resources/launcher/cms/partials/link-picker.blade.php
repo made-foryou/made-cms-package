@@ -5,7 +5,8 @@
     top or a strip) and the block "Voor deze plek", at the foot the choice. What a destination is (its title, its default, the check, the other places) comes from the server
     (urls.link_target); the articles too (urls.link_articles), only on a site with a collection, and the documents from
     the list of Media (urls.media_files). A document can be uploaded here too, with the one upload field, when the
-    library takes documents. Its slots are named link-picker-*, so the side panel, which takes the first slot of a name
+    library takes documents. For an editor who opens Links a stored destination has its panel there, in a tab of its
+    own so the edit goes on here (links_url). Its slots are named link-picker-*, so the side panel, which takes the first slot of a name
     in the shell, never finds them.
 --}}
 @php($p = fn (string $key, array $replace = []): string => $t('cms.edit.link_picker.'.$key, $replace))
@@ -124,6 +125,7 @@
                 <span class="veld-label" data-slot="link-picker-elsewhere-title"></span>
                 <ul class="linkkiezer-plekken" data-slot="link-picker-places"></ul>
                 <span class="veld-hint" data-slot="link-picker-more"></span>
+                <a class="tekstlink klein" target="_blank" rel="noopener" data-slot="link-picker-links" hidden>{{ $p('links') }} <span aria-hidden="true">→</span><span class="sr-only"> {{ $p('links_new_tab') }}</span></a>
             </div>
 
             <div class="plekblok" data-slot="link-picker-place" hidden>
@@ -143,6 +145,7 @@
                 <div class="plekblok-voet">
                     <span class="veld-hint" data-slot="link-picker-default-text"></span>
                     <button type="button" class="actie klein" data-slot="link-picker-back" hidden>{{ $p('back') }}</button>
+                    <a class="tekstlink klein" target="_blank" rel="noopener" data-slot="link-picker-links-default" hidden>{{ $p('links_default') }} <span aria-hidden="true">→</span><span class="sr-only"> {{ $p('links_new_tab') }}</span></a>
                 </div>
             </div>
         </div>

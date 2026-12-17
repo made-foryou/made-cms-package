@@ -6,17 +6,12 @@ namespace Made\CmsPackage\Content\Actions;
 
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Content\Data\BrokenLink;
-use Made\CmsPackage\Content\Data\IncomingRedirect;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Data\PageLinkOverview;
-use Made\CmsPackage\Content\Data\PagePath;
-use Made\CmsPackage\Content\Enums\HitOutcome;
 use Made\CmsPackage\Content\Enums\LinkScope;
 use Made\CmsPackage\Content\Enums\LinkStanding;
-use Made\CmsPackage\Content\Models\AddressHit;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Page;
-use Made\CmsPackage\Content\Models\Redirect;
 
 final class DescribePageLinks
 {
@@ -54,48 +49,15 @@ final class DescribePageLinks
             }
         }
 
+        $destination = Link::query()->withKey(LinkTarget::page($page->id)->key())->first();
+
         return new PageLinkOverview(
             $site,
             $elsewhere,
             array_values(array_unique(array_filter($domains))),
             $broken,
             $first,
-            $this->redirects($page),
+            $destination === null ? [] : ListIncomingRedirects::run($destination),
         );
-    }
-
-    /**
-     * @return list<IncomingRedirect>
-     */
-    private function redirects(Page $page): array
-    {
-        $destination = Link::query()->withKey(LinkTarget::page($page->id)->key())->first();
-
-        if ($destination === null) {
-            return [];
-        }
-
-        $paths = [];
-
-        foreach (Redirect::query()->pointingAt($destination)->with('route')->get() as $redirect) {
-            if ($redirect->route !== null) {
-                $paths[] = PagePath::fromString($redirect->route->path);
-            }
-        }
-
-        if ($paths === []) {
-            return [];
-        }
-
-        $uses = AddressHit::query()
-            ->outcome(HitOutcome::Redirected)
-            ->since(RateNotFoundPath::since(now()->toImmutable()))
-            ->atPaths($paths)
-            ->hitsPerPath();
-
-        $redirects = array_map(static fn (PagePath $path): IncomingRedirect => new IncomingRedirect($path, $uses[$path->value] ?? 0), $paths);
-        usort($redirects, static fn (IncomingRedirect $a, IncomingRedirect $b): int => [$b->uses, $a->from->value] <=> [$a->uses, $b->from->value]);
-
-        return $redirects;
     }
 }

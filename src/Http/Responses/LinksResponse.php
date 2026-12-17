@@ -49,10 +49,10 @@ final class LinksResponse
     /**
      * @param  list<Screen>  $screens  the screens of the editor, in menu order (ListScreens)
      * @param  int  $shown  how many rows the address asks for; the open one is always among them
-     * @param  string|null  $done  what the last action did with the open destination, said once (LinksRedirect)
+     * @param  array{text: string, tone: string}|null  $done  what the last action did with the open destination, said once with the tone of its dot (LinksRedirect)
      * @param  string|null  $round  that a round over every address started or runs, said once (LinksRedirect)
      */
-    public static function make(Editor $editor, array $screens, LinksOverview $overview, int $shown, ?string $done = null, ?string $round = null): Response
+    public static function make(Editor $editor, array $screens, LinksOverview $overview, int $shown, ?array $done = null, ?string $round = null): Response
     {
         $byPage = $overview->view === LinkView::Pages;
         $ids = $byPage
@@ -84,7 +84,8 @@ final class LinksResponse
             'internal' => self::internal($overview),
             'panel' => $overview->panel === null ? null : self::panel($overview->panel, $search, $shown, $screens),
             'anchor' => LinksAddress::PANEL,
-            'done' => $done,
+            'done' => $done['text'] ?? null,
+            'doneTone' => $done['tone'] ?? null,
         ]);
     }
 

@@ -76,6 +76,24 @@ it('calls a link broken after the second failure in a row', function (): void {
         ->and($this->link->refresh()->check_status)->toBe(LinkCheckStatus::Broken);
 });
 
+it('marks what a check found with the colour of how it came out', function (int $answer, int $checks, string $tone): void {
+    Http::fake(['*' => Http::response('', $answer)]);
+
+    $location = '';
+
+    foreach (range(1, $checks) as $check) {
+        $location = (string) $this->post('made-cms/links/'.$this->link->id.'/check')->headers->get('Location');
+    }
+
+    expect((string) $this->get(strtok($location, '#') ?: '')->getContent())
+        ->toMatch('~<span class="bol '.$tone.'" aria-hidden="true"></span>\s*<span class="melding-tekst">Net gecontroleerd~');
+})->with([
+    'an answer' => [200, 1, 'goed'],
+    'a first failure' => [404, 1, 'let'],
+    'a broken link' => [404, 2, 'alarm'],
+    'a site that shuts the check out' => [403, 1, 'let'],
+]);
+
 it('starts a round over every address and goes back to the view it came from', function (): void {
     Http::fake(['*' => Http::response()]);
     $this->link->forceFill(['checked_at' => null, 'check_status' => null])->save();

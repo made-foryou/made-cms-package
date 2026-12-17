@@ -18,7 +18,7 @@ use Made\CmsPackage\Support\Locale;
  */
 final class LinksRedirect
 {
-    /** The flash of what the last action did with a destination, said once in its panel. */
+    /** The flash of what the last action did with a destination, said once in its panel with the tone of its dot. */
     private const string DONE = 'made-cms-package.links_done';
 
     /** The flash of a round that started or runs already, said once above the list. */
@@ -26,24 +26,26 @@ final class LinksRedirect
 
     public static function saved(Link $link, LinkSearch $search, int $shown): RedirectResponse
     {
-        return self::panel($link, $search, $shown, self::text('saved'));
+        return self::panel($link, $search, $shown, self::text('saved'), 'goed');
     }
 
     /**
-     * What the check of one address found: a first failure is said as one, as it does not break the link yet
-     * (RecordLinkCheck).
+     * What the check of one address found, with the dot of how it came out: a first failure is said as one, as it does
+     * not break the link yet (RecordLinkCheck).
      */
     public static function checked(Link $link, LinkSearch $search, int $shown): RedirectResponse
     {
         $reason = (string) __('made-cms-package::links.screen.reasons.'.($link->check_reason->value ?? 'broken'), [], Locale::launcher());
 
-        return self::panel($link, $search, $shown, match (true) {
-            $link->check_status === LinkCheckStatus::Broken => self::text('broken', ['reason' => $reason]),
-            $link->check_failures > 0 => self::text('failing', ['reason' => $reason]),
-            $link->check_status === LinkCheckStatus::Works => self::text('works'),
-            $link->check_status === LinkCheckStatus::CannotCheck => self::text('cannot_check', ['reason' => $reason]),
-            default => self::text('not_checked'),
-        });
+        [$said, $tone] = match (true) {
+            $link->check_status === LinkCheckStatus::Broken => [self::text('broken', ['reason' => $reason]), 'alarm'],
+            $link->check_failures > 0 => [self::text('failing', ['reason' => $reason]), 'let'],
+            $link->check_status === LinkCheckStatus::Works => [self::text('works'), 'goed'],
+            $link->check_status === LinkCheckStatus::CannotCheck => [self::text('cannot_check', ['reason' => $reason]), 'let'],
+            default => [self::text('not_checked'), 'let'],
+        };
+
+        return self::panel($link, $search, $shown, $said, $tone);
     }
 
     /**
@@ -54,9 +56,16 @@ final class LinksRedirect
         return redirect()->to(LinksAddress::url($search, $shown))->with(self::ROUND, self::text($started ? 'started' : 'running'));
     }
 
-    public static function justDone(Request $request): ?string
+    /**
+     * @return array{text: string, tone: string}|null
+     */
+    public static function justDone(Request $request): ?array
     {
-        return self::flashed($request, self::DONE);
+        $done = $request->hasSession() ? $request->session()->get(self::DONE) : null;
+
+        return is_array($done) && is_string($done['text'] ?? null) && is_string($done['tone'] ?? null)
+            ? ['text' => $done['text'], 'tone' => $done['tone']]
+            : null;
     }
 
     public static function roundSaid(Request $request): ?string
@@ -64,9 +73,12 @@ final class LinksRedirect
         return self::flashed($request, self::ROUND);
     }
 
-    private static function panel(Link $link, LinkSearch $search, int $shown, string $done): RedirectResponse
+    /**
+     * @param  string  $tone  the dot before what it says: goed, let or alarm
+     */
+    private static function panel(Link $link, LinkSearch $search, int $shown, string $done, string $tone): RedirectResponse
     {
-        return redirect()->to(LinksAddress::destination($link->id, $search->filter, $shown))->with(self::DONE, $done);
+        return redirect()->to(LinksAddress::destination($link->id, $search->filter, $shown))->with(self::DONE, ['text' => $done, 'tone' => $tone]);
     }
 
     private static function flashed(Request $request, string $key): ?string

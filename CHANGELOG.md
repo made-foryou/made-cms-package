@@ -29,6 +29,11 @@
 - The webmaster opens the screen Links (MADE-212), as Redirects. The attention point "Eén link is gebroken" and "Bekijk in Links" on the screen of a page open that page in Links.
 - `php artisan made-cms:links:check` stops with a message while another round runs (MADE-212): the command and the screen Links share one lock, which lapses after 15 minutes.
 
+### Fixed
+
+- A screen of the CMS that opens at a card, after saving it or from a link, shows that card right below the header, no longer partly behind it (MADE-212): the browser jumped to it before the height of the header was known and while the screen still slid in. After a reload, going back, or when the editor scrolls first, the page stays where it is.
+- A notice inside a card, such as "Opgeslagen" on Redirects, has a visible line around it in the dark theme (MADE-212).
+
 ## [v0.6.0](https://github.com/made-foryou/made-cms-package/releases/tag/v0.6.0) - 2026-12-14
 
 ### Added

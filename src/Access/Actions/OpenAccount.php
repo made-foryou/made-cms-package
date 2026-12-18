@@ -21,12 +21,14 @@ final class OpenAccount
     public function handle(Editor $editor): AccountOverview
     {
         $since = $editor->two_factor_confirmed_at;
+        $hasPassword = $editor->password !== null && $editor->password !== '';
 
         return new AccountOverview(
             name: $editor->name,
             email: $editor->email,
             roles: Role::ordered($editor->roles->all()),
-            hasPassword: $editor->password !== null && $editor->password !== '',
+            hasPassword: $hasPassword,
+            passwordChangedAt: $hasPassword ? $editor->password_changed_at : null,
             twoFactorSince: $since,
             recoveryCodesLeft: $since === null ? 0 : count($editor->two_factor_recovery_codes ?? []),
             recoveryCodes: config()->integer('made-cms-package.two_factor.recovery_codes'),

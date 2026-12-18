@@ -41,6 +41,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Passwords
+    |--------------------------------------------------------------------------
+    |
+    | An editor's own password has at least twelve characters and is not the
+    | name or e-mail address of the editor. With uncompromised on, it may not
+    | be in a known breach either: only the first five characters of its
+    | SHA-1 hash are sent to Have I Been Pwned (api.pwnedpasswords.com).
+    |
+    */
+
+    'passwords' => [
+        'uncompromised' => true,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Login codes
     |--------------------------------------------------------------------------
     |

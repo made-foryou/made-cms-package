@@ -14,7 +14,7 @@
             <p class="veld-fout" role="alert">{{ $message }}</p>
         @enderror
         <div class="velden">
-            @include('made-cms-package-launcher::cms.pages.partials.field', ['name' => 'email', 'inputType' => 'email', 'autocomplete' => 'email', 'label' => $t('account.page.email.new.field'), 'hint' => $t('account.page.email.new.hint'), 'value' => '', 'required' => true, 'attributes' => 'maxlength="255" spellcheck="false" autofocus'])
+            @include('made-cms-package-launcher::cms.pages.partials.field', ['name' => 'email', 'inputType' => 'email', 'autocomplete' => 'email', 'label' => $t('account.page.email.new.field'), 'hint' => $t('account.page.email.new.hint'), 'value' => $dialog['email'], 'required' => true, 'attributes' => 'maxlength="255" spellcheck="false" autofocus'])
         </div>
         <div class="knoppen">
             <button type="submit" class="knop">{{ $t('account.page.email.new.send') }}</button>

@@ -1,6 +1,7 @@
 {{--
     The code from the mail on the new address, step 2 of 2 (design 5.11), while this browser waits for one. Until the
-    code is in, the old address keeps working; cancelling leaves the code to expire.
+    code is in, the old address keeps working; cancelling leaves the code to expire, and a new code starts from the
+    window of the new address again, with the address filled in.
 --}}
 <dialog class="weghaaldialoog accountdialoog" id="made-cms-account-dialoog" aria-labelledby="made-cms-account-dialoog-kop" data-dialog data-close="{{ $dialog['closeUrl'] }}" open>
     <div class="weghaaldialoog-kop">
@@ -16,6 +17,7 @@
         </div>
         <div class="knoppen">
             <button type="submit" class="knop">{{ $t('account.page.email.code.submit') }}</button>
+            <a class="tekstlink" href="{{ $dialog['resendUrl'] }}">{{ $t('account.page.email.code.resend') }}</a>
             <a class="tekstlink" href="{{ $dialog['closeUrl'] }}">{{ $t('account.page.email.cancel') }}</a>
         </div>
     </form>

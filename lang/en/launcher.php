@@ -132,6 +132,27 @@ return [
         ],
         'footer' => 'You are logging in to :site, built by MADE.',
     ],
+    'email_undo' => [
+        'title' => 'Your account at :site',
+        'confirm' => [
+            'heading' => "Wasn't this you?",
+            'intro' => 'Someone changed the e-mail address of your account to :new. The button puts it back to :old. We log out every device and take away your password and two factor; then you log in with a code on your old address.',
+            'submit' => 'Put my account back',
+            'note' => '{1} The button is on this page and not in the e-mail, because mail programs sometimes open links ahead of you. It works for :hours hour and once. Was it you after all? Then close this tab; nothing changes.|[0,*] The button is on this page and not in the e-mail, because mail programs sometimes open links ahead of you. It works for :hours hours and once. Was it you after all? Then close this tab; nothing changes.',
+        ],
+        'done' => [
+            'heading' => 'Your account is back.',
+            'intro' => 'You log in with a code on :old. Every device is logged out. Your password and two factor are gone; you can set them up again on Your account, under your name at the top right.',
+            'note' => "Don't know who did this? Tell the administrator of your site.",
+        ],
+        'expired' => [
+            'heading' => 'This link expired or was used.',
+            'intro' => '{1} A link to put your account back works for :hours hour and once. If it was used, your account is back already and you log in with a code on your old address.|[0,*] A link to put your account back works for :hours hours and once. If it was used, your account is back already and you log in with a code on your old address.',
+            'note' => "Doesn't that work, or is there more going on? Then ask the administrator of your site.",
+        ],
+        'login' => 'Log in with a code',
+        'footer' => 'Your account at :site, built by MADE.',
+    ],
     'page' => [
         'title' => 'Log in to :site',
         'footer' => 'You are logging in to :site, built by MADE. Every site has its own door. No access yet? Ask the administrator for an invitation.',

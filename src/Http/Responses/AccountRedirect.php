@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Http\Responses;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Made\CmsPackage\Access\Data\RecoveryCodes;
+use Made\CmsPackage\Access\Models\EmailChange;
 use Made\CmsPackage\Http\Cms\AccountDialog;
 use Made\CmsPackage\Http\Launcher\Endpoints;
 use Made\CmsPackage\Http\Launcher\Visitor;
@@ -15,7 +16,7 @@ use Made\CmsPackage\Http\Session\EditorSession;
 /**
  * Back to the card of Je account a form came from, or on to one of its windows: the card Naam says once that it is
  * saved, the card Inloggen that the password is. Every window is an address of the page (?venster=), opened in the card
- * Inloggen, so a refusal goes back to the window it came from.
+ * it belongs to (E-mailadres for the address, else Inloggen), so a refusal goes back to the window it came from.
  */
 final class AccountRedirect
 {
@@ -23,9 +24,13 @@ final class AccountRedirect
 
     public const string LOGIN = 'made-cms-inloggen';
 
+    public const string EMAIL = 'made-cms-e-mailadres';
+
     private const string RENAMED = 'made-cms-package.account.renamed';
 
     private const string LOGIN_NOTICE = 'made-cms-package.account.login_notice';
+
+    private const string EMAIL_CHANGED = 'made-cms-package.account.email_changed';
 
     /**
      * What happened to how the editor logs in right before, for the notice in the card Inloggen.
@@ -56,6 +61,14 @@ final class AccountRedirect
     public static function login(bool $absolute = true): string
     {
         return self::account([], $absolute);
+    }
+
+    /**
+     * The card E-mailadres: absolute for a redirect, else as a link in the page.
+     */
+    public static function email(bool $absolute = true): string
+    {
+        return self::account([], $absolute, self::EMAIL);
     }
 
     /**
@@ -132,6 +145,37 @@ final class AccountRedirect
         return redirect()->to(self::window(AccountDialog::RECOVERY_CODES));
     }
 
+    /**
+     * A code is on its way to the new address: its field, in the window of the code.
+     */
+    public static function emailCodeSent(): RedirectResponse
+    {
+        return redirect()->to(self::window(AccountDialog::EMAIL_CODE));
+    }
+
+    /**
+     * The address changed: the window says once what happened, from the new and the old address.
+     */
+    public static function emailChanged(EmailChange $change): RedirectResponse
+    {
+        return redirect()->to(self::window(AccountDialog::EMAIL_DONE))
+            ->with(self::EMAIL_CHANGED, ['email' => $change->email, 'previous' => $change->previous_email]);
+    }
+
+    /**
+     * The new and the old address of a change right before, or null.
+     *
+     * @return array{email: string, previous: string}|null
+     */
+    public static function changedEmail(Request $request): ?array
+    {
+        $changed = $request->hasSession() ? $request->session()->get(self::EMAIL_CHANGED) : null;
+
+        return is_array($changed) && is_string($changed['email'] ?? null) && is_string($changed['previous'] ?? null)
+            ? ['email' => $changed['email'], 'previous' => $changed['previous']]
+            : null;
+    }
+
     public static function twoFactorDisabled(): RedirectResponse
     {
         return redirect()->to(self::login())->with(self::LOGIN_NOTICE, 'two_factor_off');
@@ -160,6 +204,8 @@ final class AccountRedirect
         [$url, $field] = match (true) {
             $request->routeIs('made-cms-package.account.password') => [self::window(AccountDialog::PASSWORD), 'password'],
             $request->routeIs('made-cms-package.account.two-factor') => [self::window(AccountDialog::TWO_FACTOR), 'code'],
+            $request->routeIs('made-cms-package.account.email') => [self::window(AccountDialog::EMAIL), 'email'],
+            $request->routeIs('made-cms-package.account.email.verify') => [self::window(AccountDialog::EMAIL_CODE), 'code'],
             $request->routeIs('made-cms-package.account.confirm.password') => [self::confirm($for), 'password'],
             default => [self::confirm($for, code: true), 'code'],
         };
@@ -183,8 +229,10 @@ final class AccountRedirect
     /**
      * @param  array<string, string>  $query
      */
-    private static function account(array $query, bool $absolute): string
+    private static function account(array $query, bool $absolute, ?string $card = null): string
     {
-        return ($absolute ? route('made-cms-package.account', $query) : Endpoints::url('made-cms-package.account', $query)).'#'.self::LOGIN;
+        $card ??= AccountDialog::ofEmail($query['voor'] ?? $query['venster'] ?? null) ? self::EMAIL : self::LOGIN;
+
+        return ($absolute ? route('made-cms-package.account', $query) : Endpoints::url('made-cms-package.account', $query)).'#'.$card;
     }
 }

@@ -22,8 +22,8 @@ use Made\CmsPackage\Support\Site;
 
 /**
  * The page Je account (design 5.1): who the editor is, how they log in and how the CMS looks for them, with the window
- * its address asks for (AccountDialog). It offers only what works: setting, changing or removing the password;
- * changing the address and two factor come with the issues that build them, until then the page tells how they stand.
+ * its address asks for (AccountDialog). It offers only what works: changing the address, setting, changing or removing
+ * the password and turning two factor on, managing it or off.
  */
 final class AccountResponse
 {
@@ -47,7 +47,11 @@ final class AccountResponse
                 'value' => $account->name,
                 'saved' => AccountRedirect::justRenamed($request),
             ],
-            'email' => $account->email,
+            'email' => [
+                'address' => $account->email,
+                'url' => $account->emailLockedUntil === null ? AccountRedirect::window(AccountDialog::EMAIL, absolute: false) : null,
+                'locked' => self::emailLocked($account, $locale),
+            ],
             'password' => [
                 'text' => self::password($account, $locale),
                 'action' => $text('login.password.'.($account->hasPassword ? 'change' : 'add')),
@@ -82,6 +86,23 @@ final class AccountResponse
         }
 
         return (string) __('made-cms-package::account.page.login.password.'.($account->hasPassword ? 'set' : 'none'), [], $locale);
+    }
+
+    /**
+     * From when the address can change again (design 5.13), while the old address can still undo the last change.
+     */
+    private static function emailLocked(AccountOverview $account, string $locale): ?string
+    {
+        if ($account->emailLockedUntil === null) {
+            return null;
+        }
+
+        $hours = config()->integer('made-cms-package.auth.email_undo_hours');
+
+        return trans_choice('made-cms-package::account.page.email.locked', $hours, [
+            'moment' => Day::moment($account->emailLockedUntil, $locale),
+            'hours' => $hours,
+        ], $locale);
     }
 
     /**

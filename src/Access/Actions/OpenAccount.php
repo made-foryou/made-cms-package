@@ -33,6 +33,7 @@ final class OpenAccount
             recoveryCodesLeft: $since === null ? 0 : count($editor->two_factor_recovery_codes ?? []),
             recoveryCodes: config()->integer('made-cms-package.two_factor.recovery_codes'),
             theme: $editor->theme ?? Theme::System,
+            emailLockedUntil: CheckEmailLock::run($editor),
         );
     }
 }

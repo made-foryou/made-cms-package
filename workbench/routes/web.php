@@ -8,6 +8,8 @@ use Made\CmsPackage\Access\Data\UpdateMail;
 use Made\CmsPackage\Access\Enums\AccountChange;
 use Made\CmsPackage\Access\Notifications\AccountChangedNotification;
 use Made\CmsPackage\Access\Notifications\ConfirmationCodeNotification;
+use Made\CmsPackage\Access\Notifications\EmailChangeCodeNotification;
+use Made\CmsPackage\Access\Notifications\EmailChangedNotification;
 use Made\CmsPackage\Access\Notifications\LoginCodeNotification;
 use Made\CmsPackage\Access\Notifications\SiteUpdatedNotification;
 use Made\CmsPackage\Content\Collections\Collections;
@@ -30,9 +32,10 @@ Route::get('werkbank/uploadveld', fn (Request $request) => view('upload-field', 
 ]));
 
 // The mails of the CMS as a mail app shows them, to look at them in a browser: the login mail (design 1.10), the code
-// that confirms it is you, the mail after a change of the account (design 5.14) and the mail after an update (design
-// 1.11–1.13), with the draft notes of 0.3.0 of the design. ?vorm=tekst gives the plain text that goes along.
-$mail = function (LoginCodeNotification|ConfirmationCodeNotification|AccountChangedNotification|SiteUpdatedNotification $notification, Request $request): mixed {
+// that confirms it is you, the mail after a change of the account (design 5.14), the code for a new address (5.20), the
+// mail to the old address (5.19) and the mail after an update (design 1.11–1.13), with the draft notes of 0.3.0 of the
+// design. ?vorm=tekst gives the plain text that goes along.
+$mail = function (LoginCodeNotification|ConfirmationCodeNotification|AccountChangedNotification|EmailChangeCodeNotification|EmailChangedNotification|SiteUpdatedNotification $notification, Request $request): mixed {
     // A notification takes the language of the CMS once it is sent, also for the words it makes in toMail(); shown
     // here, the app gets that language first.
     app()->setLocale(Locale::launcher());
@@ -58,6 +61,25 @@ Route::get('werkbank/mail/bevestigcode', fn (Request $request) => $mail((new Con
     site: Site::name(),
     requestedAt: CarbonImmutable::now(),
     expiresAt: CarbonImmutable::now()->addMinutes(10),
+    firstName: 'Sanne',
+    userAgent: $request->userAgent(),
+)), $request));
+
+Route::get('werkbank/mail/adrescode', fn (Request $request) => $mail((new EmailChangeCodeNotification(
+    code: '482917',
+    email: 'sanne@nieuw.example.org',
+    site: Site::name(),
+    requestedAt: CarbonImmutable::now(),
+    expiresAt: CarbonImmutable::now()->addMinutes(10),
+)), $request));
+
+Route::get('werkbank/mail/adres-gewijzigd', fn (Request $request) => $mail((new EmailChangedNotification(
+    previousEmail: 'sanne@example.org',
+    email: 'sanne@nieuw.example.org',
+    site: Site::name(),
+    undoUrl: Site::url('made-cms/email/undo/voorbeeld'),
+    changedAt: CarbonImmutable::now(),
+    undoExpiresAt: CarbonImmutable::now()->addHours(config()->integer('made-cms-package.auth.email_undo_hours')),
     firstName: 'Sanne',
     userAgent: $request->userAgent(),
 )), $request));

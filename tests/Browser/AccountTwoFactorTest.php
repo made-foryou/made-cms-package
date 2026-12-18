@@ -14,16 +14,6 @@ beforeEach(function (): void {
     Notification::fake();
 });
 
-/**
- * The server of the browser tests runs in this process and keeps the model actingAs() logged in across requests, while
- * the Actions write a locked copy of the row; a real request loads the editor again. This hands the server the row as
- * it is stored, before the next request.
- */
-function useStoredEditor(Editor $editor): void
-{
-    auth(config()->string('made-cms-package.auth.guard'))->setUser($editor->fresh());
-}
-
 it('turns two factor on with a code from the app, shows the recovery codes once and is done only with the tick', function (): void {
     $editor = Editor::factory()->create(['name' => 'Sam de Vries', 'email' => 'redacteur@example.com']);
     $this->actingAs($editor, 'made-cms');

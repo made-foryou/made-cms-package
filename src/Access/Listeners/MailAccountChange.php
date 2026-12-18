@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Notification;
 use Made\CmsPackage\Access\Actions\DescribeEditor;
 use Made\CmsPackage\Access\Enums\AccountChange;
+use Made\CmsPackage\Access\Events\EditorEmailChangeUndone;
 use Made\CmsPackage\Access\Events\PasswordChanged;
 use Made\CmsPackage\Access\Events\PasswordRemoved;
 use Made\CmsPackage\Access\Events\RecoveryCodesRegenerated;
@@ -20,11 +21,12 @@ use Made\CmsPackage\Support\Site;
 
 /**
  * Tells the editor by mail, once the answer is sent, that how they log in changed: the password set, changed or
- * removed (with two factor, when that went off too), two factor on or off, new recovery codes, a recovery code used.
+ * removed (with two factor, when that went off too), two factor on or off, new recovery codes, a recovery code used,
+ * or a change of the address undone (to the address that is back).
  */
 final class MailAccountChange
 {
-    public function handle(PasswordChanged|PasswordRemoved|TwoFactorEnabled|TwoFactorDisabled|RecoveryCodesRegenerated|RecoveryCodeUsed $event): void
+    public function handle(PasswordChanged|PasswordRemoved|TwoFactorEnabled|TwoFactorDisabled|RecoveryCodesRegenerated|RecoveryCodeUsed|EditorEmailChangeUndone $event): void
     {
         $editor = $event->editor;
 
@@ -44,7 +46,7 @@ final class MailAccountChange
         defer(static fn () => Notification::route('mail', $email)->notifyNow($notification), always: true);
     }
 
-    private function change(PasswordChanged|PasswordRemoved|TwoFactorEnabled|TwoFactorDisabled|RecoveryCodesRegenerated|RecoveryCodeUsed $event): AccountChange
+    private function change(PasswordChanged|PasswordRemoved|TwoFactorEnabled|TwoFactorDisabled|RecoveryCodesRegenerated|RecoveryCodeUsed|EditorEmailChangeUndone $event): AccountChange
     {
         return match (true) {
             $event instanceof PasswordChanged => $event->replaced ? AccountChange::PasswordChanged : AccountChange::PasswordSet,
@@ -53,10 +55,11 @@ final class MailAccountChange
             $event instanceof TwoFactorDisabled => AccountChange::TwoFactorDisabled,
             $event instanceof RecoveryCodesRegenerated => AccountChange::RecoveryCodesRegenerated,
             $event instanceof RecoveryCodeUsed => AccountChange::RecoveryCodeUsed,
+            $event instanceof EditorEmailChangeUndone => AccountChange::EmailChangeUndone,
         };
     }
 
-    private function changedAt(PasswordChanged|PasswordRemoved|TwoFactorEnabled|TwoFactorDisabled|RecoveryCodesRegenerated|RecoveryCodeUsed $event): CarbonImmutable
+    private function changedAt(PasswordChanged|PasswordRemoved|TwoFactorEnabled|TwoFactorDisabled|RecoveryCodesRegenerated|RecoveryCodeUsed|EditorEmailChangeUndone $event): CarbonImmutable
     {
         return match (true) {
             $event instanceof PasswordChanged => ($event->editor->password_changed_at ?? now())->toImmutable(),
@@ -68,7 +71,7 @@ final class MailAccountChange
     /**
      * The recovery codes the mail counts: those handed out, or those left after one was used.
      */
-    private function count(PasswordChanged|PasswordRemoved|TwoFactorEnabled|TwoFactorDisabled|RecoveryCodesRegenerated|RecoveryCodeUsed $event): int
+    private function count(PasswordChanged|PasswordRemoved|TwoFactorEnabled|TwoFactorDisabled|RecoveryCodesRegenerated|RecoveryCodeUsed|EditorEmailChangeUndone $event): int
     {
         return match (true) {
             $event instanceof TwoFactorEnabled => count($event->editor->two_factor_recovery_codes ?? []),

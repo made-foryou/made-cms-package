@@ -19,6 +19,12 @@
         $facts[$t('where')] = \Illuminate\Support\Str::ucfirst($device);
     }
 
+    // A change says what to do when it was not you in its own words when the general ones are not enough.
+    $own = fn (string $key): bool => \Illuminate\Support\Facades\Lang::has('made-cms-package::mail.account_changed.changes.'.$change.'.'.$key);
+    $warningTitle = $own('warning_title') ? $c('warning_title') : $t('warning_title');
+    $warning = $own('warning') ? $c('warning') : $t('warning');
+    $preheader = $own('preheader') ? $c('preheader', ['date' => $date, 'time' => $time]) : $t('preheader', ['date' => $date, 'time' => $time]);
+
     $done = $device === null
         ? $t('done', ['date' => $date, 'time' => $time])
         : $t('done_on', ['date' => $date, 'time' => $time, 'device' => $device]);
@@ -35,7 +41,7 @@
 </head>
 <body style="margin: 0; padding: 0; background-color: #e9e6dc; -webkit-text-size-adjust: 100%;">
 {{-- The preheader: the line mail apps show next to the subject. --}}
-<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all;">{{ $t('preheader', ['date' => $date, 'time' => $time]) }}</div>
+<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all;">{{ $preheader }}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #e9e6dc;">
 <tr>
 <td align="center" style="padding: 24px 12px;">
@@ -89,7 +95,7 @@
         </td>
     </tr>
 
-    @include('made-cms-package::mail.partials.warning', ['title' => $t('warning_title'), 'text' => $t('warning')])
+    @include('made-cms-package::mail.partials.warning', ['title' => $warningTitle, 'text' => $warning])
 
     {{-- When and on which device --}}
     <tr>

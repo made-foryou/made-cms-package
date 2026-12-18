@@ -20,6 +20,9 @@ use Illuminate\View\Compilers\BladeCompiler;
 use Made\CmsPackage\Access\Actions\RecogniseDevice;
 use Made\CmsPackage\Access\Data\LoginStart;
 use Made\CmsPackage\Access\Events\ConfirmationCodeIssued;
+use Made\CmsPackage\Access\Events\EditorEmailChanged;
+use Made\CmsPackage\Access\Events\EditorEmailChangeUndone;
+use Made\CmsPackage\Access\Events\EmailChangeRequested;
 use Made\CmsPackage\Access\Events\LoginCodeIssued;
 use Made\CmsPackage\Access\Events\PasswordChanged;
 use Made\CmsPackage\Access\Events\PasswordRemoved;
@@ -29,8 +32,10 @@ use Made\CmsPackage\Access\Events\SiteVersionNoted;
 use Made\CmsPackage\Access\Events\TwoFactorDisabled;
 use Made\CmsPackage\Access\Events\TwoFactorEnabled;
 use Made\CmsPackage\Access\Listeners\MailAccountChange;
+use Made\CmsPackage\Access\Listeners\MailEmailChanged;
 use Made\CmsPackage\Access\Listeners\MailSiteUpdate;
 use Made\CmsPackage\Access\Listeners\SendConfirmationCode;
+use Made\CmsPackage\Access\Listeners\SendEmailChangeCode;
 use Made\CmsPackage\Access\Listeners\SendLoginCode;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Console\Commands\CheckLinksCommand;
@@ -153,6 +158,8 @@ class CmsPackageServiceProvider extends ServiceProvider
         // Synchronous on purpose: the event carries the plain code, which must never end up in a queue payload.
         Event::listen(LoginCodeIssued::class, SendLoginCode::class);
         Event::listen(ConfirmationCodeIssued::class, SendConfirmationCode::class);
+        Event::listen(EmailChangeRequested::class, SendEmailChangeCode::class);
+        Event::listen(EditorEmailChanged::class, MailEmailChanged::class);
 
         // Every change of how an editor logs in is told by mail, once the answer is sent.
         Event::listen(PasswordChanged::class, MailAccountChange::class);
@@ -161,6 +168,7 @@ class CmsPackageServiceProvider extends ServiceProvider
         Event::listen(TwoFactorDisabled::class, MailAccountChange::class);
         Event::listen(RecoveryCodesRegenerated::class, MailAccountChange::class);
         Event::listen(RecoveryCodeUsed::class, MailAccountChange::class);
+        Event::listen(EditorEmailChangeUndone::class, MailAccountChange::class);
 
         // A version the site never ran: its owners hear about it by mail, once the answer is sent.
         Event::listen(SiteVersionNoted::class, MailSiteUpdate::class);
@@ -477,6 +485,14 @@ class CmsPackageServiceProvider extends ServiceProvider
         RateLimiter::for('made-cms-package.confirm-code', fn (Request $request): array => [
             Limit::perMinutes(10, 3)->by('confirm-code|'.$this->accountEditor($request))->response($window),
             Limit::perHour(20)->by('confirm-code-ip|'.$network($request))->response($window),
+        ]);
+
+        // A code on a new address: per editor, per network, and per typed address whoever asks, so nobody fills a mailbox
+        // with codes it never asked for.
+        RateLimiter::for('made-cms-package.email-change', fn (Request $request): array => [
+            Limit::perMinutes(10, 3)->by('email-change|'.$this->accountEditor($request))->response($window),
+            Limit::perHour(20)->by('email-change-ip|'.$network($request))->response($window),
+            Limit::perHour(5)->by('email-change-address|'.hash('sha256', mb_strtolower(trim(is_string($typed = $request->input('email')) ? $typed : ''))))->response($window),
         ]);
     }
 

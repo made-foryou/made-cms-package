@@ -10,9 +10,11 @@ use Illuminate\Support\MessageBag as Messages;
 use Illuminate\Support\ViewErrorBag;
 use Made\CmsPackage\Access\Actions\CheckConfirmation;
 use Made\CmsPackage\Access\Actions\CheckPassword;
+use Made\CmsPackage\Access\Actions\FindPendingEmailChange;
 use Made\CmsPackage\Access\Actions\StartTwoFactorSetup;
 use Made\CmsPackage\Access\Data\AccountOverview;
 use Made\CmsPackage\Access\Data\ConfirmationCheck;
+use Made\CmsPackage\Access\Data\EmailChangeLookup;
 use Made\CmsPackage\Access\Data\TwoFactorSetupRequest;
 use Made\CmsPackage\Access\Enums\PasswordRequirement;
 use Made\CmsPackage\Access\Exceptions\TwoFactorSetupNotAllowed;
@@ -25,9 +27,10 @@ use Made\CmsPackage\Support\Site;
 
 /**
  * The window of Je account its address asks for (?venster=), what it says and where its forms go. A sensitive window
- * (the password, design 5.4; two factor, 5.6 and 5.7) first asks the editor to confirm it is them (design 5.2 and 5.3),
- * as long as they did not recently (CheckConfirmation); the address of confirming names the window it is for (?voor=).
- * A window it does not know, it leaves out.
+ * (the password, design 5.4; two factor, 5.6 and 5.7; a new address, 5.10) first asks the editor to confirm it is them
+ * (design 5.2 and 5.3), as long as they did not recently (CheckConfirmation); the address of confirming names the window
+ * it is for (?voor=). A window it does not know, it leaves out. The windows of the address open in its card, the others
+ * in the card Inloggen ('card').
  */
 final class AccountDialog
 {
@@ -41,10 +44,16 @@ final class AccountDialog
 
     public const string RECOVERY_CODES = 'herstelcodes';
 
+    public const string EMAIL = 'e-mailadres';
+
+    public const string EMAIL_CODE = 'e-mailadres-code';
+
+    public const string EMAIL_DONE = 'e-mailadres-klaar';
+
     /**
      * The windows that ask to confirm first.
      */
-    private const array SENSITIVE = [self::PASSWORD, self::REMOVE_PASSWORD, self::TWO_FACTOR];
+    private const array SENSITIVE = [self::PASSWORD, self::REMOVE_PASSWORD, self::TWO_FACTOR, self::EMAIL];
 
     /**
      * The window a confirmation leads on to, as an address or a form names it; null for anything else.
@@ -55,9 +64,31 @@ final class AccountDialog
     }
 
     /**
+     * Whether a window, as an address or a form names it, belongs to the card E-mailadres.
+     */
+    public static function ofEmail(mixed $window): bool
+    {
+        return in_array($window, [self::EMAIL, self::EMAIL_CODE, self::EMAIL_DONE], true);
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
     public static function of(Request $request, Editor $editor, AccountOverview $account, string $locale): ?array
+    {
+        $asked = $request->query('venster');
+        $dialog = self::open($request, $editor, $account, $locale);
+
+        return $dialog === null ? null : [
+            ...$dialog,
+            'card' => self::ofEmail($asked === self::CONFIRM ? $request->query('voor') : $asked) ? 'email' : 'login',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private static function open(Request $request, Editor $editor, AccountOverview $account, string $locale): ?array
     {
         $asked = $request->query('venster');
 
@@ -65,10 +96,30 @@ final class AccountDialog
             return self::recoveryCodes($request, $editor, $account, $locale);
         }
 
+        if ($asked === self::EMAIL_DONE) {
+            return self::emailDone($request);
+        }
+
+        if ($asked === self::EMAIL_CODE) {
+            $waiting = FindPendingEmailChange::run(new EmailChangeLookup($editor->id, EditorSession::of($request)->binding()));
+
+            if ($waiting !== null) {
+                return self::emailCode($waiting, $locale);
+            }
+
+            // The code no longer works in this browser: the window of a new address takes its place, with why.
+            $asked = self::EMAIL;
+        }
+
         $for = self::after($asked === self::CONFIRM ? $request->query('voor') : $asked);
 
         // Without a password there is nothing to remove: that window is left out, as an unknown one.
         if ($for === self::REMOVE_PASSWORD && ! $account->hasPassword) {
+            $for = null;
+        }
+
+        // While the old address can still undo the last change the address stays: the card says until when.
+        if ($for === self::EMAIL && $account->emailLockedUntil !== null) {
             $for = null;
         }
 
@@ -89,6 +140,7 @@ final class AccountDialog
             self::PASSWORD => self::password($request, $account, $locale),
             self::REMOVE_PASSWORD => self::removePassword($account, $locale),
             self::TWO_FACTOR => $account->twoFactorSince === null ? self::twoFactorSetup($request, $editor) : self::twoFactor($account, $locale),
+            self::EMAIL => self::email(),
             default => null,
         };
     }
@@ -115,6 +167,7 @@ final class AccountDialog
             self::PASSWORD => $account->hasPassword ? 'why.password_change' : 'why.password_set',
             self::REMOVE_PASSWORD => 'why.password_remove',
             self::TWO_FACTOR => $twoFactor ? 'why.two_factor_manage' : 'why.two_factor_enable',
+            self::EMAIL => 'why.email',
             default => 'why.none',
         }, ['minutes' => $minutes]);
 
@@ -136,7 +189,7 @@ final class AccountDialog
             'passwordUrl' => Endpoints::url('made-cms-package.account.confirm.password'),
             'sendUrl' => Endpoints::url('made-cms-package.account.confirm.code'),
             'verifyUrl' => Endpoints::url('made-cms-package.account.confirm.code.verify'),
-            'closeUrl' => AccountRedirect::login(absolute: false),
+            'closeUrl' => $for === self::EMAIL ? AccountRedirect::email(absolute: false) : AccountRedirect::login(absolute: false),
         ];
     }
 
@@ -293,6 +346,56 @@ final class AccountDialog
             'codes' => $shown['codes'],
             'download' => 'data:text/plain;charset=utf-8,'.rawurlencode($file),
             'doneUrl' => AccountRedirect::login(absolute: false),
+        ];
+    }
+
+    /**
+     * A new address, step 1 of 2 (design 5.10): a code goes to it, and only that code changes the address.
+     *
+     * @return array<string, mixed>
+     */
+    private static function email(): array
+    {
+        return [
+            'kind' => 'email',
+            'url' => Endpoints::url('made-cms-package.account.email'),
+            'closeUrl' => AccountRedirect::email(absolute: false),
+        ];
+    }
+
+    /**
+     * The code from the mail on the new address, step 2 of 2 (design 5.11), while this browser waits for one. The code
+     * itself proves the new address, so this window asks no confirmation.
+     *
+     * @return array<string, mixed>
+     */
+    private static function emailCode(string $email, string $locale): array
+    {
+        return [
+            'kind' => 'email-code',
+            'sent' => (string) __('made-cms-package::account.page.email.code.sent', [
+                'email' => $email,
+                'minutes' => config()->integer('made-cms-package.login_code.ttl_minutes'),
+            ], $locale),
+            'url' => Endpoints::url('made-cms-package.account.email.verify'),
+            'closeUrl' => AccountRedirect::email(absolute: false),
+        ];
+    }
+
+    /**
+     * The address changed (design 5.12), on the page right after the change only.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function emailDone(Request $request): ?array
+    {
+        $changed = AccountRedirect::changedEmail($request);
+
+        return $changed === null ? null : [
+            'kind' => 'email-done',
+            'email' => $changed['email'],
+            'previous' => $changed['previous'],
+            'closeUrl' => AccountRedirect::email(absolute: false),
         ];
     }
 

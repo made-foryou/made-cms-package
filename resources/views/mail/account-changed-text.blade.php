@@ -6,11 +6,12 @@
     $changedAt = $changedAt->locale(app()->getLocale());
     $date = $changedAt->translatedFormat('j F');
     $time = $changedAt->format('H:i');
+    $warning = \Illuminate\Support\Facades\Lang::has('made-cms-package::mail.account_changed.changes.'.$change.'.text_warning') ? $c('text_warning') : $t('text_warning');
 @endphp
 {!! $name === null ? $c('text', ['site' => $site, 'date' => $date, 'time' => $time]) : $c('text_named', ['name' => $name, 'site' => $site, 'date' => $date, 'time' => $time]) !!}
 
 {!! $device === null ? $t('done', ['date' => $date, 'time' => $time]) : $t('done_on', ['date' => $date, 'time' => $time, 'device' => $device]) !!}
 
-{!! $t('text_warning') !!}
+{!! $warning !!}
 
 {!! $t('text_account', ['url' => $url]) !!}

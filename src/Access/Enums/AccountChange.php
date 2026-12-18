@@ -17,4 +17,5 @@ enum AccountChange: string
     case TwoFactorDisabled = 'two_factor_disabled';
     case RecoveryCodesRegenerated = 'recovery_codes_regenerated';
     case RecoveryCodeUsed = 'recovery_code_used';
+    case EmailChangeUndone = 'email_change_undone';
 }

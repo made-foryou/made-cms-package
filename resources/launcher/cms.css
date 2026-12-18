@@ -13148,9 +13148,30 @@ a.linkplek-naam:focus-visible::after {
 /* Je account (design 5.1): the address, the ways to log in, the theme and logging out at the bottom. */
 
 .accountadres {
+    margin: 0;
     font-size: 16px;
     font-weight: 600;
     overflow-wrap: anywhere;
+}
+
+/* The address with Wijzigen on its right (design 5.13), then what changing does or until when it waits. */
+.accountadres-rij {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+}
+
+.accountadres-uitleg {
+    margin: 10px 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--made-inhoud-zwak);
+}
+
+.accountadres-melding {
+    margin-top: 14px;
 }
 
 .inlogrijen {

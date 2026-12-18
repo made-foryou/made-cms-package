@@ -9,7 +9,7 @@
     <section class="welkom">
         <span class="eyebrow">{{ $today }}</span>
         <h1 id="made-cms-titel">{{ ($editor['first_name'] ?? null) === null ? $t('start.welcome_anonymous', ['greeting' => $greeting]) : $t('start.welcome', ['greeting' => $greeting, 'name' => $editor['first_name']]) }}</h1>
-        <p class="samenvatting">{{ $blocks['summary'] }}</p>
+        <p class="samenvatting"><span class="pil">{{ $t('start.example') }}</span> {{ $blocks['summary'] }}</p>
     </section>
 
     @if ($news !== null)
@@ -36,9 +36,12 @@
             <section class="blok" aria-labelledby="made-cms-verder">
                 <div class="sectiekop">
                     <h2 id="made-cms-verder">{{ $t('start.recent.heading') }}</h2>
-                    @if ($blocks['recent_all'] !== null)
-                        <a class="tekstlink klein" href="{{ $blocks['recent_all'] }}">{{ $t('start.recent.all') }}</a>
-                    @endif
+                    <div class="sectiekop-rechts">
+                        <span class="pil">{{ $t('start.example') }}</span>
+                        @if ($blocks['recent_all'] !== null)
+                            <a class="tekstlink klein" href="{{ $blocks['recent_all'] }}">{{ $t('start.recent.all') }}</a>
+                        @endif
+                    </div>
                 </div>
                 <div class="rijen">
                     @foreach ($blocks['recent'] as $item)
@@ -57,7 +60,10 @@
             <section class="blok" aria-labelledby="made-cms-aandacht">
                 <div class="sectiekop">
                     <h2 id="made-cms-aandacht">{{ $t('start.attention.heading') }}</h2>
-                    <span class="sectienoot">{{ trans_choice('made-cms-package::start.attention.count', count($blocks['attention']), ['urgent' => $blocks['urgent']], $locale) }}</span>
+                    <div class="sectiekop-rechts">
+                        <span class="pil">{{ $t('start.example') }}</span>
+                        <span class="sectienoot">{{ trans_choice('made-cms-package::start.attention.count', count($blocks['attention']), ['urgent' => $blocks['urgent']], $locale) }}</span>
+                    </div>
                 </div>
                 <div class="lijst">
                     @forelse ($blocks['attention'] as $item)
@@ -84,7 +90,10 @@
             <section class="blok" aria-labelledby="made-cms-cijfers">
                 <div class="sectiekop">
                     <h2 id="made-cms-cijfers">{{ $t('start.figures.heading') }}</h2>
-                    <span class="sectienoot">{{ $t('start.figures.period') }}</span>
+                    <div class="sectiekop-rechts">
+                        <span class="pil">{{ $t('start.example') }}</span>
+                        <span class="sectienoot">{{ $t('start.figures.period') }}</span>
+                    </div>
                 </div>
                 <div class="cijfers">
                     @foreach ($blocks['figures'] as $figure)
@@ -123,7 +132,7 @@
     </div>
 
     <div class="voetnoten">
-        <p class="voetnoot">{{ $blocks['updated'] }} {{ $t('start.footer') }}</p>
+        <p class="voetnoot">{{ $t('start.footer') }}</p>
         @if ($running !== null)
             <p class="voetnoot">{{ $t('whats_new.running', $running) }} <a href="{{ $whatsNew['url'] }}" data-whats-new-open>{{ $t('whats_new.menu.label') }}</a></p>
         @endif

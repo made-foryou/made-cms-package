@@ -15,6 +15,7 @@ return [
         'question' => 'What would you like to work on?',
         'placeholder' => 'Type what you want to do, or search for a page — for example ‘news item’ or ‘opening hours’',
     ],
+    'example' => 'Example',
     'recent' => [
         'heading' => 'Pick up where you left off',
         'all' => 'Everything you edited',
@@ -46,5 +47,5 @@ return [
         'intro' => 'The people who built your site are the people you talk to. No ticket system.',
         'link' => 'Send MADE a message',
     ],
-    'footer' => 'Figures come from your site’s statistics, points of attention from the check the CMS runs every night.',
+    'footer' => 'The blocks labelled Example show no data of your site yet.',
 ];

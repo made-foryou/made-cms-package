@@ -165,6 +165,15 @@ it('fills the blocks with the example of the editor’s role', function (Role $r
     [Role::Admin, '7 pagina’s zonder meta-omschrijving', 'Contactformulier: 1 verzending mislukt'],
 ]);
 
+it('marks every block that shows no data of the site yet as an example', function (Role $role): void {
+    expect(substr_count(startPageFor($role), '<span class="pil">Voorbeeld</span>'))->toBe(4)
+        ->and(startPageFor($role))
+        ->toContain('<p class="samenvatting"><span class="pil">Voorbeeld</span>')
+        ->toContain('De blokken met het label Voorbeeld tonen nog geen gegevens van je site.')
+        ->not->toContain('Laatst bijgewerkt')
+        ->not->toContain('statistieken van je site');
+})->with(Role::cases());
+
 it('leaves out the example items of screens the editor does not open', function (): void {
     expect(startPageFor(Role::ContentManager, Role::Owner))
         ->toContain('Over ons staat al 6 dagen als concept')
@@ -213,7 +222,9 @@ it('speaks English when the launcher does', function (): void {
         ->toContain('Good afternoon, Menno.')
         ->toContain('Wednesday 28 October')
         ->toContain('Your site')
-        ->toContain('Pick up where you left off');
+        ->toContain('Pick up where you left off')
+        ->toContain('<span class="pil">Example</span>')
+        ->toContain('The blocks labelled Example show no data of your site yet.');
 });
 
 /**

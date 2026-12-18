@@ -36,6 +36,9 @@
 
     if ($mode === 'page') {
         $steps[] = 'continue';
+        // Where "klaar" leads a guest who logged in on the page, so the page loads again with their own work; null
+        // for an editor the page already knew.
+        $config['continue'] = $continue;
     }
 @endphp
 <script type="application/json" data-config>@json($config)</script>

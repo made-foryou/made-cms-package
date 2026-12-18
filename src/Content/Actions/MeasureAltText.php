@@ -21,8 +21,8 @@ final class MeasureAltText
     /**
      * How the alt text of an image stands: decorative when it is left without one on purpose, missing without one,
      * only the file name when the text looks like the name of the file (no spaces, and without the extension of an
-     * image the same slug as its name: "IMG_4821.jpg", "teamfoto-merwestad-1"), else described. A text with words
-     * ("teamfoto merwestad 1") is a description, however short: the one rule of "alleen de bestandsnaam", counted on
+     * image the same slug as its name: "IMG_4821.jpg", "teamfoto-zomer-1"), else described. A text with words
+     * ("teamfoto zomer 1") is a description, however short: the one rule of "alleen de bestandsnaam", counted on
      * the screen Alt-teksten only.
      */
     public function handle(Media $media): AltStanding

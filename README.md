@@ -198,7 +198,7 @@ Route::get('redirects', RedirectsController::class)->middleware(EnsureScreenAcce
 
 Once logged in, editors start at `/made-cms/start` (named `made-cms-package.start`): a short note of the day, the question what they want to work on, and four blocks that are the same for every role: where you left off, what needs attention, how your site is doing and quick links. The menu behind the button in the top-left corner lists the screens of the editor's roles, grouped as above; it peeks open once and then stays as the editor left it. The page follows the theme the editor chose in the account menu: Systeem (the light or dark mode of their computer), Licht or Donker. The account menu behind their name leads to Je account at `/made-cms/account` (`made-cms-package.account`): their name, which they change there, their e-mail address, how they log in, where they set, change or remove their password, the theme and their roles, which only an editor who manages the editors changes.
 
-The blocks still show the static examples of the design for the editor's role (an admin or an editor with several roles gets the combined example). They never link to a screen the editor does not open. Guests are sent to the login page.
+The blocks still show the static examples of the design for the editor's role (an admin or an editor with several roles gets the combined example), each marked "Voorbeeld" until it shows data of the site. They never link to a screen the editor does not open. Guests are sent to the login page.
 
 ## Mail after an update
 
@@ -232,7 +232,7 @@ The pages screen at `/made-cms/pages` lists every page of the site in a block pe
 - **How Google sees it**, a card of its own on that screen, changes the title and the description in Google, with counters that follow the typing and the result as Google shows it, and the switches "Staat in de sitemap" and "Mag Google hem tonen"; under the first it says when Googlebot last fetched the page, as the counts of the site know it ("Laatst door Google bekeken: 3 dagen geleden.", `FindGooglebotVisit::run($page)`). It saves on its own and holds for the site at once; see [Page meta](#page-meta) for printing it. `UpdatePageMeta` stores it, `MeasureMeta` counts a text as Google gets it (60 characters of a title, 155 of a description).
 - **How a shared link shows it** ("Hoe je link gedeeld wordt"), the card below it, shows a link to the page as WhatsApp, LinkedIn and Facebook show it, with the title and the description of the card of Google, and gives the page an image of its own for it: chosen from the media library or uploaded (the crop step follows and asks its alt text), cropped or taken away. It warns about a small photo, another shape than 1200 × 630 and a missing alt text, without stopping a save, and saves on its own. The file counts as used in the media library ("Over ons › Deelafbeelding"). `SetPageShareImage` stores it; see [Page meta](#page-meta) for the tags.
 - **Files on this page** ("Bestanden op deze pagina"), after the pages under it, shows the photos, documents and videos in the strips of the page as an editor works on them (the draft while there is one), small and in the order of the page; the share image has its own card. A photo without an alt text gets an amber dot, and a line says where it is filled in: in Media, where it holds everywhere the file is used. For whoever opens Media a file opens there chosen and "Open in Media" searches the library for the name of the page. "In het kort" counts them ("2 foto’s, 1 document"). `ListPageMedia::run($page)` gives the same files.
-- **Links from and to this page** ("Links van en naar deze pagina"), after the files, counts the links on the page as an editor works on it (the draft while there is one): to other pages of the site, elsewhere with their domains ("2 links naar buiten · nttb.nl, dordrechtsport.nl") and broken with the first and why ("1 gebroken · /competitie-2024 bestaat niet meer"), each place once; an email or a phone number counts for neither. Under "Hier komen bezoekers vandaan" it names the pages that link here and the redirects to the page with how often they were used in 30 days. "Bekijk in Links" opens the page on the screen [Links](#links-screen), for whoever opens that. `DescribePageLinks::run($page)` gives the same.
+- **Links from and to this page** ("Links van en naar deze pagina"), after the files, counts the links on the page as an editor works on it (the draft while there is one): to other pages of the site, elsewhere with their domains ("2 links naar buiten · example.com, example.net") and broken with the first and why ("1 gebroken · /competitie-2024 bestaat niet meer"), each place once; an email or a phone number counts for neither. Under "Hier komen bezoekers vandaan" it names the pages that link here and the redirects to the page with how often they were used in 30 days. "Bekijk in Links" opens the page on the screen [Links](#links-screen), for whoever opens that. `DescribePageLinks::run($page)` gives the same.
 - **What happened before** ("Wat er eerder gebeurde · elke publicatie is een versie"): every publication keeps the strips that went live as a version, listed newest first with what it changed ("2 stroken gewijzigd: ‘Teams’ en ‘Competitie’"), when and by whom, and "nu live" at the one visitors see. "Terugzetten" puts the strips of an older version back as the draft, so you look at them on the site and then publish; a draft that is there goes, so the card asks first. Only the strips come back: the name, the address, the meta and the rest stay as they are. A version holds no files in use, so the media library can delete a file only an older version shows. The package keeps the 20 newest versions of every page (`pages.keep_versions`, pruned by `made-cms:prune`). `ListPageVersions::run($page)` lists them, `RestorePageVersion::run($page, $version, editorId: $editor->id)` puts one back.
 - **Hiding** ("Zichtbaar voor bezoekers" off in the basics, or "Verbergen" in the card "Weghalen") keeps a page for its direct link only, such as a privacy statement or the thank-you page after a form: its address still serves it, but the menu of the site leaves it out with the pages under it, Google gets noindex and the sitemap will leave it out. It holds at once, outside the draft, and "Weer tonen" undoes it. The tree calls it "Verborgen"; a page that was never published stays "Concept". The home page is never hidden. `SetPageVisibility` stores it, `PageState::of($status, $hidden)` gives the word.
 - **Publishing at a moment** ("Publiceren op een moment" in "De basis"): switch it on, choose the date and time and save; the draft goes live by itself at that moment, as it is by then, checked as "Publiceren" checks it and kept as the next version in the name of the editor who planned it. "Toch nu publiceren" puts it live at once. The moment is in the timezone of the app (`app.timezone`); the field names it when that is not Europe/Amsterdam. Publishing, throwing the draft away and deleting the page take the plan along. In the edit shell "Gepland · 14 nov 09:00" takes the place of "Publiceren". A draft a strip stops stays and asks for attention, and a plan that is more than five minutes late asks for attention too: then the scheduler does not run (see [Scheduler](#scheduler)). `SchedulePublication::run($page, $at, editorId: $editor->id)` plans it, `CancelScheduledPublication::run($page)` takes it away.
@@ -986,18 +986,18 @@ Every page has a title and a description in Google, edited in the card "Hoe Goog
 ```
 
 ```html
-<title>Onze teams · TTV Merwestad Dordrecht</title>
+<title>Onze teams · Voorbeeldclub</title>
 <meta name="description" content="Van de jeugd tot de eredivisie.">
-<link rel="canonical" href="https://ttvmerwestad.nl/teams">
+<link rel="canonical" href="https://example.org/teams">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="TTV Merwestad Dordrecht">
-<meta property="og:title" content="Onze teams · TTV Merwestad Dordrecht">
+<meta property="og:site_name" content="Voorbeeldclub">
+<meta property="og:title" content="Onze teams · Voorbeeldclub">
 <meta property="og:description" content="Van de jeugd tot de eredivisie.">
-<meta property="og:url" content="https://ttvmerwestad.nl/teams">
-<meta property="og:image" content="https://ttvmerwestad.nl/storage/media/01jbx3m5zq8w2p4r6t8v0x2z4b/wedstrijdfoto.webp">
+<meta property="og:url" content="https://example.org/teams">
+<meta property="og:image" content="https://example.org/storage/media/01jbx3m5zq8w2p4r6t8v0x2z4b/wedstrijdfoto.webp">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Spelers van Merwestad 1 na de winst">
+<meta property="og:image:alt" content="Spelers van het eerste team na de winst">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="made-cms:page" content="Onze teams">
 ```
@@ -1010,7 +1010,7 @@ An article is an article to Google and an app: it gets `og:type` `article`, the 
 <meta property="article:published_time" content="2026-10-15T10:12:00+02:00">
 <meta property="article:modified_time" content="2026-10-20T08:30:00+02:00">
 <meta property="article:section" content="Jeugd">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"De open dag","image":["https://ttvmerwestad.nl/storage/media/01jbx3m5zq8w2p4r6t8v0x2z4b/open-dag.webp"],"datePublished":"2026-10-15T10:12:00+02:00","dateModified":"2026-10-20T08:30:00+02:00","author":[{"@type":"Person","name":"Muriël de Graaf"}],"publisher":{"@type":"Organization","name":"TTV Merwestad Dordrecht"},"mainEntityOfPage":"https://ttvmerwestad.nl/nieuws/open-dag"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"De open dag","image":["https://example.org/storage/media/01jbx3m5zq8w2p4r6t8v0x2z4b/open-dag.webp"],"datePublished":"2026-10-15T10:12:00+02:00","dateModified":"2026-10-20T08:30:00+02:00","author":[{"@type":"Person","name":"Muriël de Graaf"}],"publisher":{"@type":"Organization","name":"Voorbeeldclub"},"mainEntityOfPage":"https://example.org/nieuws/open-dag"}</script>
 ```
 
 With Inertia, hand `PageHead::of($page)->toArray()` to the page as a prop (see [Serving pages](#serving-pages)): `{title, description, canonical, indexable, image, site_name, type, robots, article, structured_data}`, with `image` as `{url, width, height, alt}` or `null`, `type` `website` or `article`, `robots` the content of the robots tag or `null`, and for an article `article` as `{published_time, modified_time, section, author}` and `structured_data` as the block of structured data (both `null` for a page of the tree). `DescribePageMeta::run($page)->toArray()` gives the first six alone, as before. Print it with the `<Head>` of Inertia:
@@ -1071,9 +1071,9 @@ The apps that show a shared link (WhatsApp, LinkedIn, Facebook) read the HTML th
 @endif
 ```
 
-- A title of its own is the whole title: nothing is added after it. Without one the title is the name of the page and the name of the site (`app.name`), "Onze teams · TTV Merwestad Dordrecht", and for the home page the name of the site alone.
+- A title of its own is the whole title: nothing is added after it. Without one the title is the name of the page and the name of the site (`app.name`), "Onze teams · Voorbeeldclub", and for the home page the name of the site alone.
 - Without a description there is no description tag, and Google takes a piece of the page itself. An article without one of its own gets its summary, else the opening of its text (at most 155 characters), as the list of the site shows it (`MakeGoogleDescription::run($page)`).
-- The canonical address is absolute, from `app.url` and never from the Host of the request, so `http://`, `www.` and any other address the site answers on lead Google to the same one. Set `app.url` to the address the site should be found at. Under a route group with a prefix it keeps the prefix (`https://ttvmerwestad.nl/nl/over-ons`); `DescribePageMeta` knows the prefix only for the page the request serves.
+- The canonical address is absolute, from `app.url` and never from the Host of the request, so `http://`, `www.` and any other address the site answers on lead Google to the same one. Set `app.url` to the address the site should be found at. Under a route group with a prefix it keeps the prefix (`https://example.org/nl/over-ons`); `DescribePageMeta` knows the prefix only for the page the request serves.
 - "Mag Google hem tonen" off writes `<meta name="robots" content="noindex">`: the page stays reachable, but leaves the search results. A page hidden from visitors gets noindex too, whatever that switch says; the switch counts again once the page is shown. The edit mode sends `X-Robots-Tag: noindex, nofollow` on top of that for every page. "Staat in de sitemap" off keeps the page out of the [sitemap](#sitemap-and-robotstxt).
 - A shared link takes the title and the description in Google (`og:title`, `og:description`), so the editor fills in nothing twice, and the canonical address (`og:url`). A page Google may not show gets the tags too: sharing is apart from search.
 - The image of a shared link (`og:image`) is the share image of the page: the photo the site shows (never its thumbnail or its original), at an address absolute from the url of the media disk or `app.url`, with its size and its alt text from the media library. A page without one of its own takes the default image of the site from config (`meta.share_image`), an article its photo first; without either a link is shared without an image (`twitter:card` `summary`). A file that is gone, no image or an svg (apps show no svg with a link) gives the next one, never an error. `DescribeShareImage::run($page)` gives where the image comes from (`ShareImageDescription`: the file, why it cannot be shared, the image of its own, the photo of an article and the default; `shown()` the one a link shows).
@@ -1089,7 +1089,7 @@ The apps that show a shared link (WhatsApp, LinkedIn, Facebook) read the HTML th
         'url' => env('MADE_CMS_SHARE_IMAGE'), // https://… or /images/share.jpg from the root of the site
         'width' => 1200,
         'height' => 630,
-        'alt' => 'Het clubhuis van TTV Merwestad',
+        'alt' => 'Het clubhuis van Voorbeeldclub',
     ],
 ],
 ```
@@ -1130,7 +1130,7 @@ use Made\CmsPackage\Content\Actions\SuggestAltText;
 use Made\CmsPackage\Content\Actions\UnmarkImageDecorative;
 
 MeasureAltText::run($media);          // AltStanding::Missing, FileName, Described or Decorative
-SuggestAltText::run($media)?->text;   // "Teamfoto merwestad 1.", null for "img-4821"
+SuggestAltText::run($media)?->text;   // "Teamfoto zomer 1.", null for "img-4821"
 MarkImageDecorative::run($media);     // renders with alt="", counts nowhere as without an alt text
 UnmarkImageDecorative::run($media);   // an image without an alt text again
 ```
@@ -1165,7 +1165,7 @@ User-agent: Googlebot
 # Ingesteld door de developer
 Disallow: /zoeken$
 
-Sitemap: https://ttvmerwestad.nl/sitemap.xml
+Sitemap: https://example.org/sitemap.xml
 ```
 
 - The SEO specialist adds Disallow rules of their own in the screen Sitemap ("Wat zoekmachines overslaan"). They come under those of the developer, with `# Ingesteld in het CMS`, and robots.txt and the sitemap follow at once. The CMS refuses a rule for every robot or for Googlebot that would keep Google away from the whole site, from a page of the site (in any status) or from `sitemap.xml` and `robots.txt`; a rule for another robot, such as `GPTBot` with `/`, may keep that robot away from everything. A rule of the developer that would be refused shows as a warning on the screen.
@@ -1209,7 +1209,7 @@ use Made\CmsPackage\Content\Enums\RedirectType;
 CreateRedirect::run(new NewRedirect(PagePath::fromString('/inschrijven'), LinkTarget::page($page->id)));
 CreateRedirect::run(new NewRedirect(
     PagePath::fromString('/zomeractie'),
-    LinkTarget::from(['url' => 'https://www.nttb.nl']),
+    LinkTarget::from(['url' => 'https://www.example.com']),
     RedirectType::Temporary,
     endsOn: CarbonImmutable::parse('2026-08-31'),   // up to and including this day, in the timezone of the app
 ));
@@ -1571,7 +1571,7 @@ Without `->tables()` a table keeps its words and loses its tags, as any other ma
 
 A `Link` field and the link of a `Button` go to a destination: a page of the site, a strip on a page, an address (`https://`, a path on the site or `#anchor`), an email with its subject, a phone number or a document of the [media library](#media). Every destination is stored once, in `cms_links`, with its default for how it opens: an address on another site and a document in a new tab, everything else in the same tab, without nofollow, sponsored or ugc. A place may differ from that default; the field then holds `new_tab` or `rel` next to the destination (`{"link": 7, "new_tab": false}`). An email with another subject is another destination.
 
-A field takes a destination as `{"page": 12}`, `{"page": 12, "strip": "<id of the strip>"}`, `{"url": "…"}` (an address with `mailto:` or `tel:` is an email or a phone number), `{"email": "…", "subject": "…"}`, `{"tel": "…"}` or `{"file": 5}` (the id of a document), each with `new_tab` and `rel` (a list of `nofollow`, `sponsored` and `ugc`). A seeder or an import writes them that way; every change of a page makes them a destination (`{"link": 7}`), and so does `php artisan made-cms:links` for every page at once. A path that is exactly the address of a page becomes a link to that page, so it follows the page when it moves; so does a full address of the site itself (`https://ttvmerwestad.nl/over-ons`, on the host of `app.url`, with or without `www.`). The [lasting link](#media) of a document becomes a link to that document in the same way, so the document stays in the library while the link is there; the lasting link of a photo or a video stays an address, and so does a redirect to one. An address with the anchor of a strip becomes a link to that strip (see [Links to a strip](#links-to-a-strip)). One with a query, or with an anchor no strip of the page has, stays as typed. Until a page changed or the command ran, a link it holds renders as its destination would.
+A field takes a destination as `{"page": 12}`, `{"page": 12, "strip": "<id of the strip>"}`, `{"url": "…"}` (an address with `mailto:` or `tel:` is an email or a phone number), `{"email": "…", "subject": "…"}`, `{"tel": "…"}` or `{"file": 5}` (the id of a document), each with `new_tab` and `rel` (a list of `nofollow`, `sponsored` and `ugc`). A seeder or an import writes them that way; every change of a page makes them a destination (`{"link": 7}`), and so does `php artisan made-cms:links` for every page at once. A path that is exactly the address of a page becomes a link to that page, so it follows the page when it moves; so does a full address of the site itself (`https://example.org/over-ons`, on the host of `app.url`, with or without `www.`). The [lasting link](#media) of a document becomes a link to that document in the same way, so the document stays in the library while the link is there; the lasting link of a photo or a video stays an address, and so does a redirect to one. An address with the anchor of a strip becomes a link to that strip (see [Links to a strip](#links-to-a-strip)). One with a query, or with an anchor no strip of the page has, stays as typed. Until a page changed or the command ran, a link it holds renders as its destination would.
 
 A document is a destination of its own, not a copy of its address: after "Vervangen" in the media library the link opens the new version. It is in use on the page while a link points at it, so the library names that place ("Hero › Knop") and does not delete it; a document that is gone anyway (a version of a page put back after it was deleted) makes the link broken, and it renders as `null`. Use a `Link` for a document a visitor opens from a button or a text, and a [`File` field](#files) for a strip that is about its documents, such as a list of downloads, which shows their kind, size and description.
 
@@ -1579,7 +1579,7 @@ A link renders as `{href, target, rel}`, or `null` for a page that is a draft or
 
 ```blade
 <x-made-cms::link :link="$kaart['link']" field="link" class="kaart__meer">Lees meer</x-made-cms::link>
-{{-- <a href="https://www.nttb.nl" target="_blank" rel="noopener" data-cms-field="link" class="kaart__meer">Lees meer</a> --}}
+{{-- <a href="https://www.example.com" target="_blank" rel="noopener" data-cms-field="link" class="kaart__meer">Lees meer</a> --}}
 ```
 
 #### Links to a strip
@@ -1593,13 +1593,13 @@ A seeder or an import gives the strip by its id, `{"page": 12, "strip": "9b1c…
 A link in a `RichText` is a destination too. A seeder or an import writes an ordinary link, which becomes a destination when the page is saved, or names the page or the document itself:
 
 ```html
-<p>Lees eerst <a data-cms-page="12">wie we zijn</a> of bekijk <a href="https://www.nttb.nl">de spelregels</a> en <a data-cms-file="5">het reglement</a>.</p>
+<p>Lees eerst <a data-cms-page="12">wie we zijn</a> of bekijk <a href="https://www.example.com">de spelregels</a> en <a data-cms-file="5">het reglement</a>.</p>
 ```
 
 `<a data-cms-page="12" data-cms-strip-id="9b1c…">` goes to a strip on that page. `data-cms-new-tab="false"` (or `"true"`) and `data-cms-rel="nofollow ugc"` make one link differ from the default of its destination. The package stores the link as `<a data-cms-link="7">`, so print the text only from a rendered strip. A visitor gets the current address, and only the words of a link to a page that is a draft or gone, or to a document that left the library:
 
 ```html
-<p>Lees eerst <a href="/over-ons">wie we zijn</a> of bekijk <a href="https://www.nttb.nl" target="_blank" rel="noopener">de spelregels</a> en <a href="https://ttvmerwestad.nl/made-cms/file/01jx2k7c9q8w3m5n6p4r2t1v0y/reglement" target="_blank" rel="noopener">het reglement</a>.</p>
+<p>Lees eerst <a href="/over-ons">wie we zijn</a> of bekijk <a href="https://www.example.com" target="_blank" rel="noopener">de spelregels</a> en <a href="https://example.org/made-cms/file/01jx2k7c9q8w3m5n6p4r2t1v0y/reglement" target="_blank" rel="noopener">het reglement</a>.</p>
 ```
 
 An address that can be no destination, such as `lid-worden` without a slash, stays as typed and never stops a save.
@@ -1757,7 +1757,7 @@ use Made\CmsPackage\Content\Data\UploadedMedia;
 
 $media = UploadMedia::run(new UploadedMedia(
     path: storage_path('import/teamfoto.jpg'),   // a readable file on the server
-    filename: 'Teamfoto Merwestad.jpg',          // becomes the name teamfoto-merwestad
+    filename: 'Teamfoto Zomer.jpg',          // becomes the name teamfoto-zomer
     folderId: null,
     uploadedBy: null,                            // the id of the editor, when there is one
 ));
@@ -1784,7 +1784,7 @@ $result->deleted; // list<Media>
 $result->kept;    // list<Media> a page uses
 ```
 
-A refused file throws a `ValidationException` keyed by `file` (an alt text longer than 255 characters one keyed by `alt`). `UploadMedia` dispatches `MediaUploaded` and `UpdateAltText` dispatches `AltTextUpdated`, both after the commit. Read the library with `Media::query()->images()`, `->ofKind(MediaKind::Document)`, `->inFolder($folder)`, `->withoutAlt()`, `->search('merwestad')`, `->newestFirst()`, `->byName()` and `->countPerFolder()`, and the folders with `MediaFolder::query()->alphabetical()`. `ListMedia::run(new MediaFilter(...))` gives one page of the library (40 files, with the url a visitor opens each at) and `ListMediaFolders::run($kind)` the folders with the number of their files. A strip holds an image of the library through the field type `Image` (see [Images](#images)); `FindMedia::run($ids)` gives files with the url a visitor opens them at.
+A refused file throws a `ValidationException` keyed by `file` (an alt text longer than 255 characters one keyed by `alt`). `UploadMedia` dispatches `MediaUploaded` and `UpdateAltText` dispatches `AltTextUpdated`, both after the commit. Read the library with `Media::query()->images()`, `->ofKind(MediaKind::Document)`, `->inFolder($folder)`, `->withoutAlt()`, `->search('zomer')`, `->newestFirst()`, `->byName()` and `->countPerFolder()`, and the folders with `MediaFolder::query()->alphabetical()`. `ListMedia::run(new MediaFilter(...))` gives one page of the library (40 files, with the url a visitor opens each at) and `ListMediaFolders::run($kind)` the folders with the number of their files. A strip holds an image of the library through the field type `Image` (see [Images](#images)); `FindMedia::run($ids)` gives files with the url a visitor opens them at.
 
 ### DigitalOcean Spaces and other S3 disks
 
@@ -1919,7 +1919,7 @@ $media = CropImage::run($media, new CropMedia(
     scaleDown: true,
 ));
 
-RenameMedia::run($media, 'Teamfoto Merwestad 4');   // becomes teamfoto-merwestad-4
+RenameMedia::run($media, 'Teamfoto Zomer 4');   // becomes teamfoto-zomer-4
 MoveMedia::run([$media->id, $other->id], $folder->id); // null for "Alle bestanden"
 ```
 
@@ -2024,7 +2024,7 @@ Every editor chooses a theme in the account menu or on the page Je account: Syst
 Editors log in through one of two doors:
 
 - **from the website:** the panel the tile opens, over the page they are on; once logged in, the page gets the edit bar;
-- **with a direct link:** the login page at `/made-cms` (the `routes.prefix`), for an invitation mail or a bookmark. It opens for every visitor, also without the tile, and follows the theme this browser had last (see [Light or dark](#light-or-dark)), else the visitor's light or dark mode. Once logged in it ends at "Verder waar je was" (still a static example for now), with a link to the start page. An editor who is already logged in lands there straight away.
+- **with a direct link:** the login page at `/made-cms` (the `routes.prefix`), for an invitation mail or a bookmark. It opens for every visitor, also without the tile, and follows the theme this browser had last (see [Light or dark](#light-or-dark)), else the visitor's light or dark mode. Once logged in it ends at "Verder waar je was": the three pages and articles the editor changed last, of the screens they open, each opening the edit shell, with a link to the start page ("Waar wil je heen?" while they changed nothing yet). An editor who is already logged in lands there straight away.
 
 Both doors take the same three steps:
 

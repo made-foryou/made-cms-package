@@ -85,10 +85,19 @@ return [
     'continue' => [
         'heading' => 'Verder waar je was?',
         'intro' => 'Dit had je als laatste open op :site.',
-        'kind' => 'Pagina',
+        'kind' => [
+            'page' => 'Pagina',
+            'article' => 'Bericht',
+        ],
         'status' => [
             'draft' => 'Concept',
+            'hidden' => 'Verborgen',
             'live' => 'Live',
+            'planned' => 'Ingepland',
+        ],
+        'empty' => [
+            'heading' => 'Waar wil je heen?',
+            'intro' => 'Je hebt op :site nog niets gewijzigd.',
         ],
         'submit' => 'Verder met :title',
         'to_site' => 'Naar de site',

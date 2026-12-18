@@ -112,11 +112,19 @@ final class PageBuilder extends Builder
     }
 
     /**
-     * Most recently edited pages first, for "continue where you were".
+     * Most recently edited pages first, for "continue where you were"; of two changes at the same moment the newest row.
      */
     public function recentlyEdited(): self
     {
-        return $this->orderByDesc('updated_at');
+        return $this->orderByDesc('updated_at')->orderByDesc('id');
+    }
+
+    /**
+     * The pages one editor changed last (updated_by): what someone else changed after them is theirs.
+     */
+    public function editedBy(int $editorId): self
+    {
+        return $this->where('updated_by', $editorId);
     }
 
     /**

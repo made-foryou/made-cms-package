@@ -79,6 +79,9 @@ it('opens the menu of the shell with the focus on its first item, goes along its
     expect($screen->script(accountFocus()))->toBe('Licht');
 
     $screen->keys('button.themaknop[value="dark"]', 'ArrowDown');
+    expect($screen->script(accountFocus()))->toBe('Je account');
+
+    $screen->keys('a[data-account-page]', 'ArrowDown');
     expect($screen->script(accountFocus()))->toBe('Wat is er nieuw');
 
     $screen->keys('a[data-account-whats-new]', 'ArrowDown');

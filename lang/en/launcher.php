@@ -85,10 +85,19 @@ return [
     'continue' => [
         'heading' => 'Pick up where you left off?',
         'intro' => 'This is what you had open last on :site.',
-        'kind' => 'Page',
+        'kind' => [
+            'page' => 'Page',
+            'article' => 'Article',
+        ],
         'status' => [
             'draft' => 'Draft',
+            'hidden' => 'Hidden',
             'live' => 'Live',
+            'planned' => 'Scheduled',
+        ],
+        'empty' => [
+            'heading' => 'Where do you want to go?',
+            'intro' => 'You have not changed anything on :site yet.',
         ],
         'submit' => 'Continue with :title',
         'to_site' => 'To the site',

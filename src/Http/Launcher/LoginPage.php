@@ -7,8 +7,18 @@ namespace Made\CmsPackage\Http\Launcher;
 use Illuminate\Foundation\Vite;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Made\CmsPackage\Access\Actions\ListScreens;
 use Made\CmsPackage\Access\Enums\LoginPageStep;
+use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Actions\ListRecentWork;
+use Made\CmsPackage\Content\Data\RecentWork;
+use Made\CmsPackage\Content\Data\RecentWorkQuery;
+use Made\CmsPackage\Content\Enums\ArticleState;
+use Made\CmsPackage\Content\Enums\PageState;
+use Made\CmsPackage\Content\Strips\Emphasis;
+use Made\CmsPackage\Http\Cms\Day;
+use Made\CmsPackage\Http\Cms\PageLinks;
 use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
 use Made\CmsPackage\Support\Locale;
 use Made\CmsPackage\Support\Site;
@@ -19,19 +29,25 @@ use Made\CmsPackage\Support\Site;
  */
 final class LoginPage
 {
+    /** How many pages and articles "verder waar je was" offers at most (design 3.6). */
+    private const int RECENT = 3;
+
     public static function make(Request $request, LoginPageStep $step, ?Editor $editor): Response
     {
         $home = $request->getBaseUrl().'/';
+        $locale = Locale::launcher();
 
         $html = view('made-cms-package-launcher::login', [
-            'locale' => Locale::launcher(),
+            'locale' => $locale,
             'mode' => 'page',
             'start' => $step->value,
             'editor' => Visitor::profile($editor),
             'endpoints' => Endpoints::all(),
             'site' => Site::name(),
             'home' => $home,
-            'recent' => self::recent($home),
+            'recent' => $editor === null ? [] : self::recent($editor, $locale),
+            // The page of a guest holds no titles: once they are in, it loads again for the editor it then knows.
+            'continue' => $editor === null ? $request->getBaseUrl().route('made-cms-package.login', [], false) : null,
             'helpUrl' => config('made-cms-package.mail.help_url'),
             'stylesheet' => LauncherAssetController::url('launcher.css'),
             'darkStylesheet' => LauncherAssetController::url('launcher-dark.css'),
@@ -53,16 +69,30 @@ final class LoginPage
     }
 
     /**
-     * What the editor had open last. Static for now, as in the design (3.6); later this comes from the Content context.
+     * What the editor changed last, of the kinds of work they open: each item leads to the edit shell, where they
+     * worked on it, also for a draft without an address on the site.
      *
-     * @return list<array{title: string, when: string, status: 'draft'|'live', url: string}>
+     * @return list<array{title: string, kind: 'page'|'article', when: string, status: string, url: string}>
      */
-    private static function recent(string $home): array
+    private static function recent(Editor $editor, string $locale): array
     {
-        return [
-            ['title' => 'Home', 'when' => 'vandaag 11:20 · nog niet gepubliceerd', 'status' => 'draft', 'url' => $home],
-            ['title' => 'Trainingstijden', 'when' => 'gisteren', 'status' => 'live', 'url' => $home],
-            ['title' => 'Onze teams', 'when' => 'vorige week', 'status' => 'live', 'url' => $home],
-        ];
+        $screens = ListScreens::run($editor);
+
+        $work = ListRecentWork::run(new RecentWorkQuery(
+            editorId: $editor->id,
+            pages: in_array(Screen::Pages, $screens, true),
+            articles: in_array(Screen::News, $screens, true),
+            limit: self::RECENT,
+        ));
+
+        return array_map(fn (RecentWork $item): array => [
+            'title' => Emphasis::plain($item->title),
+            'kind' => $item->collection === null ? 'page' : 'article',
+            'when' => Day::shortMoment($item->updatedAt, $locale),
+            'status' => $item->collection === null
+                ? PageState::of($item->status, $item->hidden)->value
+                : ArticleState::of($item->status, $item->publishAt)->value,
+            'url' => PageLinks::edit($item->id),
+        ], $work);
     }
 }

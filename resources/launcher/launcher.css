@@ -745,10 +745,12 @@ h2:focus {
     text-transform: uppercase;
 }
 
-/* Verder waar je was: what the editor had open last, with its state as an outlined pill. */
+/* Verder waar je was: what the editor changed last, with its state as an outlined pill; only live has a colour. */
 
 .pil.draft,
-.pil.live {
+.pil.hidden,
+.pil.live,
+.pil.planned {
     border: 1.5px solid var(--made-rand-sterk);
     background: none;
     color: var(--made-inhoud-zwak);

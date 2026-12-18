@@ -849,7 +849,13 @@ class MadeCmsLauncher extends HTMLElement {
                     this.crossTab.send('login');
                 }
             },
-            onFinish: () => this.flow.step !== 'continue' && this.flow.go('continue'),
+            onFinish: () => {
+                if (config.continue) {
+                    window.location.assign(config.continue);
+                } else if (this.flow.step !== 'continue') {
+                    this.flow.go('continue');
+                }
+            },
         });
 
         this.dataset.ready = '';

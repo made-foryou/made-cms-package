@@ -38,22 +38,6 @@ final class LogInWithTwoFactor
             return VerifyTwoFactorCode::run($editor, $login->code);
         }
 
-        return $login->recoveryCode !== null && $this->useRecoveryCode($editor, $login->recoveryCode);
-    }
-
-    private function useRecoveryCode(Editor $editor, string $typed): bool
-    {
-        $hash = hash('sha256', mb_strtolower(trim($typed)));
-        $hashes = $editor->two_factor_recovery_codes ?? [];
-        $remaining = array_values(array_filter($hashes, fn (string $stored): bool => ! hash_equals($stored, $hash)));
-
-        if (count($remaining) === count($hashes)) {
-            return false;
-        }
-
-        return Editor::query()
-            ->whereKey($editor->id)
-            ->withRecoveryCodes($hashes)
-            ->update(['two_factor_recovery_codes' => json_encode($remaining)]) === 1;
+        return $login->recoveryCode !== null && UseRecoveryCode::run($editor, $login->recoveryCode);
     }
 }

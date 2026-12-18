@@ -27,12 +27,16 @@ return [
     | in through this session guard, which the package registers next to the
     | guards of the host. Logging in to the CMS never logs in to the site.
     | A remembered editor stays logged in for remember_days.
+    | Something sensitive, such as a new password, asks the editor to confirm
+    | it is them when the login or the last confirmation is older than
+    | confirm_minutes.
     |
     */
 
     'auth' => [
         'guard' => 'made-cms',
         'remember_days' => 30,
+        'confirm_minutes' => 15,
     ],
 
     /*

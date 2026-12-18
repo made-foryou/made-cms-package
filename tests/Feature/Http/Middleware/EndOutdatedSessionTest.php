@@ -28,6 +28,8 @@ it('keeps a session that started when or after the password changed', function (
 })->with(['the same second' => [0], 'later' => [30]]);
 
 it('keeps a session from before the update while the password never changed, and notes its start', function (): void {
+    $this->freezeSecond();
+
     $this->actingAs(Editor::factory()->create(), 'made-cms')
         ->get('made-cms/start')
         ->assertOk()
@@ -42,6 +44,8 @@ it('logs out a session without its start once the password changed', function ()
 });
 
 it('lets a remembered login in, with its start noted but not as confirmed', function (): void {
+    $this->freezeSecond();
+
     $editor = Editor::factory()->create(['sessions_valid_from' => now()->subDay()]);
     [$name, $value] = rememberCookieOf($editor);
 

@@ -59,6 +59,7 @@ return [
                 'sent' => 'Code gestuurd naar :email. Werkt :minutes minuten. Tot je hem invult, blijft je oude adres gewoon werken.',
                 'field' => 'Code uit de mail op het nieuwe adres',
                 'submit' => 'Adres wijzigen',
+                'resend' => 'Stuur een nieuwe code',
             ],
             'done' => [
                 'label' => 'E-mailadres · klaar',

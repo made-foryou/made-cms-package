@@ -140,7 +140,7 @@ final class AccountDialog
             self::PASSWORD => self::password($request, $account, $locale),
             self::REMOVE_PASSWORD => self::removePassword($account, $locale),
             self::TWO_FACTOR => $account->twoFactorSince === null ? self::twoFactorSetup($request, $editor) : self::twoFactor($account, $locale),
-            self::EMAIL => self::email(),
+            self::EMAIL => self::email(FindPendingEmailChange::run(new EmailChangeLookup($editor->id, EditorSession::of($request)->binding()))),
             default => null,
         };
     }
@@ -350,14 +350,16 @@ final class AccountDialog
     }
 
     /**
-     * A new address, step 1 of 2 (design 5.10): a code goes to it, and only that code changes the address.
+     * A new address, step 1 of 2 (design 5.10): a code goes to it, and only that code changes the address. The address
+     * this browser still waits for is filled in, so a new code for it is one click.
      *
      * @return array<string, mixed>
      */
-    private static function email(): array
+    private static function email(?string $waiting): array
     {
         return [
             'kind' => 'email',
+            'email' => $waiting ?? '',
             'url' => Endpoints::url('made-cms-package.account.email'),
             'closeUrl' => AccountRedirect::email(absolute: false),
         ];
@@ -378,6 +380,7 @@ final class AccountDialog
                 'minutes' => config()->integer('made-cms-package.login_code.ttl_minutes'),
             ], $locale),
             'url' => Endpoints::url('made-cms-package.account.email.verify'),
+            'resendUrl' => AccountRedirect::window(self::EMAIL, absolute: false),
             'closeUrl' => AccountRedirect::email(absolute: false),
         ];
     }

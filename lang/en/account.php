@@ -59,6 +59,7 @@ return [
                 'sent' => 'Code sent to :email. Works for :minutes minutes. Until you enter it, your old address keeps working.',
                 'field' => 'Code from the mail on the new address',
                 'submit' => 'Change address',
+                'resend' => 'Send a new code',
             ],
             'done' => [
                 'label' => 'Email address · done',

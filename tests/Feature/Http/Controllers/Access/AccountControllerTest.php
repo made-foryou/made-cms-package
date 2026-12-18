@@ -568,9 +568,21 @@ it('opens the window of the code while this browser waits for one, without askin
             'Werkt 10 minuten. Tot je hem invult, blijft je oude adres gewoon werken.',
             'Code uit de mail op het nieuwe adres',
             'Adres wijzigen</button>',
+            '<a class="tekstlink" href="/made-cms/account?venster=e-mailadres#made-cms-e-mailadres">Stuur een nieuwe code</a>',
             'Annuleren',
         ], false)
         ->assertDontSee('Bevestig dat jij het bent');
+});
+
+it('fills in the address this browser waits for when a new code is asked for', function (): void {
+    $editor = Editor::factory()->create();
+    EmailChange::factory()->create(['editor_id' => $editor->id, 'email' => 'nieuw@example.org']);
+
+    $this->actingAs($editor, 'made-cms')
+        ->withSession([...confirmedSession(), 'made-cms-package.editor.binding' => EmailChangeFactory::BINDING])
+        ->get('made-cms/account?venster=e-mailadres')
+        ->assertSee('Welk adres wordt het?')
+        ->assertSee('name="email" value="nieuw@example.org"', false);
 });
 
 it('offers a new address instead of the code to another browser or once the code expired', function (string $binding, string $state): void {

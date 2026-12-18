@@ -13,7 +13,7 @@ return [
     'ask' => [
         'label' => 'Aan de slag',
         'question' => 'Waar wil je mee aan de slag?',
-        'placeholder' => 'Typ wat je wilt doen, of zoek een pagina — bijvoorbeeld ‘nieuwsbericht’ of ‘trainingstijden’',
+        'placeholder' => 'Typ wat je wilt doen, of zoek een pagina — bijvoorbeeld ‘nieuwsbericht’ of ‘openingstijden’',
     ],
     'example' => 'Voorbeeld',
     'recent' => [

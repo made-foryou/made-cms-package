@@ -20,6 +20,7 @@ use Illuminate\View\Compilers\BladeCompiler;
 use Made\CmsPackage\Access\Actions\RecogniseDevice;
 use Made\CmsPackage\Access\Data\LoginStart;
 use Made\CmsPackage\Access\Events\ConfirmationCodeIssued;
+use Made\CmsPackage\Access\Events\EditorEmailChanged;
 use Made\CmsPackage\Access\Events\EditorEmailChangeUndone;
 use Made\CmsPackage\Access\Events\EmailChangeRequested;
 use Made\CmsPackage\Access\Events\LoginCodeIssued;
@@ -31,6 +32,7 @@ use Made\CmsPackage\Access\Events\SiteVersionNoted;
 use Made\CmsPackage\Access\Events\TwoFactorDisabled;
 use Made\CmsPackage\Access\Events\TwoFactorEnabled;
 use Made\CmsPackage\Access\Listeners\MailAccountChange;
+use Made\CmsPackage\Access\Listeners\MailEmailChanged;
 use Made\CmsPackage\Access\Listeners\MailSiteUpdate;
 use Made\CmsPackage\Access\Listeners\SendConfirmationCode;
 use Made\CmsPackage\Access\Listeners\SendEmailChangeCode;
@@ -157,6 +159,7 @@ class CmsPackageServiceProvider extends ServiceProvider
         Event::listen(LoginCodeIssued::class, SendLoginCode::class);
         Event::listen(ConfirmationCodeIssued::class, SendConfirmationCode::class);
         Event::listen(EmailChangeRequested::class, SendEmailChangeCode::class);
+        Event::listen(EditorEmailChanged::class, MailEmailChanged::class);
 
         // Every change of how an editor logs in is told by mail, once the answer is sent.
         Event::listen(PasswordChanged::class, MailAccountChange::class);

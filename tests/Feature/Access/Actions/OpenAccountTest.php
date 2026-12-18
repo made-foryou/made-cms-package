@@ -7,6 +7,7 @@ use Made\CmsPackage\Access\Actions\OpenAccount;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Enums\Theme;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Access\Models\EmailChange;
 
 it('tells the name, the address and the theme of the account', function (): void {
     $editor = Editor::factory()->withTheme(Theme::Dark)->create(['name' => 'Sam de Vries', 'email' => 'sam@example.org']);
@@ -64,4 +65,15 @@ it('counts the recovery codes the site sets', function (): void {
     config()->set('made-cms-package.two_factor.recovery_codes', 10);
 
     expect(OpenAccount::run(Editor::factory()->create())->recoveryCodes)->toBe(10);
+});
+
+it('tells until when the address stays, while the old one can still undo the last change', function (): void {
+    $this->freezeTime();
+    $editor = Editor::factory()->create();
+
+    expect(OpenAccount::run($editor)->emailLockedUntil)->toBeNull();
+
+    EmailChange::factory()->confirmed()->create(['editor_id' => $editor->id, 'undo_expires_at' => now()->addHours(3)]);
+
+    expect(OpenAccount::run($editor)->emailLockedUntil?->getTimestamp())->toBe(now()->addHours(3)->getTimestamp());
 });

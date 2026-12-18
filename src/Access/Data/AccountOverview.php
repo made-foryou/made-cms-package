@@ -19,6 +19,7 @@ final readonly class AccountOverview
      * @param  CarbonImmutable|null  $twoFactorSince  null while two factor is off
      * @param  int  $recoveryCodesLeft  the unused recovery codes, 0 while two factor is off
      * @param  int  $recoveryCodes  how many recovery codes an editor gets to save
+     * @param  CarbonImmutable|null  $emailLockedUntil  until when the address stays, while the old one can still undo the last change
      */
     public function __construct(
         public string $name,
@@ -30,5 +31,6 @@ final readonly class AccountOverview
         public int $recoveryCodesLeft,
         public int $recoveryCodes,
         public Theme $theme,
+        public ?CarbonImmutable $emailLockedUntil,
     ) {}
 }

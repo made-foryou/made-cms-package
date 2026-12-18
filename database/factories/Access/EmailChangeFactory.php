@@ -79,6 +79,16 @@ final class EmailChangeFactory extends Factory
         ]);
     }
 
+    /**
+     * The link of a confirmed change expired: the old address can no longer undo it.
+     */
+    public function linkExpired(): self
+    {
+        return $this->state(fn (): array => [
+            'undo_expires_at' => now()->subMinute(),
+        ]);
+    }
+
     public function undone(): self
     {
         return $this->state(fn (): array => [

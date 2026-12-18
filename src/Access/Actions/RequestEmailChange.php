@@ -36,11 +36,10 @@ final class RequestEmailChange
                 throw EmailChangeRejected::for($editor->id, EmailChangeFailure::Same);
             }
 
-            // Until the old address can no longer undo the last change, the address stays as it is.
-            $last = EmailChange::query()->ofEditor($editor->id)->undoable()->latestFirst()->first();
+            $lockedUntil = CheckEmailLock::run($editor);
 
-            if ($last?->undo_expires_at !== null) {
-                throw EmailChangeRejected::tooSoon($editor->id, $last->undo_expires_at);
+            if ($lockedUntil !== null) {
+                throw EmailChangeRejected::tooSoon($editor->id, $lockedUntil);
             }
 
             // Only the newest request of this browser works, so an older code can never be used after a new one.

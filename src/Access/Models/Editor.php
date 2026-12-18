@@ -24,8 +24,10 @@ use Made\CmsPackage\Database\Factories\Access\EditorFactory;
  * @property string $name
  * @property string $email
  * @property string|null $password
+ * @property CarbonImmutable|null $password_changed_at null for no password, or one from before the column
  * @property Collection<int, Role> $roles
  * @property string|null $remember_token
+ * @property CarbonImmutable|null $sessions_valid_from a session that started before it is logged out; null when all count
  * @property string|null $two_factor_secret
  * @property list<string>|null $two_factor_recovery_codes sha256 hashes of the unused recovery codes
  * @property CarbonImmutable|null $two_factor_confirmed_at
@@ -50,6 +52,7 @@ class Editor extends Model implements AuthenticatableContract
         'name',
         'email',
         'password',
+        'password_changed_at',
         'roles',
         'two_factor_secret',
         'two_factor_recovery_codes',
@@ -57,6 +60,7 @@ class Editor extends Model implements AuthenticatableContract
         'two_factor_last_used_timestep',
         'whats_new_seen',
         'theme',
+        'sessions_valid_from',
     ];
 
     protected $hidden = [
@@ -73,6 +77,8 @@ class Editor extends Model implements AuthenticatableContract
     {
         return [
             'password' => 'hashed',
+            'password_changed_at' => 'immutable_datetime',
+            'sessions_valid_from' => 'immutable_datetime',
             'roles' => AsEnumCollection::of(Role::class),
             'two_factor_secret' => 'encrypted',
             'two_factor_recovery_codes' => 'array',

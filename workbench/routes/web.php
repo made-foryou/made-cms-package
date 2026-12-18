@@ -63,16 +63,22 @@ Route::get('werkbank/mail/bevestigcode', fn (Request $request) => $mail((new Con
 )), $request));
 
 // ?wijziging= is one of AccountChange (password_set, two_factor_enabled, recovery_code_used, …); without it the password
-// changed. ?aantal= is how many recovery codes the mail counts (handed out, or left after one was used).
-Route::get('werkbank/mail/account', fn (Request $request) => $mail((new AccountChangedNotification(
-    change: AccountChange::tryFrom($request->string('wijziging')->toString()) ?? AccountChange::PasswordChanged,
-    site: Site::name(),
-    url: Site::url('made-cms/account'),
-    changedAt: CarbonImmutable::now(),
-    firstName: 'Sanne',
-    userAgent: $request->userAgent(),
-    count: $request->integer('aantal', config()->integer('made-cms-package.two_factor.recovery_codes')),
-)), $request));
+// changed. ?aantal= is how many recovery codes the mail counts (handed out, or left after one was used); a used code
+// leaves one fewer than a full set.
+Route::get('werkbank/mail/account', function (Request $request) use ($mail): mixed {
+    $change = AccountChange::tryFrom($request->string('wijziging')->toString()) ?? AccountChange::PasswordChanged;
+    $fullSet = config()->integer('made-cms-package.two_factor.recovery_codes');
+
+    return $mail((new AccountChangedNotification(
+        change: $change,
+        site: Site::name(),
+        url: Site::url('made-cms/account'),
+        changedAt: CarbonImmutable::now(),
+        firstName: 'Sanne',
+        userAgent: $request->userAgent(),
+        count: $request->integer('aantal', $change === AccountChange::RecoveryCodeUsed ? $fullSet - 1 : $fullSet),
+    )), $request);
+});
 
 Route::get('werkbank/mail/update', fn (Request $request) => $mail((new SiteUpdatedNotification(
     mail: new UpdateMail('eigenaar@example.com', 'Sanne', '0.3.0', new ReleaseNote(

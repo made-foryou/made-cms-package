@@ -6,6 +6,9 @@ use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Route;
 use Made\CmsPackage\Access\Data\UpdateMail;
+use Made\CmsPackage\Access\Enums\AccountChange;
+use Made\CmsPackage\Access\Notifications\AccountChangedNotification;
+use Made\CmsPackage\Access\Notifications\ConfirmationCodeNotification;
 use Made\CmsPackage\Access\Notifications\LoginCodeNotification;
 use Made\CmsPackage\Access\Notifications\SiteUpdatedNotification;
 use Made\CmsPackage\Content\Collections\Collections;
@@ -27,9 +30,9 @@ Route::get('werkbank/uploadveld', fn (Request $request) => view('upload-field', 
     'photos' => $request->boolean('fotos'),
 ]));
 
-// The mails of the CMS as a mail app shows them, to look at them in a browser: the login mail (design 1.10) and the
-// mail after an update (design 1.11–1.13), with the draft notes of 0.3.0 of the design. ?vorm=tekst gives the plain
-// text that goes along.
+// The mails of the CMS as a mail app shows them, to look at them in a browser: the login mail (design 1.10), the code
+// that confirms it is you, the mail after a change of the account (design 5.14) and the mail after an update (design
+// 1.11–1.13), with the draft notes of 0.3.0 of the design. ?vorm=tekst gives the plain text that goes along.
 $mail = function (MailMessage $message, Request $request): mixed {
     // A notification takes the language of the CMS once it is sent; shown here, it takes it from the app.
     app()->setLocale(Locale::launcher());
@@ -45,6 +48,25 @@ Route::get('werkbank/mail/inlogcode', fn (Request $request) => $mail((new LoginC
     site: Site::name(),
     requestedAt: CarbonImmutable::now(),
     expiresAt: CarbonImmutable::now()->addMinutes(10),
+    firstName: 'Sanne',
+    userAgent: $request->userAgent(),
+))->toMail(new AnonymousNotifiable), $request));
+
+Route::get('werkbank/mail/bevestigcode', fn (Request $request) => $mail((new ConfirmationCodeNotification(
+    code: '482917',
+    site: Site::name(),
+    requestedAt: CarbonImmutable::now(),
+    expiresAt: CarbonImmutable::now()->addMinutes(10),
+    firstName: 'Sanne',
+    userAgent: $request->userAgent(),
+))->toMail(new AnonymousNotifiable), $request));
+
+// ?wijziging= is one of AccountChange (password_set, password_changed); without it the password changed.
+Route::get('werkbank/mail/account', fn (Request $request) => $mail((new AccountChangedNotification(
+    change: AccountChange::tryFrom($request->string('wijziging')->toString()) ?? AccountChange::PasswordChanged,
+    site: Site::name(),
+    url: Site::url('made-cms/account'),
+    changedAt: CarbonImmutable::now(),
     firstName: 'Sanne',
     userAgent: $request->userAgent(),
 ))->toMail(new AnonymousNotifiable), $request));

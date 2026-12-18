@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Access\Notifications;
 use Carbon\CarbonImmutable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Made\CmsPackage\Support\CodeHalves;
 use Made\CmsPackage\Support\Device;
 use Made\CmsPackage\Support\MailFrom;
 
@@ -36,7 +37,7 @@ final class LoginCodeNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $halves = $this->halves();
+        $halves = CodeHalves::of($this->code);
 
         return MailFrom::apply(new MailMessage)
             ->subject((string) __('made-cms-package::mail.login_code.subject', ['code' => implode(' ', $halves), 'site' => $this->site]))
@@ -50,21 +51,9 @@ final class LoginCodeNotification extends Notification
                     'minutes' => config()->integer('made-cms-package.login_code.ttl_minutes'),
                     'requestedAt' => $this->requestedAt,
                     'expiresAt' => $this->expiresAt,
-                    'device' => Device::from($this->userAgent),
+                    'device' => Device::describe($this->userAgent),
                     'helpUrl' => config('made-cms-package.mail.help_url'),
                 ],
             );
-    }
-
-    /**
-     * The code in two halves, like the boxes in the panel: 482 917.
-     *
-     * @return array{string, string}
-     */
-    private function halves(): array
-    {
-        $middle = intdiv(strlen($this->code), 2);
-
-        return [substr($this->code, 0, $middle), substr($this->code, $middle)];
     }
 }

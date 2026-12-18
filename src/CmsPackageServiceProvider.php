@@ -19,9 +19,13 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\Compilers\BladeCompiler;
 use Made\CmsPackage\Access\Actions\RecogniseDevice;
 use Made\CmsPackage\Access\Data\LoginStart;
+use Made\CmsPackage\Access\Events\ConfirmationCodeIssued;
 use Made\CmsPackage\Access\Events\LoginCodeIssued;
+use Made\CmsPackage\Access\Events\PasswordChanged;
 use Made\CmsPackage\Access\Events\SiteVersionNoted;
+use Made\CmsPackage\Access\Listeners\MailPasswordChange;
 use Made\CmsPackage\Access\Listeners\MailSiteUpdate;
+use Made\CmsPackage\Access\Listeners\SendConfirmationCode;
 use Made\CmsPackage\Access\Listeners\SendLoginCode;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Console\Commands\CheckLinksCommand;
@@ -141,6 +145,10 @@ class CmsPackageServiceProvider extends ServiceProvider
 
         // Synchronous on purpose: the event carries the plain code, which must never end up in a queue payload.
         Event::listen(LoginCodeIssued::class, SendLoginCode::class);
+        Event::listen(ConfirmationCodeIssued::class, SendConfirmationCode::class);
+
+        // Every change of how an editor logs in is told by mail, once the answer is sent.
+        Event::listen(PasswordChanged::class, MailPasswordChange::class);
 
         // A version the site never ran: its owners hear about it by mail, once the answer is sent.
         Event::listen(SiteVersionNoted::class, MailSiteUpdate::class);

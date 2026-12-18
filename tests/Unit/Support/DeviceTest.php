@@ -17,3 +17,12 @@ it('recognises the device and browser of a user agent', function (?string $userA
     'unknown' => ['curl/8.4.0', null, null],
     'missing' => [null, null, null],
 ]);
+
+it('says the device and browser in the words of a mail, and nothing it does not know', function (?string $userAgent, ?string $words): void {
+    expect(Device::describe($userAgent))->toBe($words);
+})->with([
+    'safari on a mac' => ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15', 'een Mac (Safari)'],
+    'a device without a browser' => ['Mozilla/5.0 (Android 14; Mobile)', 'een Android-toestel'],
+    'unknown' => ['curl/8.4.0', null],
+    'missing' => [null, null],
+]);

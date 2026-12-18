@@ -5,16 +5,9 @@
     $mono = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace";
 
     $date = $requestedAt->locale(app()->getLocale())->translatedFormat('j F');
-    $from = null;
-
-    if ($device['device'] !== null) {
-        $from = __('made-cms-package::mail.devices.'.$device['device']);
-        $from = $device['browser'] === null ? $from : $t('device_browser', ['device' => $from, 'browser' => $device['browser']]);
-    }
-
-    $requested = $from === null
+    $requested = $device === null
         ? $t('requested', ['date' => $date, 'time' => $requestedAt->format('H:i')])
-        : $t('requested_from', ['date' => $date, 'time' => $requestedAt->format('H:i'), 'device' => $from]);
+        : $t('requested_from', ['date' => $date, 'time' => $requestedAt->format('H:i'), 'device' => $device]);
 @endphp
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
@@ -44,20 +37,11 @@
         </td>
     </tr>
 
-    {{-- The code, in two halves with the slash like the boxes in the panel --}}
-    <tr>
-        <td style="padding: 26px 40px 0;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #fbfaf5; border: 1px solid #dedbcd; border-radius: 16px; border-collapse: separate;">
-                <tr>
-                    <td align="center" style="padding: 26px 28px;">
-                        <p style="margin: 0 0 10px; font-family: {{ $body }}; font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #6e7f78;">{{ $t('label') }}</p>
-                        <p aria-label="{{ $t('code_label', ['code' => implode(' ', $halves)]) }}" style="margin: 0 0 10px; font-family: {{ $heading }}; font-size: 48px; line-height: 1; font-weight: 700; letter-spacing: 0.12em; color: #0e2b26;">{{ $halves[0] }}<span aria-hidden="true" style="color: #be8a1c; padding: 0 6px;">/</span>{{ $halves[1] }}</p>
-                        <p style="margin: 0; font-family: {{ $body }}; font-size: 14px; line-height: 1.5; color: #47564f;">{{ $t('expires', ['minutes' => $minutes, 'time' => $expiresAt->format('H:i')]) }}</p>
-                    </td>
-                </tr>
-            </table>
-        </td>
-    </tr>
+    @include('made-cms-package::mail.partials.code', [
+        'label' => $t('label'),
+        'codeLabel' => $t('code_label', ['code' => implode(' ', $halves)]),
+        'note' => $t('expires', ['minutes' => $minutes, 'time' => $expiresAt->format('H:i')]),
+    ])
 
     {{-- The button --}}
     <tr>
@@ -76,17 +60,7 @@
         </td>
     </tr>
 
-    {{-- Not you? --}}
-    <tr>
-        <td style="padding: 34px 40px 0;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border: 1.5px solid #dedbcd; border-radius: 10px; border-collapse: separate;">
-                <tr>
-                    <td valign="top" style="padding: 16px 0 16px 20px; width: 14px; font-family: {{ $heading }}; font-size: 22px; line-height: 1; font-weight: 700; color: #be8a1c;" aria-hidden="true">/</td>
-                    <td style="padding: 18px 20px 18px 10px; font-family: {{ $body }}; font-size: 14px; line-height: 1.55; color: #47564f;"><strong style="font-weight: 600; color: #0e2b26;">{{ $t('warning_title') }}</strong> {{ $t('warning') }}</td>
-                </tr>
-            </table>
-        </td>
-    </tr>
+    @include('made-cms-package::mail.partials.warning', ['title' => $t('warning_title'), 'text' => $t('warning')])
 
     {{-- When and from where --}}
     <tr>

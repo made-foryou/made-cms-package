@@ -17,11 +17,10 @@ final class IssueLoginCode
 
     public function handle(LoginCodeRequest $request): IssuedLoginCode
     {
-        $length = config()->integer('made-cms-package.login_code.length');
         $ttl = config()->integer('made-cms-package.login_code.ttl_minutes');
         $email = mb_strtolower(trim($request->email));
 
-        $code = str_pad((string) random_int(0, (10 ** $length) - 1), $length, '0', STR_PAD_LEFT);
+        $code = $this->newCode();
         $linkToken = Str::random(64);
 
         // Only the newest code of an address in this browser works, so an older mail can never be used after a new
@@ -42,6 +41,16 @@ final class IssueLoginCode
         LoginCodeIssued::dispatch($issued);
 
         return $issued;
+    }
+
+    /**
+     * A new code of login_code.length digits, the same for every code that goes by mail.
+     */
+    public function newCode(): string
+    {
+        $length = config()->integer('made-cms-package.login_code.length');
+
+        return str_pad((string) random_int(0, (10 ** $length) - 1), $length, '0', STR_PAD_LEFT);
     }
 
     /**

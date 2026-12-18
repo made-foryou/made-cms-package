@@ -20,8 +20,7 @@ final class IssueConfirmationCode
 
     public function handle(ConfirmationCodeRequest $request): IssuedConfirmationCode
     {
-        $length = config()->integer('made-cms-package.login_code.length');
-        $code = str_pad((string) random_int(0, (10 ** $length) - 1), $length, '0', STR_PAD_LEFT);
+        $code = IssueLoginCode::make()->newCode();
 
         // Only the newest code of this browser works, so an older mail can never be used after a new request.
         ConfirmationCode::query()->ofEditor($request->editor->id)->active()->boundTo($request->binding)->update(['consumed_at' => now()]);

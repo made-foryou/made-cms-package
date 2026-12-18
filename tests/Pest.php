@@ -422,6 +422,16 @@ function rememberCookieOf(Editor $editor): array
 */
 
 /**
+ * The server of the browser tests runs in this process and keeps the model actingAs() logged in across requests, while
+ * the Actions write a locked copy of the row; a real request loads the editor again. This hands the server the row as
+ * it is stored, before the next request.
+ */
+function useStoredEditor(Editor $editor): void
+{
+    auth(config()->string('made-cms-package.auth.guard'))->setUser($editor->fresh());
+}
+
+/**
  * Serves the workbench site: its strip types, its page types, its news, its views and its routes with Route::madeCms().
  */
 function useWorkbenchSite(): void

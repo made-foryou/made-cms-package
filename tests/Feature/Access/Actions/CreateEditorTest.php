@@ -12,6 +12,7 @@ use Made\CmsPackage\Access\Events\EditorCreated;
 use Made\CmsPackage\Access\Exceptions\EditorAlreadyExists;
 use Made\CmsPackage\Access\Exceptions\RolesRejected;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Access\Models\EmailChange;
 
 it('creates an editor with a hashed password', function (): void {
     $editor = CreateEditor::run(new NewEditor(email: 'menno@made-foryou.nl', name: 'Menno Tempelaar', password: 'geheim-wachtwoord', roles: [Role::Admin]));
@@ -70,6 +71,13 @@ it('refuses a second editor with the same e-mail address', function (): void {
         ->toThrow(EditorAlreadyExists::class);
 
     expect(Editor::query()->count())->toBe(1);
+});
+
+it('refuses the old address of a change that can still be undone', function (): void {
+    EmailChange::factory()->confirmed()->create(['previous_email' => 'old@example.org']);
+
+    expect(fn () => CreateEditor::run(new NewEditor(email: 'Old@example.org', name: 'Someone', password: null, roles: [Role::Admin])))
+        ->toThrow(EditorAlreadyExists::class);
 });
 
 it('dispatches an event for the new editor', function (): void {

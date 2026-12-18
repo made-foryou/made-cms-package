@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Access\Actions;
 
 use Lorisleiva\Actions\Concerns\AsAction;
+use Made\CmsPackage\Access\Data\EmailCandidate;
 use Made\CmsPackage\Access\Data\NewEditor;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Enums\Theme;
@@ -26,7 +27,7 @@ final class CreateEditor
             throw RolesRejected::empty();
         }
 
-        if (Editor::query()->forEmail($email)->exists()) {
+        if (CheckEmailTaken::run(new EmailCandidate($email))) {
             throw EditorAlreadyExists::for($email);
         }
 

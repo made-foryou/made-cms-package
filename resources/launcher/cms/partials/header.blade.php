@@ -22,6 +22,7 @@
         @include('made-cms-package-launcher::partials.account-menu', [
             'profile' => $editor,
             'place' => 'shell',
+            'accountPage' => $account['url'],
             'whatsNew' => $whatsNew['url'],
             'logout' => $logoutUrl,
             'themeAction' => $themeUrl,

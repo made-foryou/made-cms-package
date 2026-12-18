@@ -13144,3 +13144,89 @@ a.linkplek-naam:focus-visible::after {
         display: none;
     }
 }
+
+/* Je account (design 5.1): the address, the ways to log in, the theme and logging out at the bottom. */
+
+.accountadres {
+    font-size: 16px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.inlogrijen {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.inlogrij {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--made-rand);
+}
+
+.inlogrij:first-child {
+    padding-top: 0;
+}
+
+.inlogrij:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.inlogrij.binnenkort {
+    opacity: .7;
+}
+
+.inlogrij-uitleg,
+.themakaart-uitleg {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--made-inhoud-zwak);
+}
+
+.inlogrij-naam {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.pil.aan {
+    border-color: var(--made-status);
+    color: var(--made-status);
+}
+
+.themakaart .segment {
+    padding: 9px 14px;
+    border: 0;
+    background: transparent;
+    color: var(--made-inhoud);
+    font: 700 13px/1.2 var(--font-kop);
+}
+
+.themakaart .segment + .segment {
+    border-left: 2px solid var(--made-rand-sterk);
+}
+
+.themakaart .segment[aria-pressed="true"] {
+    background: var(--made-inhoud);
+    color: var(--made-oppervlak);
+}
+
+.themakaart .segment:focus-visible {
+    outline: 2px solid var(--made-focus);
+    outline-offset: -2px;
+}
+
+.accountvoet {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 4px;
+}

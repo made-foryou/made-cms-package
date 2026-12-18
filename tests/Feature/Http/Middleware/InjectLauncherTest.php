@@ -382,6 +382,7 @@ it('tells the script where the cms lives, relative to the current host', functio
         'email' => '/made-cms/login/email',
         'verify' => '/made-cms/login/code/verify',
         'logout' => '/made-cms/logout',
+        'account' => '/made-cms/account',
     ])->and($config['texts']['steps'])->toBe([1 => 'Stap 1 van 3', 2 => 'Stap 2 van 3', 3 => 'Stap 3 van 3', 4 => 'Ingelogd']);
 });
 
@@ -429,6 +430,14 @@ it('offers the theme in the menu of the edit bar on the site, with the token of 
     expect($form?->getAttribute('action'))->toBe('/made-cms/account/theme')
         ->and($form?->querySelector('[aria-checked="true"]')?->getAttribute('value'))->toBe('light')
         ->and($form?->querySelector('input[name="_token"]')?->getAttribute('value'))->toBe(session()->token());
+});
+
+it('opens Je account in a new tab from the menu of the edit bar on the site', function (): void {
+    $item = siteAccountMenuOf($this->actingAs(Editor::factory()->create(), 'made-cms')->get('/'))?->querySelector('a[data-account-page]');
+
+    expect($item?->getAttribute('href'))->toBe('/made-cms/account')
+        ->and($item?->getAttribute('target'))->toBe('_blank')
+        ->and($item?->getAttribute('rel'))->toBe('noopener');
 });
 
 it('leaves the token of the theme to the launcher for a visitor, and checks the theme of the cookie', function (): void {

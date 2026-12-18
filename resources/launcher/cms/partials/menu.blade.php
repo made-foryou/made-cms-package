@@ -1,6 +1,6 @@
 <div class="zijwrap">
     <nav class="zijbalk" id="made-cms-menu" aria-label="{{ $t('cms.menu.label') }}">
-        @php($onStart = $current === null && ! $whatsNew['current'])
+        @php($onStart = $current === null && ! $whatsNew['current'] && ! $account['current'])
         <a class="navitem{{ $onStart ? ' actief' : '' }}" href="{{ $startUrl }}"@if ($onStart) aria-current="page"@endif><span class="merk" aria-hidden="true"></span>{{ $t('cms.menu.start') }}</a>
         @foreach ($menu as $group)
             <div class="navblok">

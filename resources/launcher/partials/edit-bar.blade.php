@@ -12,6 +12,7 @@
         @include('made-cms-package-launcher::partials.account-menu', [
             'profile' => $view === 'edit_bar' ? $editor : null,
             'place' => 'site',
+            'accountPage' => $endpoints['account'],
             'whatsNew' => $endpoints['whats_new'],
             'logout' => $endpoints['logout'],
             'themeAction' => $endpoints['account_theme'],

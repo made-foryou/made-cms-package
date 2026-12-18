@@ -196,7 +196,7 @@ Route::get('redirects', RedirectsController::class)->middleware(EnsureScreenAcce
 
 ## Start page
 
-Once logged in, editors start at `/made-cms/start` (named `made-cms-package.start`): a short note of the day, the question what they want to work on, and four blocks that are the same for every role: where you left off, what needs attention, how your site is doing and quick links. The menu behind the button in the top-left corner lists the screens of the editor's roles, grouped as above; it peeks open once and then stays as the editor left it. The page follows the theme the editor chose in the account menu: Systeem (the light or dark mode of their computer), Licht or Donker.
+Once logged in, editors start at `/made-cms/start` (named `made-cms-package.start`): a short note of the day, the question what they want to work on, and four blocks that are the same for every role: where you left off, what needs attention, how your site is doing and quick links. The menu behind the button in the top-left corner lists the screens of the editor's roles, grouped as above; it peeks open once and then stays as the editor left it. The page follows the theme the editor chose in the account menu: Systeem (the light or dark mode of their computer), Licht or Donker. The account menu behind their name leads to Je account at `/made-cms/account` (`made-cms-package.account`): their name, which they change there, their e-mail address, how they log in, the theme and their roles, which only an editor who manages the editors changes.
 
 The blocks still show the static examples of the design for the editor's role (an admin or an editor with several roles gets the combined example). They never link to a screen the editor does not open. Guests are sent to the login page.
 
@@ -2017,7 +2017,7 @@ Keep in mind:
 
 ### Light or dark
 
-Every editor chooses a theme in the account menu: Systeem (the light or dark mode of their computer), Licht or Donker. It works at once and holds for their account on every device. The encrypted `made_cms_theme` cookie keeps it in the browser, so the tile, the panel and the login page look the same before a login; a login and a logout set it to the theme of the account. On your site the theme stays inside the shadow root of the launcher (`data-made-cms-theme` on `<made-cms-launcher>`): your page and its `<html>` never change, also not in the frame of the edit mode.
+Every editor chooses a theme in the account menu or on the page Je account: Systeem (the light or dark mode of their computer), Licht or Donker. It works at once and holds for their account on every device. The encrypted `made_cms_theme` cookie keeps it in the browser, so the tile, the panel and the login page look the same before a login; a login and a logout set it to the theme of the account. On your site the theme stays inside the shadow root of the launcher (`data-made-cms-theme` on `<made-cms-launcher>`): your page and its `<html>` never change, also not in the frame of the edit mode.
 
 ## Logging in
 

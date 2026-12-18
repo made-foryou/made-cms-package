@@ -4,12 +4,14 @@
     browser says whether the summary is expanded; account.js makes it a menu button (aria-expanded, the arrow keys,
     Escape, a click beside it). The heading is only to read, the items are menuitems. The theme is a form of three
     menuitemradios that posts without a script; account.js chooses with fetch and applies the look of the button
-    (data-appearance, Http\Launcher\Appearance) at once, and the menu stays open. Wat is er nieuw leads to the page, in
+    (data-appearance, Http\Launcher\Appearance) at once, and the menu stays open. Je account leads to its page, from the
+    edit shell and the site in a new tab, so the page an editor works on stays. Wat is er nieuw leads to the page, in
     the edit shell it opens the panel (whats-new.js); without a version it is left out, and on the site it waits hidden,
     because the launcher fills in the editor after a login on the page (the slots, the labels with :name and :number).
 
     $profile      Visitor::profile(), null on the site before a login
     $place        shell, edit or site
+    $accountPage  the address of the page Je account
     $whatsNew     the address of the page of Wat is er nieuw
     $logout       the address of the logout
     $themeAction  the address that stores the theme
@@ -52,6 +54,7 @@
                 </div>
                 <span class="klein" id="made-cms-account-thema" aria-hidden="true">{{ $text('account.theme.hint') }}</span>
             </form>
+            <a class="menuitem" role="menuitem" href="{{ $accountPage }}"@if ($place !== 'shell') target="_blank" rel="noopener"@endif data-account-page>{{ $text('account.menu.account') }}<span class="pijl" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M9 6l6 6-6 6"/></svg></span></a>
             @if ($version !== null || $place === 'site')
                 <a class="menuitem" role="menuitem" href="{{ $whatsNew }}"@if ($place === 'edit') data-whats-new-open target="_blank" rel="noopener"@endif data-account-whats-new{{ $version === null ? ' hidden' : '' }}>{{ $text('whats_new.menu.label') }} <span class="klein" data-slot="account-version"@if ($place === 'site') data-label="{{ $text('account.whats_new_version') }}"@endif>{{ $version === null ? '' : $text('account.whats_new_version', ['number' => $version]) }}</span></a>
             @endif

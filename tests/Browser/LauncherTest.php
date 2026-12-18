@@ -49,6 +49,33 @@ it('shows the edit bar after an editor logs in with a password', function (): vo
     expect($page->script("() => document.querySelector('made-cms-launcher').shadowRoot.querySelector('summary.avatarknop').getAttribute('aria-label')"))->toBe('Accountmenu van Menno');
 });
 
+it('opens Je account in a new tab from the offer of two factor, where setting it up starts without confirming again', function (): void {
+    $page = visit('/');
+    $page->script("() => localStorage.setItem('made-cms-launcher-intro', '1')");
+
+    $page->refresh()
+        ->click('.beheer')
+        ->type('#made-cms-email', 'editor@example.com')
+        ->click('form[data-form="email"] button[type="submit"]')
+        ->click('[data-methode="password"]')
+        ->type('#made-cms-password', 'password')
+        ->click('form[data-form="password"] button[type="submit"]')
+        ->assertVisible('[data-form="offer"] [data-actie="setup"]');
+
+    // The tab the launcher opens is not followed here: it records the address and stays on the site.
+    $page->script('() => { window.openedTabs = []; window.open = (url, target, features) => { window.openedTabs.push([url, target, features]); return null; }; }');
+    $page->click('[data-form="offer"] [data-actie="setup"]');
+
+    expect($page->script('() => window.openedTabs.map(([url, target, features]) => [new URL(url).pathname + new URL(url).search, target, features])'))->toBe([['/made-cms/account?venster=tweestaps', '_blank', 'noopener']])
+        ->and($page->script(waitUntil("document.querySelector('made-cms-launcher')?.dataset.view === 'edit_bar'")))->toBeTrue();
+
+    $page->navigate('/made-cms/account?venster=tweestaps')
+        ->assertSee('Scan de code met je app')
+        ->assertDontSee('Bevestig dat jij het bent')
+        ->assertVisible('.qr svg')
+        ->assertNoJavaScriptErrors();
+});
+
 it('gives the launcher the theme of the account after a login on the page, and stores a choice in its menu', function (): void {
     Editor::query()->whereKey($this->editor->id)->update(['theme' => Theme::Dark->value]);
     $page = visit('/');

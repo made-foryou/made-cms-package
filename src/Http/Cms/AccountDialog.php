@@ -29,10 +29,12 @@ final class AccountDialog
 
     public const string PASSWORD = 'wachtwoord';
 
+    public const string REMOVE_PASSWORD = 'wachtwoord-verwijderen';
+
     /**
      * The windows that ask to confirm first.
      */
-    private const array SENSITIVE = [self::PASSWORD];
+    private const array SENSITIVE = [self::PASSWORD, self::REMOVE_PASSWORD];
 
     /**
      * The window a confirmation leads on to, as an address or a form names it; null for anything else.
@@ -50,6 +52,11 @@ final class AccountDialog
         $asked = $request->query('venster');
         $for = self::after($asked === self::CONFIRM ? $request->query('voor') : $asked);
 
+        // Without a password there is nothing to remove: that window is left out, as an unknown one.
+        if ($for === self::REMOVE_PASSWORD && ! $account->hasPassword) {
+            $for = null;
+        }
+
         if ($asked !== self::CONFIRM && $for === null) {
             return null;
         }
@@ -58,7 +65,11 @@ final class AccountDialog
             return self::confirm($request, $account, $for, $locale);
         }
 
-        return $for === null ? null : self::password($request, $account, $locale);
+        return match ($for) {
+            self::PASSWORD => self::password($request, $account, $locale),
+            self::REMOVE_PASSWORD => self::removePassword($account, $locale),
+            default => null,
+        };
     }
 
     /**
@@ -79,9 +90,11 @@ final class AccountDialog
             default => 'send',
         };
 
-        $why = $for === null
-            ? $text('why.none', ['minutes' => $minutes])
-            : $text('why.'.$for.'.'.($account->hasPassword ? 'change' : 'set'), ['minutes' => $minutes]);
+        $why = $text(match ($for) {
+            self::PASSWORD => $account->hasPassword ? 'why.password_change' : 'why.password_set',
+            self::REMOVE_PASSWORD => 'why.password_remove',
+            default => 'why.none',
+        }, ['minutes' => $minutes]);
 
         $how = match ($step) {
             'password' => $text($twoFactor ? 'how.password_two_factor' : 'how.password'),
@@ -134,6 +147,28 @@ final class AccountDialog
                 'met' => $refused ? ! $errors->has('requirement.'.$requirement->value) : null,
             ], $shown),
             'url' => Endpoints::url('made-cms-package.account.password'),
+            'removeUrl' => $account->hasPassword ? AccountRedirect::window(self::REMOVE_PASSWORD, absolute: false) : null,
+            'closeUrl' => AccountRedirect::login(absolute: false),
+        ];
+    }
+
+    /**
+     * Removing the password (design 5.5), with what then happens: two factor goes along when it is on.
+     *
+     * @return array<string, mixed>
+     */
+    private static function removePassword(AccountOverview $account, string $locale): array
+    {
+        $text = fn (string $key): string => (string) __('made-cms-package::account.page.remove_password.'.$key, [], $locale);
+
+        return [
+            'kind' => 'remove-password',
+            'consequences' => [
+                ['text' => $text($account->twoFactorSince === null ? 'consequences.code' : 'consequences.code_two_factor'), 'tone' => 'let'],
+                ['text' => $text('consequences.devices'), 'tone' => 'let'],
+                ['text' => $text('consequences.mail'), 'tone' => ''],
+            ],
+            'url' => Endpoints::url('made-cms-package.account.password.remove'),
             'closeUrl' => AccountRedirect::login(absolute: false),
         ];
     }

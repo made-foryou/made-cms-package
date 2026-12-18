@@ -51,9 +51,11 @@ return [
                 'none' => 'Niet ingesteld. Je logt in met een code per mail; dat is prima.',
                 'change' => 'Wijzigen',
                 'add' => 'Instellen',
-                'saved' => [
+                'notice' => [
                     'set' => 'Je wachtwoord is ingesteld en andere apparaten zijn uitgelogd. Er is een mail onderweg naar :email.',
                     'changed' => 'Je wachtwoord is gewijzigd en andere apparaten zijn uitgelogd. Er is een mail onderweg naar :email.',
+                    'removed' => 'Je wachtwoord is verwijderd. Je logt voortaan in met een code per mail; andere apparaten zijn uitgelogd. Er is een mail onderweg naar :email.',
+                    'removed_two_factor' => 'Je wachtwoord is verwijderd en tweestapsverificatie staat uit. Je logt voortaan in met een code per mail; andere apparaten zijn uitgelogd. Er is een mail onderweg naar :email.',
                 ],
             ],
             'two_factor' => [
@@ -74,16 +76,15 @@ return [
             'caption' => 'geldt voor je account, op elk apparaat',
             'hint' => 'Systeem volgt je computer of telefoon. Je kunt het ook wisselen in het menu onder je naam.',
         ],
-        'confirm_note' => 'Je wachtwoord wijzigen vraagt eerst of jij het bent, als je login ouder is dan :minutes minuten.',
+        'confirm_note' => 'Je wachtwoord wijzigen of verwijderen vraagt eerst of jij het bent, als je login ouder is dan :minutes minuten.',
         'confirm' => [
             'label' => 'Even checken',
             'heading' => 'Bevestig dat jij het bent',
             'why' => [
                 'none' => 'Je login is ouder dan :minutes minuten.',
-                'wachtwoord' => [
-                    'change' => 'Je login is ouder dan :minutes minuten en je wilt je wachtwoord wijzigen.',
-                    'set' => 'Je login is ouder dan :minutes minuten en je wilt een wachtwoord instellen.',
-                ],
+                'password_change' => 'Je login is ouder dan :minutes minuten en je wilt je wachtwoord wijzigen.',
+                'password_set' => 'Je login is ouder dan :minutes minuten en je wilt een wachtwoord instellen.',
+                'password_remove' => 'Je login is ouder dan :minutes minuten en je wilt je wachtwoord verwijderen.',
             ],
             'how' => [
                 'password' => 'Dat doen we niet zomaar: typ je wachtwoord.',
@@ -126,6 +127,7 @@ return [
             'no_rules' => 'Verder geen regels: geen verplichte cijfers of tekens. Lang en uniek is wat telt.',
             'devices' => 'Andere apparaten worden uitgelogd; dit apparaat blijft ingelogd.',
             'cancel' => 'Annuleren',
+            'remove' => 'Wachtwoord verwijderen',
             'errors' => [
                 'required' => 'Vul een wachtwoord in.',
                 'minimum_length' => 'Je wachtwoord is te kort: minstens :min tekens.',
@@ -133,6 +135,18 @@ return [
                 'not_name_or_email' => 'Je wachtwoord mag niet je naam of e-mailadres zijn.',
                 'not_breached' => 'Dit wachtwoord staat in een bekend datalek. Kies iets wat nergens anders gebruikt is; een zin van een paar woorden werkt goed.',
             ],
+        ],
+        'remove_password' => [
+            'title' => 'Wachtwoord verwijderen?',
+            'intro' => 'Je kunt prima zonder: een code per mail is dezelfde deur. Dit is wat er dan gebeurt.',
+            'consequences' => [
+                'code' => 'Je logt voortaan in met een code per mail.',
+                'code_two_factor' => 'Je logt voortaan in met een code per mail. Tweestapsverificatie gaat mee uit; die hoort bij het wachtwoord.',
+                'devices' => 'Andere apparaten waar je bent ingelogd, worden uitgelogd. Dit apparaat blijft ingelogd.',
+                'mail' => 'Je krijgt een mail dat je wachtwoord is verwijderd. Een nieuw wachtwoord instellen kan altijd weer.',
+            ],
+            'submit' => 'Ja, wachtwoord verwijderen',
+            'cancel' => 'Nee, laten staan',
         ],
     ],
 ];

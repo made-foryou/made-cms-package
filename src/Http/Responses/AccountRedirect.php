@@ -23,7 +23,12 @@ final class AccountRedirect
 
     private const string RENAMED = 'made-cms-package.account.renamed';
 
-    private const string PASSWORD_SAVED = 'made-cms-package.account.password_saved';
+    private const string PASSWORD = 'made-cms-package.account.password';
+
+    /**
+     * What happened to the password right before, for the notice in the card Inloggen.
+     */
+    private const array PASSWORD_NOTICES = ['set', 'changed', 'removed', 'removed_two_factor'];
 
     /**
      * The card Naam, where a refused name goes back to.
@@ -91,21 +96,27 @@ final class AccountRedirect
      */
     public static function passwordSaved(Request $request, bool $replaced): RedirectResponse
     {
-        $session = EditorSession::of($request);
-        $session->start();
-        $session->verify();
-
-        return redirect()->to(self::login())->with(self::PASSWORD_SAVED, $replaced ? 'changed' : 'set');
+        return self::passwordDone($request, $replaced ? 'changed' : 'set');
     }
 
     /**
-     * Whether the password was saved right before: 'set' (the first one), 'changed' or null.
+     * The password is removed on this device, with two factor when that was on; as after a new password only the
+     * other devices are logged out.
      */
-    public static function savedPassword(Request $request): ?string
+    public static function passwordRemoved(Request $request, bool $twoFactorOff): RedirectResponse
     {
-        $saved = $request->hasSession() ? $request->session()->get(self::PASSWORD_SAVED) : null;
+        return self::passwordDone($request, $twoFactorOff ? 'removed_two_factor' : 'removed');
+    }
 
-        return in_array($saved, ['set', 'changed'], true) ? $saved : null;
+    /**
+     * What happened to the password right before: 'set' (the first one), 'changed', 'removed', 'removed_two_factor'
+     * or null.
+     */
+    public static function passwordNotice(Request $request): ?string
+    {
+        $notice = $request->hasSession() ? $request->session()->get(self::PASSWORD) : null;
+
+        return in_array($notice, self::PASSWORD_NOTICES, true) ? $notice : null;
     }
 
     /**
@@ -124,6 +135,19 @@ final class AccountRedirect
         };
 
         return redirect()->to($url)->withErrors([$field => ThrottledResponse::message($headers)]);
+    }
+
+    /**
+     * This session counts from now and just proved it is the editor, so the logout of the other devices (a session
+     * that started before sessions_valid_from) passes it by.
+     */
+    private static function passwordDone(Request $request, string $notice): RedirectResponse
+    {
+        $session = EditorSession::of($request);
+        $session->start();
+        $session->verify();
+
+        return redirect()->to(self::login())->with(self::PASSWORD, $notice);
     }
 
     /**

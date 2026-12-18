@@ -22,8 +22,8 @@ use Made\CmsPackage\Support\Site;
 
 /**
  * The page Je account (design 5.1): who the editor is, how they log in and how the CMS looks for them, with the window
- * its address asks for (AccountDialog). It offers only what works: setting or changing the password; changing the
- * address and two factor come with the issues that build them, until then the page tells how they stand.
+ * its address asks for (AccountDialog). It offers only what works: setting, changing or removing the password;
+ * changing the address and two factor come with the issues that build them, until then the page tells how they stand.
  */
 final class AccountResponse
 {
@@ -34,7 +34,7 @@ final class AccountResponse
     {
         $locale = Locale::launcher();
         $text = fn (string $key, array $replace = []): string => (string) __('made-cms-package::account.page.'.$key, $replace, $locale);
-        $saved = AccountRedirect::savedPassword($request);
+        $notice = AccountRedirect::passwordNotice($request);
 
         return Shell::respond('made-cms-package-launcher::cms.account', $editor, $screens, null, [
             'heading' => DescribeEditor::run($editor)->name ?? $account->email,
@@ -52,7 +52,7 @@ final class AccountResponse
                 'text' => self::password($account, $locale),
                 'action' => $text('login.password.'.($account->hasPassword ? 'change' : 'add')),
                 'url' => AccountRedirect::window(AccountDialog::PASSWORD, absolute: false),
-                'saved' => $saved === null ? null : $text('login.password.saved.'.$saved, ['email' => $account->email]),
+                'notice' => $notice === null ? null : $text('login.password.notice.'.$notice, ['email' => $account->email]),
             ],
             'confirmNote' => $text('confirm_note', ['minutes' => config()->integer('made-cms-package.auth.confirm_minutes')]),
             'dialog' => AccountDialog::of($request, $account, $locale),

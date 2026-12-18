@@ -22,6 +22,7 @@ use Made\CmsPackage\Http\Controllers\Access\LoginPageController;
 use Made\CmsPackage\Http\Controllers\Access\LogoutController;
 use Made\CmsPackage\Http\Controllers\Access\MarkWhatsNewSeenController;
 use Made\CmsPackage\Http\Controllers\Access\PasswordLoginController;
+use Made\CmsPackage\Http\Controllers\Access\RemovePasswordController;
 use Made\CmsPackage\Http\Controllers\Access\RenameEditorController;
 use Made\CmsPackage\Http\Controllers\Access\SendConfirmationCodeController;
 use Made\CmsPackage\Http\Controllers\Access\SessionController;
@@ -188,7 +189,7 @@ Route::prefix($prefix)
             Route::put('account/name', RenameEditorController::class)->middleware(EnsureEditor::class)->name('account.name');
             Route::put('account/theme', ChooseThemeController::class)->middleware(EnsureEditor::class)->name('account.theme');
             // Confirming it is the editor (with the password, or a code by mail tied to this browser) opens the window it
-            // was for; setting the password asks it first (RequireConfirmation) and logs out the other devices.
+            // was for; setting or removing the password asks it first (RequireConfirmation) and logs out the other devices.
             Route::post('account/confirm/password', ConfirmWithPasswordController::class)
                 ->middleware([EnsureEditor::class, ThrottleRequests::using('made-cms-package.confirm')])
                 ->name('account.confirm.password');
@@ -201,6 +202,9 @@ Route::prefix($prefix)
             Route::put('account/password', SetPasswordController::class)
                 ->middleware([EnsureEditor::class, RequireConfirmation::for(AccountDialog::PASSWORD), ThrottleRequests::using('made-cms-package.confirm')])
                 ->name('account.password');
+            Route::delete('account/password', RemovePasswordController::class)
+                ->middleware([EnsureEditor::class, RequireConfirmation::for(AccountDialog::REMOVE_PASSWORD)])
+                ->name('account.password.remove');
 
             // Every screen opens at its own address; until a screen is built, it shows that it is coming. A built screen
             // leaves the loop and keeps the name screens.<screen>, which the menu links to.

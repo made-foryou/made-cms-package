@@ -1,7 +1,7 @@
 {{--
     Wachtwoord instellen or wijzigen (design 5.4), once the editor confirmed it is them. The requirements are the
     server's (CheckPassword): after a refusal each says whether the password met it; until then they only list. The
-    hidden address lets a password manager store the new password with it.
+    hidden address lets a password manager store the new password with it. A password that is set can go from here.
 --}}
 @php
     $mark = [
@@ -36,6 +36,9 @@
         <div class="knoppen">
             <button type="submit" class="knop">{{ $dialog['title'] }}</button>
             <a class="tekstlink" href="{{ $dialog['closeUrl'] }}">{{ $t('account.page.password.cancel') }}</a>
+            @if ($dialog['removeUrl'] !== null)
+                <a class="tekstlink alarm accountdialoog-weg" href="{{ $dialog['removeUrl'] }}">{{ $t('account.page.password.remove') }}</a>
+            @endif
         </div>
     </form>
 </dialog>

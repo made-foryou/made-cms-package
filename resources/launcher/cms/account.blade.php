@@ -50,8 +50,8 @@
             <h2 id="made-cms-inloggen-kop">{{ $t('account.page.login.heading') }}</h2>
             <span class="sectienoot">{{ $t('account.page.login.caption') }}</span>
         </div>
-        @if ($password['saved'] !== null)
-            <div class="melding accountmelding" role="status"><span class="bol goed" aria-hidden="true"></span><span class="melding-tekst">{{ $password['saved'] }}</span></div>
+        @if ($password['notice'] !== null)
+            <div class="melding accountmelding" role="status"><span class="bol goed" aria-hidden="true"></span><span class="melding-tekst">{{ $password['notice'] }}</span></div>
         @endif
         <ul class="inlogrijen">
             <li class="inlogrij met-knop">
@@ -69,7 +69,7 @@
             </li>
         </ul>
         @if ($dialog !== null)
-            @include('made-cms-package-launcher::cms.account.'.($dialog['kind'] === 'confirm' ? 'confirm' : 'password'))
+            @include('made-cms-package-launcher::cms.account.'.$dialog['kind'])
         @endif
     </section>
 

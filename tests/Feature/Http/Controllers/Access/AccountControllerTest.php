@@ -128,10 +128,10 @@ it('offers to set a password', function (): void {
         ->assertSee('<a class="knop stil inlogrij-knop" href="/made-cms/account?venster=wachtwoord#made-cms-inloggen">Instellen</a>', false);
 });
 
-it('says when changing the password asks first if it is you', function (): void {
+it('says when changing or removing the password asks first if it is you', function (): void {
     $this->actingAs(Editor::factory()->create(), 'made-cms')
         ->get('made-cms/account')
-        ->assertSee('Je wachtwoord wijzigen vraagt eerst of jij het bent, als je login ouder is dan 15 minuten.');
+        ->assertSee('Je wachtwoord wijzigen of verwijderen vraagt eerst of jij het bent, als je login ouder is dan 15 minuten.');
 });
 
 it('opens the window of the password right away within 15 minutes of logging in or confirming', function (): void {
@@ -237,6 +237,66 @@ it('opens the window it was asked for once confirmed, also at the address of con
         ->assertSee('Nieuw wachtwoord')
         ->assertDontSee('Bevestig dat jij het bent');
 });
+
+it('offers to remove a password that is set, at the end of its window', function (): void {
+    $this->actingAs(Editor::factory()->create(), 'made-cms')
+        ->withSession(confirmedSession())
+        ->get('made-cms/account?venster=wachtwoord')
+        ->assertSeeInOrder([
+            'Wachtwoord wijzigen</button>',
+            'Annuleren',
+            '<a class="tekstlink alarm accountdialoog-weg" href="/made-cms/account?venster=wachtwoord-verwijderen#made-cms-inloggen">Wachtwoord verwijderen</a>',
+        ], false);
+});
+
+it('offers no removal while there is no password', function (): void {
+    $this->actingAs(Editor::factory()->withoutPassword()->create(), 'made-cms')
+        ->withSession(confirmedSession())
+        ->get('made-cms/account?venster=wachtwoord')
+        ->assertDontSee('Wachtwoord verwijderen');
+});
+
+it('opens the window that removes the password, with what then happens', function (): void {
+    $this->actingAs(Editor::factory()->create(), 'made-cms')
+        ->withSession(confirmedSession())
+        ->get('made-cms/account?venster=wachtwoord-verwijderen')
+        ->assertSee('<dialog class="weghaaldialoog accountdialoog" id="made-cms-account-dialoog" aria-labelledby="made-cms-account-dialoog-kop" data-dialog data-close="/made-cms/account#made-cms-inloggen" open>', false)
+        ->assertSee('<form method="post" action="/made-cms/account/password">', false)
+        ->assertSee('<input type="hidden" name="_method" value="DELETE">', false)
+        ->assertSeeInOrder([
+            'Wachtwoord verwijderen?',
+            'Je kunt prima zonder: een code per mail is dezelfde deur. Dit is wat er dan gebeurt.',
+            'Je logt voortaan in met een code per mail.',
+            'Andere apparaten waar je bent ingelogd, worden uitgelogd. Dit apparaat blijft ingelogd.',
+            'Je krijgt een mail dat je wachtwoord is verwijderd. Een nieuw wachtwoord instellen kan altijd weer.',
+            'Ja, wachtwoord verwijderen</button>',
+            '<a class="tekstlink" href="/made-cms/account#made-cms-inloggen" autofocus>Nee, laten staan</a>',
+        ], false)
+        ->assertDontSee('Tweestapsverificatie gaat mee uit');
+});
+
+it('says two factor goes off with the password when it is on', function (): void {
+    $this->actingAs(Editor::factory()->withTwoFactor()->create(), 'made-cms')
+        ->withSession(confirmedSession())
+        ->get('made-cms/account?venster=wachtwoord-verwijderen')
+        ->assertSee('Je logt voortaan in met een code per mail. Tweestapsverificatie gaat mee uit; die hoort bij het wachtwoord.');
+});
+
+it('asks first to confirm before removing the password when the login is older than 15 minutes', function (): void {
+    $this->actingAs(Editor::factory()->create(), 'made-cms')
+        ->get('made-cms/account?venster=wachtwoord-verwijderen')
+        ->assertSee('<input type="hidden" name="voor" value="wachtwoord-verwijderen">', false)
+        ->assertSee('Je login is ouder dan 15 minuten en je wilt je wachtwoord verwijderen. Dat doen we niet zomaar: typ je wachtwoord.')
+        ->assertDontSee('Ja, wachtwoord verwijderen');
+});
+
+it('leaves out the window that removes the password while there is none', function (string $query): void {
+    $this->actingAs(Editor::factory()->withoutPassword()->create(), 'made-cms')
+        ->withSession(confirmedSession())
+        ->get('made-cms/account?'.$query)
+        ->assertOk()
+        ->assertDontSee('id="made-cms-account-dialoog"', false);
+})->with(['the window' => ['venster=wachtwoord-verwijderen'], 'confirming for it' => ['venster=bevestigen&voor=wachtwoord-verwijderen']]);
 
 it('opens no window it does not know', function (string $query): void {
     $this->actingAs(Editor::factory()->create(), 'made-cms')

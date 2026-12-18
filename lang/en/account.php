@@ -51,9 +51,11 @@ return [
                 'none' => 'Not set. You log in with a code by mail; that is fine.',
                 'change' => 'Change',
                 'add' => 'Set',
-                'saved' => [
+                'notice' => [
                     'set' => 'Your password is set and other devices are logged out. A mail is on its way to :email.',
                     'changed' => 'Your password is changed and other devices are logged out. A mail is on its way to :email.',
+                    'removed' => 'Your password is removed. From now on you log in with a code by mail; other devices are logged out. A mail is on its way to :email.',
+                    'removed_two_factor' => 'Your password is removed and two-step verification is off. From now on you log in with a code by mail; other devices are logged out. A mail is on its way to :email.',
                 ],
             ],
             'two_factor' => [
@@ -74,16 +76,15 @@ return [
             'caption' => 'holds for your account, on every device',
             'hint' => 'System follows your computer or phone. You can also switch it in the menu under your name.',
         ],
-        'confirm_note' => 'Changing your password first asks whether it is you, when your login is older than :minutes minutes.',
+        'confirm_note' => 'Changing or removing your password first asks whether it is you, when your login is older than :minutes minutes.',
         'confirm' => [
             'label' => 'Quick check',
             'heading' => 'Confirm it is you',
             'why' => [
                 'none' => 'Your login is older than :minutes minutes.',
-                'wachtwoord' => [
-                    'change' => 'Your login is older than :minutes minutes and you want to change your password.',
-                    'set' => 'Your login is older than :minutes minutes and you want to set a password.',
-                ],
+                'password_change' => 'Your login is older than :minutes minutes and you want to change your password.',
+                'password_set' => 'Your login is older than :minutes minutes and you want to set a password.',
+                'password_remove' => 'Your login is older than :minutes minutes and you want to remove your password.',
             ],
             'how' => [
                 'password' => 'We do not do that just like that: type your password.',
@@ -126,6 +127,7 @@ return [
             'no_rules' => 'No other rules: no required digits or symbols. Long and unique is what counts.',
             'devices' => 'Other devices are logged out; this device stays logged in.',
             'cancel' => 'Cancel',
+            'remove' => 'Remove password',
             'errors' => [
                 'required' => 'Fill in a password.',
                 'minimum_length' => 'Your password is too short: at least :min characters.',
@@ -133,6 +135,18 @@ return [
                 'not_name_or_email' => 'Your password may not be your name or email address.',
                 'not_breached' => 'This password is in a known data breach. Choose something used nowhere else; a sentence of a few words works well.',
             ],
+        ],
+        'remove_password' => [
+            'title' => 'Remove your password?',
+            'intro' => 'You can do fine without: a code by mail is the same door. This is what happens then.',
+            'consequences' => [
+                'code' => 'From now on you log in with a code by mail.',
+                'code_two_factor' => 'From now on you log in with a code by mail. Two-step verification goes off with it; it belongs to the password.',
+                'devices' => 'Other devices where you are logged in are logged out. This device stays logged in.',
+                'mail' => 'You get a mail that your password was removed. Setting a new password is always possible again.',
+            ],
+            'submit' => 'Yes, remove password',
+            'cancel' => 'No, keep it',
         ],
     ],
 ];

@@ -13,6 +13,8 @@ use Made\CmsPackage\Http\Controllers\Access\ConfirmTwoFactorController;
 use Made\CmsPackage\Http\Controllers\Access\ConfirmWithCodeController;
 use Made\CmsPackage\Http\Controllers\Access\ConfirmWithPasswordController;
 use Made\CmsPackage\Http\Controllers\Access\EditPageController;
+use Made\CmsPackage\Http\Controllers\Access\EmailUndoConfirmController;
+use Made\CmsPackage\Http\Controllers\Access\EmailUndoController;
 use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
 use Made\CmsPackage\Http\Controllers\Access\LoginCodeController;
 use Made\CmsPackage\Http\Controllers\Access\LoginCodeVerifyController;
@@ -174,6 +176,14 @@ Route::prefix($prefix)
             Route::post('login/link/{token}', LoginLinkConfirmController::class)
                 ->middleware(ThrottleRequests::using('made-cms-package.login'))
                 ->name('login.link.confirm');
+            // "Dit was ik niet" in the mail to the old address after a change of the address: opening it shows a button,
+            // the button puts the old address back. Whoever has the old mailbox uses it, so it needs no login.
+            Route::get('email/undo/{token}', EmailUndoController::class)
+                ->middleware(ThrottleRequests::using('made-cms-package.login'))
+                ->name('email.undo');
+            Route::post('email/undo/{token}', EmailUndoConfirmController::class)
+                ->middleware(ThrottleRequests::using('made-cms-package.login'))
+                ->name('email.undo.confirm');
 
             Route::get('start', StartPageController::class)->middleware(EnsureEditor::class)->name('start');
             Route::get('whats-new', WhatsNewController::class)->middleware(EnsureEditor::class)->name('whats-new');

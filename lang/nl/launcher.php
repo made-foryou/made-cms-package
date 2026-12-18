@@ -132,6 +132,27 @@ return [
         ],
         'footer' => 'Je logt in bij :site, gebouwd door MADE.',
     ],
+    'email_undo' => [
+        'title' => 'Je account bij :site',
+        'confirm' => [
+            'heading' => 'Was jij dit niet?',
+            'intro' => 'Iemand zette het e-mailadres van je account om naar :new. Met de knop zet je het terug naar :old. We loggen elk apparaat uit en halen je wachtwoord en tweestapsverificatie weg; daarna log je in met een code op je oude adres.',
+            'submit' => 'Zet mijn account terug',
+            'note' => 'De knop staat op deze pagina en niet in de mail, omdat mailprogramma\'s links soms alvast openen. Hij werkt :hours uur en één keer. Was jij het wel? Sluit dan dit tabblad; er verandert niets.',
+        ],
+        'done' => [
+            'heading' => 'Je account is teruggezet.',
+            'intro' => 'Je logt in met een code op :old. Elk apparaat is uitgelogd. Je wachtwoord en tweestapsverificatie zijn weg; instellen kan opnieuw bij Je account, onder je naam rechtsboven.',
+            'note' => 'Weet je niet wie dit deed? Vertel het de beheerder van je site.',
+        ],
+        'expired' => [
+            'heading' => 'Deze link is verlopen of al gebruikt.',
+            'intro' => 'Een link om je account terug te zetten werkt :hours uur en één keer. Is hij al gebruikt, dan is je account al teruggezet en log je in met een code op je oude adres.',
+            'note' => 'Lukt dat niet, of is er meer aan de hand? Vraag dan de beheerder van je site.',
+        ],
+        'login' => 'Log in met een code',
+        'footer' => 'Je account bij :site, gebouwd door MADE.',
+    ],
     'page' => [
         'title' => 'Inloggen bij :site',
         'footer' => 'Je logt in bij :site, gebouwd door MADE. Elke site heeft zijn eigen deur. Nog geen toegang? Vraag de beheerder om een uitnodiging.',

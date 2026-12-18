@@ -11,4 +11,6 @@ enum AccountChange: string
 {
     case PasswordSet = 'password_set';
     case PasswordChanged = 'password_changed';
+    case PasswordRemoved = 'password_removed';
+    case PasswordAndTwoFactorRemoved = 'password_and_two_factor_removed';
 }

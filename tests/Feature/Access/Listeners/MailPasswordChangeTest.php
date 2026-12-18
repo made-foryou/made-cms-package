@@ -5,8 +5,10 @@ declare(strict_types=1);
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\Notification;
+use Made\CmsPackage\Access\Actions\RemovePassword;
 use Made\CmsPackage\Access\Actions\SetPassword;
 use Made\CmsPackage\Access\Data\NewPassword;
+use Made\CmsPackage\Access\Data\PasswordRemoval;
 use Made\CmsPackage\Access\Enums\AccountChange;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Access\Notifications\AccountChangedNotification;
@@ -97,4 +99,45 @@ it('tells a first password was set, and leaves out where when the browser is unk
         ->toContain('Wachtwoord ingesteld')
         ->toContain('Gedaan op 6 november om 14:02.')
         ->not->toContain('Waar');
+});
+
+it('mails once that the password was removed, after the answer', function (): void {
+    $editor = Editor::factory()->create(['email' => 'redacteur@example.org', 'name' => 'Sanne de Vries']);
+
+    RemovePassword::run(new PasswordRemoval($editor, keepRemembered: false, userAgent: CHROME_ON_WINDOWS));
+
+    Notification::assertNothingSent();
+
+    app(DeferredCallbackCollection::class)->invoke();
+
+    Notification::assertSentOnDemandTimes(AccountChangedNotification::class, 1);
+
+    [$mail, $html, $text] = accountChangedMail();
+
+    expect($mail->subject)->toBe('Je wachtwoord voor TTV Merwestad is verwijderd')
+        ->and($html)->toContain('Hoi Sanne, je wachtwoord is verwijderd.')
+        ->toContain('Je logt voortaan in met een code die we je mailen. Andere apparaten zijn uitgelogd.')
+        ->toContain('Wachtwoord verwijderd')
+        ->toContain('6 november 2026, 14:02')
+        ->toContain('Een Windows-pc (Chrome)')
+        ->toContain('Was jij dit niet?')
+        ->not->toContain('Tweestapsverificatie')
+        ->and($text)->toContain('Hoi Sanne, je wachtwoord voor TTV Merwestad is verwijderd op 6 november om 14:02.')
+        ->not->toContain('tweestapsverificatie');
+});
+
+it('says in the same mail that two factor went off with the password', function (): void {
+    $editor = Editor::factory()->withTwoFactor()->create(['name' => 'Sanne de Vries']);
+
+    RemovePassword::run(new PasswordRemoval($editor, keepRemembered: false, userAgent: CHROME_ON_WINDOWS));
+    app(DeferredCallbackCollection::class)->invoke();
+
+    Notification::assertSentOnDemandTimes(AccountChangedNotification::class, 1);
+
+    [$mail, $html, $text] = accountChangedMail();
+
+    expect($mail->subject)->toBe('Je wachtwoord voor TTV Merwestad is verwijderd')
+        ->and($html)->toContain('Tweestapsverificatie is mee uitgezet; die hoort bij een wachtwoord.')
+        ->toContain('Wachtwoord verwijderd, tweestapsverificatie uit')
+        ->and($text)->toContain('Hoi Sanne, je wachtwoord voor TTV Merwestad is verwijderd op 6 november om 14:02, en tweestapsverificatie staat uit.');
 });

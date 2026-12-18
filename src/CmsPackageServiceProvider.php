@@ -22,6 +22,7 @@ use Made\CmsPackage\Access\Data\LoginStart;
 use Made\CmsPackage\Access\Events\ConfirmationCodeIssued;
 use Made\CmsPackage\Access\Events\LoginCodeIssued;
 use Made\CmsPackage\Access\Events\PasswordChanged;
+use Made\CmsPackage\Access\Events\PasswordRemoved;
 use Made\CmsPackage\Access\Events\SiteVersionNoted;
 use Made\CmsPackage\Access\Listeners\MailPasswordChange;
 use Made\CmsPackage\Access\Listeners\MailSiteUpdate;
@@ -151,6 +152,7 @@ class CmsPackageServiceProvider extends ServiceProvider
 
         // Every change of how an editor logs in is told by mail, once the answer is sent.
         Event::listen(PasswordChanged::class, MailPasswordChange::class);
+        Event::listen(PasswordRemoved::class, MailPasswordChange::class);
 
         // A version the site never ran: its owners hear about it by mail, once the answer is sent.
         Event::listen(SiteVersionNoted::class, MailSiteUpdate::class);

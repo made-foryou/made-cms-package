@@ -10,18 +10,24 @@ use Illuminate\Support\MessageBag as Messages;
 use Illuminate\Support\ViewErrorBag;
 use Made\CmsPackage\Access\Actions\CheckConfirmation;
 use Made\CmsPackage\Access\Actions\CheckPassword;
+use Made\CmsPackage\Access\Actions\StartTwoFactorSetup;
 use Made\CmsPackage\Access\Data\AccountOverview;
 use Made\CmsPackage\Access\Data\ConfirmationCheck;
+use Made\CmsPackage\Access\Data\TwoFactorSetupRequest;
 use Made\CmsPackage\Access\Enums\PasswordRequirement;
+use Made\CmsPackage\Access\Exceptions\TwoFactorSetupNotAllowed;
+use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Http\Launcher\Endpoints;
 use Made\CmsPackage\Http\Responses\AccountRedirect;
 use Made\CmsPackage\Http\Session\EditorSession;
+use Made\CmsPackage\Support\QrCode;
+use Made\CmsPackage\Support\Site;
 
 /**
  * The window of Je account its address asks for (?venster=), what it says and where its forms go. A sensitive window
- * (the password, design 5.4) first asks the editor to confirm it is them (design 5.2 and 5.3), as long as they did not
- * recently (CheckConfirmation); the address of confirming names the window it is for (?voor=). A window it does not
- * know, it leaves out.
+ * (the password, design 5.4; two factor, 5.6 and 5.7) first asks the editor to confirm it is them (design 5.2 and 5.3),
+ * as long as they did not recently (CheckConfirmation); the address of confirming names the window it is for (?voor=).
+ * A window it does not know, it leaves out.
  */
 final class AccountDialog
 {
@@ -33,10 +39,12 @@ final class AccountDialog
 
     public const string TWO_FACTOR = 'tweestaps';
 
+    public const string RECOVERY_CODES = 'herstelcodes';
+
     /**
      * The windows that ask to confirm first.
      */
-    private const array SENSITIVE = [self::PASSWORD, self::REMOVE_PASSWORD];
+    private const array SENSITIVE = [self::PASSWORD, self::REMOVE_PASSWORD, self::TWO_FACTOR];
 
     /**
      * The window a confirmation leads on to, as an address or a form names it; null for anything else.
@@ -49,9 +57,14 @@ final class AccountDialog
     /**
      * @return array<string, mixed>|null
      */
-    public static function of(Request $request, AccountOverview $account, string $locale): ?array
+    public static function of(Request $request, Editor $editor, AccountOverview $account, string $locale): ?array
     {
         $asked = $request->query('venster');
+
+        if ($asked === self::RECOVERY_CODES) {
+            return self::recoveryCodes($request, $editor, $account, $locale);
+        }
+
         $for = self::after($asked === self::CONFIRM ? $request->query('voor') : $asked);
 
         // Without a password there is nothing to remove: that window is left out, as an unknown one.
@@ -63,6 +76,11 @@ final class AccountDialog
             return null;
         }
 
+        // Without a password, two factor only says it needs one (design 5.8): nothing changes, so nothing to confirm.
+        if ($for === self::TWO_FACTOR && ! $account->hasPassword) {
+            return self::twoFactorNeedsPassword();
+        }
+
         if (! CheckConfirmation::run(new ConfirmationCheck(EditorSession::of($request)->verifiedAt()))) {
             return self::confirm($request, $account, $for, $locale);
         }
@@ -70,6 +88,7 @@ final class AccountDialog
         return match ($for) {
             self::PASSWORD => self::password($request, $account, $locale),
             self::REMOVE_PASSWORD => self::removePassword($account, $locale),
+            self::TWO_FACTOR => $account->twoFactorSince === null ? self::twoFactorSetup($request, $editor) : self::twoFactor($account, $locale),
             default => null,
         };
     }
@@ -95,6 +114,7 @@ final class AccountDialog
         $why = $text(match ($for) {
             self::PASSWORD => $account->hasPassword ? 'why.password_change' : 'why.password_set',
             self::REMOVE_PASSWORD => 'why.password_remove',
+            self::TWO_FACTOR => $twoFactor ? 'why.two_factor_manage' : 'why.two_factor_enable',
             default => 'why.none',
         }, ['minutes' => $minutes]);
 
@@ -172,6 +192,107 @@ final class AccountDialog
             ],
             'url' => Endpoints::url('made-cms-package.account.password.remove'),
             'closeUrl' => AccountRedirect::login(absolute: false),
+        ];
+    }
+
+    /**
+     * Turning two factor on, step 1 of 2 (design 5.6): the code to scan or the key to type over, and the field of a code
+     * from the app. The key is new the first time and stays the same in this browser until two factor is on, also after
+     * a reload or a wrong code.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function twoFactorSetup(Request $request, Editor $editor): ?array
+    {
+        $session = EditorSession::of($request);
+        $setup = $session->pendingTwoFactorSetup($editor->id);
+
+        if ($setup === null) {
+            try {
+                $setup = StartTwoFactorSetup::run(new TwoFactorSetupRequest($editor));
+            } catch (TwoFactorSetupNotAllowed) {
+                return null;
+            }
+
+            $session->holdTwoFactorSetup($editor->id, $setup);
+        }
+
+        return [
+            'kind' => 'two-factor-setup',
+            'qr' => QrCode::svg($setup->otpauthUrl),
+            'key' => implode(' ', str_split($setup->secret, 4)),
+            'url' => Endpoints::url('made-cms-package.account.two-factor'),
+            'closeUrl' => AccountRedirect::login(absolute: false),
+        ];
+    }
+
+    /**
+     * Managing two factor once it is on (design 5.7): since when, the recovery codes left, new codes and turning it off.
+     * Without the app the editor turns it off here, after confirming with a code by mail.
+     *
+     * @return array<string, mixed>
+     */
+    private static function twoFactor(AccountOverview $account, string $locale): array
+    {
+        $text = fn (string $key, array $replace = []): string => (string) __('made-cms-package::account.page.two_factor.manage.'.$key, $replace, $locale);
+
+        return [
+            'kind' => 'two-factor',
+            'title' => $text('title', ['date' => $account->twoFactorSince === null ? '' : Day::date($account->twoFactorSince, $locale)]),
+            'left' => trans_choice('made-cms-package::account.page.two_factor.manage.left', $account->recoveryCodesLeft, [
+                'left' => $account->recoveryCodesLeft,
+                'total' => $account->recoveryCodes,
+            ], $locale),
+            'regenerateUrl' => Endpoints::url('made-cms-package.account.two-factor.recovery-codes'),
+            'disableUrl' => Endpoints::url('made-cms-package.account.two-factor.disable'),
+            'closeUrl' => AccountRedirect::login(absolute: false),
+        ];
+    }
+
+    /**
+     * Two factor belongs to logging in with a password (design 5.8): first a password, or let it be.
+     *
+     * @return array<string, mixed>
+     */
+    private static function twoFactorNeedsPassword(): array
+    {
+        return [
+            'kind' => 'two-factor-password',
+            'passwordUrl' => AccountRedirect::window(self::PASSWORD, absolute: false),
+            'closeUrl' => AccountRedirect::login(absolute: false),
+        ];
+    }
+
+    /**
+     * The new recovery codes (design 5.6, step 2), on the page right after they were made only, to copy, download or
+     * print. Later the window says they show once, and where new ones are made.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function recoveryCodes(Request $request, Editor $editor, AccountOverview $account, string $locale): ?array
+    {
+        $shown = EditorSession::of($request)->recoveryCodes($editor->id);
+
+        if ($shown === null) {
+            return $account->twoFactorSince === null ? null : [
+                'kind' => 'recovery-codes-gone',
+                'manageUrl' => AccountRedirect::window(self::TWO_FACTOR, absolute: false),
+                'closeUrl' => AccountRedirect::login(absolute: false),
+            ];
+        }
+
+        $file = (string) __('made-cms-package::account.page.two_factor.codes.file', [
+            'site' => Site::name(),
+            'email' => $account->email,
+            'codes' => implode("\n", $shown['codes']),
+        ], $locale);
+
+        return [
+            'kind' => 'recovery-codes',
+            'enabled' => $shown['enabled'],
+            'codes' => $shown['codes'],
+            'download' => 'data:text/plain;charset=utf-8,'.rawurlencode($file),
+            'doneUrl' => AccountRedirect::login(absolute: false),
         ];
     }
 

@@ -554,10 +554,11 @@ for (const form of document.querySelectorAll('form[data-busy]')) {
     });
 }
 
-// "Instructie kopiëren": puts the text beside the button on the clipboard and says so. Where the browser refuses, the
-// text is selected, so the developer copies it by hand. The button shows only with a script.
+// Copying (the instruction for the developer, the key of two factor, the recovery codes): puts the text of its frame on
+// the clipboard and says so. Where the browser refuses, the text is selected, so the editor copies it by hand. The
+// button shows only with a script.
 for (const button of document.querySelectorAll('button[data-copy]')) {
-    const frame = button.closest('.voor-developer');
+    const frame = button.closest('[data-copy-frame]');
     const source = frame?.querySelector('[data-copy-source]');
     const status = frame?.querySelector('[data-copy-status]');
 
@@ -568,7 +569,8 @@ for (const button of document.querySelectorAll('button[data-copy]')) {
     button.hidden = false;
     button.addEventListener('click', async () => {
         try {
-            await navigator.clipboard.writeText(source.textContent.trim());
+            // The server may hand the text to copy as it should land, such as one recovery code a line.
+            await navigator.clipboard.writeText(source.dataset.copyText ?? source.textContent.trim());
             status.classList.remove('let');
             status.textContent = button.dataset.copied ?? '';
         } catch {
@@ -577,6 +579,12 @@ for (const button of document.querySelectorAll('button[data-copy]')) {
             status.textContent = button.dataset.refused ?? '';
         }
     });
+}
+
+// Printing the recovery codes: the print styles leave out everything but them. The button shows only with a script.
+for (const button of document.querySelectorAll('button[data-print]')) {
+    button.hidden = false;
+    button.addEventListener('click', () => window.print());
 }
 
 // "Voor wie" of a rule of robots.txt: the field of a name of its own shows only when that is chosen. Without a script

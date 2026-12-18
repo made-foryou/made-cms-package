@@ -1,9 +1,9 @@
 {{--
     The page Je account (design 5.1): the name, the address, how the editor logs in, the theme and logging out. The name
     saves in a card of its own (the partial card-foot); the theme posts the form the account menu uses too, and with a
-    script account.js shows it at once, here and in the menu. The password opens its window (?venster=), after the
-    window that asks the editor to confirm it is them when needed; the address and two factor say how they stand until
-    the screens to change them are built.
+    script account.js shows it at once, here and in the menu. The password and two factor open their window (?venster=),
+    after the window that asks the editor to confirm it is them when needed; the address says how it stands until the
+    screen to change it is built.
 --}}
 @extends('made-cms-package-launcher::cms.layout', ['title' => $t('account.page.title')])
 
@@ -50,8 +50,8 @@
             <h2 id="made-cms-inloggen-kop">{{ $t('account.page.login.heading') }}</h2>
             <span class="sectienoot">{{ $t('account.page.login.caption') }}</span>
         </div>
-        @if ($password['notice'] !== null)
-            <div class="melding accountmelding" role="status"><span class="bol goed" aria-hidden="true"></span><span class="melding-tekst">{{ $password['notice'] }}</span></div>
+        @if ($loginNotice !== null)
+            <div class="melding accountmelding" role="status"><span class="bol goed" aria-hidden="true"></span><span class="melding-tekst">{{ $loginNotice }}</span></div>
         @endif
         <ul class="inlogrijen">
             <li class="inlogrij met-knop">
@@ -59,9 +59,10 @@
                 <span class="inlogrij-uitleg">{{ $password['text'] }}</span>
                 <a class="knop stil inlogrij-knop" href="{{ $password['url'] }}">{{ $password['action'] }}</a>
             </li>
-            <li class="inlogrij">
+            <li class="inlogrij met-knop">
                 <span class="inlogrij-naam">{{ $t('account.page.login.two_factor.label') }}<span @class(['pil', 'aan' => $twoFactor['on']])>{{ $t('account.page.login.two_factor.'.($twoFactor['on'] ? 'on_pill' : 'off_pill')) }}</span></span>
                 <span class="inlogrij-uitleg">{{ $twoFactor['text'] }}</span>
+                <a class="knop stil inlogrij-knop" href="{{ $twoFactor['url'] }}">{{ $twoFactor['action'] }}</a>
             </li>
             <li class="inlogrij binnenkort">
                 <span class="inlogrij-naam">{{ $t('account.page.login.passkeys.label') }}<span class="pil">{{ $t('account.page.login.passkeys.soon') }}</span></span>

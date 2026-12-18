@@ -9,6 +9,7 @@ use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Http\Cms\AccountDialog;
 use Made\CmsPackage\Http\Controllers\Access\AccountController;
 use Made\CmsPackage\Http\Controllers\Access\ChooseThemeController;
+use Made\CmsPackage\Http\Controllers\Access\ConfirmTwoFactorController;
 use Made\CmsPackage\Http\Controllers\Access\ConfirmWithCodeController;
 use Made\CmsPackage\Http\Controllers\Access\ConfirmWithPasswordController;
 use Made\CmsPackage\Http\Controllers\Access\EditPageController;
@@ -22,12 +23,14 @@ use Made\CmsPackage\Http\Controllers\Access\LoginPageController;
 use Made\CmsPackage\Http\Controllers\Access\LogoutController;
 use Made\CmsPackage\Http\Controllers\Access\MarkWhatsNewSeenController;
 use Made\CmsPackage\Http\Controllers\Access\PasswordLoginController;
+use Made\CmsPackage\Http\Controllers\Access\RegenerateRecoveryCodesController;
 use Made\CmsPackage\Http\Controllers\Access\RemovePasswordController;
 use Made\CmsPackage\Http\Controllers\Access\RenameEditorController;
 use Made\CmsPackage\Http\Controllers\Access\SendConfirmationCodeController;
 use Made\CmsPackage\Http\Controllers\Access\SessionController;
 use Made\CmsPackage\Http\Controllers\Access\SetPasswordController;
 use Made\CmsPackage\Http\Controllers\Access\StartPageController;
+use Made\CmsPackage\Http\Controllers\Access\TurnOffTwoFactorController;
 use Made\CmsPackage\Http\Controllers\Access\TwoFactorLoginController;
 use Made\CmsPackage\Http\Controllers\Access\UpcomingScreenController;
 use Made\CmsPackage\Http\Controllers\Access\WhatsNewController;
@@ -197,6 +200,17 @@ Route::prefix($prefix)
             Route::delete('account/password', RemovePasswordController::class)
                 ->middleware([EnsureEditor::class, RequireConfirmation::for(AccountDialog::REMOVE_PASSWORD)])
                 ->name('account.password.remove');
+            // Two factor is turned on, managed and off in its window of Je account only, never in the launcher on a page
+            // of the site: turning it on takes a code from the app for the key this browser showed.
+            Route::post('account/two-factor', ConfirmTwoFactorController::class)
+                ->middleware([EnsureEditor::class, RequireConfirmation::for(AccountDialog::TWO_FACTOR), ThrottleRequests::using('made-cms-package.confirm')])
+                ->name('account.two-factor');
+            Route::delete('account/two-factor', TurnOffTwoFactorController::class)
+                ->middleware([EnsureEditor::class, RequireConfirmation::for(AccountDialog::TWO_FACTOR)])
+                ->name('account.two-factor.disable');
+            Route::post('account/two-factor/recovery-codes', RegenerateRecoveryCodesController::class)
+                ->middleware([EnsureEditor::class, RequireConfirmation::for(AccountDialog::TWO_FACTOR)])
+                ->name('account.two-factor.recovery-codes');
 
             // Every screen opens at its own address; until a screen is built, it shows that it is coming. A built screen
             // leaves the loop and keeps the name screens.<screen>, which the menu links to.

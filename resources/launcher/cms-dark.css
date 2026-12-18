@@ -205,3 +205,9 @@
 .eis.mis .bol {
     color: var(--made-oppervlak);
 }
+
+/* The block of two factor around the recovery codes left takes a veil of the light text, as the border colour is the
+   colour of the cards. The code to scan keeps its own light square. */
+.tweestaps-codes {
+    border-color: rgba(243, 241, 232, .2);
+}

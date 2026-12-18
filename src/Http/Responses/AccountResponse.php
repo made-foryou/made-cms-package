@@ -34,7 +34,7 @@ final class AccountResponse
     {
         $locale = Locale::launcher();
         $text = fn (string $key, array $replace = []): string => (string) __('made-cms-package::account.page.'.$key, $replace, $locale);
-        $notice = AccountRedirect::passwordNotice($request);
+        $notice = AccountRedirect::loginNotice($request);
 
         return Shell::respond('made-cms-package-launcher::cms.account', $editor, $screens, null, [
             'heading' => DescribeEditor::run($editor)->name ?? $account->email,
@@ -52,13 +52,15 @@ final class AccountResponse
                 'text' => self::password($account, $locale),
                 'action' => $text('login.password.'.($account->hasPassword ? 'change' : 'add')),
                 'url' => AccountRedirect::window(AccountDialog::PASSWORD, absolute: false),
-                'notice' => $notice === null ? null : $text('login.password.notice.'.$notice, ['email' => $account->email]),
             ],
+            'loginNotice' => $notice === null ? null : $text('login.notice.'.$notice, ['email' => $account->email]),
             'confirmNote' => $text('confirm_note', ['minutes' => config()->integer('made-cms-package.auth.confirm_minutes')]),
-            'dialog' => AccountDialog::of($request, $account, $locale),
+            'dialog' => AccountDialog::of($request, $editor, $account, $locale),
             'twoFactor' => [
                 'on' => $account->twoFactorSince !== null,
                 'text' => self::twoFactor($account, $locale),
+                'action' => $text('login.two_factor.'.($account->twoFactorSince === null ? 'enable' : 'manage')),
+                'url' => AccountRedirect::window(AccountDialog::TWO_FACTOR, absolute: false),
             ],
             'themes' => array_map(fn (Theme $theme): array => [
                 'value' => $theme->value,

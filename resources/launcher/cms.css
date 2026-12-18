@@ -13182,6 +13182,13 @@ a.linkplek-naam:focus-visible::after {
     opacity: .7;
 }
 
+.inlogrij-uitleg,
+.themakaart-uitleg {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--made-inhoud-zwak);
+}
+
 .inlogrij-naam {
     display: flex;
     flex-wrap: wrap;

@@ -52,15 +52,15 @@
         <ul class="inlogrijen">
             <li class="inlogrij">
                 <span class="inlogrij-naam">{{ $t('account.page.login.password.label') }}</span>
-                <span class="klein">{{ $password }}</span>
+                <span class="inlogrij-uitleg">{{ $password }}</span>
             </li>
             <li class="inlogrij">
                 <span class="inlogrij-naam">{{ $t('account.page.login.two_factor.label') }}<span @class(['pil', 'aan' => $twoFactor['on']])>{{ $t('account.page.login.two_factor.'.($twoFactor['on'] ? 'on_pill' : 'off_pill')) }}</span></span>
-                <span class="klein">{{ $twoFactor['text'] }}</span>
+                <span class="inlogrij-uitleg">{{ $twoFactor['text'] }}</span>
             </li>
             <li class="inlogrij binnenkort">
                 <span class="inlogrij-naam">{{ $t('account.page.login.passkeys.label') }}<span class="pil">{{ $t('account.page.login.passkeys.soon') }}</span></span>
-                <span class="klein">{{ $t('account.page.login.passkeys.text') }}</span>
+                <span class="inlogrij-uitleg">{{ $t('account.page.login.passkeys.text') }}</span>
             </li>
         </ul>
     </section>
@@ -79,7 +79,7 @@
                 @endforeach
             </div>
         </form>
-        <span class="klein">{{ $t('account.page.theme.hint') }}</span>
+        <p class="themakaart-uitleg">{{ $t('account.page.theme.hint') }}</p>
     </section>
 
     <form class="accountvoet" method="post" action="{{ $logoutUrl }}">

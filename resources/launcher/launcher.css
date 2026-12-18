@@ -1313,6 +1313,12 @@ a.knop {
     background: #1b3d36;
 }
 
+.accountmenu .menuitem .pijl {
+    display: flex;
+    flex-shrink: 0;
+    color: var(--made-mist);
+}
+
 .accountmenu .menuitem:focus-visible {
     outline: 2px solid var(--made-amber-licht);
     outline-offset: -2px;

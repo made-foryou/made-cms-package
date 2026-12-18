@@ -85,6 +85,11 @@ final class Shell
             'editor' => Visitor::profile($editor),
             'logoutUrl' => Endpoints::url('made-cms-package.logout'),
             'themeUrl' => Endpoints::url('made-cms-package.account.theme'),
+            // Je account, in the account menu; no item of the side menu is current on it.
+            'account' => [
+                'url' => Endpoints::url('made-cms-package.account'),
+                'current' => request()->routeIs('made-cms-package.account'),
+            ],
             'menu' => Menu::groups($screens, $current, $pages, $page),
             'notice' => self::notice(),
             // The form errors of the last request; also when the host's web group does not share them.

@@ -11,6 +11,9 @@ use Made\CmsPackage\Access\Models\Editor;
  */
 final readonly class EditorRename
 {
+    /** As long as the column holds. */
+    public const int MAX_LENGTH = 255;
+
     public function __construct(
         public Editor $editor,
         public string $name,

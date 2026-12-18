@@ -70,6 +70,34 @@ it('leads from the menu of the shell to the page of what is new, with the versio
         ->and(squished($item?->textContent))->toBe('Wat is er nieuw versie 0.2.0');
 });
 
+it('leads from the menu of the shell to the page Je account, in the same tab and before what is new', function (): void {
+    $items = accountMenuOf((string) $this->actingAs(accountEditor(), 'made-cms')->get('made-cms/start')->getContent())
+        ?->querySelectorAll('[role="menuitem"]');
+    $item = $items?->item(0);
+
+    expect($item?->getAttribute('href'))->toBe('/made-cms/account')
+        ->and($item?->hasAttribute('data-account-page'))->toBeTrue()
+        ->and($item?->hasAttribute('target'))->toBeFalse()
+        ->and(squished($item?->textContent))->toBe('Je account')
+        ->and($item?->querySelector('.pijl')?->getAttribute('aria-hidden'))->toBe('true')
+        ->and($items?->item(1)?->hasAttribute('data-account-whats-new'))->toBeTrue();
+});
+
+it('opens Je account in a new tab from the menu of the edit shell', function (): void {
+    $item = accountMenuOf(accountEditShell())?->querySelector('a[data-account-page]');
+
+    expect($item?->getAttribute('href'))->toBe('/made-cms/account')
+        ->and($item?->getAttribute('target'))->toBe('_blank')
+        ->and($item?->getAttribute('rel'))->toBe('noopener');
+});
+
+it('marks no item of the side menu as current on Je account', function (): void {
+    $html = (string) $this->actingAs(accountEditor(), 'made-cms')->get('made-cms/account')->getContent();
+
+    expect($html)->not->toContain('class="navitem actief"')
+        ->and(accountMenuOf($html)?->querySelector('a[data-account-page]')?->getAttribute('href'))->toBe('/made-cms/account');
+});
+
 it('leaves what is new out of the menu without notes for editors', function (): void {
     useReleaseNotes([]);
 
@@ -104,6 +132,7 @@ it('says the account menu in English', function (): void {
     $menu = accountMenuOf((string) $this->actingAs(accountEditor(), 'made-cms')->get('made-cms/start')->getContent());
 
     expect($menu?->querySelector('summary')?->getAttribute('aria-label'))->toBe('Account menu of Menno')
+        ->and(squished($menu?->querySelector('[data-account-page]')?->textContent))->toBe('Your account')
         ->and(squished($menu?->querySelector('[data-account-whats-new]')?->textContent))->toBe('What’s new version 0.2.0')
         ->and(squished($menu?->querySelector('form[data-account-logout]')?->textContent))->toBe('Log out everywhere on this device');
 });

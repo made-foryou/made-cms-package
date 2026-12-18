@@ -12,6 +12,8 @@
  * button (data-appearance, made by the server) at once to the document or the shadow root the menu is in, never to the
  * site, stores it with fetch and leaves the menu open; when the newest choice is refused, the theme last stored comes
  * back. After a login on the site launcher.js sends made-cms:theme with the theme of the profile, applied the same way.
+ * The page Je account holds the same choice as a row of buttons (aria-pressed) in a form of its own: a choice there
+ * goes the same way, and the menu and the page always say the same theme.
  *
  * One script for the three places: it listens on the document and finds the menu in the path of an event, so it also
  * reaches into the open shadow root of the launcher, also one built after this script ran. Escape stops at the menu
@@ -22,11 +24,13 @@ const MENU = 'details[data-account]';
 const ITEM = '[role="menuitem"], [role="menuitemradio"]';
 const CLOSES = '[role="menuitem"]';
 const CHOICE = '[data-account-theme] [role="menuitemradio"]';
+const PAGE_CHOICE = '[data-account-theme] [aria-pressed][data-appearance]';
+const THEME = '[data-account-theme] [data-appearance]';
 
 let open = null;
 let choices = 0;
 
-/** Per form of the theme: the button of the theme the server stored last. */
+/** Per document or shadow root: the look of the theme the server stored last. */
 const stored = new WeakMap();
 
 /** The menu that is open, forgetting one that another script closed (the launcher, logging out). */
@@ -127,8 +131,8 @@ function apply(root, look) {
         link.media = look.dark;
     });
 
-    root.querySelectorAll(CHOICE).forEach((choice) => {
-        choice.setAttribute('aria-checked', String(choice.value === look.theme));
+    root.querySelectorAll(THEME).forEach((choice) => {
+        choice.setAttribute(choice.hasAttribute('aria-pressed') ? 'aria-pressed' : 'aria-checked', String(choice.value === look.theme));
     });
 }
 
@@ -142,8 +146,12 @@ async function choose(choice) {
     const root = choice.getRootNode();
     const choosing = ++choices;
 
-    if (! stored.has(form)) {
-        stored.set(form, form.querySelector('[aria-checked="true"]'));
+    if (! stored.has(root)) {
+        const last = root.querySelector(`${CHOICE}[aria-checked="true"], ${PAGE_CHOICE}[aria-pressed="true"]`);
+
+        if (last) {
+            stored.set(root, lookOf(last));
+        }
     }
 
     apply(root, lookOf(choice));
@@ -162,12 +170,12 @@ async function choose(choice) {
             throw new Error(`The theme was not stored (${response.status}).`);
         }
 
-        stored.set(form, choice);
+        stored.set(root, lookOf(choice));
     } catch {
-        const last = stored.get(form);
+        const last = stored.get(root);
 
         if (choosing === choices && last) {
-            apply(root, lookOf(last));
+            apply(root, last);
         }
     }
 }
@@ -177,7 +185,7 @@ document.addEventListener('made-cms:theme', (event) => {
     const choice = root ? [...root.querySelectorAll(CHOICE)].find((button) => button.value === event.detail?.theme) : null;
 
     if (choice) {
-        stored.set(choice.closest('form'), choice);
+        stored.set(root, lookOf(choice));
         apply(root, lookOf(choice));
     }
 });
@@ -230,6 +238,13 @@ document.addEventListener('click', (event) => {
         if (at === null || at === document.body || at.getAttribute('tabindex') === '-1') {
             buttonOf(beside)?.focus();
         }
+    }
+
+    const pageChoice = menu === null ? path.find((node) => node instanceof Element && node.matches(PAGE_CHOICE)) : undefined;
+
+    if (pageChoice) {
+        event.preventDefault();
+        choose(pageChoice);
     }
 });
 

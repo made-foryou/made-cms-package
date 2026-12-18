@@ -75,6 +75,7 @@
             @include('made-cms-package-launcher::partials.account-menu', [
                 'profile' => $editor,
                 'place' => 'edit',
+                'accountPage' => $account['url'],
                 'whatsNew' => $whatsNew['url'],
                 'logout' => $logoutUrl,
                 'themeAction' => $themeUrl,

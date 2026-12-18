@@ -6,6 +6,7 @@ use Illuminate\Http\Middleware\SetCacheHeaders;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
 use Made\CmsPackage\Access\Enums\Screen;
+use Made\CmsPackage\Http\Controllers\Access\AccountController;
 use Made\CmsPackage\Http\Controllers\Access\ChooseThemeController;
 use Made\CmsPackage\Http\Controllers\Access\EditPageController;
 use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
@@ -18,6 +19,7 @@ use Made\CmsPackage\Http\Controllers\Access\LoginPageController;
 use Made\CmsPackage\Http\Controllers\Access\LogoutController;
 use Made\CmsPackage\Http\Controllers\Access\MarkWhatsNewSeenController;
 use Made\CmsPackage\Http\Controllers\Access\PasswordLoginController;
+use Made\CmsPackage\Http\Controllers\Access\RenameEditorController;
 use Made\CmsPackage\Http\Controllers\Access\SessionController;
 use Made\CmsPackage\Http\Controllers\Access\StartPageController;
 use Made\CmsPackage\Http\Controllers\Access\TwoFactorConfirmController;
@@ -174,6 +176,10 @@ Route::prefix($prefix)
             Route::get('start', StartPageController::class)->middleware(EnsureEditor::class)->name('start');
             Route::get('whats-new', WhatsNewController::class)->middleware(EnsureEditor::class)->name('whats-new');
             Route::post('whats-new/seen', MarkWhatsNewSeenController::class)->middleware(EnsureEditor::class)->name('whats-new.seen');
+            // Je account: open for every editor, without a screen of its own. The name saves in a card of its own, the
+            // theme with the form the account menu uses too.
+            Route::get('account', AccountController::class)->middleware(EnsureEditor::class)->name('account');
+            Route::put('account/name', RenameEditorController::class)->middleware(EnsureEditor::class)->name('account.name');
             Route::put('account/theme', ChooseThemeController::class)->middleware(EnsureEditor::class)->name('account.theme');
 
             // Every screen opens at its own address; until a screen is built, it shows that it is coming. A built screen

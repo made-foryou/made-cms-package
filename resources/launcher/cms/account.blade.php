@@ -1,8 +1,9 @@
 {{--
     The page Je account (design 5.1): the name, the address, how the editor logs in, the theme and logging out. The name
     saves in a card of its own (the partial card-foot); the theme posts the form the account menu uses too, and with a
-    script account.js shows it at once, here and in the menu. Only what works is offered: the address, the password and
-    two factor say how they stand until the screens to change them are built.
+    script account.js shows it at once, here and in the menu. The password opens its window (?venster=), after the
+    window that asks the editor to confirm it is them when needed; the address and two factor say how they stand until
+    the screens to change them are built.
 --}}
 @extends('made-cms-package-launcher::cms.layout', ['title' => $t('account.page.title')])
 
@@ -44,15 +45,19 @@
         <p class="accountadres">{{ $email }}</p>
     </section>
 
-    <section class="kaart" aria-labelledby="made-cms-inloggen-kop">
+    <section class="kaart" id="made-cms-inloggen" aria-labelledby="made-cms-inloggen-kop">
         <div class="sectiekop">
             <h2 id="made-cms-inloggen-kop">{{ $t('account.page.login.heading') }}</h2>
             <span class="sectienoot">{{ $t('account.page.login.caption') }}</span>
         </div>
+        @if ($password['notice'] !== null)
+            <div class="melding accountmelding" role="status"><span class="bol goed" aria-hidden="true"></span><span class="melding-tekst">{{ $password['notice'] }}</span></div>
+        @endif
         <ul class="inlogrijen">
-            <li class="inlogrij">
+            <li class="inlogrij met-knop">
                 <span class="inlogrij-naam">{{ $t('account.page.login.password.label') }}</span>
-                <span class="inlogrij-uitleg">{{ $password }}</span>
+                <span class="inlogrij-uitleg">{{ $password['text'] }}</span>
+                <a class="knop stil inlogrij-knop" href="{{ $password['url'] }}">{{ $password['action'] }}</a>
             </li>
             <li class="inlogrij">
                 <span class="inlogrij-naam">{{ $t('account.page.login.two_factor.label') }}<span @class(['pil', 'aan' => $twoFactor['on']])>{{ $t('account.page.login.two_factor.'.($twoFactor['on'] ? 'on_pill' : 'off_pill')) }}</span></span>
@@ -63,6 +68,9 @@
                 <span class="inlogrij-uitleg">{{ $t('account.page.login.passkeys.text') }}</span>
             </li>
         </ul>
+        @if ($dialog !== null)
+            @include('made-cms-package-launcher::cms.account.'.$dialog['kind'])
+        @endif
     </section>
 
     <section class="kaart" aria-labelledby="made-cms-thema-kop">
@@ -82,8 +90,11 @@
         <p class="themakaart-uitleg">{{ $t('account.page.theme.hint') }}</p>
     </section>
 
-    <form class="accountvoet" method="post" action="{{ $logoutUrl }}">
-        @csrf
-        <button type="submit" class="tekstlink">{{ $t('account.logout') }}</button>
-    </form>
+    <div class="accountvoet">
+        <p class="accountvoet-noot">{{ $confirmNote }}</p>
+        <form method="post" action="{{ $logoutUrl }}">
+            @csrf
+            <button type="submit" class="tekstlink">{{ $t('account.logout') }}</button>
+        </form>
+    </div>
 @endsection

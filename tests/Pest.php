@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Filesystem\Filesystem;
@@ -360,6 +361,33 @@ function permissionsOf(string $path): string
 function deviceCookieOf(Editor $editor): string
 {
     return EditorDevice::value(RememberDevice::run($editor, LoginMethod::Code));
+}
+
+/**
+ * A session in which the editor confirmed it is them, $minutesAgo minutes ago.
+ *
+ * @return array<string, int>
+ */
+function confirmedSession(int $minutesAgo = 0): array
+{
+    return ['made-cms-package.editor.verified_at' => now()->subMinutes($minutesAgo)->getTimestamp()];
+}
+
+/**
+ * The remember cookie of the CMS guard ("onthoud mij") that a browser keeps for this editor: its name and value.
+ *
+ * @return array{string, string}
+ */
+function rememberCookieOf(Editor $editor): array
+{
+    $guard = auth(config()->string('made-cms-package.auth.guard'));
+    assert($guard instanceof SessionGuard);
+
+    $token = Str::random(60);
+    $editor->setRememberToken($token);
+    $editor->save();
+
+    return [$guard->getRecallerName(), $editor->id.'|'.$token.'|'.$editor->password];
 }
 
 /*

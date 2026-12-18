@@ -29,6 +29,14 @@ it('tells whether the account has a password', function (): void {
         ->and(OpenAccount::run(Editor::factory()->withoutPassword()->create())->hasPassword)->toBeFalse();
 });
 
+it('tells since when the password is set, unknown for a password from before that was noted', function (): void {
+    $editor = Editor::factory()->create(['password_changed_at' => '2026-03-12 10:00:00']);
+
+    expect(OpenAccount::run($editor)->passwordChangedAt?->toDateString())->toBe('2026-03-12')
+        ->and(OpenAccount::run(Editor::factory()->create())->passwordChangedAt)->toBeNull()
+        ->and(OpenAccount::run(Editor::factory()->withoutPassword()->create(['password_changed_at' => '2026-03-12 10:00:00']))->passwordChangedAt)->toBeNull();
+});
+
 it('tells since when two factor is on and how many recovery codes are left', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-03-12 09:30:00'));
     $editor = Editor::factory()->withTwoFactor()->create([

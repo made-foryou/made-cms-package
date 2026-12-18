@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Access\Actions;
 
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use LogicException;
@@ -22,7 +23,11 @@ final class LogOutEditor
         private readonly AuthFactory $auth,
     ) {}
 
-    public function handle(Editor $editor): void
+    /**
+     * @param  bool  $onlyThisDevice  for a session that no longer counts: the remembered logins of other devices,
+     *                                which the guard would otherwise end too, keep working
+     */
+    public function handle(Editor $editor, bool $onlyThisDevice = false): void
     {
         $guard = $this->auth->guard(config()->string('made-cms-package.auth.guard'));
 
@@ -30,7 +35,11 @@ final class LogOutEditor
             throw new LogicException('The Made CMS guard must be a session guard.');
         }
 
-        $guard->logout();
+        if ($onlyThisDevice && $guard instanceof SessionGuard) {
+            $guard->logoutCurrentDevice();
+        } else {
+            $guard->logout();
+        }
 
         EditorLoggedOut::dispatch($editor);
     }

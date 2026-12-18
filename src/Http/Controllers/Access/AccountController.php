@@ -9,7 +9,6 @@ use Illuminate\Http\Response;
 use Made\CmsPackage\Access\Actions\ListScreens;
 use Made\CmsPackage\Access\Actions\OpenAccount;
 use Made\CmsPackage\Http\Launcher\Visitor;
-use Made\CmsPackage\Http\Responses\AccountRedirect;
 use Made\CmsPackage\Http\Responses\AccountResponse;
 
 /**
@@ -21,6 +20,6 @@ final class AccountController
     {
         $editor = Visitor::requireEditor($request);
 
-        return AccountResponse::page($editor, ListScreens::run($editor), OpenAccount::run($editor), AccountRedirect::justRenamed($request));
+        return AccountResponse::page($request, $editor, ListScreens::run($editor), OpenAccount::run($editor));
     }
 }

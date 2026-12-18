@@ -79,6 +79,9 @@ abstract class TestCase extends Orchestra
         $app['config']->set('cache.default', 'array');
         $app['config']->set('session.driver', 'array');
         $app['config']->set('mail.default', 'array');
+
+        // No test asks Have I Been Pwned about a password; a test of the breach check turns it on with a fake answer.
+        $app['config']->set('made-cms-package.passwords.uncompromised', false);
     }
 
     /**

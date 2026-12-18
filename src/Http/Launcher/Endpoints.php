@@ -33,8 +33,11 @@ final class Endpoints
         return array_map(self::url(...), self::ROUTES);
     }
 
-    public static function url(string $route): string
+    /**
+     * @param  array<string, string>  $parameters
+     */
+    public static function url(string $route, array $parameters = []): string
     {
-        return request()->getBaseUrl().route($route, [], false);
+        return request()->getBaseUrl().route($route, $parameters, false);
     }
 }

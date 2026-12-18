@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Support;
 
 /**
- * Roughly which device and browser sent a request, so the login mail can say where the code was asked for.
+ * Roughly which device and browser sent a request, so a mail can say where a code was asked for or an account changed.
  * Only for recognition by the editor: a user agent is easy to fake and never decides anything.
  */
 final class Device
@@ -39,6 +39,22 @@ final class Device
             'device' => self::match(self::DEVICES, $userAgent),
             'browser' => self::match(self::BROWSERS, $userAgent),
         ];
+    }
+
+    /**
+     * The device and browser in the words of a mail ("een Mac (Safari)"), null when the device is unknown.
+     */
+    public static function describe(?string $userAgent): ?string
+    {
+        ['device' => $device, 'browser' => $browser] = self::from($userAgent);
+
+        if ($device === null) {
+            return null;
+        }
+
+        $words = (string) __('made-cms-package::mail.devices.'.$device);
+
+        return $browser === null ? $words : (string) __('made-cms-package::mail.device_browser', ['device' => $words, 'browser' => $browser]);
     }
 
     /**

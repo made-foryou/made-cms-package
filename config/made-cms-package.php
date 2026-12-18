@@ -27,12 +27,32 @@ return [
     | in through this session guard, which the package registers next to the
     | guards of the host. Logging in to the CMS never logs in to the site.
     | A remembered editor stays logged in for remember_days.
+    | Something sensitive, such as a new password, asks the editor to confirm
+    | it is them when the login or the last confirmation is older than
+    | confirm_minutes.
     |
     */
 
     'auth' => [
         'guard' => 'made-cms',
         'remember_days' => 30,
+        'confirm_minutes' => 15,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Passwords
+    |--------------------------------------------------------------------------
+    |
+    | An editor's own password has at least twelve characters and is not the
+    | name or e-mail address of the editor. With uncompromised on, it may not
+    | be in a known breach either: only the first five characters of its
+    | SHA-1 hash are sent to Have I Been Pwned (api.pwnedpasswords.com).
+    |
+    */
+
+    'passwords' => [
+        'uncompromised' => true,
     ],
 
     /*

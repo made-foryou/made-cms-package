@@ -10,6 +10,12 @@ paths:
   - "**/*Device*"
   - "**/*Credentials*"
   - "**/*Throttled*"
+  - "**/*Confirm*"
+  - "**/*Password*"
+  - "**/EditorSession.php"
+  - "**/EndOutdatedSession.php"
+  - "**/AccountDialog.php"
+  - "resources/launcher/cms/account/**"
   - "**/StepResponse.php"
   - "**/SessionResponse.php"
   - "src/Http/Launcher/**"
@@ -29,3 +35,6 @@ Security rules for every way an editor logs in, also a new one: never leak wheth
 - Rate limits key on what was typed and the network, never on whether an account exists: the typed address with the network, the network alone, and the typed address alone (across ip addresses), where a browser whose device cookie knows the address counts on its own. The network is the IPv4 address or the IPv6 /64. Only after a right password may a limit key on the editor. One message for every limit.
 - A new login code replaces only the code of the same browser (`session_hash`); codes of other browsers keep working.
 - Secrets (login codes, link tokens, TOTP secrets) are stored hashed (login codes as an HMAC with the app key) or encrypted and only travel in memory; events and notifications that carry them are handled synchronously and never queued.
+- Confirming it is you before a sensitive change (the password now; two factor and the address later): `CheckConfirmation` is the one rule for `auth.confirm_minutes`, `RequireConfirmation::for()` guards the route and `AccountDialog` opens the window. Every login where the editor typed something counts as confirmed (`LoggedInResponse::settle()`), a login with "onthoud mij" never does.
+- A code that confirms it is you lives in `cms_confirmation_codes`, never in `cms_login_codes`: it can never log anyone in. It follows the rules of a login code (HMAC, bound to the browser, `login_code.ttl_minutes` and `max_attempts`, attempts counted atomically).
+- A new or removed password logs out the other devices through `cms_editors.sessions_valid_from` and a cleared `remember_token`; `EndOutdatedSession` logs out a session that started before it on that device only (`LogOutEditor` with `onlyThisDevice`), never the user of the site. A session without a start counts while `sessions_valid_from` is empty, so an update logs nobody out. Removing the password clears two factor in the same write and under the same lock (`RemovePassword`): two factor belongs to the password.

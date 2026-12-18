@@ -6,15 +6,29 @@ namespace Made\CmsPackage\Http\Responses;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Made\CmsPackage\Http\Cms\AccountDialog;
+use Made\CmsPackage\Http\Launcher\Endpoints;
+use Made\CmsPackage\Http\Session\EditorSession;
 
 /**
- * Back to the card of Je account a form came from: the card Naam says once that it is saved.
+ * Back to the card of Je account a form came from, or on to one of its windows: the card Naam says once that it is
+ * saved, the card Inloggen that the password is. Every window is an address of the page (?venster=), opened in the card
+ * Inloggen, so a refusal goes back to the window it came from.
  */
 final class AccountRedirect
 {
     public const string NAME = 'made-cms-naam';
 
+    public const string LOGIN = 'made-cms-inloggen';
+
     private const string RENAMED = 'made-cms-package.account.renamed';
+
+    private const string PASSWORD = 'made-cms-package.account.password';
+
+    /**
+     * What happened to the password right before, for the notice in the card Inloggen.
+     */
+    private const array PASSWORD_NOTICES = ['set', 'changed', 'removed', 'removed_two_factor'];
 
     /**
      * The card Naam, where a refused name goes back to.
@@ -32,5 +46,115 @@ final class AccountRedirect
     public static function justRenamed(Request $request): bool
     {
         return $request->hasSession() && $request->session()->get(self::RENAMED) === true;
+    }
+
+    /**
+     * The card Inloggen: absolute for a redirect, else as a link in the page.
+     */
+    public static function login(bool $absolute = true): string
+    {
+        return self::account([], $absolute);
+    }
+
+    /**
+     * A window of Je account, such as AccountDialog::PASSWORD.
+     *
+     * @param  array<string, string>  $query
+     */
+    public static function window(string $window, array $query = [], bool $absolute = true): string
+    {
+        return self::account(['venster' => $window, ...$query], $absolute);
+    }
+
+    /**
+     * The window that asks the editor to confirm it is them, before the window it is for (null for none), with the
+     * field of a code by mail once that was sent.
+     */
+    public static function confirm(?string $for, bool $code = false): string
+    {
+        return self::window(AccountDialog::CONFIRM, array_filter(['voor' => $for, 'met' => $code ? 'code' : null]));
+    }
+
+    /**
+     * Confirmed: on to the window it was for, else back to the card Inloggen.
+     */
+    public static function confirmed(Request $request, ?string $for): RedirectResponse
+    {
+        EditorSession::of($request)->verify();
+
+        return redirect()->to($for === null ? self::login() : self::window($for));
+    }
+
+    public static function codeSent(?string $for): RedirectResponse
+    {
+        return redirect()->to(self::confirm($for, code: true));
+    }
+
+    /**
+     * The password is set or changed on this device: its session counts from now and it just proved it is the editor,
+     * so only the other devices are logged out.
+     */
+    public static function passwordSaved(Request $request, bool $replaced): RedirectResponse
+    {
+        return self::passwordDone($request, $replaced ? 'changed' : 'set');
+    }
+
+    /**
+     * The password is removed on this device, with two factor when that was on; as after a new password only the
+     * other devices are logged out.
+     */
+    public static function passwordRemoved(Request $request, bool $twoFactorOff): RedirectResponse
+    {
+        return self::passwordDone($request, $twoFactorOff ? 'removed_two_factor' : 'removed');
+    }
+
+    /**
+     * What happened to the password right before: 'set' (the first one), 'changed', 'removed', 'removed_two_factor'
+     * or null.
+     */
+    public static function passwordNotice(Request $request): ?string
+    {
+        $notice = $request->hasSession() ? $request->session()->get(self::PASSWORD) : null;
+
+        return in_array($notice, self::PASSWORD_NOTICES, true) ? $notice : null;
+    }
+
+    /**
+     * A window asked too often: back to it, with how long to wait under its field.
+     *
+     * @param  array<string, mixed>  $headers
+     */
+    public static function throttled(Request $request, array $headers): RedirectResponse
+    {
+        $for = AccountDialog::after($request->input('voor'));
+
+        [$url, $field] = match (true) {
+            $request->routeIs('made-cms-package.account.password') => [self::window(AccountDialog::PASSWORD), 'password'],
+            $request->routeIs('made-cms-package.account.confirm.password') => [self::confirm($for), 'password'],
+            default => [self::confirm($for, code: true), 'code'],
+        };
+
+        return redirect()->to($url)->withErrors([$field => ThrottledResponse::message($headers)]);
+    }
+
+    /**
+     * This session counts from now and just proved it is the editor, so the logout of the other devices (a session
+     * that started before sessions_valid_from) passes it by.
+     */
+    private static function passwordDone(Request $request, string $notice): RedirectResponse
+    {
+        $session = EditorSession::of($request);
+        $session->start();
+        $session->verify();
+
+        return redirect()->to(self::login())->with(self::PASSWORD, $notice);
+    }
+
+    /**
+     * @param  array<string, string>  $query
+     */
+    private static function account(array $query, bool $absolute): string
+    {
+        return ($absolute ? route('made-cms-package.account', $query) : Endpoints::url('made-cms-package.account', $query)).'#'.self::LOGIN;
     }
 }

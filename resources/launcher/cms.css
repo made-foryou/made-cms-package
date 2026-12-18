@@ -13227,6 +13227,116 @@ a.linkplek-naam:focus-visible::after {
 
 .accountvoet {
     display: flex;
-    justify-content: flex-end;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
     padding: 0 4px;
+}
+
+.accountvoet-noot {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--made-inhoud-zwak);
+}
+
+.accountvoet form {
+    margin-left: auto;
+}
+
+/* A row with a button: the name and its explanation on the left, the button on the right, centred. */
+.inlogrij.met-knop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 16px;
+    row-gap: 2px;
+}
+
+.inlogrij.met-knop > .inlogrij-naam,
+.inlogrij.met-knop > .inlogrij-uitleg {
+    grid-column: 1;
+}
+
+.inlogrij-knop {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    justify-self: end;
+}
+
+.accountmelding {
+    margin-bottom: 14px;
+}
+
+/* The windows of Je account: confirming it is you and the password. */
+.accountdialoog-formulier {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.accountdialoog-noot,
+.accountdialoog-voet {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--made-inhoud-zwak);
+}
+
+.accountdialoog-voet {
+    padding-top: 14px;
+    border-top: 1px solid var(--made-rand);
+}
+
+/* Removing the password stands apart from saving or cancelling, at the far end of the buttons. */
+.tekstlink.alarm {
+    color: var(--made-alarm);
+    text-decoration-color: var(--made-alarm);
+}
+
+.accountdialoog-weg {
+    margin-left: auto;
+}
+
+.eisen {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.eis {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+}
+
+.eis .bol {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--made-rand-sterk);
+    border-radius: 50%;
+    color: #fff;
+}
+
+.eis.ok .bol {
+    border-color: var(--made-status);
+    background: var(--made-status);
+}
+
+.eis.mis .bol {
+    border-color: var(--made-alarm);
+    background: var(--made-alarm);
+}
+
+.eis.mis {
+    color: var(--made-alarm);
 }

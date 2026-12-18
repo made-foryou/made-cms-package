@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Http\Responses;
 
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Made\CmsPackage\Access\Actions\DescribeEditor;
 use Made\CmsPackage\Access\Data\AccountOverview;
@@ -11,6 +12,7 @@ use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Enums\Theme;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Http\Cms\AccountDialog;
 use Made\CmsPackage\Http\Cms\Day;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Launcher\Appearance;
@@ -19,20 +21,20 @@ use Made\CmsPackage\Support\Locale;
 use Made\CmsPackage\Support\Site;
 
 /**
- * The page Je account (design 5.1): who the editor is, how they log in and how the CMS looks for them. It offers only
- * what works: changing the address, the password and two factor come with the issues that build them, until then the
- * page tells how they stand.
+ * The page Je account (design 5.1): who the editor is, how they log in and how the CMS looks for them, with the window
+ * its address asks for (AccountDialog). It offers only what works: setting, changing or removing the password;
+ * changing the address and two factor come with the issues that build them, until then the page tells how they stand.
  */
 final class AccountResponse
 {
     /**
      * @param  list<Screen>  $screens  the screens of the editor, in menu order (ListScreens)
-     * @param  bool  $renamed  the card Naam was saved right before
      */
-    public static function page(Editor $editor, array $screens, AccountOverview $account, bool $renamed): Response
+    public static function page(Request $request, Editor $editor, array $screens, AccountOverview $account): Response
     {
         $locale = Locale::launcher();
         $text = fn (string $key, array $replace = []): string => (string) __('made-cms-package::account.page.'.$key, $replace, $locale);
+        $notice = AccountRedirect::passwordNotice($request);
 
         return Shell::respond('made-cms-package-launcher::cms.account', $editor, $screens, null, [
             'heading' => DescribeEditor::run($editor)->name ?? $account->email,
@@ -43,10 +45,17 @@ final class AccountResponse
             'name' => [
                 'url' => Endpoints::url('made-cms-package.account.name'),
                 'value' => $account->name,
-                'saved' => $renamed,
+                'saved' => AccountRedirect::justRenamed($request),
             ],
             'email' => $account->email,
-            'password' => $text($account->hasPassword ? 'login.password.set' : 'login.password.none'),
+            'password' => [
+                'text' => self::password($account, $locale),
+                'action' => $text('login.password.'.($account->hasPassword ? 'change' : 'add')),
+                'url' => AccountRedirect::window(AccountDialog::PASSWORD, absolute: false),
+                'notice' => $notice === null ? null : $text('login.password.notice.'.$notice, ['email' => $account->email]),
+            ],
+            'confirmNote' => $text('confirm_note', ['minutes' => config()->integer('made-cms-package.auth.confirm_minutes')]),
+            'dialog' => AccountDialog::of($request, $account, $locale),
             'twoFactor' => [
                 'on' => $account->twoFactorSince !== null,
                 'text' => self::twoFactor($account, $locale),
@@ -58,6 +67,19 @@ final class AccountResponse
                 'appearance' => json_encode(Appearance::of($theme), JSON_THROW_ON_ERROR),
             ], Theme::cases()),
         ]);
+    }
+
+    /**
+     * Since when the password is set, as far as the CMS knows (a password from before 0.7 has no day), else that it is
+     * not.
+     */
+    private static function password(AccountOverview $account, string $locale): string
+    {
+        if ($account->passwordChangedAt !== null) {
+            return (string) __('made-cms-package::account.page.login.password.set_on', ['date' => Day::date($account->passwordChangedAt, $locale)], $locale);
+        }
+
+        return (string) __('made-cms-package::account.page.login.password.'.($account->hasPassword ? 'set' : 'none'), [], $locale);
     }
 
     /**

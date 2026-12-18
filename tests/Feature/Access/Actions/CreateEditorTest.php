@@ -27,7 +27,16 @@ it('creates an editor with a hashed password', function (): void {
 it('creates an editor without a password, who logs in with a code', function (): void {
     $editor = CreateEditor::run(new NewEditor(email: 'menno@made-foryou.nl', name: 'Menno', password: null, roles: [Role::Admin]));
 
-    expect(Editor::query()->findOrFail($editor->id)->password)->toBeNull();
+    expect(Editor::query()->findOrFail($editor->id)->password)->toBeNull()
+        ->and(Editor::query()->findOrFail($editor->id)->password_changed_at)->toBeNull();
+});
+
+it('notes when the password was set', function (): void {
+    $this->freezeTime();
+
+    $editor = CreateEditor::run(new NewEditor(email: 'redacteur@example.com', name: 'Redacteur', password: 'geheim-wachtwoord', roles: [Role::Admin]));
+
+    expect(Editor::query()->findOrFail($editor->id)->password_changed_at?->getTimestamp())->toBe(now()->getTimestamp());
 });
 
 it('stores the roles once each, in the order of the roles', function (): void {

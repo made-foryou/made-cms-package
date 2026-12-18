@@ -6,8 +6,11 @@ use Illuminate\Http\Middleware\SetCacheHeaders;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
 use Made\CmsPackage\Access\Enums\Screen;
+use Made\CmsPackage\Http\Cms\AccountDialog;
 use Made\CmsPackage\Http\Controllers\Access\AccountController;
 use Made\CmsPackage\Http\Controllers\Access\ChooseThemeController;
+use Made\CmsPackage\Http\Controllers\Access\ConfirmWithCodeController;
+use Made\CmsPackage\Http\Controllers\Access\ConfirmWithPasswordController;
 use Made\CmsPackage\Http\Controllers\Access\EditPageController;
 use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
 use Made\CmsPackage\Http\Controllers\Access\LoginCodeController;
@@ -19,8 +22,11 @@ use Made\CmsPackage\Http\Controllers\Access\LoginPageController;
 use Made\CmsPackage\Http\Controllers\Access\LogoutController;
 use Made\CmsPackage\Http\Controllers\Access\MarkWhatsNewSeenController;
 use Made\CmsPackage\Http\Controllers\Access\PasswordLoginController;
+use Made\CmsPackage\Http\Controllers\Access\RemovePasswordController;
 use Made\CmsPackage\Http\Controllers\Access\RenameEditorController;
+use Made\CmsPackage\Http\Controllers\Access\SendConfirmationCodeController;
 use Made\CmsPackage\Http\Controllers\Access\SessionController;
+use Made\CmsPackage\Http\Controllers\Access\SetPasswordController;
 use Made\CmsPackage\Http\Controllers\Access\StartPageController;
 use Made\CmsPackage\Http\Controllers\Access\TwoFactorConfirmController;
 use Made\CmsPackage\Http\Controllers\Access\TwoFactorLoginController;
@@ -129,6 +135,7 @@ use Made\CmsPackage\Http\Middleware\EnsurePageOfScreen;
 use Made\CmsPackage\Http\Middleware\EnsurePageScreenAccess;
 use Made\CmsPackage\Http\Middleware\EnsureScanAccess;
 use Made\CmsPackage\Http\Middleware\EnsureScreenAccess;
+use Made\CmsPackage\Http\Middleware\RequireConfirmation;
 use Made\CmsPackage\Http\Middleware\SetLauncherLocale;
 
 /** @var string $prefix */
@@ -181,6 +188,23 @@ Route::prefix($prefix)
             Route::get('account', AccountController::class)->middleware(EnsureEditor::class)->name('account');
             Route::put('account/name', RenameEditorController::class)->middleware(EnsureEditor::class)->name('account.name');
             Route::put('account/theme', ChooseThemeController::class)->middleware(EnsureEditor::class)->name('account.theme');
+            // Confirming it is the editor (with the password, or a code by mail tied to this browser) opens the window it
+            // was for; setting or removing the password asks it first (RequireConfirmation) and logs out the other devices.
+            Route::post('account/confirm/password', ConfirmWithPasswordController::class)
+                ->middleware([EnsureEditor::class, ThrottleRequests::using('made-cms-package.confirm')])
+                ->name('account.confirm.password');
+            Route::post('account/confirm/code', SendConfirmationCodeController::class)
+                ->middleware([EnsureEditor::class, ThrottleRequests::using('made-cms-package.confirm-code')])
+                ->name('account.confirm.code');
+            Route::post('account/confirm/code/verify', ConfirmWithCodeController::class)
+                ->middleware([EnsureEditor::class, ThrottleRequests::using('made-cms-package.confirm')])
+                ->name('account.confirm.code.verify');
+            Route::put('account/password', SetPasswordController::class)
+                ->middleware([EnsureEditor::class, RequireConfirmation::for(AccountDialog::PASSWORD), ThrottleRequests::using('made-cms-package.confirm')])
+                ->name('account.password');
+            Route::delete('account/password', RemovePasswordController::class)
+                ->middleware([EnsureEditor::class, RequireConfirmation::for(AccountDialog::REMOVE_PASSWORD)])
+                ->name('account.password.remove');
 
             // Every screen opens at its own address; until a screen is built, it shows that it is coming. A built screen
             // leaves the loop and keeps the name screens.<screen>, which the menu links to.

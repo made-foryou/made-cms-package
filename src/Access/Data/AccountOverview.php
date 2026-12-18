@@ -15,6 +15,7 @@ final readonly class AccountOverview
 {
     /**
      * @param  list<Role>  $roles  in the order of the roles
+     * @param  CarbonImmutable|null  $passwordChangedAt  null without a password, or for one set before this was noted
      * @param  CarbonImmutable|null  $twoFactorSince  null while two factor is off
      * @param  int  $recoveryCodesLeft  the unused recovery codes, 0 while two factor is off
      * @param  int  $recoveryCodes  how many recovery codes an editor gets to save
@@ -24,6 +25,7 @@ final readonly class AccountOverview
         public string $email,
         public array $roles,
         public bool $hasPassword,
+        public ?CarbonImmutable $passwordChangedAt,
         public ?CarbonImmutable $twoFactorSince,
         public int $recoveryCodesLeft,
         public int $recoveryCodes,

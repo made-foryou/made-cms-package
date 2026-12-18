@@ -30,3 +30,13 @@ it('dispatches an event', function (): void {
 
     Event::assertDispatched(EditorLoggedOut::class, fn (EditorLoggedOut $event): bool => $event->editor->is($editor));
 });
+
+it('logs only this device out when asked, so the remembered logins elsewhere keep working', function (): void {
+    $editor = Editor::factory()->create(['remember_token' => 'remembered-elsewhere']);
+    auth('made-cms')->login($editor);
+
+    LogOutEditor::run($editor, onlyThisDevice: true);
+
+    expect(auth('made-cms')->check())->toBeFalse()
+        ->and($editor->fresh()?->remember_token)->toBe('remembered-elsewhere');
+});

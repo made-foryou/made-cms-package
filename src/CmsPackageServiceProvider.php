@@ -19,9 +19,14 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\Compilers\BladeCompiler;
 use Made\CmsPackage\Access\Actions\RecogniseDevice;
 use Made\CmsPackage\Access\Data\LoginStart;
+use Made\CmsPackage\Access\Events\ConfirmationCodeIssued;
 use Made\CmsPackage\Access\Events\LoginCodeIssued;
+use Made\CmsPackage\Access\Events\PasswordChanged;
+use Made\CmsPackage\Access\Events\PasswordRemoved;
 use Made\CmsPackage\Access\Events\SiteVersionNoted;
+use Made\CmsPackage\Access\Listeners\MailPasswordChange;
 use Made\CmsPackage\Access\Listeners\MailSiteUpdate;
+use Made\CmsPackage\Access\Listeners\SendConfirmationCode;
 use Made\CmsPackage\Access\Listeners\SendLoginCode;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Console\Commands\CheckLinksCommand;
@@ -82,7 +87,9 @@ use Made\CmsPackage\Content\Suggestions\FormerAddressRedirectTargetSource;
 use Made\CmsPackage\Content\Suggestions\NameRedirectTargetSource;
 use Made\CmsPackage\Content\Suggestions\PageTextDescriptionSource;
 use Made\CmsPackage\Http\Cookies\EditorDevice;
+use Made\CmsPackage\Http\Middleware\EndOutdatedSession;
 use Made\CmsPackage\Http\Middleware\InjectLauncher;
+use Made\CmsPackage\Http\Responses\AccountRedirect;
 use Made\CmsPackage\Http\Responses\ThrottledResponse;
 use Made\CmsPackage\Http\Routing\RouterMixin;
 use Made\CmsPackage\Http\Routing\SiteRoutes;
@@ -141,6 +148,11 @@ class CmsPackageServiceProvider extends ServiceProvider
 
         // Synchronous on purpose: the event carries the plain code, which must never end up in a queue payload.
         Event::listen(LoginCodeIssued::class, SendLoginCode::class);
+        Event::listen(ConfirmationCodeIssued::class, SendConfirmationCode::class);
+
+        // Every change of how an editor logs in is told by mail, once the answer is sent.
+        Event::listen(PasswordChanged::class, MailPasswordChange::class);
+        Event::listen(PasswordRemoved::class, MailPasswordChange::class);
 
         // A version the site never ran: its owners hear about it by mail, once the answer is sent.
         Event::listen(SiteVersionNoted::class, MailSiteUpdate::class);
@@ -169,6 +181,8 @@ class CmsPackageServiceProvider extends ServiceProvider
         $this->callAfterResolving(HttpKernel::class, function (mixed $kernel): void {
             if ($kernel instanceof Kernel && array_key_exists('web', $kernel->getMiddlewareGroups())) {
                 $kernel->appendMiddlewareToGroup('web', InjectLauncher::class);
+                // Inside the launcher, so a page after logging out an outdated session shows the launcher of a guest.
+                $kernel->appendMiddlewareToGroup('web', EndOutdatedSession::class);
             }
 
             // The sitemap is built after the answer (defer()). A kernel of its own, or global middleware the site
@@ -442,6 +456,30 @@ class CmsPackageServiceProvider extends ServiceProvider
                     Limit::perHour(10)->by('two-factor-editor|'.$editor)->response($throttled),
                 ];
         });
+
+        // Confirming it is the editor and setting the password, in the windows of Je account: per editor, network and
+        // form, and per editor whatever the network. Too often goes back to the window, with the wait under its field.
+        $window = fn (Request $request, array $headers): mixed => AccountRedirect::throttled($request, $headers);
+
+        RateLimiter::for('made-cms-package.confirm', fn (Request $request): array => [
+            Limit::perMinute(5)->by('confirm|'.$this->accountEditor($request).'|'.$network($request).'|'.$request->route()?->getName())->response($window),
+            Limit::perHour(20)->by('confirm-editor|'.$this->accountEditor($request))->response($window),
+        ]);
+
+        RateLimiter::for('made-cms-package.confirm-code', fn (Request $request): array => [
+            Limit::perMinutes(10, 3)->by('confirm-code|'.$this->accountEditor($request))->response($window),
+            Limit::perHour(20)->by('confirm-code-ip|'.$network($request))->response($window),
+        ]);
+    }
+
+    /**
+     * The logged-in editor, for the limits of Je account; a guest never gets past EnsureEditor.
+     */
+    private function accountEditor(Request $request): string
+    {
+        $editor = $request->user(config()->string('made-cms-package.auth.guard'))?->getAuthIdentifier();
+
+        return is_scalar($editor) ? (string) $editor : 'guest';
     }
 
     /**

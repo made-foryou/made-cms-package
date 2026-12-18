@@ -86,3 +86,24 @@ it('closes a window with Escape and with Annuleren, and keeps the page', functio
         ->assertDontSee('Bevestig dat jij het bent')
         ->assertNoJavaScriptErrors();
 });
+
+it('removes the password from its window, keeps this device logged in and says how to log in from now on', function (): void {
+    $screen = visit('/made-cms/account?venster=bevestigen&voor=wachtwoord')->resize(1280, 800);
+
+    $screen->type('#made-cms-password', EditorFactory::PASSWORD)
+        ->click('#made-cms-account-dialoog button.knop')
+        ->click('Wachtwoord verwijderen')
+        ->assertSee('Wachtwoord verwijderen?')
+        ->assertSee('Andere apparaten waar je bent ingelogd, worden uitgelogd. Dit apparaat blijft ingelogd.')
+        ->assertNoJavaScriptErrors();
+
+    expect($screen->script('() => document.activeElement.textContent.trim()'))->toBe('Nee, laten staan');
+
+    $screen->click('#made-cms-account-dialoog button.knop')
+        ->assertPathIs('/made-cms/account')
+        ->assertSeeIn('#made-cms-inloggen .accountmelding', 'Je wachtwoord is verwijderd. Je logt voortaan in met een code per mail; andere apparaten zijn uitgelogd.')
+        ->assertNoJavaScriptErrors();
+
+    expect($screen->script("() => document.querySelector('#made-cms-account-dialoog')"))->toBeNull()
+        ->and($this->editor->refresh()->password)->toBeNull();
+});

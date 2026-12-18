@@ -20,7 +20,7 @@ beforeEach(function (): void {
 it('asks first whether it is you, refuses a password with a cross at its requirement and then changes it', function (): void {
     $screen = visit('/made-cms/account')->resize(1280, 800);
 
-    $screen->click('a.inlogrij-knop')
+    $screen->click('a.inlogrij-knop[href*="venster=wachtwoord#"]')
         ->assertSee('Bevestig dat jij het bent')
         ->assertSee('Daarna hoef je dit 15 minuten niet opnieuw te doen.')
         ->assertNoJavaScriptErrors();
@@ -79,7 +79,7 @@ it('closes a window with Escape and with Annuleren, and keeps the page', functio
         ->assertPathIs('/made-cms/account')
         ->assertDontSee('Bevestig dat jij het bent');
 
-    $screen->click('a.inlogrij-knop')
+    $screen->click('a.inlogrij-knop[href*="venster=wachtwoord#"]')
         ->assertSee('Bevestig dat jij het bent')
         ->click('#made-cms-account-dialoog a.tekstlink')
         ->assertPathIs('/made-cms/account')

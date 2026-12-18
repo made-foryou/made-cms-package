@@ -6,6 +6,8 @@ use Carbon\CarbonImmutable;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Enums\Theme;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Access\Models\EmailChange;
+use Made\CmsPackage\Database\Factories\Access\EmailChangeFactory;
 use Made\CmsPackage\Support\Site;
 
 it('opens for every editor, whatever their roles', function (Role $role): void {
@@ -137,10 +139,10 @@ it('offers to set a password', function (): void {
         ->assertSee('<a class="knop stil inlogrij-knop" href="/made-cms/account?venster=wachtwoord#made-cms-inloggen">Instellen</a>', false);
 });
 
-it('says when changing the password or two factor asks first if it is you', function (): void {
+it('says when changing the address, the password or two factor asks first if it is you', function (): void {
     $this->actingAs(Editor::factory()->create(), 'made-cms')
         ->get('made-cms/account')
-        ->assertSee('Je wachtwoord en tweestapsverificatie wijzigen vraagt eerst of jij het bent, als je login ouder is dan 15 minuten.');
+        ->assertSee('Je e-mailadres, wachtwoord en tweestapsverificatie wijzigen vraagt eerst of jij het bent, als je login ouder is dan 15 minuten.');
 });
 
 it('opens the window of the password right away within 15 minutes of logging in or confirming', function (): void {
@@ -457,6 +459,141 @@ it('opens no window of recovery codes while two factor is off', function (): voi
     $this->actingAs(Editor::factory()->create(), 'made-cms')
         ->withSession(confirmedSession())
         ->get('made-cms/account?venster=herstelcodes')
+        ->assertOk()
+        ->assertDontSee('id="made-cms-account-dialoog"', false);
+});
+
+it('offers to change the address, in a card of its own', function (): void {
+    $this->actingAs(Editor::factory()->create(['email' => 'sam@example.org']), 'made-cms')
+        ->get('made-cms/account')
+        ->assertSee('<section class="kaart" id="made-cms-e-mailadres" aria-labelledby="made-cms-email-kop">', false)
+        ->assertSee('<a class="knop stil accountadres-knop" href="/made-cms/account?venster=e-mailadres#made-cms-e-mailadres">Wijzigen</a>', false)
+        ->assertSeeInOrder([
+            'E-mailadres',
+            'sam@example.org',
+            'Wijzigen',
+            'Het nieuwe adres krijgt eerst een code; pas daarna wisselt het. Het oude adres krijgt een berichtje.',
+        ]);
+});
+
+it('says the address can change again once the old one can no longer undo the last change', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-06 14:02', config()->string('app.timezone')));
+    $editor = Editor::factory()->create(['email' => 'nieuw@example.org']);
+    EmailChange::factory()->confirmed()->create(['editor_id' => $editor->id, 'undo_expires_at' => now()->addDays(2)]);
+
+    $this->actingAs($editor, 'made-cms')
+        ->get('made-cms/account')
+        ->assertSee('<button type="button" class="knop stil accountadres-knop" disabled>Wijzigen</button>', false)
+        ->assertDontSee('venster=e-mailadres', false)
+        ->assertDontSee('Het nieuwe adres krijgt eerst een code')
+        ->assertSeeInOrder([
+            'nieuw@example.org',
+            'Je hebt je adres net gewijzigd.',
+            'Opnieuw wijzigen kan vanaf 8 november, 14:02. Zo houdt je oude adres 24 uur de tijd om "Dit was ik niet" te gebruiken.',
+        ]);
+});
+
+it('offers to change the address again once the link of the last change expired or was used', function (string $state): void {
+    $editor = Editor::factory()->create();
+    EmailChange::factory()->confirmed()->{$state}()->create(['editor_id' => $editor->id]);
+
+    $this->actingAs($editor, 'made-cms')
+        ->get('made-cms/account')
+        ->assertSee('href="/made-cms/account?venster=e-mailadres#made-cms-e-mailadres"', false)
+        ->assertDontSee('Je hebt je adres net gewijzigd.');
+})->with(['expired' => ['linkExpired'], 'undone' => ['undone']]);
+
+it('opens the window of a new address right away within 15 minutes, in the card of the address', function (): void {
+    $this->actingAs(Editor::factory()->create(), 'made-cms')
+        ->withSession(confirmedSession(minutesAgo: 14))
+        ->get('made-cms/account?venster=e-mailadres')
+        ->assertSee('<dialog class="weghaaldialoog accountdialoog" id="made-cms-account-dialoog" aria-labelledby="made-cms-account-dialoog-kop" data-dialog data-close="/made-cms/account#made-cms-e-mailadres" open>', false)
+        ->assertSee('<form method="post" action="/made-cms/account/email"', false)
+        ->assertSee('type="email" name="email"', false)
+        ->assertSee('autocomplete="email"', false)
+        ->assertSeeInOrder(['id="made-cms-e-mailadres"', 'id="made-cms-account-dialoog"', 'id="made-cms-inloggen"'], false)
+        ->assertSeeInOrder([
+            'E-mailadres · stap 1 van 2',
+            'Welk adres wordt het?',
+            'We sturen een code naar het nieuwe adres. Pas als je die invult, wisselt het adres; tot die tijd verandert er niets.',
+            'Nieuw e-mailadres',
+            'Je logt straks in met dit adres; je inlogcodes komen hier.',
+            'Stuur de code</button>',
+            'Annuleren',
+        ], false);
+});
+
+it('asks first to confirm before changing the address when the login is older than 15 minutes', function (): void {
+    $this->actingAs(Editor::factory()->create(), 'made-cms')
+        ->get('made-cms/account?venster=e-mailadres')
+        ->assertSee('data-close="/made-cms/account#made-cms-e-mailadres"', false)
+        ->assertSee('<input type="hidden" name="voor" value="e-mailadres">', false)
+        ->assertSeeInOrder(['id="made-cms-e-mailadres"', 'Bevestig dat jij het bent', 'id="made-cms-inloggen"'], false)
+        ->assertSee('Je login is ouder dan 15 minuten en je wilt je e-mailadres wijzigen. Dat doen we niet zomaar: typ je wachtwoord.')
+        ->assertDontSee('Welk adres wordt het?');
+});
+
+it('leaves out the window of a new address while the old one can still undo the last change', function (string $query): void {
+    $editor = Editor::factory()->create();
+    EmailChange::factory()->confirmed()->create(['editor_id' => $editor->id]);
+
+    $this->actingAs($editor, 'made-cms')
+        ->withSession(confirmedSession())
+        ->get('made-cms/account?'.$query)
+        ->assertOk()
+        ->assertDontSee('id="made-cms-account-dialoog"', false);
+})->with([
+    'the window' => ['venster=e-mailadres'],
+    'confirming for it' => ['venster=bevestigen&voor=e-mailadres'],
+    'the window of the code' => ['venster=e-mailadres-code'],
+]);
+
+it('opens the window of the code while this browser waits for one, without asking again whether it is you', function (): void {
+    $editor = Editor::factory()->create();
+    EmailChange::factory()->create(['editor_id' => $editor->id, 'email' => 'nieuw@example.org']);
+
+    $this->actingAs($editor, 'made-cms')
+        ->withSession(['made-cms-package.editor.binding' => EmailChangeFactory::BINDING])
+        ->get('made-cms/account?venster=e-mailadres-code')
+        ->assertSee('data-close="/made-cms/account#made-cms-e-mailadres"', false)
+        ->assertSee('<form method="post" action="/made-cms/account/email/verify"', false)
+        ->assertSee('autocomplete="one-time-code"', false)
+        ->assertSee('inputmode="numeric"', false)
+        ->assertSeeInOrder([
+            'E-mailadres · stap 2 van 2',
+            'Kijk in je nieuwe mailbox',
+            'Zo weten we zeker dat het nieuwe adres van jou is en werkt.',
+            'Code gestuurd naar',
+            'nieuw@example.org',
+            'Werkt 10 minuten. Tot je hem invult, blijft je oude adres gewoon werken.',
+            'Code uit de mail op het nieuwe adres',
+            'Adres wijzigen</button>',
+            'Annuleren',
+        ], false)
+        ->assertDontSee('Bevestig dat jij het bent');
+});
+
+it('offers a new address instead of the code to another browser or once the code expired', function (string $binding, string $state): void {
+    $editor = Editor::factory()->create();
+    $factory = EmailChange::factory();
+    ($state === 'waiting' ? $factory : $factory->{$state}())->create(['editor_id' => $editor->id, 'email' => 'nieuw@example.org']);
+
+    $this->actingAs($editor, 'made-cms')
+        ->withSession([...confirmedSession(), 'made-cms-package.editor.binding' => $binding])
+        ->get('made-cms/account?venster=e-mailadres-code')
+        ->assertSee('Welk adres wordt het?')
+        ->assertDontSee('nieuw@example.org')
+        ->assertDontSee('Kijk in je nieuwe mailbox');
+})->with([
+    'another browser' => ['een-andere-browser', 'waiting'],
+    'expired' => [EmailChangeFactory::BINDING, 'expired'],
+    'used' => [EmailChangeFactory::BINDING, 'consumed'],
+]);
+
+it('shows no window of a changed address without a change right before', function (): void {
+    $this->actingAs(Editor::factory()->create(), 'made-cms')
+        ->withSession(confirmedSession())
+        ->get('made-cms/account?venster=e-mailadres-klaar')
         ->assertOk()
         ->assertDontSee('id="made-cms-account-dialoog"', false);
 });

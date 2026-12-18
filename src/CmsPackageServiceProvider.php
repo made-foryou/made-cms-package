@@ -486,6 +486,14 @@ class CmsPackageServiceProvider extends ServiceProvider
             Limit::perMinutes(10, 3)->by('confirm-code|'.$this->accountEditor($request))->response($window),
             Limit::perHour(20)->by('confirm-code-ip|'.$network($request))->response($window),
         ]);
+
+        // A code on a new address: per editor, per network, and per typed address whoever asks, so nobody fills a mailbox
+        // with codes it never asked for.
+        RateLimiter::for('made-cms-package.email-change', fn (Request $request): array => [
+            Limit::perMinutes(10, 3)->by('email-change|'.$this->accountEditor($request))->response($window),
+            Limit::perHour(20)->by('email-change-ip|'.$network($request))->response($window),
+            Limit::perHour(5)->by('email-change-address|'.hash('sha256', mb_strtolower(trim(is_string($typed = $request->input('email')) ? $typed : ''))))->response($window),
+        ]);
     }
 
     /**

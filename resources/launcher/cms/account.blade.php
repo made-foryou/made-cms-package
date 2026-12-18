@@ -1,9 +1,9 @@
 {{--
     The page Je account (design 5.1): the name, the address, how the editor logs in, the theme and logging out. The name
     saves in a card of its own (the partial card-foot); the theme posts the form the account menu uses too, and with a
-    script account.js shows it at once, here and in the menu. The password and two factor open their window (?venster=),
-    after the window that asks the editor to confirm it is them when needed; the address says how it stands until the
-    screen to change it is built.
+    script account.js shows it at once, here and in the menu. The address, the password and two factor open their window
+    (?venster=) in their card, after the window that asks the editor to confirm it is them when needed. While the old
+    address can still undo the last change, the address says until when it stays (design 5.13).
 --}}
 @extends('made-cms-package-launcher::cms.layout', ['title' => $t('account.page.title')])
 
@@ -37,12 +37,27 @@
         </form>
     </section>
 
-    <section class="kaart" aria-labelledby="made-cms-email-kop">
+    <section class="kaart" id="made-cms-e-mailadres" aria-labelledby="made-cms-email-kop">
         <div class="sectiekop">
             <h2 id="made-cms-email-kop">{{ $t('account.page.email.heading') }}</h2>
             <span class="sectienoot">{{ $t('account.page.email.caption') }}</span>
         </div>
-        <p class="accountadres">{{ $email }}</p>
+        <div class="accountadres-rij">
+            <p class="accountadres">{{ $email['address'] }}</p>
+            @if ($email['url'] !== null)
+                <a class="knop stil accountadres-knop" href="{{ $email['url'] }}">{{ $t('account.page.email.change') }}</a>
+            @else
+                <button type="button" class="knop stil accountadres-knop" disabled>{{ $t('account.page.email.change') }}</button>
+            @endif
+        </div>
+        @if ($email['locked'] !== null)
+            <div class="melding let accountadres-melding"><span class="bol let" aria-hidden="true"></span><span class="melding-tekst"><strong>{{ $t('account.page.email.locked_title') }}</strong> {{ $email['locked'] }}</span></div>
+        @else
+            <p class="accountadres-uitleg">{{ $t('account.page.email.hint') }}</p>
+        @endif
+        @if ($dialog !== null && $dialog['card'] === 'email')
+            @include('made-cms-package-launcher::cms.account.'.$dialog['kind'])
+        @endif
     </section>
 
     <section class="kaart" id="made-cms-inloggen" aria-labelledby="made-cms-inloggen-kop">
@@ -69,7 +84,7 @@
                 <span class="inlogrij-uitleg">{{ $t('account.page.login.passkeys.text') }}</span>
             </li>
         </ul>
-        @if ($dialog !== null)
+        @if ($dialog !== null && $dialog['card'] === 'login')
             @include('made-cms-package-launcher::cms.account.'.$dialog['kind'])
         @endif
     </section>

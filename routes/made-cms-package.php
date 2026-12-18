@@ -9,6 +9,7 @@ use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Http\Cms\AccountDialog;
 use Made\CmsPackage\Http\Controllers\Access\AccountController;
 use Made\CmsPackage\Http\Controllers\Access\ChooseThemeController;
+use Made\CmsPackage\Http\Controllers\Access\ConfirmEmailChangeController;
 use Made\CmsPackage\Http\Controllers\Access\ConfirmTwoFactorController;
 use Made\CmsPackage\Http\Controllers\Access\ConfirmWithCodeController;
 use Made\CmsPackage\Http\Controllers\Access\ConfirmWithPasswordController;
@@ -28,6 +29,7 @@ use Made\CmsPackage\Http\Controllers\Access\PasswordLoginController;
 use Made\CmsPackage\Http\Controllers\Access\RegenerateRecoveryCodesController;
 use Made\CmsPackage\Http\Controllers\Access\RemovePasswordController;
 use Made\CmsPackage\Http\Controllers\Access\RenameEditorController;
+use Made\CmsPackage\Http\Controllers\Access\RequestEmailChangeController;
 use Made\CmsPackage\Http\Controllers\Access\SendConfirmationCodeController;
 use Made\CmsPackage\Http\Controllers\Access\SessionController;
 use Made\CmsPackage\Http\Controllers\Access\SetPasswordController;
@@ -221,6 +223,13 @@ Route::prefix($prefix)
             Route::post('account/two-factor/recovery-codes', RegenerateRecoveryCodesController::class)
                 ->middleware([EnsureEditor::class, RequireConfirmation::for(AccountDialog::TWO_FACTOR)])
                 ->name('account.two-factor.recovery-codes');
+            // A new address asks to confirm first and gets a code; only that code, in the same browser, changes the address.
+            Route::post('account/email', RequestEmailChangeController::class)
+                ->middleware([EnsureEditor::class, RequireConfirmation::for(AccountDialog::EMAIL), ThrottleRequests::using('made-cms-package.email-change')])
+                ->name('account.email');
+            Route::post('account/email/verify', ConfirmEmailChangeController::class)
+                ->middleware([EnsureEditor::class, ThrottleRequests::using('made-cms-package.confirm')])
+                ->name('account.email.verify');
 
             // Every screen opens at its own address; until a screen is built, it shows that it is coming. A built screen
             // leaves the loop and keeps the name screens.<screen>, which the menu links to.

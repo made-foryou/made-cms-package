@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Made\CmsPackage\Access\Data;
+
+use Carbon\CarbonImmutable;
+use Made\CmsPackage\Access\Enums\Role;
+use Made\CmsPackage\Access\Enums\Theme;
+
+/**
+ * What the page Je account shows of an editor: who they are, how they log in and how the CMS looks for them.
+ */
+final readonly class AccountOverview
+{
+    /**
+     * @param  list<Role>  $roles  in the order of the roles
+     * @param  CarbonImmutable|null  $twoFactorSince  null while two factor is off
+     * @param  int  $recoveryCodesLeft  the unused recovery codes, 0 while two factor is off
+     * @param  int  $recoveryCodes  how many recovery codes an editor gets to save
+     */
+    public function __construct(
+        public string $name,
+        public string $email,
+        public array $roles,
+        public bool $hasPassword,
+        public ?CarbonImmutable $twoFactorSince,
+        public int $recoveryCodesLeft,
+        public int $recoveryCodes,
+        public Theme $theme,
+    ) {}
+}

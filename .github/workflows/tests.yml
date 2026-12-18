@@ -131,7 +131,7 @@ jobs:
 
       - name: Test Suite (Windows)
         if: runner.os == 'Windows'
-        run: vendor/bin/pest --exclude-testsuite=Browser
+        run: vendor/bin/pest --parallel --exclude-testsuite=Browser
 
   # The matrix runs on SQLite, which checks no column length, collation, JSON or lock. The production servers run
   # MySQL 8.4 (LTS); PostgreSQL keeps the package portable. The database decides here, so the newest stack is enough.

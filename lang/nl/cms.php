@@ -307,6 +307,7 @@ return [
             'default_off' => 'Standaard: uit.',
             'back' => 'Terug naar de standaard',
             'links' => 'Bekijk in Links',
+            'links_once' => 'Verandert het adres ooit, dan pas je het één keer aan in Links.',
             'links_default' => 'Standaard aanpassen in Links',
             'links_new_tab' => '(opent in een nieuw tabblad)',
             'cancel' => 'Annuleren',

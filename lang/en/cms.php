@@ -307,6 +307,7 @@ return [
             'default_off' => 'Default: off.',
             'back' => 'Back to the default',
             'links' => 'View in Links',
+            'links_once' => 'Should the address ever change, you change it once in Links.',
             'links_default' => 'Change the default in Links',
             'links_new_tab' => '(opens in a new tab)',
             'cancel' => 'Cancel',

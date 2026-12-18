@@ -13,10 +13,14 @@ final readonly class LinkReplacement
 {
     /**
      * @param  list<Link>  $from
+     * @param  bool  $keepsOpening  whether a place keeps opening as it did (removing a page, forwarding an address), or
+     *                              follows the default of the other destination and keeps only what it chose itself
+     *                              (replacing a destination in Links)
      */
     public function __construct(
         public array $from,
         public Link $to,
+        public bool $keepsOpening = true,
     ) {}
 
     /**

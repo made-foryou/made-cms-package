@@ -79,6 +79,34 @@ it('opens the links of a page with the keyboard, on its own row, and leads from 
         ->assertNoJavaScriptErrors();
 });
 
+it('replaces a broken link from its page for every page at once, and says why it refuses a destination', function (): void {
+    $screen = visit("/made-cms/links?view=pages&page={$this->teams->id}")->resize(1280, 1400);
+
+    $screen->click("#made-cms-pagina-{$this->teams->id} .paginalink:nth-of-type(1) a.actie")
+        ->assertQueryStringHas('link', (string) $this->gone->id)
+        ->assertAttribute('#made-cms-vervang', 'open', '')
+        ->assertValue('#made-cms-vervang-adres', 'https://example.org/een-heel-lang-adres-van-een-site-die-niet-meer-bestaat');
+
+    expect($screen->script('() => location.hash'))->toBe('#made-cms-vervang');
+
+    $screen->clear('#made-cms-vervang-adres')
+        ->type('#made-cms-vervang-adres', '#uitslagen')
+        ->click('#made-cms-vervang button[type="submit"]')
+        ->assertSeeIn('#made-cms-vervang', 'Een anker alleen kan niet')
+        ->assertAttribute('#made-cms-vervang', 'open', '');
+
+    $screen->click('#made-cms-vervang .segment:nth-of-type(1)')
+        ->assertVisible('#made-cms-vervang-pagina')
+        ->assertMissing('#made-cms-vervang-adres')
+        ->select('#made-cms-vervang-pagina', (string) Page::query()->where('title', 'Lid worden')->value('id'))
+        ->click('#made-cms-vervang button[type="submit"]')
+        ->assertSeeIn('.linkpaneel-naam', 'Lid worden')
+        ->assertSeeIn('.linkpaneel', 'Vervangen: de link op 1 pagina gaat nu hierheen.')
+        ->assertNoJavaScriptErrors();
+
+    expect($this->teams->refresh()->strips[0]['values']['actie']['link'])->toBe(['link' => Link::query()->where('page_id', Page::query()->where('title', 'Lid worden')->value('id'))->value('id')]);
+});
+
 it('fits the width of a phone and reads in the dark', function (string $query): void {
     $screen = visit('/made-cms/links'.str_replace('{page}', (string) $this->teams->id, $query))->inDarkMode()->resize(375, 812);
 

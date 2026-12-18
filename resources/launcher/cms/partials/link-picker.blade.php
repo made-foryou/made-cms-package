@@ -125,6 +125,7 @@
                 <span class="veld-label" data-slot="link-picker-elsewhere-title"></span>
                 <ul class="linkkiezer-plekken" data-slot="link-picker-places"></ul>
                 <span class="veld-hint" data-slot="link-picker-more"></span>
+                <span class="veld-hint" data-slot="link-picker-links-once" hidden>{{ $p('links_once') }}</span>
                 <a class="tekstlink klein" target="_blank" rel="noopener" data-slot="link-picker-links" hidden>{{ $p('links') }} <span aria-hidden="true">→</span><span class="sr-only"> {{ $p('links_new_tab') }}</span></a>
             </div>
 

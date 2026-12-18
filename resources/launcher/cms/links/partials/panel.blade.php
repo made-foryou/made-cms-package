@@ -57,6 +57,10 @@
         @endif
     </div>
 
+    @if ($panel['replace'] !== null)
+        @include('made-cms-package-launcher::cms.links.partials.replace', ['replace' => $panel['replace']])
+    @endif
+
     @if ($panel['program'] !== null)
         <p class="klein">{{ $panel['program'] }}</p>
     @endif

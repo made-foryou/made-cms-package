@@ -1220,7 +1220,7 @@ CreateRedirect::run(new NewRedirect(
 - **Counting.** Every use counts as `redirected` in the [address hits](#address-hits) and moves `last_used_at`, at most once a day. An editor in the edit mode is sent on too, without counting.
 - **A page wins.** Creating, renaming, moving and restoring a page takes away a redirect at its new address, and at the new addresses of the pages under it. A copy of a page passes a redirect by.
 - **Moving and deleting.** A published page that gets another address leaves a permanent redirect at the address it left, to the page, and so does every published page under it (origin `moved`): `UpdatePage` returns the addresses that send their visitors on now (`$updated->forwarded`). `DeletePage::run($page, $destinationId, $editorId)` leaves one at the address it frees to the page chosen (origin `deleted`) and sends the links and the redirects to the page there as well. `ListPageReferences::run($page)` says what points at a page, `DescribePageRemoval::run($page, ListPages::run())` what removing it asks.
-- **Sending a destination on.** `ReplaceLinkDestination::run($from, $to)` sends every place of a destination to another page: the links in the published strips and the drafts of every page, and the redirects to it. It holds at once, without publishing; the destination itself stays for the versions that hold it.
+- **Sending a destination on.** `ReplaceLinkDestination::run($from, $to)` sends every place of a destination to another page: the links in the published strips and the drafts of every page, and the redirects to it, except one that would go round in circles or end at a destination that is no page or address (`$replaced->keptRedirects`). It holds at once, without publishing; the destination itself stays for the versions that hold it. "Vervang" on the screen [Links](#links-screen) goes through `ReplaceLink`.
 - **Refusals.** `CheckRedirect` refuses with `RedirectRefused` (a `ValidationException` keyed `from`, `to` or `ends_on`, the texts in `redirects.php`) an address that is a page, another redirect or too long, a destination that is the address itself, makes a loop, is an email, a phone number, an anchor or a page that is gone, and a last day that passed.
 - **Chains.** A destination on the site that sends its visitors on itself becomes the end of it at once, so a new redirect makes no chain. `TraceRedirect::run($redirect->link)` follows one (it stops at a temporary redirect and at the prefix of a route group); `FlattenRedirect::run($redirect)` points a redirect straight at the end and leaves the others. `AddressOnSite::of('/nl/oud?x=1', app(SitePrefixes::class))` reads an address of the site as the path within its route group.
 
@@ -1639,18 +1639,28 @@ The screen Links at `/made-cms/links` (the admin, the SEO specialist and the web
 - **The panel** of a destination lists its places: the page, the text of the link, the strip, that only the draft or only the site still has it, what the place chose for itself, and a text that says nothing ("hier", "lees meer"), with the title of the page it goes to as a better one. Each place leads to its strip in the edit shell, for an editor who opens the screen of that page.
 - **The default** ("Opslaan voor alle 3 pagina's") changes how the link opens in every place that does not choose for itself, at once and without publishing: it changes the destination, never a page. A page, a strip and a document have only the new tab, an email and a phone number nothing.
 - **Checking again.** "Nu controleren" asks one address at once; "opnieuw controleren" starts a round over all of them that goes on after the answer, one at a time. An address on another site that fails once is named, and is broken after the second failure.
+- **Replacing** ("Vervang", open in the panel of a broken destination) sends every place of the destination to a published page of the site or to an address: a path, an address elsewhere, an e-mail address or a phone number as typed, or an article, a strip (`/pad#anker`) or a document of Media pasted as its address. It holds at once, on the site and in the drafts, without publishing. Every place then opens as the new destination does, except a place that chose for itself, and a new address on another site takes the default of the old one. The redirects to the old destination go along, except one that would go round in circles or cannot end at the new one; the notice names those. It refuses the destination that is there already, an anchor alone, a page that is a draft or in the bin, a hidden strip and an address that goes round in circles, and checks a new address at once. Beside a broken link on a page, "Vervang" leads to it.
 - **Per page** ("Per pagina"), the pages in the order of the menu with their internal, external and broken links; a page opens for every link on it. The attention point "Eén link is gebroken" and "Bekijk in Links" on the screen of a page land here.
 
 ```php
 use Made\CmsPackage\Content\Actions\OpenLinksOverview;
+use Made\CmsPackage\Content\Actions\ReplaceLink;
 use Made\CmsPackage\Content\Actions\UpdateLinkDefaults;
 use Made\CmsPackage\Content\Data\LinkOptions;
 use Made\CmsPackage\Content\Data\LinkSearch;
+use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Enums\LinkFilter;
 use Made\CmsPackage\Content\Enums\LinkRel;
+use Made\CmsPackage\Content\Exceptions\LinkReplacementRefused;
 
 OpenLinksOverview::run(new LinkSearch(filter: LinkFilter::Broken));                  // the destinations, the counts and the panel
 UpdateLinkDefaults::run($link, new LinkOptions(newTab: true, rel: [LinkRel::Sponsored]));
+
+try {
+    $replaced = ReplaceLink::run($link, LinkTarget::page($contact->id));             // ReplacedLink: the id it went to and what moved
+} catch (LinkReplacementRefused $refused) {
+    $refused->reason;                                                                // LinkReplacementRefusal::Draft, ::Loop, …
+}
 ```
 
 ### The data-cms attributes

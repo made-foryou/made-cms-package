@@ -194,6 +194,40 @@ it('shows the pages in the order of the menu with their links, one page open at 
         ->toContain('href="/made-cms/links?link='.$gone->id.'#made-cms-afwerken"');
 });
 
+it('offers to replace a destination on a page, open while it is broken, with the published pages to choose from', function (): void {
+    Page::factory()->published()->at('/contact')->create(['title' => 'Contact']);
+    $gone = address('https://example.org/weg', LinkCheckStatus::Broken, LinkProblem::NotFound);
+    $club = address('https://example.org/club');
+    pageLinking('Teams', [heroTo($gone, 'a'), heroTo($club, 'b')]);
+    pageLinking('Agenda', [heroTo($gone, 'a')]);
+
+    $broken = linksScreen('?link='.$gone->id);
+    $working = linksScreen('?link='.$club->id);
+
+    expect($broken)
+        ->toMatch('~<details class="bevestig linkvervang" id="made-cms-vervang"\s+open\s*>~')
+        ->toContain('action="/made-cms/links/'.$gone->id.'/replace"')
+        ->toContain('name="address" value="https://example.org/weg"')
+        ->and(wordsOf($broken))
+        ->toContain('Vervang door')
+        ->toContain('Contact (/contact)')
+        ->toContain('Vervang op 2 pagina’s')
+        ->toContain('Dit werkt meteen, op de site en in concepten, zonder publiceren.')
+        ->and($working)->toContain('<details class="bevestig linkvervang" id="made-cms-vervang">');
+});
+
+it('leads from a broken link on a page to replacing it', function (): void {
+    $gone = address('https://example.org/weg', LinkCheckStatus::Broken, LinkProblem::NotFound);
+    $club = address('https://example.org/club');
+    $teams = pageLinking('Teams', [heroTo($gone, 'a', 'lees meer'), heroTo($club, 'b', 'de club')]);
+
+    $open = linksScreen('?view=pages&page='.$teams->id);
+
+    expect($open)
+        ->toContain('href="/made-cms/links?filter=broken&amp;link='.$gone->id.'#made-cms-vervang" aria-label="Vervang: lees meer">Vervang</a>')
+        ->toContain('aria-label="Bewerken: de club">Bewerken</a>');
+});
+
 it('keeps the view when the filter changes', function (): void {
     pageLinking('Teams', [heroTo(address('https://example.org/club'), 'a')]);
 

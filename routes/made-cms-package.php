@@ -81,6 +81,7 @@ use Made\CmsPackage\Http\Controllers\Content\RenameCategoryController;
 use Made\CmsPackage\Http\Controllers\Content\RenameMediaController;
 use Made\CmsPackage\Http\Controllers\Content\RenameMediaFolderController;
 use Made\CmsPackage\Http\Controllers\Content\RenameTagController;
+use Made\CmsPackage\Http\Controllers\Content\ReplaceLinkController;
 use Made\CmsPackage\Http\Controllers\Content\ReplaceMediaController;
 use Made\CmsPackage\Http\Controllers\Content\RestoreMediaVersionController;
 use Made\CmsPackage\Http\Controllers\Content\RestoreNotFoundPathController;
@@ -234,13 +235,14 @@ Route::prefix($prefix)
             });
 
             // Links: every destination the pages link to and every page with its links, read from the address. The
-            // default of a destination and a check are plain forms that come back at the panel; a round over every
-            // address goes on after the answer (StartLinkCheck).
+            // default of a destination, a check and Vervang are plain forms that come back at a panel; a round over
+            // every address goes on after the answer (StartLinkCheck).
             Route::middleware(EnsureScreenAccess::using(Screen::Links))->group(function (): void {
                 Route::get('links', LinksController::class)->name('screens.links');
                 Route::post('links/check', StartLinkCheckController::class)->name('links.check-all');
                 Route::put('links/{link}', UpdateLinkDefaultsController::class)->whereNumber('link')->name('links.update');
                 Route::post('links/{link}/check', CheckLinkController::class)->whereNumber('link')->name('links.check');
+                Route::post('links/{link}/replace', ReplaceLinkController::class)->whereNumber('link')->name('links.replace');
             });
 
             // Redirects: the addresses where visitors found a dead door, each sent on or ignored, and the redirects of the

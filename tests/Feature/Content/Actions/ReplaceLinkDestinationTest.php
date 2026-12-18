@@ -6,8 +6,10 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Event;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\ReplaceLinkDestination;
+use Made\CmsPackage\Content\Actions\ResolveLink;
 use Made\CmsPackage\Content\Actions\SyncLinkUsage;
 use Made\CmsPackage\Content\Actions\SyncMediaUsage;
+use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Data\ReplacedLinkDestination;
 use Made\CmsPackage\Content\Enums\UsageVersion;
 use Made\CmsPackage\Content\Events\RedirectUpdated;
@@ -125,6 +127,34 @@ it('sends the redirects to the destination on, and keeps the destination itself'
         ->and(Link::query()->whereKey($from->id)->exists())->toBeTrue();
 
     Event::assertDispatchedTimes(RedirectUpdated::class, 2);
+});
+
+it('leaves a redirect that would lead back to its own address at the destination it had, and names it', function (): void {
+    config(['app.url' => 'https://site.example']);
+    $from = Link::factory()->create(['url' => 'https://old.example.org'])->refresh();
+    $loop = Redirect::factory()->at('/nieuw')->create(['link_id' => $from->id]);
+    $other = Redirect::factory()->at('/oud')->create(['link_id' => $from->id]);
+    $to = ResolveLink::run(LinkTarget::from(['url' => '/nieuw']));
+
+    $replaced = ReplaceLinkDestination::run([$from], $to);
+
+    expect($replaced->redirects)->toBe(1)
+        ->and($replaced->keptRedirects)->toBe(['/nieuw'])
+        ->and($loop->refresh()->link_id)->toBe($from->id)
+        ->and($other->refresh()->link_id)->toBe($to->id);
+});
+
+it('leaves every redirect at the destination it had when the other one is no page or address', function (): void {
+    $from = Link::factory()->create(['url' => 'https://old.example.org'])->refresh();
+    Redirect::factory()->at('/route')->create(['link_id' => $from->id]);
+    Redirect::factory()->at('/contact-oud')->create(['link_id' => $from->id]);
+    $to = ResolveLink::run(LinkTarget::from(['email' => 'info@example.org']));
+
+    $replaced = ReplaceLinkDestination::run([$from], $to);
+
+    expect($replaced->redirects)->toBe(0)
+        ->and($replaced->keptRedirects)->toBe(['/route', '/contact-oud'])
+        ->and(Redirect::query()->where('link_id', $from->id)->count())->toBe(2);
 });
 
 it('changes nothing when a destination replaces itself', function (): void {

@@ -451,9 +451,9 @@ class CmsPackageServiceProvider extends ServiceProvider
             ...$address($request, Limit::perHour(50), 'password-address'),
         ]);
 
-        // Per editor: the one who is logged in, or the one halfway through a password login. Reaching this step takes
-        // the right password, so a limit per editor, whatever the network, tells nothing about an account. Every
-        // request counts, but a right code ends the step: in practice it counts the wrong codes.
+        // Per editor: the one halfway through a password login. Reaching this step takes the right password, so a limit
+        // per editor, whatever the network, tells nothing about an account. Every request counts, but a right code ends
+        // the step: in practice it counts the wrong codes.
         RateLimiter::for('made-cms-package.two-factor', function (Request $request) use ($throttled, $network): array {
             $editor = $this->twoFactorEditor($request);
 
@@ -491,13 +491,11 @@ class CmsPackageServiceProvider extends ServiceProvider
     }
 
     /**
-     * The editor who enters a second factor: the one who is logged in, or the one halfway through a password login.
+     * The editor who enters a second factor: the one halfway through a password login.
      */
     private function twoFactorEditor(Request $request): ?string
     {
-        $editor = $request->user(config()->string('made-cms-package.auth.guard'))?->getAuthIdentifier()
-            ?? LoginSession::of($request)->pendingTwoFactor()['editor']
-            ?? null;
+        $editor = LoginSession::of($request)->pendingTwoFactor()['editor'] ?? null;
 
         return is_scalar($editor) ? (string) $editor : null;
     }

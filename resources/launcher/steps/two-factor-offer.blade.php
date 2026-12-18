@@ -6,7 +6,7 @@
         <p class="klein">{{ $t('offer.hint') }}</p>
     </div>
     <div class="acties">
-        <button type="button" class="knop" data-actie="setup"><span>{{ $t('offer.submit') }}</span></button>
+        <a class="knop" href="{{ $endpoints['two_factor_setup'] }}" target="_blank" rel="noopener" data-actie="setup"><span>{{ $t('offer.submit') }}</span></a>
         <button type="button" class="tekstlink klein" data-actie="done">{{ $t('offer.later') }}</button>
     </div>
 </div>

@@ -47,6 +47,7 @@ final class TwoFactorLoginRequest extends LauncherRequest
             code: $this->filled('code') ? $this->string('code')->toString() : null,
             recoveryCode: $this->filled('code') ? null : $this->string('recovery_code')->toString(),
             remember: $pending['remember'],
+            userAgent: $this->userAgent(),
         );
     }
 

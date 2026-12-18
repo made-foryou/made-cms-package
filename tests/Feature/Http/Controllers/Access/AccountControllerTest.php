@@ -104,12 +104,21 @@ it('says passkeys come soon', function (): void {
         ->assertSeeInOrder(['Passkeys', 'Binnenkort', 'Inloggen met je vingerafdruk of gezicht, zonder code of wachtwoord. Zodra het kan, staat het hier.']);
 });
 
-it('offers no button yet for the address or two factor', function (): void {
-    $this->actingAs(Editor::factory()->create(), 'made-cms')
+it('offers to turn two factor on, also without a password, and to manage it once it is on', function (string $state, string $button): void {
+    $factory = match ($state) {
+        'on' => Editor::factory()->withTwoFactor(),
+        'without a password' => Editor::factory()->withoutPassword(),
+        default => Editor::factory(),
+    };
+
+    $this->actingAs($factory->create(), 'made-cms')
         ->get('made-cms/account')
-        ->assertDontSee('Aanzetten</a>', false)
-        ->assertDontSee('Beheren</a>', false);
-});
+        ->assertSee('<a class="knop stil inlogrij-knop" href="/made-cms/account?venster=tweestaps#made-cms-inloggen">'.$button.'</a>', false);
+})->with([
+    'off' => ['off', 'Aanzetten'],
+    'without a password' => ['without a password', 'Aanzetten'],
+    'on' => ['on', 'Beheren'],
+]);
 
 it('offers to change a password that is set, with the day it was set', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-03-12 09:30:00'));
@@ -128,10 +137,10 @@ it('offers to set a password', function (): void {
         ->assertSee('<a class="knop stil inlogrij-knop" href="/made-cms/account?venster=wachtwoord#made-cms-inloggen">Instellen</a>', false);
 });
 
-it('says when changing or removing the password asks first if it is you', function (): void {
+it('says when changing the password or two factor asks first if it is you', function (): void {
     $this->actingAs(Editor::factory()->create(), 'made-cms')
         ->get('made-cms/account')
-        ->assertSee('Je wachtwoord wijzigen of verwijderen vraagt eerst of jij het bent, als je login ouder is dan 15 minuten.');
+        ->assertSee('Je wachtwoord en tweestapsverificatie wijzigen vraagt eerst of jij het bent, als je login ouder is dan 15 minuten.');
 });
 
 it('opens the window of the password right away within 15 minutes of logging in or confirming', function (): void {
@@ -327,4 +336,127 @@ it('stands in no group of the menu', function (): void {
     $this->actingAs(Editor::factory()->withRoles(Role::Admin)->create(), 'made-cms')
         ->get('made-cms/account')
         ->assertDontSee('aria-current="page"', false);
+});
+
+it('opens turning two factor on right away within 15 minutes: the code to scan, the key and the field of the code', function (): void {
+    $editor = Editor::factory()->create(['email' => 'redacteur@example.org']);
+
+    $response = $this->actingAs($editor, 'made-cms')
+        ->withSession(confirmedSession(minutesAgo: 5))
+        ->get('made-cms/account?venster=tweestaps')
+        ->assertOk()
+        ->assertSee('id="made-cms-account-dialoog"', false)
+        ->assertSeeInOrder([
+            'Tweestapsverificatie · stap 1 van 2',
+            'Scan de code met je app',
+            'Vanaf nu vragen we bij inloggen met je wachtwoord ook een code uit je app. Log je in met een code per mail, dan niet.',
+            'Open een app als Google Authenticator, Microsoft Authenticator of 1Password en scan de code. Lukt scannen niet, typ dan deze sleutel over:',
+            'Code uit je app',
+            'Zo weten we dat de app goed staat.',
+            'Code klopt, verder',
+            'Annuleren',
+        ])
+        ->assertSee('<svg', false)
+        ->assertSee('action="/made-cms/account/two-factor"', false)
+        ->assertSee('autocomplete="one-time-code"', false)
+        ->assertSee('inputmode="numeric"', false);
+
+    $secret = shownTwoFactorKey($response);
+
+    expect($secret)->toMatch('/^[A-Z2-7]{32}$/')
+        ->and($editor->fresh()?->two_factor_secret)->toBeNull()
+        ->and($response->getContent())->toContain(implode(' ', str_split($secret, 4)));
+});
+
+it('keeps showing the same key in this browser until two factor is on', function (): void {
+    $this->actingAs(Editor::factory()->create(), 'made-cms')->withSession(confirmedSession());
+
+    $first = shownTwoFactorKey($this->get('made-cms/account?venster=tweestaps'));
+
+    expect(shownTwoFactorKey($this->get('made-cms/account?venster=tweestaps')))->toBe($first);
+});
+
+it('never shows the key one editor started with to another editor in the same browser', function (): void {
+    $this->actingAs(Editor::factory()->create(), 'made-cms')->withSession(confirmedSession());
+    $first = shownTwoFactorKey($this->get('made-cms/account?venster=tweestaps'));
+
+    $this->actingAs(Editor::factory()->create(), 'made-cms');
+
+    expect(shownTwoFactorKey($this->get('made-cms/account?venster=tweestaps')))->not->toBe($first);
+});
+
+it('asks first to confirm before two factor when the login is older than 15 minutes, saying what for', function (string $state, string $why): void {
+    $editor = ($state === 'on' ? Editor::factory()->withTwoFactor() : Editor::factory())->create();
+
+    $this->actingAs($editor, 'made-cms')
+        ->withSession(confirmedSession(minutesAgo: 16))
+        ->get('made-cms/account?venster=tweestaps')
+        ->assertOk()
+        ->assertSee('Bevestig dat jij het bent')
+        ->assertSee($why)
+        ->assertSee('name="voor" value="tweestaps"', false)
+        ->assertDontSee('Scan de code met je app')
+        ->assertDontSee('Staat aan sinds');
+})->with([
+    'off' => ['off', 'Je login is ouder dan 15 minuten en je wilt tweestapsverificatie aanzetten.'],
+    'on' => ['on', 'Je login is ouder dan 15 minuten en je wilt tweestapsverificatie beheren.'],
+]);
+
+it('says first a password is needed, without asking to confirm, to an editor without one', function (): void {
+    $this->actingAs(Editor::factory()->withoutPassword()->create(), 'made-cms')
+        ->get('made-cms/account?venster=tweestaps')
+        ->assertOk()
+        ->assertSeeInOrder([
+            'Eerst een wachtwoord',
+            'Tweestapsverificatie hoort bij inloggen met een wachtwoord: wachtwoord plus een code uit je app. Jij logt in met een code per mail, en daar zit die tweede stap al in: alleen wie bij je mail kan, komt binnen.',
+            'Wil je het toch? Stel dan eerst een wachtwoord in. Daarna kun je hier tweestapsverificatie aanzetten.',
+            'Wachtwoord instellen',
+            'Laat maar',
+        ])
+        ->assertSee('href="/made-cms/account?venster=wachtwoord#made-cms-inloggen"', false)
+        ->assertDontSee('Bevestig dat jij het bent')
+        ->assertDontSee('class="qr"', false);
+});
+
+it('opens managing two factor once it is on: since when, the recovery codes left, new codes and turning it off', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-03-12 09:30:00'));
+    $editor = Editor::factory()->withTwoFactor()->create();
+    $this->travelTo(CarbonImmutable::parse('2027-01-05 10:00:00'));
+
+    $this->actingAs($editor, 'made-cms')
+        ->withSession(confirmedSession())
+        ->get('made-cms/account?venster=tweestaps')
+        ->assertOk()
+        ->assertSeeInOrder([
+            'Staat aan sinds 12 maart 2026',
+            'Log je in met je wachtwoord, dan vragen we ook een code uit je app. Log je in met een code per mail, dan niet; die mail is dan de tweede stap.',
+            'Herstelcodes',
+            '2 van 8 over. Elke code werkt één keer.',
+            'Nieuwe herstelcodes',
+            'Nieuwe codes maken de oude ongeldig. Je krijgt er een mail over.',
+            'App niet meer? Zet tweestapsverificatie hieronder uit; bevestigen kan ook met een code per mail.',
+            'Tweestapsverificatie uitzetten',
+            'Sluiten',
+        ])
+        ->assertSee('action="/made-cms/account/two-factor/recovery-codes"', false)
+        ->assertSee('action="/made-cms/account/two-factor"', false)
+        ->assertSee('name="_method" value="DELETE"', false)
+        ->assertDontSee('Scan de code met je app');
+});
+
+it('says the recovery codes show only once when the window of the codes opens without new ones', function (): void {
+    $this->actingAs(Editor::factory()->withTwoFactor()->create(), 'made-cms')
+        ->get('made-cms/account?venster=herstelcodes')
+        ->assertOk()
+        ->assertSee('Herstelcodes zie je maar één keer, direct nadat ze gemaakt zijn. Kwijt? Maak nieuwe bij Beheren; de oude werken dan niet meer.')
+        ->assertSee('href="/made-cms/account?venster=tweestaps#made-cms-inloggen"', false)
+        ->assertDontSee('herstel-code-een');
+});
+
+it('opens no window of recovery codes while two factor is off', function (): void {
+    $this->actingAs(Editor::factory()->create(), 'made-cms')
+        ->withSession(confirmedSession())
+        ->get('made-cms/account?venster=herstelcodes')
+        ->assertOk()
+        ->assertDontSee('id="made-cms-account-dialoog"', false);
 });

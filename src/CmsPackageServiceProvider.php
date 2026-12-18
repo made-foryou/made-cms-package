@@ -23,8 +23,12 @@ use Made\CmsPackage\Access\Events\ConfirmationCodeIssued;
 use Made\CmsPackage\Access\Events\LoginCodeIssued;
 use Made\CmsPackage\Access\Events\PasswordChanged;
 use Made\CmsPackage\Access\Events\PasswordRemoved;
+use Made\CmsPackage\Access\Events\RecoveryCodesRegenerated;
+use Made\CmsPackage\Access\Events\RecoveryCodeUsed;
 use Made\CmsPackage\Access\Events\SiteVersionNoted;
-use Made\CmsPackage\Access\Listeners\MailPasswordChange;
+use Made\CmsPackage\Access\Events\TwoFactorDisabled;
+use Made\CmsPackage\Access\Events\TwoFactorEnabled;
+use Made\CmsPackage\Access\Listeners\MailAccountChange;
 use Made\CmsPackage\Access\Listeners\MailSiteUpdate;
 use Made\CmsPackage\Access\Listeners\SendConfirmationCode;
 use Made\CmsPackage\Access\Listeners\SendLoginCode;
@@ -151,8 +155,12 @@ class CmsPackageServiceProvider extends ServiceProvider
         Event::listen(ConfirmationCodeIssued::class, SendConfirmationCode::class);
 
         // Every change of how an editor logs in is told by mail, once the answer is sent.
-        Event::listen(PasswordChanged::class, MailPasswordChange::class);
-        Event::listen(PasswordRemoved::class, MailPasswordChange::class);
+        Event::listen(PasswordChanged::class, MailAccountChange::class);
+        Event::listen(PasswordRemoved::class, MailAccountChange::class);
+        Event::listen(TwoFactorEnabled::class, MailAccountChange::class);
+        Event::listen(TwoFactorDisabled::class, MailAccountChange::class);
+        Event::listen(RecoveryCodesRegenerated::class, MailAccountChange::class);
+        Event::listen(RecoveryCodeUsed::class, MailAccountChange::class);
 
         // A version the site never ran: its owners hear about it by mail, once the answer is sent.
         Event::listen(SiteVersionNoted::class, MailSiteUpdate::class);
@@ -443,9 +451,9 @@ class CmsPackageServiceProvider extends ServiceProvider
             ...$address($request, Limit::perHour(50), 'password-address'),
         ]);
 
-        // Per editor: the one who is logged in, or the one halfway through a password login. Reaching this step takes
-        // the right password, so a limit per editor, whatever the network, tells nothing about an account. Every
-        // request counts, but a right code ends the step: in practice it counts the wrong codes.
+        // Per editor: the one halfway through a password login. Reaching this step takes the right password, so a limit
+        // per editor, whatever the network, tells nothing about an account. Every request counts, but a right code ends
+        // the step: in practice it counts the wrong codes.
         RateLimiter::for('made-cms-package.two-factor', function (Request $request) use ($throttled, $network): array {
             $editor = $this->twoFactorEditor($request);
 
@@ -483,13 +491,11 @@ class CmsPackageServiceProvider extends ServiceProvider
     }
 
     /**
-     * The editor who enters a second factor: the one who is logged in, or the one halfway through a password login.
+     * The editor who enters a second factor: the one halfway through a password login.
      */
     private function twoFactorEditor(Request $request): ?string
     {
-        $editor = $request->user(config()->string('made-cms-package.auth.guard'))?->getAuthIdentifier()
-            ?? LoginSession::of($request)->pendingTwoFactor()['editor']
-            ?? null;
+        $editor = LoginSession::of($request)->pendingTwoFactor()['editor'] ?? null;
 
         return is_scalar($editor) ? (string) $editor : null;
     }

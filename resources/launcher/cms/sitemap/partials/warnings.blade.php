@@ -9,7 +9,7 @@
             <div class="melding-tekst">
                 <strong class="sitemapmelding-titel">{{ $warning['title'] }}</strong>
                 <span class="sitemapmelding-uitleg">{{ $warning['text'] }}</span>
-                <div class="voor-developer">
+                <div class="voor-developer" data-copy-frame>
                     <span class="voor-developer-kop">{{ $t('sitemap.screen.warnings.developer') }}</span>
                     <span class="voor-developer-tekst" data-copy-source>{{ $warning['instruction'] }}</span>
                     <span class="voor-developer-knoppen">

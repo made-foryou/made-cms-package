@@ -13340,3 +13340,172 @@ a.linkplek-naam:focus-visible::after {
 .eis.mis {
     color: var(--made-alarm);
 }
+
+/* Two factor in Je account: the code to scan with the key beside it, the recovery codes and how many are left. */
+.tweestaps-scan {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 18px;
+    margin-bottom: 18px;
+}
+
+/* Always dark modules on a light square, also in the dark theme: inverted codes fail in several scanner apps. */
+.qr {
+    flex-shrink: 0;
+    width: 160px;
+    height: 160px;
+    border: 1px solid var(--made-rand);
+    border-radius: var(--made-radius-m);
+    background: #f3f1e8;
+    overflow: hidden;
+}
+
+.qr svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.tweestaps-sleutel {
+    display: flex;
+    flex: 1 1 220px;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.sleutel {
+    font: 600 16px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+    letter-spacing: .06em;
+    color: var(--made-inhoud);
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+.tweestaps-knoppen {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+}
+
+.tweestaps-status {
+    font-size: 13px;
+    color: var(--made-status);
+}
+
+.tweestaps-status:empty {
+    display: none;
+}
+
+.tweestaps-status.let {
+    color: var(--made-inhoud-zwak);
+}
+
+.herstelcodes-blok {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 16px 0 18px;
+}
+
+.herstelcodes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 18px;
+    margin: 0;
+    padding: 16px 18px;
+    border: 1px solid var(--made-rand-sterk);
+    border-radius: var(--made-radius-m);
+    background: var(--made-oppervlak-verhoogd);
+    list-style: none;
+    font: 600 15px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    color: var(--made-inhoud);
+    user-select: all;
+}
+
+.vinkje {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.vinkje input {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin: 3px 0 0;
+    accent-color: var(--made-accent);
+}
+
+.tweestaps-codes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 16px;
+    margin-bottom: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--made-rand);
+    border-radius: var(--made-radius-m);
+}
+
+.tweestaps-codes-naam {
+    font-weight: 600;
+}
+
+.tweestaps-codes-uitleg {
+    grid-column: 1;
+    font-size: 13.5px;
+    color: var(--made-inhoud-zwak);
+}
+
+.tweestaps-codes form {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+}
+
+.tweestaps-codes .accountdialoog-noot {
+    grid-column: 1 / -1;
+    padding-top: 6px;
+}
+
+@media (max-width: 480px) {
+    .herstelcodes {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tweestaps-codes {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tweestaps-codes form {
+        grid-column: 1;
+        grid-row: auto;
+    }
+}
+
+/* Printing the window of the recovery codes prints only the codes. */
+@media print {
+    body:has([data-print-area]) * {
+        visibility: hidden;
+    }
+
+    body:has([data-print-area]) [data-print-area],
+    body:has([data-print-area]) [data-print-area] * {
+        visibility: visible;
+    }
+
+    body:has([data-print-area]) [data-print-area] {
+        position: absolute;
+        inset: 0 0 auto;
+    }
+
+    [data-print-area] .tweestaps-knoppen {
+        display: none;
+    }
+}

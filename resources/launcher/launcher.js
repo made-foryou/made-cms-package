@@ -27,14 +27,12 @@ const STEPS = {
     two_factor: 3,
     recovery: 3,
     two_factor_offer: 3,
-    two_factor_setup: 3,
-    recovery_codes: 3,
     done: 4,
     continue: 4,
 };
 
 /* From these steps on the editor is logged in: closing the panel finishes the login instead of cancelling it. */
-const LOGGED_IN_STEPS = new Set(['two_factor_offer', 'two_factor_setup', 'recovery_codes', 'done', 'continue']);
+const LOGGED_IN_STEPS = new Set(['two_factor_offer', 'done', 'continue']);
 
 let fontsLoaded = false;
 
@@ -466,20 +464,6 @@ class LoginFlow {
             input.addEventListener('input', () => this.clearError(input.closest('.veld')));
         });
 
-        if (step === 'two_factor_setup') {
-            this.showSetup(element);
-        }
-
-        if (step === 'recovery_codes') {
-            const list = element.querySelector('[data-codes]');
-            list.replaceChildren(...(this.state.recovery_codes ?? []).map((code) => {
-                const item = document.createElement('li');
-                item.textContent = code;
-
-                return item;
-            }));
-        }
-
         if (step === 'code') {
             this.watchForLogin();
         }
@@ -513,25 +497,14 @@ class LoginFlow {
             case 'two_factor':
                 return this.go('two_factor', { back: true });
             case 'setup':
-                return this.call(button, 'setup', {}, ({ data }) => {
-                    Object.assign(this.state, data);
+                // Two factor is set up on Je account, in a tab of its own: the secret never shows on a page of the site.
+                window.open(button.href, '_blank', 'noopener');
 
-                    return this.go('two_factor_setup');
-                });
-            case 'done':
                 return this.go('done');
-            case 'saved':
-                this.state.secured = true;
-
+            case 'done':
                 return this.go('done');
             case 'finish':
                 return this.onFinish();
-            case 'copy-secret':
-                return this.copy(this.state.secret ?? '', button);
-            case 'copy-codes':
-                return this.copy((this.state.recovery_codes ?? []).join('\n'), button);
-            case 'download-codes':
-                return this.download();
             default:
                 return undefined;
         }
@@ -566,12 +539,6 @@ class LoginFlow {
                 return this.call(button, 'two_factor', { code: this.digits.value() }, (answer) => this.next(answer));
             case 'recovery':
                 return this.call(button, 'two_factor', { recovery_code: form.elements.recovery_code.value }, (answer) => this.next(answer));
-            case 'confirm':
-                return this.call(button, 'confirm', { code: this.digits.value() }, ({ data }) => {
-                    Object.assign(this.state, data);
-
-                    return this.go('recovery_codes');
-                });
             default:
                 return undefined;
         }
@@ -700,44 +667,6 @@ class LoginFlow {
     hideGeneral() {
         this.general.hidden = true;
         this.general.textContent = '';
-    }
-
-    /* The QR code is trusted svg from the server; it is parsed as an svg document and imported, never set as html. */
-    showSetup(element) {
-        const holder = element.querySelector('[data-qr]');
-        const svg = new DOMParser().parseFromString(this.state.qr ?? '', 'image/svg+xml').documentElement;
-
-        if (svg && svg.nodeName.toLowerCase() === 'svg') {
-            svg.setAttribute('aria-hidden', 'true');
-            holder.replaceChildren(document.importNode(svg, true));
-        }
-
-        element.querySelector('[data-otpauth]').setAttribute('href', this.state.otpauth_url ?? '#');
-        element.querySelector('[data-slot="secret"]').textContent = (this.state.secret ?? '').replace(/(.{4})/g, '$1 ').trim();
-    }
-
-    async copy(text, button) {
-        try {
-            await navigator.clipboard.writeText(text);
-            const label = button.textContent;
-            button.textContent = this.texts.copied;
-            this.status.textContent = this.texts.copied;
-            this.timers.push(setTimeout(() => {
-                button.textContent = label;
-            }, 2000));
-        } catch {
-            // Without clipboard access the codes stay selectable (user-select: all).
-        }
-    }
-
-    download() {
-        const text = `${this.texts.codes_file}\n\n${(this.state.recovery_codes ?? []).join('\n')}\n`;
-        const link = document.createElement('a');
-
-        link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-        link.download = 'made-cms-herstelcodes.txt';
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     }
 
     /*

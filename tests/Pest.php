@@ -374,6 +374,31 @@ function confirmedSession(int $minutesAgo = 0): array
 }
 
 /**
+ * The key of two factor the window Aanzetten shows to type over, without the spaces between its groups.
+ *
+ * @param  TestResponse<Response>  $response
+ */
+function shownTwoFactorKey(TestResponse $response): string
+{
+    expect(preg_match('/<code class="sleutel"[^>]*>([A-Z2-7 ]+)<\/code>/', (string) $response->getContent(), $match))->toBe(1);
+
+    return str_replace(' ', '', $match[1]);
+}
+
+/**
+ * The recovery codes the window of the codes shows, in their order.
+ *
+ * @param  TestResponse<Response>  $response
+ * @return list<string>
+ */
+function shownRecoveryCodes(TestResponse $response): array
+{
+    preg_match_all('/<li class="herstelcode"><code>([a-z0-9-]+)<\/code><\/li>/', (string) $response->getContent(), $matches);
+
+    return $matches[1];
+}
+
+/**
  * The remember cookie of the CMS guard ("onthoud mij") that a browser keeps for this editor: its name and value.
  *
  * @return array{string, string}

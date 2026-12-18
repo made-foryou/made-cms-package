@@ -19,8 +19,6 @@ final readonly class LoginSession
 
     private const string TWO_FACTOR = 'made-cms-package.two_factor';
 
-    private const string PASSWORD_CONFIRMED_AT = 'made-cms-package.password_confirmed_at';
-
     /**
      * How long the second factor may be entered after the password.
      */
@@ -108,20 +106,5 @@ final readonly class LoginSession
         }
 
         return ['editor' => $pending['editor'], 'remember' => ($pending['remember'] ?? false) === true];
-    }
-
-    /**
-     * Setting up a second factor is only allowed shortly after the password was typed.
-     */
-    public function confirmPassword(): void
-    {
-        $this->session->put(self::PASSWORD_CONFIRMED_AT, now()->getTimestamp());
-    }
-
-    public function passwordConfirmedAt(): ?int
-    {
-        $at = $this->session->get(self::PASSWORD_CONFIRMED_AT);
-
-        return is_int($at) ? $at : null;
     }
 }

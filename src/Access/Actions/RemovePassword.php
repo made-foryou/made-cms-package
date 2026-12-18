@@ -35,12 +35,9 @@ final class RemovePassword
             $editor->forceFill([
                 'password' => null,
                 'password_changed_at' => null,
-                'two_factor_secret' => null,
-                'two_factor_recovery_codes' => null,
-                'two_factor_confirmed_at' => null,
-                'two_factor_last_used_timestep' => null,
                 'sessions_valid_from' => now()->toImmutable(),
             ]);
+            ClearTwoFactor::run($editor);
             $editor->setRememberToken(null);
             $editor->save();
 

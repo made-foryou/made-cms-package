@@ -17,7 +17,7 @@ beforeEach(function (): void {
 
 function twoFactorLogin(int $editorId, ?string $code = null, ?string $recoveryCode = null): TwoFactorLogin
 {
-    return new TwoFactorLogin(editorId: $editorId, code: $code, recoveryCode: $recoveryCode, remember: false);
+    return new TwoFactorLogin(editorId: $editorId, code: $code, recoveryCode: $recoveryCode, remember: false, userAgent: null);
 }
 
 it('logs in with the code from the authenticator app', function (): void {

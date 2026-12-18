@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Http\Launcher;
 
+use Made\CmsPackage\Http\Cms\AccountDialog;
+
 /**
  * The CMS urls the launcher script calls or links to, without scheme and host and with the base path of apps in a subdirectory.
  */
@@ -16,8 +18,6 @@ final class Endpoints
         'verify' => 'made-cms-package.login.code.verify',
         'password' => 'made-cms-package.login.password',
         'two_factor' => 'made-cms-package.login.two-factor',
-        'setup' => 'made-cms-package.two-factor.setup',
-        'confirm' => 'made-cms-package.two-factor.confirm',
         'logout' => 'made-cms-package.logout',
         'start' => 'made-cms-package.start',
         'whats_new' => 'made-cms-package.whats-new',
@@ -30,7 +30,11 @@ final class Endpoints
      */
     public static function all(): array
     {
-        return array_map(self::url(...), self::ROUTES);
+        return [
+            ...array_map(self::url(...), self::ROUTES),
+            // Two factor is set up on Je account only, never in the launcher on a page of the site with its scripts.
+            'two_factor_setup' => self::url('made-cms-package.account', ['venster' => AccountDialog::TWO_FACTOR]),
+        ];
     }
 
     /**

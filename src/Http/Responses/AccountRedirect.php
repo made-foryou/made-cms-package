@@ -6,8 +6,10 @@ namespace Made\CmsPackage\Http\Responses;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Made\CmsPackage\Access\Data\RecoveryCodes;
 use Made\CmsPackage\Http\Cms\AccountDialog;
 use Made\CmsPackage\Http\Launcher\Endpoints;
+use Made\CmsPackage\Http\Launcher\Visitor;
 use Made\CmsPackage\Http\Session\EditorSession;
 
 /**
@@ -23,12 +25,12 @@ final class AccountRedirect
 
     private const string RENAMED = 'made-cms-package.account.renamed';
 
-    private const string PASSWORD = 'made-cms-package.account.password';
+    private const string LOGIN_NOTICE = 'made-cms-package.account.login_notice';
 
     /**
-     * What happened to the password right before, for the notice in the card Inloggen.
+     * What happened to how the editor logs in right before, for the notice in the card Inloggen.
      */
-    private const array PASSWORD_NOTICES = ['set', 'changed', 'removed', 'removed_two_factor'];
+    private const array LOGIN_NOTICES = ['set', 'changed', 'removed', 'removed_two_factor', 'two_factor_off'];
 
     /**
      * The card Naam, where a refused name goes back to.
@@ -109,14 +111,41 @@ final class AccountRedirect
     }
 
     /**
-     * What happened to the password right before: 'set' (the first one), 'changed', 'removed', 'removed_two_factor'
-     * or null.
+     * Two factor is on: the recovery codes that came with it show once, in their window.
      */
-    public static function passwordNotice(Request $request): ?string
+    public static function twoFactorEnabled(Request $request, RecoveryCodes $codes): RedirectResponse
     {
-        $notice = $request->hasSession() ? $request->session()->get(self::PASSWORD) : null;
+        $session = EditorSession::of($request);
+        $session->forgetTwoFactorSetup();
+        $session->showRecoveryCodes(Visitor::requireEditor($request)->id, $codes, enabled: true);
 
-        return in_array($notice, self::PASSWORD_NOTICES, true) ? $notice : null;
+        return redirect()->to(self::window(AccountDialog::RECOVERY_CODES));
+    }
+
+    /**
+     * New recovery codes replaced the old ones: they show once, in their window.
+     */
+    public static function recoveryCodesMade(Request $request, RecoveryCodes $codes): RedirectResponse
+    {
+        EditorSession::of($request)->showRecoveryCodes(Visitor::requireEditor($request)->id, $codes, enabled: false);
+
+        return redirect()->to(self::window(AccountDialog::RECOVERY_CODES));
+    }
+
+    public static function twoFactorDisabled(): RedirectResponse
+    {
+        return redirect()->to(self::login())->with(self::LOGIN_NOTICE, 'two_factor_off');
+    }
+
+    /**
+     * What happened to how the editor logs in right before: the password 'set' (the first one), 'changed', 'removed',
+     * 'removed_two_factor', two factor 'two_factor_off', or null.
+     */
+    public static function loginNotice(Request $request): ?string
+    {
+        $notice = $request->hasSession() ? $request->session()->get(self::LOGIN_NOTICE) : null;
+
+        return in_array($notice, self::LOGIN_NOTICES, true) ? $notice : null;
     }
 
     /**
@@ -130,6 +159,7 @@ final class AccountRedirect
 
         [$url, $field] = match (true) {
             $request->routeIs('made-cms-package.account.password') => [self::window(AccountDialog::PASSWORD), 'password'],
+            $request->routeIs('made-cms-package.account.two-factor') => [self::window(AccountDialog::TWO_FACTOR), 'code'],
             $request->routeIs('made-cms-package.account.confirm.password') => [self::confirm($for), 'password'],
             default => [self::confirm($for, code: true), 'code'],
         };
@@ -147,7 +177,7 @@ final class AccountRedirect
         $session->start();
         $session->verify();
 
-        return redirect()->to(self::login())->with(self::PASSWORD, $notice);
+        return redirect()->to(self::login())->with(self::LOGIN_NOTICE, $notice);
     }
 
     /**

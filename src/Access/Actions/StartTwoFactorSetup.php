@@ -12,14 +12,13 @@ use Made\CmsPackage\Support\Site;
 use PragmaRX\Google2FA\Google2FA;
 
 /**
- * Creates a new authenticator secret. Only right after typing the password, so someone at an unlocked
- * computer cannot quietly add their own app; and never over a confirmed one.
+ * Makes a new authenticator secret to scan, for an editor with a password and without two factor. It stores nothing:
+ * the secret only counts once the app shows a code for it (ConfirmTwoFactor), so nobody can leave a secret waiting in
+ * the account for its owner to scan later.
  */
 final class StartTwoFactorSetup
 {
     use AsAction;
-
-    private const int PASSWORD_VALID_SECONDS = 15 * 60;
 
     public function __construct(
         private readonly Google2FA $google2fa,
@@ -29,22 +28,15 @@ final class StartTwoFactorSetup
     {
         $editor = $request->editor;
 
-        if ($editor->two_factor_confirmed_at !== null) {
-            throw TwoFactorSetupNotAllowed::alreadyEnabled($editor);
+        if ($editor->password === null || $editor->password === '') {
+            throw TwoFactorSetupNotAllowed::noPassword($editor->id);
         }
 
-        if ($request->passwordConfirmedAt === null || $request->passwordConfirmedAt < now()->getTimestamp() - self::PASSWORD_VALID_SECONDS) {
-            throw TwoFactorSetupNotAllowed::passwordNotConfirmed($editor);
+        if ($editor->two_factor_confirmed_at !== null) {
+            throw TwoFactorSetupNotAllowed::alreadyEnabled($editor->id);
         }
 
         $secret = $this->google2fa->generateSecretKey(32);
-
-        $editor->forceFill([
-            'two_factor_secret' => $secret,
-            'two_factor_recovery_codes' => null,
-            'two_factor_confirmed_at' => null,
-            'two_factor_last_used_timestep' => null,
-        ])->save();
 
         return new TwoFactorSetup(
             secret: $secret,

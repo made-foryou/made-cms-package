@@ -356,7 +356,21 @@ it('names the current page in the edit bar', function (string $uri, string $page
 
 it('renders a template for every login step', function (string $step): void {
     visitLauncherPageFrom('203.0.113.5')->assertSee('<template data-step="'.$step.'">', false);
-})->with(['email', 'method', 'password', 'code', 'two_factor', 'recovery', 'two_factor_offer', 'two_factor_setup', 'recovery_codes', 'done']);
+})->with(['email', 'method', 'password', 'code', 'two_factor', 'recovery', 'two_factor_offer', 'done']);
+
+it('never sets up two factor on a page of the site: the offer opens Je account in a tab of its own', function (): void {
+    visitLauncherPageFrom('203.0.113.5')
+        ->assertDontSee('<template data-step="two_factor_setup">', false)
+        ->assertDontSee('<template data-step="recovery_codes">', false)
+        ->assertDontSee('data-qr', false)
+        ->assertSee('href="/made-cms/account?venster=tweestaps" target="_blank" rel="noopener" data-actie="setup"', false);
+});
+
+it('no longer has the routes that set two factor up in the launcher', function (string $uri): void {
+    $this->actingAs(Editor::factory()->create(), 'made-cms')
+        ->postJson($uri)
+        ->assertNotFound();
+})->with(['made-cms/two-factor/setup', 'made-cms/two-factor/confirm']);
 
 it('offers no passkey until passkeys work', function (): void {
     visitLauncherPageFrom('203.0.113.5')

@@ -53,7 +53,7 @@ Pagina's, Nieuws, Media, het Meta-overzicht, Alt-teksten, Redirects en Sitemap z
 - **De launcher en het inloggen:** voor iedereen; het zichtbaar zijn van de launcher is geen autorisatie.
 - **Het accountmenu en je account** (`made-cms/account`): voor elke ingelogde redacteur (`EnsureEditor`), zonder `Screen`-case. Je eigen naam, thema, wachtwoord, tweestapsverificatie en e-mailadres; je rollen zie je er alleen. Gevoelige handelingen vragen eerst om bevestiging. Zie #105, #106.
   - Het accountmenu zelf is gebouwd (#209), in de schil, de bewerkschil en de bewerkbalk op de site: je naam, rollen en e-mailadres (alleen te lezen), het thema (#210: Systeem, Licht of Donker, voor je eigen account), Je account, Wat is er nieuw en Uitloggen.
-  - De pagina "Je account" is gebouwd (MADE-197): je naam wijzigen, je e-mailadres, hoe je inlogt, het thema en Uitloggen. Vanuit de bewerkschil en de bewerkbalk opent hij in een nieuw tabblad. Je wachtwoord instellen, wijzigen en verwijderen is gebouwd (MADE-201), na het bevestigen dat jij het bent als je login ouder is dan 15 minuten. Tweestapsverificatie (MADE-204), e-mailadres (MADE-207) en passkeys (MADE-211) volgen.
+  - De pagina "Je account" is gebouwd (MADE-197): je naam wijzigen, je e-mailadres, hoe je inlogt, het thema en Uitloggen. Vanuit de bewerkschil en de bewerkbalk opent hij in een nieuw tabblad. Je wachtwoord instellen, wijzigen en verwijderen is gebouwd (MADE-201), en tweestapsverificatie aanzetten, beheren en uitzetten (MADE-204), steeds na het bevestigen dat jij het bent als je login ouder is dan 15 minuten. Tweestapsverificatie stel je alleen hier in, nooit in de launcher op de site. E-mailadres (MADE-207) en passkeys (MADE-211) volgen.
 
 ## Toegang die bij een ander scherm hoort
 

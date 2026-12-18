@@ -27,9 +27,6 @@ final class PasswordLoginResponse
             return StepResponse::make($request, 'two_factor');
         }
 
-        $response = LoggedInResponse::make($request, $result, $remember, 'two_factor_offer');
-        $session->confirmPassword();
-
-        return $response;
+        return LoggedInResponse::make($request, $result, $remember, 'two_factor_offer');
     }
 }

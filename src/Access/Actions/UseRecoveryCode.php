@@ -5,18 +5,22 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Access\Actions;
 
 use Lorisleiva\Actions\Concerns\AsAction;
+use Made\CmsPackage\Access\Data\RecoveryCodeUse;
+use Made\CmsPackage\Access\Events\RecoveryCodeUsed;
 use Made\CmsPackage\Access\Models\Editor;
 
 /**
- * Uses up one recovery code of the editor: it works once, typed with or without spaces and capitals.
+ * Uses up one recovery code of the editor: it works once, typed with or without spaces and capitals. The editor hears
+ * by mail that a code was used and how many are left (RecoveryCodeUsed).
  */
 final class UseRecoveryCode
 {
     use AsAction;
 
-    public function handle(Editor $editor, string $typed): bool
+    public function handle(RecoveryCodeUse $use): bool
     {
-        $hash = hash('sha256', mb_strtolower(trim($typed)));
+        $editor = $use->editor;
+        $hash = hash('sha256', mb_strtolower(trim($use->code)));
         $hashes = $editor->two_factor_recovery_codes ?? [];
         $remaining = array_values(array_filter($hashes, fn (string $stored): bool => ! hash_equals($stored, $hash)));
 
@@ -25,9 +29,15 @@ final class UseRecoveryCode
         }
 
         // Only while the stored codes are still the ones read, so two requests can never use the same code.
-        return Editor::query()
+        $used = Editor::query()
             ->whereKey($editor->id)
             ->withRecoveryCodes($hashes)
             ->update(['two_factor_recovery_codes' => json_encode($remaining)]) === 1;
+
+        if ($used) {
+            RecoveryCodeUsed::dispatch($editor, count($remaining), $use->userAgent);
+        }
+
+        return $used;
     }
 }

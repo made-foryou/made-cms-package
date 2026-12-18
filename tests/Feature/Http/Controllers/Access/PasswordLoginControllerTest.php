@@ -30,7 +30,8 @@ it('logs the editor in and offers to set up a second factor', function (): void 
         ->assertCookie(EditorDevice::NAME);
 
     expect(auth('made-cms')->check())->toBeTrue()
-        ->and(session('made-cms-package.password_confirmed_at'))->toBeInt();
+        // Counts as confirmed, so Set it up opens two factor on Je account at once.
+        ->and(session('made-cms-package.editor.verified_at'))->toBeInt();
 });
 
 it('does not remember the device when the editor unticks the box', function (): void {

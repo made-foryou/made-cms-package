@@ -7,12 +7,11 @@ namespace Made\CmsPackage\Access\Data;
 use Made\CmsPackage\Access\Models\Editor;
 
 /**
- * An editor who wants to add an authenticator app, and when (unix time) they last typed their password.
+ * A logged-in editor who confirmed it is them and wants to add an authenticator app.
  */
 final readonly class TwoFactorSetupRequest
 {
     public function __construct(
         public Editor $editor,
-        public ?int $passwordConfirmedAt,
     ) {}
 }

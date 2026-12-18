@@ -23,3 +23,15 @@ it('names the device in the language of the mail', function (string $address): v
     'confirmation code' => '/werkbank/mail/bevestigcode',
     'change of the account' => '/werkbank/mail/account',
 ]);
+
+it('shows every mail of a change of two factor in Dutch, with the count of recovery codes', function (string $change, int $count, string $what): void {
+    visit('/werkbank/mail/account?wijziging='.$change.'&aantal='.$count)
+        ->assertSee($what)
+        ->assertSee('Was jij dit niet?')
+        ->assertNoJavaScriptErrors();
+})->with([
+    'two factor on' => ['two_factor_enabled', 8, 'Tweestapsverificatie aangezet, 8 herstelcodes'],
+    'two factor off' => ['two_factor_disabled', 0, 'Tweestapsverificatie uitgezet'],
+    'new recovery codes' => ['recovery_codes_regenerated', 8, 'Nieuwe herstelcodes (8)'],
+    'a recovery code used' => ['recovery_code_used', 3, 'Herstelcode gebruikt, nog 3 over'],
+]);

@@ -93,7 +93,7 @@ it('goes back to the card Inloggen without a notice or a mail when there is no p
         ->withSession(confirmedSession())
         ->delete('made-cms/account/password')
         ->assertRedirect('/made-cms/account#made-cms-inloggen')
-        ->assertSessionMissing('made-cms-package.account.password');
+        ->assertSessionMissing('made-cms-package.account.login_notice');
 
     expect($editor->fresh()?->remember_token)->toBe('remembered-elsewhere');
 

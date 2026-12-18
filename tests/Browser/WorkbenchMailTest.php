@@ -22,6 +22,7 @@ it('names the device in the language of the mail', function (string $address): v
     'login code' => '/werkbank/mail/inlogcode',
     'confirmation code' => '/werkbank/mail/bevestigcode',
     'change of the account' => '/werkbank/mail/account',
+    'address changed' => '/werkbank/mail/adres-gewijzigd',
 ]);
 
 it('shows every mail of a change of two factor in Dutch, with the count of recovery codes', function (string $change, int $count, string $what): void {
@@ -34,4 +35,14 @@ it('shows every mail of a change of two factor in Dutch, with the count of recov
     'two factor off' => ['two_factor_disabled', 0, 'Tweestapsverificatie uitgezet'],
     'new recovery codes' => ['recovery_codes_regenerated', 8, 'Nieuwe herstelcodes (8)'],
     'a recovery code used' => ['recovery_code_used', 3, 'Herstelcode gebruikt, nog 3 over'],
+]);
+
+it('shows the mails of a change of the address in Dutch', function (string $address, string $what): void {
+    visit($address)
+        ->assertSee($what)
+        ->assertNoJavaScriptErrors();
+})->with([
+    'the code on the new address' => ['/werkbank/mail/adrescode', 'Hoi, hier is de code voor je nieuwe adres.'],
+    'the old address' => ['/werkbank/mail/adres-gewijzigd', 'Dit was ik niet'],
+    'the address back' => ['/werkbank/mail/account?wijziging=email_change_undone', 'E-mailadres teruggezet, wachtwoord en tweestapsverificatie weg'],
 ]);

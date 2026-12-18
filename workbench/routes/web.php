@@ -62,7 +62,8 @@ Route::get('werkbank/mail/bevestigcode', fn (Request $request) => $mail((new Con
     userAgent: $request->userAgent(),
 )), $request));
 
-// ?wijziging= is one of AccountChange (password_set, password_changed); without it the password changed.
+// ?wijziging= is one of AccountChange (password_set, two_factor_enabled, recovery_code_used, …); without it the password
+// changed. ?aantal= is how many recovery codes the mail counts (handed out, or left after one was used).
 Route::get('werkbank/mail/account', fn (Request $request) => $mail((new AccountChangedNotification(
     change: AccountChange::tryFrom($request->string('wijziging')->toString()) ?? AccountChange::PasswordChanged,
     site: Site::name(),
@@ -70,6 +71,7 @@ Route::get('werkbank/mail/account', fn (Request $request) => $mail((new AccountC
     changedAt: CarbonImmutable::now(),
     firstName: 'Sanne',
     userAgent: $request->userAgent(),
+    count: $request->integer('aantal', config()->integer('made-cms-package.two_factor.recovery_codes')),
 )), $request));
 
 Route::get('werkbank/mail/update', fn (Request $request) => $mail((new SiteUpdatedNotification(

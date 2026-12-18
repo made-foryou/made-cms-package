@@ -5,13 +5,23 @@ declare(strict_types=1);
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\Notification;
+use Made\CmsPackage\Access\Actions\ConfirmTwoFactor;
+use Made\CmsPackage\Access\Actions\RegenerateRecoveryCodes;
 use Made\CmsPackage\Access\Actions\RemovePassword;
 use Made\CmsPackage\Access\Actions\SetPassword;
+use Made\CmsPackage\Access\Actions\TurnOffTwoFactor;
+use Made\CmsPackage\Access\Actions\UseRecoveryCode;
 use Made\CmsPackage\Access\Data\NewPassword;
 use Made\CmsPackage\Access\Data\PasswordRemoval;
+use Made\CmsPackage\Access\Data\RecoveryCodesRequest;
+use Made\CmsPackage\Access\Data\RecoveryCodeUse;
+use Made\CmsPackage\Access\Data\TwoFactorConfirmation;
+use Made\CmsPackage\Access\Data\TwoFactorShutdown;
 use Made\CmsPackage\Access\Enums\AccountChange;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Access\Notifications\AccountChangedNotification;
+use Made\CmsPackage\Database\Factories\Access\EditorFactory;
+use PragmaRX\Google2FA\Google2FA;
 
 const CHROME_ON_WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
@@ -140,4 +150,112 @@ it('says in the same mail that two factor went off with the password', function 
         ->and($html)->toContain('Tweestapsverificatie is mee uitgezet; die hoort bij een wachtwoord.')
         ->toContain('Wachtwoord verwijderd, tweestapsverificatie uit')
         ->and($text)->toContain('Hoi Sanne, je wachtwoord voor TTV Merwestad is verwijderd op 6 november om 14:02, en tweestapsverificatie staat uit.');
+});
+
+it('mails that two factor went on, with how many recovery codes there are and never the secret or a code', function (): void {
+    config(['made-cms-package.two_factor.recovery_codes' => 8]);
+    $editor = Editor::factory()->create(['name' => 'Sanne de Vries']);
+    $secret = 'KRUGS4ZANFZSAYJAONSWG4TFOQQGC3TE';
+
+    $codes = ConfirmTwoFactor::run(new TwoFactorConfirmation($editor, $secret, (new Google2FA)->getCurrentOtp($secret), CHROME_ON_WINDOWS));
+
+    Notification::assertNothingSent();
+    app(DeferredCallbackCollection::class)->invoke();
+
+    [$mail, $html, $text] = accountChangedMail();
+
+    expect($mail->subject)->toBe('Tweestapsverificatie voor TTV Merwestad staat aan')
+        ->and($html)->toContain('Hoi Sanne, tweestapsverificatie staat aan.')
+        ->toContain('Log je in met je wachtwoord, dan vragen we voortaan ook een code uit je app.')
+        ->toContain('Je hebt 8 herstelcodes gekregen')
+        ->toContain('Tweestapsverificatie aangezet, 8 herstelcodes')
+        ->toContain('Een Windows-pc (Chrome)')
+        ->toContain('Was jij dit niet?')
+        ->not->toContain($secret)
+        ->not->toContain($codes->codes[0])
+        ->and($text)->toContain('Hoi Sanne, tweestapsverificatie voor TTV Merwestad staat aan sinds 6 november om 14:02.')
+        ->not->toContain($codes->codes[0]);
+});
+
+it('mails that two factor went off', function (): void {
+    $editor = Editor::factory()->withTwoFactor()->create(['name' => 'Sanne de Vries']);
+
+    TurnOffTwoFactor::run(new TwoFactorShutdown($editor, CHROME_ON_WINDOWS));
+    app(DeferredCallbackCollection::class)->invoke();
+
+    [$mail, $html, $text] = accountChangedMail();
+
+    expect($mail->subject)->toBe('Tweestapsverificatie voor TTV Merwestad staat uit')
+        ->and($html)->toContain('Hoi Sanne, tweestapsverificatie staat uit.')
+        ->toContain('Je oude herstelcodes werken niet meer.')
+        ->toContain('Tweestapsverificatie uitgezet')
+        ->and($text)->toContain('Hoi Sanne, tweestapsverificatie voor TTV Merwestad staat uit sinds 6 november om 14:02.');
+});
+
+it('mails that there are new recovery codes, without the codes', function (): void {
+    config(['made-cms-package.two_factor.recovery_codes' => 8]);
+    $editor = Editor::factory()->withTwoFactor()->create(['name' => 'Sanne de Vries']);
+
+    $codes = RegenerateRecoveryCodes::run(new RecoveryCodesRequest($editor, CHROME_ON_WINDOWS));
+    app(DeferredCallbackCollection::class)->invoke();
+
+    [$mail, $html, $text] = accountChangedMail();
+
+    expect($mail->subject)->toBe('Nieuwe herstelcodes voor TTV Merwestad')
+        ->and($html)->toContain('Hoi Sanne, je hebt nieuwe herstelcodes.')
+        ->toContain('Er zijn 8 nieuwe herstelcodes gemaakt. De oude werken niet meer.')
+        ->toContain('Nieuwe herstelcodes (8)')
+        ->not->toContain($codes->codes[0])
+        ->and($text)->toContain('Hoi Sanne, er zijn 8 nieuwe herstelcodes gemaakt voor TTV Merwestad op 6 november om 14:02.')
+        ->not->toContain($codes->codes[0]);
+});
+
+it('mails that a recovery code was used and how many are left', function (int $left, string $what): void {
+    $codes = array_map(fn (int $i): string => 'herstel-code-'.$i, range(0, $left));
+    $editor = Editor::factory()->withTwoFactor()->create([
+        'name' => 'Sanne de Vries',
+        'two_factor_recovery_codes' => array_map(fn (string $code): string => hash('sha256', $code), $codes),
+    ]);
+
+    UseRecoveryCode::run(new RecoveryCodeUse($editor, $codes[0], CHROME_ON_WINDOWS));
+    app(DeferredCallbackCollection::class)->invoke();
+
+    [$mail, $html, $text] = accountChangedMail();
+
+    expect($mail->subject)->toBe('Er is een herstelcode gebruikt voor TTV Merwestad')
+        ->and($html)->toContain('Hoi Sanne, er is een herstelcode gebruikt.')
+        ->toContain($what)
+        ->not->toContain($codes[0])
+        ->and($text)->toContain('er is een herstelcode gebruikt voor TTV Merwestad op 6 november om 14:02.')
+        ->not->toContain($codes[0]);
+})->with([
+    'several left' => [5, 'Herstelcode gebruikt, nog 5 over'],
+    'one left' => [1, 'Herstelcode gebruikt, nog 1 over'],
+    'none left' => [0, 'Herstelcode gebruikt, geen meer over'],
+]);
+
+it('sends nothing for a recovery code that did not work', function (): void {
+    $editor = Editor::factory()->withTwoFactor()->create();
+
+    UseRecoveryCode::run(new RecoveryCodeUse($editor, 'herstel-code-drie', CHROME_ON_WINDOWS));
+    app(DeferredCallbackCollection::class)->invoke();
+
+    Notification::assertNothingSent();
+});
+
+it('writes every mail in English for an English CMS', function (): void {
+    config(['made-cms-package.launcher.locale' => 'en']);
+    $editor = Editor::factory()->withTwoFactor()->create(['name' => 'Sanne de Vries']);
+
+    UseRecoveryCode::run(new RecoveryCodeUse($editor, EditorFactory::RECOVERY_CODES[0], null));
+    app(DeferredCallbackCollection::class)->invoke();
+
+    Notification::assertSentOnDemand(AccountChangedNotification::class, fn (AccountChangedNotification $notification): bool => $notification->locale === 'en');
+
+    // Sending renders in the locale of the notification; rendering it here does the same.
+    app()->setLocale('en');
+    [$mail, $html] = accountChangedMail();
+
+    expect($mail->subject)->toBe('A recovery code was used for TTV Merwestad')
+        ->and($html)->toContain('Recovery code used, 1 left');
 });

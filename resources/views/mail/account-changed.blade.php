@@ -1,6 +1,7 @@
 @php
     $t = fn (string $key, array $replace = []): string => __('made-cms-package::mail.account_changed.'.$key, $replace);
-    $c = fn (string $key, array $replace = []): string => $t('changes.'.$change.'.'.$key, $replace);
+    // Every line of a change can count recovery codes (:count), with a plural where it does.
+    $c = fn (string $key, array $replace = []): string => trans_choice('made-cms-package::mail.account_changed.changes.'.$change.'.'.$key, $count, $replace);
     $heading = "Nunito, 'Trebuchet MS', Arial, sans-serif";
     $body = "'Instrument Sans', 'Segoe UI', Helvetica, Arial, sans-serif";
     $mono = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace";

@@ -13,7 +13,7 @@ use Made\CmsPackage\Support\MailFrom;
 
 /**
  * Tells an editor that how they log in changed: what, when and on which device, with what to do when it was not them.
- * It never says a password or a code.
+ * It never says a password or a code; count is the number of recovery codes it speaks of (handed out, or left).
  */
 final class AccountChangedNotification extends Notification
 {
@@ -24,6 +24,7 @@ final class AccountChangedNotification extends Notification
         public readonly CarbonImmutable $changedAt,
         public readonly ?string $firstName,
         public readonly ?string $userAgent,
+        public readonly int $count = 0,
     ) {}
 
     /**
@@ -37,7 +38,7 @@ final class AccountChangedNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return MailFrom::apply(new MailMessage)
-            ->subject((string) __('made-cms-package::mail.account_changed.changes.'.$this->change->value.'.subject', ['site' => $this->site]))
+            ->subject(trans_choice('made-cms-package::mail.account_changed.changes.'.$this->change->value.'.subject', $this->count, ['site' => $this->site]))
             ->view(
                 ['html' => 'made-cms-package::mail.account-changed', 'text' => 'made-cms-package::mail.account-changed-text'],
                 [
@@ -47,6 +48,7 @@ final class AccountChangedNotification extends Notification
                     'name' => $this->firstName,
                     'changedAt' => $this->changedAt,
                     'device' => Device::describe($this->userAgent),
+                    'count' => $this->count,
                     'helpUrl' => config('made-cms-package.mail.help_url'),
                 ],
             );

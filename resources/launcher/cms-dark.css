@@ -199,3 +199,9 @@
 .linkoptie:hover {
     border-color: var(--made-rand-sterk);
 }
+
+/* The mark in a requirement of a password stands on the light green or red of the dark theme. */
+.eis.ok .bol,
+.eis.mis .bol {
+    color: var(--made-oppervlak);
+}

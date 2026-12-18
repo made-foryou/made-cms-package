@@ -86,7 +86,9 @@ use Made\CmsPackage\Content\Suggestions\FormerAddressRedirectTargetSource;
 use Made\CmsPackage\Content\Suggestions\NameRedirectTargetSource;
 use Made\CmsPackage\Content\Suggestions\PageTextDescriptionSource;
 use Made\CmsPackage\Http\Cookies\EditorDevice;
+use Made\CmsPackage\Http\Middleware\EndOutdatedSession;
 use Made\CmsPackage\Http\Middleware\InjectLauncher;
+use Made\CmsPackage\Http\Responses\AccountRedirect;
 use Made\CmsPackage\Http\Responses\ThrottledResponse;
 use Made\CmsPackage\Http\Routing\RouterMixin;
 use Made\CmsPackage\Http\Routing\SiteRoutes;
@@ -177,6 +179,8 @@ class CmsPackageServiceProvider extends ServiceProvider
         $this->callAfterResolving(HttpKernel::class, function (mixed $kernel): void {
             if ($kernel instanceof Kernel && array_key_exists('web', $kernel->getMiddlewareGroups())) {
                 $kernel->appendMiddlewareToGroup('web', InjectLauncher::class);
+                // Inside the launcher, so a page after logging out an outdated session shows the launcher of a guest.
+                $kernel->appendMiddlewareToGroup('web', EndOutdatedSession::class);
             }
 
             // The sitemap is built after the answer (defer()). A kernel of its own, or global middleware the site
@@ -450,6 +454,30 @@ class CmsPackageServiceProvider extends ServiceProvider
                     Limit::perHour(10)->by('two-factor-editor|'.$editor)->response($throttled),
                 ];
         });
+
+        // Confirming it is the editor and setting the password, in the windows of Je account: per editor, network and
+        // form, and per editor whatever the network. Too often goes back to the window, with the wait under its field.
+        $window = fn (Request $request, array $headers): mixed => AccountRedirect::throttled($request, $headers);
+
+        RateLimiter::for('made-cms-package.confirm', fn (Request $request): array => [
+            Limit::perMinute(5)->by('confirm|'.$this->accountEditor($request).'|'.$network($request).'|'.$request->route()?->getName())->response($window),
+            Limit::perHour(20)->by('confirm-editor|'.$this->accountEditor($request))->response($window),
+        ]);
+
+        RateLimiter::for('made-cms-package.confirm-code', fn (Request $request): array => [
+            Limit::perMinutes(10, 3)->by('confirm-code|'.$this->accountEditor($request))->response($window),
+            Limit::perHour(20)->by('confirm-code-ip|'.$network($request))->response($window),
+        ]);
+    }
+
+    /**
+     * The logged-in editor, for the limits of Je account; a guest never gets past EnsureEditor.
+     */
+    private function accountEditor(Request $request): string
+    {
+        $editor = $request->user(config()->string('made-cms-package.auth.guard'))?->getAuthIdentifier();
+
+        return is_scalar($editor) ? (string) $editor : 'guest';
     }
 
     /**

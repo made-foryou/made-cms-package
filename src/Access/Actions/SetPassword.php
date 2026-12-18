@@ -15,13 +15,13 @@ use Made\CmsPackage\Access\Models\Editor;
 /**
  * Sets or changes the password of a logged-in editor who confirmed it is them. Every other device is logged out: a
  * session that started before now no longer counts (sessions_valid_from) and every remembered login stops working
- * (remember_token). This device stays logged in, and remembered when it was.
+ * (remember_token). This device stays logged in, and remembered when it was. Says whether it replaced a password.
  */
 final class SetPassword
 {
     use AsAction;
 
-    public function handle(NewPassword $new): void
+    public function handle(NewPassword $new): bool
     {
         $failed = CheckPassword::run(new PasswordCandidate($new->editor, $new->password));
 
@@ -47,5 +47,7 @@ final class SetPassword
         }
 
         PasswordChanged::dispatch($editor, $replaced, $new->userAgent);
+
+        return $replaced;
     }
 }

@@ -12,6 +12,7 @@ use Made\CmsPackage\Access\Data\LoginResult;
 use Made\CmsPackage\Http\Cookies\EditorDevice;
 use Made\CmsPackage\Http\Cookies\ThemeCookie;
 use Made\CmsPackage\Http\Launcher\Visitor;
+use Made\CmsPackage\Http\Session\EditorSession;
 use Made\CmsPackage\Http\Session\LoginSession;
 
 /**
@@ -50,6 +51,11 @@ final class LoggedInResponse
     {
         $request->session()->regenerateToken();
         LoginSession::of($request)->forget();
+
+        // Every login typed something to prove it is the editor, so it counts as confirmed (a remembered one does not).
+        $session = EditorSession::of($request);
+        $session->start();
+        $session->verify();
     }
 
     /**

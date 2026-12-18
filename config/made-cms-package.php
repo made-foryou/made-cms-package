@@ -30,6 +30,9 @@ return [
     | Something sensitive, such as a new password, asks the editor to confirm
     | it is them when the login or the last confirmation is older than
     | confirm_minutes.
+    | After an editor changed their address, the old address gets a link to
+    | undo it for email_undo_hours; until then it stays theirs and the
+    | address cannot change again.
     |
     */
 
@@ -37,6 +40,7 @@ return [
         'guard' => 'made-cms',
         'remember_days' => 30,
         'confirm_minutes' => 15,
+        'email_undo_hours' => 24,
     ],
 
     /*

@@ -7,10 +7,7 @@ namespace Made\CmsPackage\Http\Responses;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Made\CmsPackage\Access\Data\LoginOptions;
-use Made\CmsPackage\Access\Data\RecoveryCodes;
-use Made\CmsPackage\Access\Data\TwoFactorSetup;
 use Made\CmsPackage\Access\Enums\LoginMethod;
-use Made\CmsPackage\Support\QrCode;
 use stdClass;
 
 /**
@@ -52,22 +49,6 @@ final class StepResponse
         return self::make($request, 'code', [
             'email' => $email,
             'minutes' => config()->integer('made-cms-package.login_code.ttl_minutes'),
-        ]);
-    }
-
-    public static function twoFactorSetup(Request $request, TwoFactorSetup $setup): JsonResponse
-    {
-        return self::make($request, 'two_factor_setup', [
-            'qr' => QrCode::svg($setup->otpauthUrl),
-            'secret' => $setup->secret,
-            'otpauth_url' => $setup->otpauthUrl,
-        ]);
-    }
-
-    public static function recoveryCodes(Request $request, RecoveryCodes $codes): JsonResponse
-    {
-        return self::make($request, 'recovery_codes', [
-            'recovery_codes' => $codes->codes,
         ]);
     }
 }

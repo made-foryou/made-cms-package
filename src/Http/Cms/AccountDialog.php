@@ -31,6 +31,8 @@ final class AccountDialog
 
     public const string REMOVE_PASSWORD = 'wachtwoord-verwijderen';
 
+    public const string TWO_FACTOR = 'tweestaps';
+
     /**
      * The windows that ask to confirm first.
      */

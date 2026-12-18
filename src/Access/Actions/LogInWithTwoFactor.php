@@ -6,6 +6,7 @@ namespace Made\CmsPackage\Access\Actions;
 
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Access\Data\LoginResult;
+use Made\CmsPackage\Access\Data\RecoveryCodeUse;
 use Made\CmsPackage\Access\Data\TwoFactorLogin;
 use Made\CmsPackage\Access\Enums\LoginMethod;
 use Made\CmsPackage\Access\Enums\LoginStatus;
@@ -38,6 +39,6 @@ final class LogInWithTwoFactor
             return VerifyTwoFactorCode::run($editor, $login->code);
         }
 
-        return $login->recoveryCode !== null && UseRecoveryCode::run($editor, $login->recoveryCode);
+        return $login->recoveryCode !== null && UseRecoveryCode::run(new RecoveryCodeUse($editor, $login->recoveryCode, $login->userAgent));
     }
 }

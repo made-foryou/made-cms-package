@@ -27,14 +27,12 @@
                 4 => $t('step_done'),
             ],
             'busy' => $t('busy'),
-            'copied' => $t('copied'),
-            'codes_file' => $t('codes.file_title', ['site' => $site]),
             'network' => $t('errors.network'),
             'expired' => $t('errors.expired'),
         ],
     ];
 
-    $steps = ['email', 'method', 'password', 'code', 'two-factor', 'recovery', 'two-factor-offer', 'two-factor-setup', 'recovery-codes', 'done'];
+    $steps = ['email', 'method', 'password', 'code', 'two-factor', 'recovery', 'two-factor-offer', 'done'];
 
     if ($mode === 'page') {
         $steps[] = 'continue';

@@ -665,8 +665,7 @@ h2:focus {
 .tekstlink:focus-visible,
 .keuze:focus-visible,
 .cijfer:focus-visible,
-.vinkje input:focus-visible,
-.sleutel-details summary:focus-visible {
+.vinkje input:focus-visible {
     outline: 2px solid var(--made-amber);
     outline-offset: 2px;
 }
@@ -961,73 +960,6 @@ a.knop {
     stroke-dasharray: 40;
     stroke-dashoffset: 40;
     animation: vink 420ms ease-out 200ms both;
-}
-
-/* Two-factor setup */
-
-.qr-blok {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 14px;
-}
-
-/* Always dark modules on a light card: inverted codes fail in several scanner apps. */
-.qr {
-    width: 184px;
-    height: 184px;
-    padding: 0;
-    border: 1px solid var(--made-rand);
-    border-radius: 16px;
-    background: #f3f1e8;
-    overflow: hidden;
-}
-
-.qr svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-}
-
-.app-knop {
-    display: none;
-}
-
-@media (pointer: coarse) {
-    .app-knop {
-        display: inline-flex;
-    }
-}
-
-.sleutel-details summary {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--made-link);
-    cursor: pointer;
-}
-
-.sleutel {
-    margin: 10px 0 8px;
-    font: 600 17px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
-    letter-spacing: .08em;
-    color: var(--made-inhoud);
-    overflow-wrap: anywhere;
-    user-select: all;
-}
-
-.herstelcodes {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 18px;
-    margin: 0;
-    padding: 16px 18px;
-    border: 2px solid var(--made-rand);
-    border-radius: 16px;
-    background: var(--made-oppervlak-verhoogd);
-    list-style: none;
-    font: 600 15px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
-    font-variant-numeric: tabular-nums;
-    user-select: all;
 }
 
 /* Back to the tile shape after "Je bent binnen", before the edit bar slides in. */
@@ -1355,10 +1287,6 @@ a.knop {
 
     .cijfer-slash {
         margin: 0 3px;
-    }
-
-    .herstelcodes {
-        grid-template-columns: minmax(0, 1fr);
     }
 }
 

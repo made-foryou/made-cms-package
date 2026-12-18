@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Access\Actions;
 use Illuminate\Support\Facades\Hash;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Access\Data\PasswordConfirmation;
+use Made\CmsPackage\Access\Data\RecoveryCodeUse;
 use Made\CmsPackage\Access\Enums\ConfirmationFailure;
 use Made\CmsPackage\Access\Exceptions\ConfirmationRejected;
 
@@ -33,7 +34,7 @@ final class ConfirmWithPassword
         // Checked only after the password, so a wrong password never uses up a code.
         $passes = match (true) {
             $confirmation->twoFactorCode !== null => VerifyTwoFactorCode::run($editor, $confirmation->twoFactorCode),
-            $confirmation->recoveryCode !== null => UseRecoveryCode::run($editor, $confirmation->recoveryCode),
+            $confirmation->recoveryCode !== null => UseRecoveryCode::run(new RecoveryCodeUse($editor, $confirmation->recoveryCode, $confirmation->userAgent)),
             default => false,
         };
 

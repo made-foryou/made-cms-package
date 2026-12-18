@@ -52,6 +52,7 @@ final class ConfirmWithPasswordRequest extends LauncherRequest
             password: $this->string('password')->toString(),
             twoFactorCode: $fromApp ? $code : null,
             recoveryCode: ! $fromApp && $code !== '' ? $this->string('code')->trim()->toString() : null,
+            userAgent: $this->userAgent(),
         );
     }
 

@@ -15,6 +15,7 @@ return [
         'question' => 'Waar wil je mee aan de slag?',
         'placeholder' => 'Typ wat je wilt doen, of zoek een pagina — bijvoorbeeld ‘nieuwsbericht’ of ‘trainingstijden’',
     ],
+    'example' => 'Voorbeeld',
     'recent' => [
         'heading' => 'Verder waar je was',
         'all' => 'Alles wat je bewerkte',
@@ -46,5 +47,5 @@ return [
         'intro' => 'De mensen die je site bouwden zijn de mensen die je spreekt. Geen ticketsysteem.',
         'link' => 'Stuur MADE een bericht',
     ],
-    'footer' => 'Cijfers komen uit de statistieken van je site, aandachtspunten uit de controle die het CMS elke nacht draait.',
+    'footer' => 'De blokken met het label Voorbeeld tonen nog geen gegevens van je site.',
 ];

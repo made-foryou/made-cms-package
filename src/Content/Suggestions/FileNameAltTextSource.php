@@ -10,7 +10,7 @@ use Made\CmsPackage\Content\Enums\SuggestionOrigin;
 use Made\CmsPackage\Content\Models\Media;
 
 /**
- * An alt text from the name of the file: its words as a sentence ("teamfoto-merwestad-1" → "Teamfoto merwestad 1."),
+ * An alt text from the name of the file: its words as a sentence ("teamfoto-zomer-1" → "Teamfoto zomer 1."),
  * without what a camera or a phone puts in a name. A name that says nothing of what is on the image (IMG_4821) gives
  * none, so the screen asks the editor to look instead.
  */

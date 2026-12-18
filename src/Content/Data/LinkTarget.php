@@ -200,7 +200,7 @@ final readonly class LinkTarget
     }
 
     /**
-     * The domain of an address on the web, in small letters and without www ("nttb.nl"); null for a path, an anchor and
+     * The domain of an address on the web, in small letters and without www ("example.com"); null for a path, an anchor and
      * any other kind.
      */
     public function host(): ?string

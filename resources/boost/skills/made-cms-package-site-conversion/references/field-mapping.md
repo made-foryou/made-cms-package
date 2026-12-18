@@ -62,7 +62,7 @@ Leaving these out is a feature. Each field is something an editor must understan
 - Set `->tag('h1')` on the one heading that is the page's `h1`, usually in `hero`. A section heading is the default
   `h2`, a card or item heading `->tag('h3')`. Do not restrict levels with `tags()` unless the design truly forbids
   others; editors who open the Meta-overzicht may choose the level, others see it.
-- If the design colours or italicises a word inside a heading ("Meer dan alleen *tafeltennis*"), use
+- If the design colours or italicises a word inside a heading ("Meer dan alleen *sport*"), use
   `Heading::make('kop')->emphasis()` and print it so the `<em>` styles it. Do not add a second field such as
   `kop_accent` for the coloured part: it splits one sentence in two for the editor.
 - Style headings by class, never by tag (`h2 {}`), because the level is a value of the field. A sub-heading inside

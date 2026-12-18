@@ -13,7 +13,7 @@ use Made\CmsPackage\Support\Site;
 final class GoogleResult
 {
     /**
-     * The address above a result in Google: the host and the parts of the path, "ttvmerwestad.nl › teams".
+     * The address above a result in Google: the host and the parts of the path, "example.org › teams".
      */
     public static function address(?string $canonical): string
     {
@@ -24,7 +24,7 @@ final class GoogleResult
     }
 
     /**
-     * The host of the canonical address, "ttvmerwestad.nl", else the host of the site.
+     * The host of the canonical address, "example.org", else the host of the site.
      */
     public static function host(?string $canonical): string
     {

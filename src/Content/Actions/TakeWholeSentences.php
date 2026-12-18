@@ -13,7 +13,7 @@ final class TakeWholeSentences
     /**
      * A sentence: up to a full stop, an exclamation mark, a question mark or an ellipsis (with the quotes or the bracket
      * that close it), where the next sentence starts with a capital, a number or an opening quote, or the line ends.
-     * So "o.a. tafeltennis" and "19.30 uur" stay whole; an abbreviation before a capital ends a sentence.
+     * So "o.a. zwemmen" and "19.30 uur" stay whole; an abbreviation before a capital ends a sentence.
      */
     private const string SENTENCE = '/\s*(.+?[.!?…]+["”’\')»]*)(?=\s+[\p{Lu}\p{N}"“‘\'(«]|\s*$)/u';
 

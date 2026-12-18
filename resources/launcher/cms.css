@@ -6434,6 +6434,12 @@ button.schakel {
     color: var(--made-link);
 }
 
+/* Start: the label Voorbeeld in front of the summary, on the middle of its first line. */
+.samenvatting > .pil {
+    margin-right: 6px;
+    vertical-align: 3px;
+}
+
 .invoeg {
     position: relative;
     display: flex;
@@ -8215,7 +8221,7 @@ button.tekstlink.alarm {
     white-space: nowrap;
 }
 
-/* Two lines for the name, so "teamfoto-merwestad-1" and "-2" read apart. */
+/* Two lines for the name, so "teamfoto-zomer-1" and "-2" read apart. */
 .tegel-naam {
     display: -webkit-box;
     overflow: hidden;

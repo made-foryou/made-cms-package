@@ -14,8 +14,8 @@ use Made\CmsPackage\Content\Enums\RedirectSuggestionReason;
 /**
  * A published page with the name of the address: its last part without the extension of a former site
  * (`/contact.html`, `/lid-worden/index.php`), in letters and numbers only. Else a page whose name looks like it: its
- * letters differ in at most a fifth, and the numbers of both addresses are the same, so Merwestad 3 never becomes
- * Merwestad 1. The home page has no name to match.
+ * letters differ in at most a fifth, and the numbers of both addresses are the same, so Team 3 never becomes
+ * Team 1. The home page has no name to match.
  */
 final readonly class NameRedirectTargetSource implements RedirectTargetSource
 {

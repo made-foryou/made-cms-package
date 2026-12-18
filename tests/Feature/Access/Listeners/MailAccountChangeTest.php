@@ -10,7 +10,9 @@ use Made\CmsPackage\Access\Actions\RegenerateRecoveryCodes;
 use Made\CmsPackage\Access\Actions\RemovePassword;
 use Made\CmsPackage\Access\Actions\SetPassword;
 use Made\CmsPackage\Access\Actions\TurnOffTwoFactor;
+use Made\CmsPackage\Access\Actions\UndoEmailChange;
 use Made\CmsPackage\Access\Actions\UseRecoveryCode;
+use Made\CmsPackage\Access\Data\EmailChangeUndo;
 use Made\CmsPackage\Access\Data\NewPassword;
 use Made\CmsPackage\Access\Data\PasswordRemoval;
 use Made\CmsPackage\Access\Data\RecoveryCodesRequest;
@@ -19,8 +21,10 @@ use Made\CmsPackage\Access\Data\TwoFactorConfirmation;
 use Made\CmsPackage\Access\Data\TwoFactorShutdown;
 use Made\CmsPackage\Access\Enums\AccountChange;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Access\Models\EmailChange;
 use Made\CmsPackage\Access\Notifications\AccountChangedNotification;
 use Made\CmsPackage\Database\Factories\Access\EditorFactory;
+use Made\CmsPackage\Database\Factories\Access\EmailChangeFactory;
 use PragmaRX\Google2FA\Google2FA;
 
 const CHROME_ON_WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -259,3 +263,48 @@ it('writes every mail in English for an English CMS', function (): void {
     expect($mail->subject)->toBe('A recovery code was used for TTV Merwestad')
         ->and($html)->toContain('Recovery code used, 1 left');
 });
+
+it('mails the address that is back that the account was undone, with what to do when they do not know who changed it', function (): void {
+    $editor = Editor::factory()->withTwoFactor()->create(['email' => 'new@example.org', 'name' => 'Sanne de Vries']);
+    EmailChange::factory()->for($editor)->confirmed()->create(['email' => 'new@example.org', 'previous_email' => 'old@example.org']);
+
+    UndoEmailChange::run(new EmailChangeUndo(EmailChangeFactory::UNDO_TOKEN, CHROME_ON_WINDOWS));
+
+    Notification::assertNothingSent();
+
+    app(DeferredCallbackCollection::class)->invoke();
+
+    Notification::assertSentOnDemandTimes(AccountChangedNotification::class, 1);
+    Notification::assertSentOnDemand(
+        AccountChangedNotification::class,
+        fn (AccountChangedNotification $notification, array $channels, AnonymousNotifiable $notifiable): bool => $notifiable->routes['mail'] === 'old@example.org'
+            && $notification->change === AccountChange::EmailChangeUndone,
+    );
+
+    [$mail, $html, $text] = accountChangedMail();
+
+    expect($mail->subject)->toBe('Je account voor TTV Merwestad is teruggezet')
+        ->and($html)->toContain('Hoi Sanne, je account is teruggezet.')
+        ->toContain('Je logt weer in met dit adres.')
+        ->toContain('E-mailadres teruggezet, wachtwoord en tweestapsverificatie weg')
+        ->toContain('Een Windows-pc (Chrome)')
+        ->toContain('Weet je niet wie je adres wijzigde?')
+        ->toContain('Vertel het de beheerder van je site.')
+        ->not->toContain('Was jij dit niet?')
+        ->not->toContain('new@example.org')
+        ->and($text)->toContain('Hoi Sanne, je account voor TTV Merwestad is teruggezet op 6 november om 14:02.')
+        ->toContain('Weet je niet wie je adres wijzigde? Vertel het de beheerder van je site.');
+});
+
+it('says per change what to do when it was not you', function (AccountChange $change, string $html, string $text): void {
+    $notification = new AccountChangedNotification($change, 'TTV Merwestad', 'https://www.ttvmerwestad.nl/made-cms/account', now()->toImmutable(), 'Sanne', null, 8);
+    $mail = $notification->toMail(new AnonymousNotifiable);
+
+    expect((string) $mail->render())->toContain('Was jij dit niet?')->toContain($html)
+        ->and(view($mail->view['text'], $mail->data())->render())->toContain($text);
+})->with([
+    'a new password' => [AccountChange::PasswordChanged, 'Log in met een code in je mail en stel een nieuw wachtwoord in; dan wordt elk ander apparaat uitgelogd.', 'Was jij dit niet? Log in met een code in je mail en stel een nieuw wachtwoord in;'],
+    'two factor on' => [AccountChange::TwoFactorEnabled, 'Log in met een code in je mail, zet tweestapsverificatie uit en stel een nieuw wachtwoord in;', 'Was jij dit niet? Log in met een code in je mail, zet tweestapsverificatie uit en stel een nieuw wachtwoord in;'],
+    'new recovery codes' => [AccountChange::RecoveryCodesRegenerated, 'Log in met een code in je mail, stel een nieuw wachtwoord in en maak nieuwe herstelcodes;', 'Was jij dit niet? Log in met een code in je mail, stel een nieuw wachtwoord in en maak nieuwe herstelcodes;'],
+    'a recovery code used' => [AccountChange::RecoveryCodeUsed, 'Log in met een code in je mail, stel een nieuw wachtwoord in en maak nieuwe herstelcodes;', 'Was jij dit niet? Log in met een code in je mail, stel een nieuw wachtwoord in en maak nieuwe herstelcodes;'],
+]);

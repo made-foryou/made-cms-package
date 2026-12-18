@@ -20,6 +20,7 @@ use Illuminate\View\Compilers\BladeCompiler;
 use Made\CmsPackage\Access\Actions\RecogniseDevice;
 use Made\CmsPackage\Access\Data\LoginStart;
 use Made\CmsPackage\Access\Events\ConfirmationCodeIssued;
+use Made\CmsPackage\Access\Events\EditorEmailChangeUndone;
 use Made\CmsPackage\Access\Events\EmailChangeRequested;
 use Made\CmsPackage\Access\Events\LoginCodeIssued;
 use Made\CmsPackage\Access\Events\PasswordChanged;
@@ -164,6 +165,7 @@ class CmsPackageServiceProvider extends ServiceProvider
         Event::listen(TwoFactorDisabled::class, MailAccountChange::class);
         Event::listen(RecoveryCodesRegenerated::class, MailAccountChange::class);
         Event::listen(RecoveryCodeUsed::class, MailAccountChange::class);
+        Event::listen(EditorEmailChangeUndone::class, MailAccountChange::class);
 
         // A version the site never ran: its owners hear about it by mail, once the answer is sent.
         Event::listen(SiteVersionNoted::class, MailSiteUpdate::class);

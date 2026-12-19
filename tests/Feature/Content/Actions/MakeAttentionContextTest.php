@@ -4,17 +4,11 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 use Made\CmsPackage\Content\Actions\MakeAttentionContext;
-use Made\CmsPackage\Content\Data\AttentionContext;
 use Made\CmsPackage\Content\Models\Page;
 
 beforeEach(function (): void {
     config(['app.url' => 'https://example.test', 'app.name' => 'TTV Merwestad']);
 });
-
-function attentionContextOf(Page ...$pages): AttentionContext
-{
-    return MakeAttentionContext::run(Page::query()->with('route')->whereKey(array_map(static fn (Page $page): int => $page->id, $pages))->get());
-}
 
 it('names the other pages google shows with the same title, whatever the spaces and capitals', function (): void {
     $contact = Page::factory()->published()->at('/contact')->withMeta('Contact | TTV Merwestad')->create(['title' => 'Contact']);

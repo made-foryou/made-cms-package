@@ -23,11 +23,12 @@ final class ListPageAttention
      * What a page asks for attention, from every source (AttentionSources) and worked out when it is asked: the urgent
      * first, and within a severity in the order of the sources, so a source that joins later never shuffles the rest.
      * A list of pages hands the context it made from the pages it read; for one page the other pages Google shows are
-     * read here, once.
+     * read here, once, and the page itself takes the place of its own row: the sources read its measure in Google from
+     * the context, and the row of forMeta() lacks the summary and the text the description of an article needs.
      */
     public function handle(Page $page, ?AttentionContext $context = null): PageAttention
     {
-        $context ??= MakeAttentionContext::run(Page::query()->published()->visible()->indexable()->forMeta()->get());
+        $context ??= MakeAttentionContext::run(Page::query()->published()->visible()->indexable()->forMeta()->whereKeyNot($page->id)->get()->push($page));
         $items = [];
 
         foreach ($this->sources->sources as $source) {

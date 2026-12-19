@@ -497,6 +497,12 @@ class CmsPackageServiceProvider extends ServiceProvider
             Limit::perHour(20)->by('confirm-code-ip|'.$network($request))->response($window),
         ]);
 
+        // Adding a passkey, in the window of Je account: as confirming, but its script gets the wait in JSON.
+        RateLimiter::for('made-cms-package.passkey-registration', fn (Request $request): array => [
+            Limit::perMinute(10)->by('passkey-registration|'.$this->accountEditor($request).'|'.$network($request))->response($throttled),
+            Limit::perHour(30)->by('passkey-registration-editor|'.$this->accountEditor($request))->response($throttled),
+        ]);
+
         // A code on a new address: per editor, per network, and per typed address whoever asks, so nobody fills a mailbox
         // with codes it never asked for.
         RateLimiter::for('made-cms-package.email-change', fn (Request $request): array => [

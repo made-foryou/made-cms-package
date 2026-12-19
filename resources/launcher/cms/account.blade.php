@@ -79,9 +79,26 @@
                 <span class="inlogrij-uitleg">{{ $twoFactor['text'] }}</span>
                 <a class="knop stil inlogrij-knop" href="{{ $twoFactor['url'] }}">{{ $twoFactor['action'] }}</a>
             </li>
-            <li class="inlogrij binnenkort">
-                <span class="inlogrij-naam">{{ $t('account.page.login.passkeys.label') }}<span class="pil">{{ $t('account.page.login.passkeys.soon') }}</span></span>
-                <span class="inlogrij-uitleg">{{ $t('account.page.login.passkeys.text') }}</span>
+            <li class="inlogrij met-knop">
+                <span class="inlogrij-naam">{{ $t('account.page.login.passkeys.label') }}<span @class(['pil', 'aan' => $passkeys['on']])>{{ $t('account.page.login.passkeys.'.($passkeys['on'] ? 'on_pill' : 'off_pill')) }}</span></span>
+                <span class="inlogrij-uitleg">{{ $passkeys['text'] }}</span>
+                @if ($passkeys['url'] !== null)
+                    <a class="knop stil inlogrij-knop" href="{{ $passkeys['url'] }}">{{ $passkeys['action'] }}</a>
+                @endif
+                @if ($passkeys['list'] !== [])
+                    <ul class="passkeylijst" aria-label="{{ $t('account.page.login.passkeys.list') }}">
+                        @foreach ($passkeys['list'] as $passkey)
+                            <li class="passkey">
+                                <span class="passkey-tekst">
+                                    <span class="passkey-naam">{{ $passkey['name'] }}@if ($passkey['fresh'])<span class="pil aan">{{ $t('account.page.login.passkeys.new') }}</span>@endif</span>
+                                    <span class="passkey-meta">{{ $passkey['meta'] }}</span>
+                                </span>
+                                <a class="passkey-link" href="{{ $passkey['renameUrl'] }}" aria-label="{{ $passkey['renameLabel'] }}">{{ $t('account.page.login.passkeys.rename') }}</a>
+                                <a class="passkey-link" href="{{ $passkey['removeUrl'] }}" aria-label="{{ $passkey['removeLabel'] }}">{{ $t('account.page.login.passkeys.remove') }}</a>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
             </li>
         </ul>
         @if ($dialog !== null && $dialog['card'] === 'login')

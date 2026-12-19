@@ -3,10 +3,13 @@
 declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
+use Made\CmsPackage\Access\Actions\StartPasskeyRegistration;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Enums\Theme;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Access\Models\EmailChange;
+use Made\CmsPackage\Access\Models\Passkey;
+use Made\CmsPackage\Database\Factories\Access\EditorFactory;
 use Made\CmsPackage\Database\Factories\Access\EmailChangeFactory;
 use Made\CmsPackage\Support\Site;
 
@@ -100,11 +103,142 @@ it('tells since when two factor is on and how many recovery codes are left', fun
         ->assertSee('Aan sinds 12 maart 2026 · 6 van 8 herstelcodes over. Alleen bij inloggen met je wachtwoord.');
 });
 
-it('says passkeys come soon', function (): void {
+it('offers to add a passkey while there is none', function (): void {
+    config(['app.url' => 'https://example.org']);
+
     $this->actingAs(Editor::factory()->create(), 'made-cms')
         ->get('made-cms/account')
-        ->assertSeeInOrder(['Passkeys', 'Binnenkort', 'Inloggen met je vingerafdruk of gezicht, zonder code of wachtwoord. Zodra het kan, staat het hier.']);
+        ->assertSeeInOrder(['Passkeys', 'Uit', 'Inloggen met je vinger, je gezicht of de pincode van je apparaat, zonder code of wachtwoord.', 'Toevoegen'])
+        ->assertSee('href="/made-cms/account?venster=passkey#made-cms-inloggen"', false)
+        ->assertDontSee('Je passkeys');
 });
+
+it('lists the passkeys, newest first, with when they were added and last used', function (): void {
+    config(['app.url' => 'https://example.org']);
+    $this->travelTo('2026-12-19 10:00:00');
+    $editor = Editor::factory()->create();
+    $older = Passkey::factory()->for($editor)->create(['name' => 'Telefoon', 'created_at' => '2026-09-03 09:00:00', 'last_used_at' => '2026-10-28 09:00:00']);
+    $newer = Passkey::factory()->for($editor)->create(['name' => 'Safari op Mac', 'created_at' => '2026-10-12 09:00:00', 'last_used_at' => '2026-12-19 08:00:00']);
+    Passkey::factory()->for($editor)->create(['name' => 'Laptop thuis', 'created_at' => '2026-08-01 09:00:00']);
+
+    $this->actingAs($editor, 'made-cms')
+        ->get('made-cms/account')
+        ->assertSeeInOrder([
+            'Passkeys', 'Aan', 'Je kunt inloggen met je apparaat. Een code per mail blijft werken; een code uit je app vragen we dan niet.', 'Nog een toevoegen',
+            'Safari op Mac', 'Toegevoegd op 12 oktober · laatst gebruikt vandaag',
+            'Telefoon', 'Toegevoegd op 3 september · laatst gebruikt op 28 oktober',
+            'Laptop thuis', 'Toegevoegd op 1 augustus · nog niet gebruikt',
+        ])
+        ->assertSee('aria-label="Je passkeys"', false)
+        ->assertSee('href="/made-cms/account?venster=passkey-naam&amp;passkey='.$newer->id.'#made-cms-inloggen" aria-label="Naam wijzigen van Safari op Mac"', false)
+        ->assertSee('href="/made-cms/account?venster=passkey-verwijderen&amp;passkey='.$older->id.'#made-cms-inloggen" aria-label="Telefoon verwijderen"', false)
+        ->assertDontSee('<span class="pil aan">Nieuw</span>', false);
+});
+
+it('offers no more passkeys than one may have', function (): void {
+    config(['app.url' => 'https://example.org']);
+    $editor = Editor::factory()->create();
+    Passkey::factory()->for($editor)->count(StartPasskeyRegistration::MAX_PASSKEYS)->create();
+
+    $this->actingAs($editor, 'made-cms')
+        ->get('made-cms/account')
+        ->assertSee('Je hebt 10 passkeys, het hoogste aantal. Verwijder er een om een nieuwe toe te voegen.')
+        ->assertDontSee('Nog een toevoegen');
+
+    $this->withSession(confirmedSession())->get('made-cms/account?venster=passkey')->assertDontSee('id="made-cms-account-dialoog"', false);
+});
+
+it('says passkeys do not work at an address of the site no browser makes one for', function (): void {
+    config(['app.url' => 'http://192.0.2.10']);
+
+    $this->actingAs(Editor::factory()->create(), 'made-cms')
+        ->get('made-cms/account')
+        ->assertSee('Passkeys werken niet op dit adres van de site. Een code per mail blijft gewoon werken.')
+        ->assertDontSee('venster=passkey', false);
+
+    $this->withSession(confirmedSession())->get('made-cms/account?venster=passkey')->assertDontSee('id="made-cms-account-dialoog"', false);
+});
+
+it('opens adding a passkey once confirmed: what it is, and every step the script shows', function (): void {
+    config(['app.url' => 'https://www.example.org']);
+
+    $this->actingAs(Editor::factory()->create(), 'made-cms')
+        ->withSession(confirmedSession())
+        ->get('made-cms/account?venster=passkey')
+        ->assertSeeInOrder([
+            'Passkey toevoegen · stap 1 van 2', 'Inloggen met je apparaat',
+            'Hij werkt alleen op example.org. Een nagemaakte inlogpagina kan er niets mee.',
+            'Passkey toevoegen', 'Annuleren', 'Hierna vraagt je apparaat om je vinger, je gezicht of je pincode.',
+        ])
+        ->assertSee('data-passkey="{&quot;options&quot;:&quot;\/made-cms\/account\/passkeys\/options&quot;,&quot;add&quot;:&quot;\/made-cms\/account\/passkeys&quot;}"', false)
+        ->assertSee('<template data-passkey-template="waiting">', false)
+        ->assertSee('Wachten op je apparaat.')
+        ->assertSee('Het venster van je apparaat is gesloten, of het duurde te lang. Aan je account is niets veranderd.')
+        ->assertSee('Hier staat al een passkey')
+        ->assertSee('Deze browser kan geen passkey maken')
+        ->assertSee('Je hebt 10 passkeys, het hoogste aantal. Verwijder er eerst een die je niet meer gebruikt.');
+});
+
+it('asks first to confirm before adding a passkey when the login is older than 15 minutes', function (): void {
+    config(['app.url' => 'https://example.org']);
+
+    $this->actingAs(Editor::factory()->create(), 'made-cms')
+        ->get('made-cms/account?venster=passkey')
+        ->assertSee('<input type="hidden" name="voor" value="passkey">', false)
+        ->assertSee('Je login is ouder dan 15 minuten en je wilt een passkey toevoegen.')
+        ->assertDontSee('Inloggen met je apparaat');
+});
+
+it('opens renaming a passkey without asking to confirm', function (): void {
+    $editor = Editor::factory()->create();
+    $passkey = Passkey::factory()->for($editor)->create(['name' => 'Telefoon']);
+
+    $this->actingAs($editor, 'made-cms')
+        ->get('made-cms/account?venster=passkey-naam&passkey='.$passkey->id)
+        ->assertSeeInOrder(['Passkey', 'Naam wijzigen', 'De naam helpt je de passkey te herkennen. Aan het inloggen verandert niets.', 'Naam van deze passkey', 'Naam opslaan', 'Annuleren'])
+        ->assertSee('value="Telefoon"', false)
+        ->assertSee('action="/made-cms/account/passkeys/'.$passkey->id.'"', false)
+        ->assertDontSee('De passkey is gemaakt en hoort nu bij je account.');
+});
+
+it('opens removing a passkey once confirmed, saying what keeps working', function (int $count, string $keeps): void {
+    $editor = Editor::factory()->create();
+    $passkey = Passkey::factory()->for($editor)->create(['name' => 'Telefoon']);
+    Passkey::factory()->for($editor)->count($count - 1)->create();
+
+    $this->actingAs($editor, 'made-cms')
+        ->withSession(confirmedSession())
+        ->get('made-cms/account?venster=passkey-verwijderen&passkey='.$passkey->id)
+        ->assertSeeInOrder(['Inloggen', '‘Telefoon’ verwijderen?', 'Met deze passkey kun je daarna niet meer inloggen. '.$keeps, 'Ja, passkey verwijderen', 'Nee, laten staan'])
+        ->assertSee('action="/made-cms/account/passkeys/'.$passkey->id.'"', false);
+})->with([
+    'the only one' => [1, 'Een code per mail blijft werken.'],
+    'one of two' => [2, 'Je andere passkey en een code per mail blijven werken.'],
+    'one of three' => [3, 'Je andere passkeys en een code per mail blijven werken.'],
+]);
+
+it('keeps which passkey to remove while asking to confirm', function (): void {
+    $editor = Editor::factory()->create();
+    $passkey = Passkey::factory()->for($editor)->create();
+
+    $this->actingAs($editor, 'made-cms')
+        ->get('made-cms/account?venster=bevestigen&voor=passkey-verwijderen&passkey='.$passkey->id)
+        ->assertSee('Je login is ouder dan 15 minuten en je wilt een passkey verwijderen.')
+        ->assertSee('<input type="hidden" name="passkey" value="'.$passkey->id.'">', false);
+
+    $this->post('made-cms/account/confirm/password', ['voor' => 'passkey-verwijderen', 'passkey' => (string) $passkey->id, 'password' => EditorFactory::PASSWORD])
+        ->assertRedirect('/made-cms/account?venster=passkey-verwijderen&passkey='.$passkey->id.'#made-cms-inloggen');
+});
+
+it('opens no window for a passkey of another editor', function (string $window): void {
+    $passkey = Passkey::factory()->create();
+
+    $this->actingAs(Editor::factory()->create(), 'made-cms')
+        ->withSession(confirmedSession())
+        ->get('made-cms/account?venster='.$window.'&passkey='.$passkey->id)
+        ->assertOk()
+        ->assertDontSee('id="made-cms-account-dialoog"', false);
+})->with(['renaming' => ['passkey-naam'], 'removing' => ['passkey-verwijderen'], 'confirming to remove' => ['bevestigen&voor=passkey-verwijderen']]);
 
 it('offers to turn two factor on, also without a password, and to manage it once it is on', function (string $state, string $button): void {
     $factory = match ($state) {
@@ -139,10 +273,10 @@ it('offers to set a password', function (): void {
         ->assertSee('<a class="knop stil inlogrij-knop" href="/made-cms/account?venster=wachtwoord#made-cms-inloggen">Instellen</a>', false);
 });
 
-it('says when changing the address, the password or two factor asks first if it is you', function (): void {
+it('says when changing the address, the password, two factor or passkeys asks first if it is you', function (): void {
     $this->actingAs(Editor::factory()->create(), 'made-cms')
         ->get('made-cms/account')
-        ->assertSee('Je e-mailadres, wachtwoord en tweestapsverificatie wijzigen vraagt eerst of jij het bent, als je login ouder is dan 15 minuten.');
+        ->assertSee('Je e-mailadres, wachtwoord, tweestapsverificatie en passkeys wijzigen vraagt eerst of jij het bent, als je login ouder is dan 15 minuten.');
 });
 
 it('opens the window of the password right away within 15 minutes of logging in or confirming', function (): void {

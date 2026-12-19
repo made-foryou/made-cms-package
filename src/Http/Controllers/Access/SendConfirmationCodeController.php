@@ -18,6 +18,6 @@ final class SendConfirmationCodeController
     {
         IssueConfirmationCode::run($request->toData());
 
-        return AccountRedirect::codeSent($request->for());
+        return AccountRedirect::codeSent($request, $request->for());
     }
 }

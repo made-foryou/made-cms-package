@@ -21,6 +21,9 @@
         <form method="post" action="{{ $dialog['passwordUrl'] }}" class="accountdialoog-formulier">
             @csrf
             <input type="hidden" name="voor" value="{{ $dialog['for'] }}">
+            @foreach ($dialog['subject'] as $subject => $value)
+                <input type="hidden" name="{{ $subject }}" value="{{ $value }}">
+            @endforeach
             <input type="email" value="{{ $dialog['email'] }}" autocomplete="username" hidden>
             <div class="velden">
                 @include($field, ['name' => 'password', 'inputType' => 'password', 'autocomplete' => 'current-password', 'label' => $t('account.page.confirm.password'), 'value' => '', 'required' => true, 'attributes' => 'autofocus'])
@@ -38,6 +41,9 @@
         <form method="post" action="{{ $dialog['sendUrl'] }}" class="accountdialoog-formulier">
             @csrf
             <input type="hidden" name="voor" value="{{ $dialog['for'] }}">
+            @foreach ($dialog['subject'] as $subject => $value)
+                <input type="hidden" name="{{ $subject }}" value="{{ $value }}">
+            @endforeach
             @error('code')
                 <p class="veld-fout" role="alert">{{ $message }}</p>
             @enderror
@@ -50,6 +56,9 @@
         <form method="post" action="{{ $dialog['verifyUrl'] }}" class="accountdialoog-formulier">
             @csrf
             <input type="hidden" name="voor" value="{{ $dialog['for'] }}">
+            @foreach ($dialog['subject'] as $subject => $value)
+                <input type="hidden" name="{{ $subject }}" value="{{ $value }}">
+            @endforeach
             <div class="velden">
                 @include($field, ['name' => 'code', 'autocomplete' => 'one-time-code', 'label' => $t('account.page.confirm.code'), 'value' => '', 'required' => true, 'attributes' => 'inputmode="numeric" autofocus'])
             </div>
@@ -64,6 +73,9 @@
         <form id="made-cms-code-sturen" method="post" action="{{ $dialog['sendUrl'] }}" hidden>
             @csrf
             <input type="hidden" name="voor" value="{{ $dialog['for'] }}">
+            @foreach ($dialog['subject'] as $subject => $value)
+                <input type="hidden" name="{{ $subject }}" value="{{ $value }}">
+            @endforeach
         </form>
     @endif
     <p class="accountdialoog-voet">{{ $dialog['foot'] }}</p>

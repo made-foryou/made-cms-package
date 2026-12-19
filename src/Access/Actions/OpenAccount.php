@@ -6,9 +6,12 @@ namespace Made\CmsPackage\Access\Actions;
 
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Access\Data\AccountOverview;
+use Made\CmsPackage\Access\Data\PasskeyOverview;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Enums\Theme;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Access\Models\Passkey;
+use Made\CmsPackage\Support\Passkeys;
 
 final class OpenAccount
 {
@@ -34,6 +37,13 @@ final class OpenAccount
             recoveryCodes: config()->integer('made-cms-package.two_factor.recovery_codes'),
             theme: $editor->theme ?? Theme::System,
             emailLockedUntil: CheckEmailLock::run($editor),
+            passkeys: array_values(array_map(fn (Passkey $passkey): PasskeyOverview => new PasskeyOverview(
+                id: $passkey->id,
+                name: $passkey->name,
+                createdAt: $passkey->created_at,
+                lastUsedAt: $passkey->last_used_at,
+            ), Passkey::query()->ofEditor($editor->id)->newestFirst()->get()->all())),
+            passkeysSupported: Passkeys::supported(),
         );
     }
 }

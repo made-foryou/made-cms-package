@@ -20,7 +20,10 @@ final class RemovePasskey
 {
     use AsAction;
 
-    public function handle(PasskeyRemoval $removal): void
+    /**
+     * @return string the name of the passkey that was removed
+     */
+    public function handle(PasskeyRemoval $removal): string
     {
         $editorId = $removal->editor->id;
 
@@ -37,5 +40,7 @@ final class RemovePasskey
         });
 
         PasskeyRemoved::dispatch($removal->editor, $name, $left, $removal->userAgent);
+
+        return $name;
     }
 }

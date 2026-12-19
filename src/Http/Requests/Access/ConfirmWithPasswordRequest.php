@@ -75,7 +75,7 @@ final class ConfirmWithPasswordRequest extends LauncherRequest
 
     protected function getRedirectUrl(): string
     {
-        return AccountRedirect::confirm($this->for());
+        return AccountRedirect::confirm($this->for(), subject: AccountDialog::subject($this, $this->for()));
     }
 
     private function text(string $key): string

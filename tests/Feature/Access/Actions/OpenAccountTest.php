@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
 use Made\CmsPackage\Access\Actions\OpenAccount;
+use Made\CmsPackage\Access\Data\PasskeyOverview;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Enums\Theme;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Access\Models\EmailChange;
+use Made\CmsPackage\Access\Models\Passkey;
 
 it('tells the name, the address and the theme of the account', function (): void {
     $editor = Editor::factory()->withTheme(Theme::Dark)->create(['name' => 'Sam de Vries', 'email' => 'sam@example.org']);
@@ -76,4 +78,28 @@ it('tells until when the address stays, while the old one can still undo the las
     EmailChange::factory()->confirmed()->create(['editor_id' => $editor->id, 'undo_expires_at' => now()->addHours(3)]);
 
     expect(OpenAccount::run($editor)->emailLockedUntil?->getTimestamp())->toBe(now()->addHours(3)->getTimestamp());
+});
+
+it('lists the passkeys of the account, newest first, without those of another editor', function (): void {
+    $editor = Editor::factory()->create();
+    $this->travelTo('2026-10-12 09:00:00');
+    $older = Passkey::factory()->for($editor)->create(['name' => 'Safari op Mac', 'last_used_at' => '2026-12-18 08:00:00']);
+    $this->travelTo('2026-12-01 09:00:00');
+    $newer = Passkey::factory()->for($editor)->create(['name' => 'Telefoon']);
+    Passkey::factory()->create(['name' => 'Van een ander']);
+
+    $passkeys = OpenAccount::run($editor)->passkeys;
+
+    expect(array_map(fn (PasskeyOverview $passkey): array => [$passkey->id, $passkey->name], $passkeys))->toBe([[$newer->id, 'Telefoon'], [$older->id, 'Safari op Mac']])
+        ->and($passkeys[1]->createdAt?->toDateString())->toBe('2026-10-12')
+        ->and($passkeys[1]->lastUsedAt?->toDateString())->toBe('2026-12-18')
+        ->and($passkeys[0]->lastUsedAt)->toBeNull();
+});
+
+it('tells whether the site can use passkeys, never on an ip address', function (): void {
+    config(['app.url' => 'https://example.org']);
+    expect(OpenAccount::run(Editor::factory()->create())->passkeysSupported)->toBeTrue();
+
+    config(['app.url' => 'http://192.0.2.10']);
+    expect(OpenAccount::run(Editor::factory()->create())->passkeysSupported)->toBeFalse();
 });

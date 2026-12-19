@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Http\Cms\AccountDialog;
 use Made\CmsPackage\Http\Controllers\Access\AccountController;
+use Made\CmsPackage\Http\Controllers\Access\AddPasskeyController;
 use Made\CmsPackage\Http\Controllers\Access\ChooseThemeController;
 use Made\CmsPackage\Http\Controllers\Access\ConfirmEmailChangeController;
 use Made\CmsPackage\Http\Controllers\Access\ConfirmTwoFactorController;
@@ -27,10 +28,13 @@ use Made\CmsPackage\Http\Controllers\Access\LogoutController;
 use Made\CmsPackage\Http\Controllers\Access\MarkWhatsNewSeenController;
 use Made\CmsPackage\Http\Controllers\Access\PasskeyLoginController;
 use Made\CmsPackage\Http\Controllers\Access\PasskeyLoginOptionsController;
+use Made\CmsPackage\Http\Controllers\Access\PasskeyRegistrationOptionsController;
 use Made\CmsPackage\Http\Controllers\Access\PasswordLoginController;
 use Made\CmsPackage\Http\Controllers\Access\RegenerateRecoveryCodesController;
+use Made\CmsPackage\Http\Controllers\Access\RemovePasskeyController;
 use Made\CmsPackage\Http\Controllers\Access\RemovePasswordController;
 use Made\CmsPackage\Http\Controllers\Access\RenameEditorController;
+use Made\CmsPackage\Http\Controllers\Access\RenamePasskeyController;
 use Made\CmsPackage\Http\Controllers\Access\RequestEmailChangeController;
 use Made\CmsPackage\Http\Controllers\Access\SendConfirmationCodeController;
 use Made\CmsPackage\Http\Controllers\Access\SessionController;
@@ -238,6 +242,22 @@ Route::prefix($prefix)
             Route::post('account/email/verify', ConfirmEmailChangeController::class)
                 ->middleware([EnsureEditor::class, ThrottleRequests::using('made-cms-package.confirm')])
                 ->name('account.email.verify');
+            // Passkeys are added and removed on Je account only, after confirming it is the editor; making one takes the
+            // browser, so adding answers its script in JSON. A name changes without confirming: it changes no login.
+            Route::post('account/passkeys/options', PasskeyRegistrationOptionsController::class)
+                ->middleware([EnsureEditor::class, RequireConfirmation::for(AccountDialog::PASSKEY), ThrottleRequests::using('made-cms-package.passkey-registration')])
+                ->name('account.passkeys.options');
+            Route::post('account/passkeys', AddPasskeyController::class)
+                ->middleware([EnsureEditor::class, RequireConfirmation::for(AccountDialog::PASSKEY), ThrottleRequests::using('made-cms-package.passkey-registration')])
+                ->name('account.passkeys');
+            Route::put('account/passkeys/{passkey}', RenamePasskeyController::class)
+                ->middleware(EnsureEditor::class)
+                ->whereNumber('passkey')
+                ->name('account.passkeys.rename');
+            Route::delete('account/passkeys/{passkey}', RemovePasskeyController::class)
+                ->middleware([EnsureEditor::class, RequireConfirmation::for(AccountDialog::REMOVE_PASSKEY)])
+                ->whereNumber('passkey')
+                ->name('account.passkeys.remove');
 
             // Every screen opens at its own address; until a screen is built, it shows that it is coming. A built screen
             // leaves the loop and keeps the name screens.<screen>, which the menu links to.

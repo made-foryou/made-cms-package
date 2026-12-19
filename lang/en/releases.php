@@ -17,6 +17,52 @@ declare(strict_types=1);
 */
 
 return [
+    '0.7.0' => [
+        'date' => '2026-12-19',
+        'title' => 'Your links in order and your account in your own hands',
+        'lead' => 'You now choose where a link goes in one window, also in a text, and you repair broken links on the new Links screen. And you manage your own account: your name, your email address, your password, two-step verification and passkeys.',
+        'announcement' => 'You now choose every link in one window, and you manage your account yourself.',
+        'bar' => 'Among other things the link picker, the Links screen and Your account',
+        'new' => [
+            'link-picker' => [
+                'title' => 'Link picker',
+                'text' => 'For a link you choose in one window where it goes: a page, an article, an address on another site, an email address or a phone number. That works for a link in a text too. When a page gets another address, your links move along.',
+            ],
+            'files' => [
+                'title' => 'Linking to a file',
+                'text' => 'Choose File from Media in the link picker to link to a document, such as a leaflet or a set of rules. When you replace the file in Media, the link points to the new version.',
+            ],
+            'anchors' => [
+                'title' => 'To a place on a page',
+                'text' => 'When your site supports it, you also link to a strip on a page, such as the contact form. The link follows the strip, also when you move it.',
+            ],
+            'links' => [
+                'title' => 'Links screen',
+                'text' => 'Every link of your site on one screen, per destination and per page. You see which links no longer work, and with Replace you send every place to a new destination at once.',
+                'screen' => 'links',
+            ],
+            'account' => [
+                'title' => 'Your account',
+                'text' => 'Under your name at the top right you open Your account. There you change your name and your email address, set a password and turn two-step verification on or off. After every change you get a mail, so you notice when someone else did it.',
+            ],
+            'passkeys' => [
+                'title' => 'Logging in with a passkey',
+                'text' => 'Add a passkey on Your account. Then you log in with Touch ID, Face ID or your password manager, without a code and without a password.',
+            ],
+        ],
+        'improved' => [
+            'new-tab' => 'A link in a text to another site now opens in a new tab, as a separate link does. You turn that off per link.',
+            'dead-doors' => 'Redirects only shows the addresses people or Google run into. Addresses only bots try are folded below the list.',
+            'speed' => 'Pages and News load faster on a site with many pages and articles.',
+            'continue' => 'When you log in on the login page, Pick up where you left off shows the pages and articles you changed last.',
+            'examples' => 'A block on Start that shows no data of your site yet carries the label Example.',
+        ],
+        'fixed' => [
+            'card-header' => 'When a screen opens at a card, after saving or through a link, that card now stands fully below the top bar, no longer half behind it.',
+            'dark-notice' => 'A notice in a card, such as Saved on Redirects, has a visible line around it again in the dark theme.',
+        ],
+    ],
+
     '0.6.0' => [
         'date' => '2026-12-14',
         'title' => 'You write your own news',

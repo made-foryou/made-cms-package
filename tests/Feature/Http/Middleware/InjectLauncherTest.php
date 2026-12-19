@@ -372,10 +372,14 @@ it('no longer has the routes that set two factor up in the launcher', function (
         ->assertNotFound();
 })->with(['made-cms/two-factor/setup', 'made-cms/two-factor/confirm']);
 
-it('offers no passkey until passkeys work', function (): void {
-    visitLauncherPageFrom('203.0.113.5')
-        ->assertDontSee('passkey', false)
-        ->assertDontSee('Touch ID', false);
+it('holds the passkey between the code and the password, hidden until the server offers it to a browser that can', function (): void {
+    $content = (string) visitLauncherPageFrom('203.0.113.5')->getContent();
+    $method = Str::betweenFirst($content, '<template data-step="method">', '</template>');
+
+    expect($method)->toMatch('/data-methode="code".*data-methode="passkey" hidden.*data-methode="password"/s')
+        ->and($method)->toContain('Met passkey')
+        ->and($method)->toContain('Touch ID, Face ID of je wachtwoordmanager.')
+        ->and($content)->toContain('"passkey_cancelled":"Het venster van je apparaat is gesloten');
 });
 
 it('renders the code boxes as three, a slash and three', function (): void {

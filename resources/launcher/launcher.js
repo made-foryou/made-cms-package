@@ -34,6 +34,9 @@ const STEPS = {
 /* From these steps on the editor is logged in: closing the panel finishes the login instead of cancelling it. */
 const LOGGED_IN_STEPS = new Set(['two_factor_offer', 'done', 'continue']);
 
+/* A browser that speaks the JSON of WebAuthn itself; an older one logs in with a code or a password. */
+const canUsePasskeys = () => typeof window.PublicKeyCredential?.parseRequestOptionsFromJSON === 'function';
+
 let fontsLoaded = false;
 
 /* The server-rendered panel markup, for hosts whose page snapshots lose the shadow root (back/forward in Turbo, Livewire). */
@@ -421,7 +424,7 @@ class LoginFlow {
     focus(step, element) {
         const target = {
             email: 'input[type="email"]',
-            method: element.querySelector('.keuze.actief') ? '.keuze.actief' : '.keuze',
+            method: element.querySelector('.keuze.actief:not([hidden])') ? '.keuze.actief:not([hidden])' : '.keuze:not([hidden])',
             password: 'input[type="password"]',
             recovery: 'input[name="recovery_code"]',
             two_factor_offer: '[data-actie="setup"]',
@@ -445,6 +448,7 @@ class LoginFlow {
         });
 
         element.querySelectorAll('[data-methode]').forEach((choice) => {
+            choice.hidden = !this.offers(choice.dataset.methode);
             choice.classList.toggle('actief', choice.dataset.methode === this.state.preferred);
             choice.addEventListener('click', () => this.choose(choice.dataset.methode, choice));
         });
@@ -473,6 +477,15 @@ class LoginFlow {
         }
     }
 
+    /* The ways the server offers for this address; a passkey only in a browser that can use one. */
+    offers(method) {
+        if (method === 'passkey' && !canUsePasskeys()) {
+            return false;
+        }
+
+        return !Array.isArray(this.state.methods) || this.state.methods.includes(method);
+    }
+
     async choose(method, choice) {
         if (method === 'password') {
             this.state.preferred = 'password';
@@ -481,7 +494,43 @@ class LoginFlow {
             return;
         }
 
+        if (method === 'passkey') {
+            await this.logInWithPasskey(choice);
+
+            return;
+        }
+
         await this.requestCode(choice);
+    }
+
+    /* The server hands the options; the browser asks for the passkey; the server decides. The panel stays at this step meanwhile. */
+    logInWithPasskey(button) {
+        return this.call(button, 'passkey_options', {}, async ({ data }) => {
+            const credential = await this.askPasskey(data.options);
+
+            if (credential) {
+                await this.call(button, 'passkey', { credential: JSON.stringify(credential) }, (answer) => this.next(answer));
+            }
+        });
+    }
+
+    async askPasskey(options) {
+        this.busy = true;
+
+        try {
+            const credential = await navigator.credentials.get({
+                publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options),
+            });
+
+            return credential.toJSON();
+        } catch {
+            // Closed, timed out or refused by the device: nothing happened, the editor chooses again.
+            this.showGeneral(this.texts.passkey_cancelled);
+
+            return null;
+        } finally {
+            this.busy = false;
+        }
     }
 
     async action(name, button) {

@@ -33,6 +33,11 @@ return [
             'text' => 'Six digits in your inbox. Nothing to remember.',
             'badge' => 'Fastest',
         ],
+        'passkey' => [
+            'title' => 'With a passkey',
+            'text' => 'Touch ID, Face ID or your password manager.',
+            'cancelled' => "Your device's window was closed, or it took too long. Try again, or log in with a code.",
+        ],
         'password' => [
             'title' => 'With a password',
             'text' => "The way you're used to.",
@@ -116,6 +121,7 @@ return [
         'throttled_minutes' => 'Easy does it. Try again in :minutes minutes.',
         'code_incomplete' => 'Fill in all digits of the code.',
         'code_invalid' => "That code isn't right or has expired. Try again or ask for a new one.",
+        'passkey_invalid' => "That didn't work. Try again, or log in with a code.",
     ],
     'bar' => [
         'label' => 'Made CMS edit bar',

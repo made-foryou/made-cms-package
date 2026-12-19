@@ -33,6 +33,11 @@ return [
             'text' => 'Zes cijfers in je mail. Niets om te onthouden.',
             'badge' => 'Snelst',
         ],
+        'passkey' => [
+            'title' => 'Met passkey',
+            'text' => 'Touch ID, Face ID of je wachtwoordmanager.',
+            'cancelled' => 'Het venster van je apparaat is gesloten, of het duurde te lang. Probeer het opnieuw, of log in met een code.',
+        ],
         'password' => [
             'title' => 'Met wachtwoord',
             'text' => 'Zoals je gewend bent.',
@@ -116,6 +121,7 @@ return [
         'throttled_minutes' => 'Even rustig aan. Probeer het over :minutes minuten opnieuw.',
         'code_incomplete' => 'Vul alle cijfers van de code in.',
         'code_invalid' => 'Die code klopt niet of is verlopen. Probeer het nog eens of vraag een nieuwe aan.',
+        'passkey_invalid' => 'Dat lukte niet. Probeer het opnieuw, of log in met een code.',
     ],
     'bar' => [
         'label' => 'Made CMS bewerkbalk',

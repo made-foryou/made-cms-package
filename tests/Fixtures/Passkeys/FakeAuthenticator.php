@@ -9,6 +9,12 @@ use CBOR\MapObject;
 use CBOR\NegativeIntegerObject;
 use CBOR\TextStringObject;
 use CBOR\UnsignedIntegerObject;
+use Made\CmsPackage\Access\Actions\AddPasskey;
+use Made\CmsPackage\Access\Actions\StartPasskeyRegistration;
+use Made\CmsPackage\Access\Data\PasskeyRegistration;
+use Made\CmsPackage\Access\Data\PasskeyRegistrationStart;
+use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Access\Models\Passkey;
 use OpenSSLAsymmetricKey;
 use RuntimeException;
 
@@ -50,6 +56,16 @@ final class FakeAuthenticator
 
         $this->key = $key;
         $this->credentialId = $credentialId ?? random_bytes(16);
+    }
+
+    /**
+     * Makes this passkey for the editor the way Je account does, so a test can log in with it.
+     */
+    public function registerFor(Editor $editor, string $name = 'Safari op Mac'): Passkey
+    {
+        $options = StartPasskeyRegistration::run(new PasskeyRegistrationStart($editor));
+
+        return AddPasskey::run(new PasskeyRegistration($editor, $options, $this->create($options), $name, null));
     }
 
     /**

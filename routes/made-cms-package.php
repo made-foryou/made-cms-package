@@ -25,6 +25,8 @@ use Made\CmsPackage\Http\Controllers\Access\LoginLinkController;
 use Made\CmsPackage\Http\Controllers\Access\LoginPageController;
 use Made\CmsPackage\Http\Controllers\Access\LogoutController;
 use Made\CmsPackage\Http\Controllers\Access\MarkWhatsNewSeenController;
+use Made\CmsPackage\Http\Controllers\Access\PasskeyLoginController;
+use Made\CmsPackage\Http\Controllers\Access\PasskeyLoginOptionsController;
 use Made\CmsPackage\Http\Controllers\Access\PasswordLoginController;
 use Made\CmsPackage\Http\Controllers\Access\RegenerateRecoveryCodesController;
 use Made\CmsPackage\Http\Controllers\Access\RemovePasswordController;
@@ -166,6 +168,12 @@ Route::prefix($prefix)
             Route::post('login/password', PasswordLoginController::class)
                 ->middleware(ThrottleRequests::using('made-cms-package.password'))
                 ->name('login.password');
+            Route::post('login/passkey/options', PasskeyLoginOptionsController::class)
+                ->middleware(ThrottleRequests::using('made-cms-package.login'))
+                ->name('login.passkey.options');
+            Route::post('login/passkey', PasskeyLoginController::class)
+                ->middleware(ThrottleRequests::using('made-cms-package.passkey'))
+                ->name('login.passkey');
             Route::post('login/two-factor', TwoFactorLoginController::class)
                 ->middleware(ThrottleRequests::using('made-cms-package.two-factor'))
                 ->name('login.two-factor');

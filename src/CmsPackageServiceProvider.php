@@ -463,6 +463,12 @@ class CmsPackageServiceProvider extends ServiceProvider
             ...$address($request, Limit::perHour(50), 'password-address'),
         ]);
 
+        RateLimiter::for('made-cms-package.passkey', fn (Request $request): array => [
+            Limit::perMinute(10)->by('passkey|'.$email($request).'|'.$network($request))->response($throttled),
+            Limit::perMinute(30)->by('passkey-ip|'.$network($request))->response($throttled),
+            ...$address($request, Limit::perHour(50), 'passkey-address'),
+        ]);
+
         // Per editor: the one halfway through a password login. Reaching this step takes the right password, so a limit
         // per editor, whatever the network, tells nothing about an account. Every request counts, but a right code ends
         // the step: in practice it counts the wrong codes.

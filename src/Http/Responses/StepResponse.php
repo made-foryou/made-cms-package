@@ -42,6 +42,16 @@ final class StepResponse
     }
 
     /**
+     * The options for the browser to log in with a passkey; the panel stays at the step how until the browser answers.
+     */
+    public static function passkey(Request $request, string $options): JsonResponse
+    {
+        return self::make($request, 'passkey', [
+            'options' => json_decode($options, true, flags: JSON_THROW_ON_ERROR),
+        ]);
+    }
+
+    /**
      * Step 3 after asking for a code: the same for every address, whether a mail went out or not.
      */
     public static function code(Request $request, string $email): JsonResponse

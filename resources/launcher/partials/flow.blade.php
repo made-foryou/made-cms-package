@@ -29,6 +29,7 @@
             'busy' => $t('busy'),
             'network' => $t('errors.network'),
             'expired' => $t('errors.expired'),
+            'passkey_cancelled' => $t('method.passkey.cancelled'),
         ],
     ];
 

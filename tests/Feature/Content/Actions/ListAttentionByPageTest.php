@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 use Made\CmsPackage\Content\Actions\ListAttentionByPage;
+use Made\CmsPackage\Content\Actions\ListPageAttention;
 use Made\CmsPackage\Content\Actions\SyncMediaUsage;
 use Made\CmsPackage\Content\Data\AttentionItem;
+use Made\CmsPackage\Content\Data\PagesAttention;
 use Made\CmsPackage\Content\Enums\AttentionReason;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\LinkUsage;
@@ -13,6 +15,7 @@ use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Strips\Fields\Heading;
 use Made\CmsPackage\Content\Strips\StripTypes;
+use Made\CmsPackage\Database\Factories\Content\PageFactory;
 use Made\CmsPackage\Tests\Fixtures\Strips\InlineStripType;
 use Made\CmsPackage\Tests\Fixtures\Strips\Valid\Hero;
 
@@ -154,3 +157,115 @@ it('reads the articles and the places of their photos without an alt text once, 
         ->and($attention->flagged())->toBe($count)
         ->and($attention->reasons())->toContain(AttentionReason::ArticlePhotoWithoutAlt);
 })->with([3, 30]);
+
+/**
+ * The reasons a list gives of each page, by its address.
+ *
+ * @param  array<string, Page>  $pages
+ * @return array<string, list<AttentionReason>>
+ */
+function listedReasons(PagesAttention $attention, array $pages): array
+{
+    return array_map(
+        static fn (Page $page): array => array_map(static fn (AttentionItem $item): AttentionReason => $item->reason, $attention->of($page->id)->items),
+        $pages,
+    );
+}
+
+/**
+ * Pages of the tree with every point in Google a list shows, and pages Google does not show.
+ *
+ * @return array<string, Page>
+ */
+function pagesWithEveryPointInGoogle(): array
+{
+    return [
+        '/' => Page::factory()->published()->at('/')->create(['title' => str_repeat('b', 80)]),
+        '/teams' => Page::factory()->published()->withMeta('Onze teams')->at('/teams')->create(['title' => 'Onze teams']),
+        '/locatie' => Page::factory()->published()->withMeta(str_repeat('a', 68), 'Waar we spelen.')->at('/locatie')->create(['title' => 'Locatie']),
+        '/training' => Page::factory()->published()->withMeta(null, 'Wanneer we trainen.')->at('/training')->create(['title' => str_repeat('t', 50)]),
+        '/over-ons' => Page::factory()->published()->withMeta('Over ons', str_repeat('c', 160))->at('/over-ons')->create(['title' => 'Over ons']),
+        '/alles' => Page::factory()->published()->withMeta(str_repeat('a', 61))->at('/alles')->create(['title' => 'Alles']),
+        '/contact' => Page::factory()->published()->withMeta('Contact', 'Bel ons.')->at('/contact')->create(['title' => 'Contact']),
+        '/lid-worden' => Page::factory()->published()->withMeta(' contact ', 'Word lid.')->at('/lid-worden')->create(['title' => 'Lid worden']),
+        '/geheim' => Page::factory()->published()->hidden()->withMeta(str_repeat('a', 68))->at('/geheim')->create(['title' => 'Geheim']),
+        '/intern' => Page::factory()->published()->noindex()->withMeta('Contact')->at('/intern')->create(['title' => 'Intern']),
+        '/concept' => Page::factory()->withMeta(str_repeat('a', 68))->at('/concept')->create(['title' => 'Concept']),
+    ];
+}
+
+/**
+ * Articles with every point in Google a list shows, and articles Google does not show.
+ *
+ * @return array<string, Page>
+ */
+function articlesWithEveryPointInGoogle(Page $overview): array
+{
+    useStripTypes();
+    $article = static fn (): PageFactory => Page::factory()->article($overview);
+
+    return [
+        '/nieuws/open-dag' => $article()->published()->at('/nieuws/open-dag')->create(['title' => 'Open dag', 'summary' => 'Kom kijken.']),
+        '/nieuws/toernooi' => $article()->published()->withMeta(null, 'Een eigen omschrijving.')->at('/nieuws/toernooi')->create(['title' => 'Toernooi', 'summary' => null]),
+        '/nieuws/verslag' => $article()->published()->at('/nieuws/verslag')
+            ->withStrips([storedStrip('hero', ['intro' => 'Het verslag van een mooie dag met veel wedstrijden.'])])->create(['title' => 'Verslag', 'summary' => null]),
+        '/nieuws/leeg' => $article()->published()->at('/nieuws/leeg')->create(['title' => 'Leeg', 'summary' => null]),
+        '/nieuws/lang' => $article()->published()->at('/nieuws/lang')->create(['title' => str_repeat('d', 50), 'summary' => 'Kort.']),
+        '/nieuws/omschrijving' => $article()->published()->withMeta(null, str_repeat('e', 160))->at('/nieuws/omschrijving')->create(['title' => 'Omschrijving', 'summary' => 'Kort.']),
+        '/nieuws/uitslagen' => $article()->published()->withMeta('Uitslagen', 'De uitslagen.')->at('/nieuws/uitslagen')->create(['title' => 'Uitslagen', 'summary' => 'Kort.']),
+        '/nieuws/uitslagen-jeugd' => $article()->published()->withMeta('uitslagen', 'De uitslagen van de jeugd.')->at('/nieuws/uitslagen-jeugd')->create(['title' => 'Uitslagen jeugd', 'summary' => 'Kort.']),
+        '/nieuws/verborgen' => $article()->published()->hidden()->at('/nieuws/verborgen')->create(['title' => 'Verborgen', 'summary' => null]),
+        '/nieuws/concept' => $article()->at('/nieuws/concept')->create(['title' => 'Concept bericht', 'summary' => null]),
+    ];
+}
+
+it('gives every page of the tree its points in Google', function (): void {
+    $pages = pagesWithEveryPointInGoogle();
+
+    expect(listedReasons(ListAttentionByPage::run(), $pages))->toBe([
+        '/' => [AttentionReason::MetaDescriptionMissing],
+        '/teams' => [AttentionReason::MetaDescriptionMissing],
+        '/locatie' => [AttentionReason::MetaTitleTooLong],
+        '/training' => [AttentionReason::MetaTitleTooLong],
+        '/over-ons' => [AttentionReason::MetaDescriptionTooLong],
+        '/alles' => [AttentionReason::MetaDescriptionMissing, AttentionReason::MetaTitleTooLong],
+        '/contact' => [AttentionReason::MetaTitleShared],
+        '/lid-worden' => [AttentionReason::MetaTitleShared],
+        '/geheim' => [],
+        '/intern' => [],
+        '/concept' => [],
+    ]);
+});
+
+it('gives every article of a collection its points in Google', function (): void {
+    $articles = articlesWithEveryPointInGoogle(newsOverview());
+
+    expect(listedReasons(ListAttentionByPage::run('nieuws'), $articles))->toBe([
+        '/nieuws/open-dag' => [],
+        '/nieuws/toernooi' => [],
+        '/nieuws/verslag' => [],
+        '/nieuws/leeg' => [AttentionReason::MetaDescriptionMissing],
+        '/nieuws/lang' => [AttentionReason::MetaTitleTooLong],
+        '/nieuws/omschrijving' => [AttentionReason::MetaDescriptionTooLong],
+        '/nieuws/uitslagen' => [AttentionReason::MetaTitleShared],
+        '/nieuws/uitslagen-jeugd' => [AttentionReason::MetaTitleShared],
+        '/nieuws/verborgen' => [],
+        '/nieuws/concept' => [],
+    ]);
+});
+
+it('gives every page and article in a list what its own screen gives a list', function (): void {
+    $pages = pagesWithEveryPointInGoogle();
+    $articles = articlesWithEveryPointInGoogle(newsOverview());
+    $listed = [...listedReasons(ListAttentionByPage::run(), $pages), ...listedReasons(ListAttentionByPage::run('nieuws'), $articles)];
+
+    $own = array_map(
+        static fn (Page $page): array => array_map(
+            static fn (AttentionItem $item): AttentionReason => $item->reason,
+            ListPageAttention::run(Page::query()->findOrFail($page->id))->inLists()->items,
+        ),
+        [...$pages, ...$articles],
+    );
+
+    expect($own)->toBe($listed);
+});

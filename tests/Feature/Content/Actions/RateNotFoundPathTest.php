@@ -8,7 +8,7 @@ use Made\CmsPackage\Content\Data\NotFoundTally;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Enums\AttentionSeverity;
 
-it('weighs a dead door by whether Google knows it and how often people try it', function (string $path, array $hitsPerSource, AttentionSeverity $severity): void {
+it('weighs a dead door by whether Google knows it and how often people try it, and low when only bots come', function (string $path, array $hitsPerSource, AttentionSeverity $severity): void {
     expect(RateNotFoundPath::run(new NotFoundTally(PagePath::fromString($path), $hitsPerSource)))->toBe($severity);
 })->with([
     'people who came from google' => ['/lid-worden-oud', ['google' => 9, 'internal' => 3, 'direct' => 2], AttentionSeverity::High],
@@ -21,8 +21,8 @@ it('weighs a dead door by whether Google knows it and how often people try it', 
     'bots only' => ['/oude-feed', ['bot' => 31], AttentionSeverity::Low],
     'bots do not make ten people' => ['/contact.html', ['direct' => 3, 'bot' => 40], AttentionSeverity::Medium],
     'nothing counted' => ['/stil', [], AttentionSeverity::Low],
-    'an address bots look for' => ['/wp-admin', ['bot' => 31], AttentionSeverity::Low],
-    'an address bots look for, whoever comes' => ['/wp-login.php', ['google' => 2, 'direct' => 12], AttentionSeverity::Low],
+    'an address bots look for, noted before the update, by who comes' => ['/wp-login.php', ['google' => 2, 'direct' => 12], AttentionSeverity::High],
+    'an address bots look for that a person tries' => ['/wp-admin', ['direct' => 1, 'bot' => 31], AttentionSeverity::Medium],
 ]);
 
 it('starts its window of 30 days at the start of the 29th day before today', function (): void {

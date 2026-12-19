@@ -35,13 +35,15 @@ return [
             'hits' => '{1} once in 30 days|[2,*] :count times in 30 days',
             'google' => ':count via Google',
             'bots' => 'bots only',
+            'bots_block' => '{1} 1 address only bots tried|[2,*] :count addresses only bots tried',
+            'bots_note' => 'No person and no Google came here. They do not count; you can still forward or ignore them.',
             'suggestion' => 'proposal',
             'ignore' => 'ignore',
             'no_suggestion' => 'none',
             'severity' => [
                 'high' => 'Urgent',
                 'medium' => 'People try it',
-                'low' => 'Bots only or few visits',
+                'low' => 'Bots only',
             ],
         ],
         'ignored' => [

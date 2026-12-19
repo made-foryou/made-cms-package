@@ -13,7 +13,6 @@ use Made\CmsPackage\Content\Data\DoorPanel;
 use Made\CmsPackage\Content\Data\DoorReferrer;
 use Made\CmsPackage\Content\Data\IgnoredDoor;
 use Made\CmsPackage\Content\Data\NotFoundDoor;
-use Made\CmsPackage\Content\Data\NotFoundTally;
 use Made\CmsPackage\Content\Data\PageNode;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\PageTree;
@@ -41,10 +40,10 @@ final class OpenRedirectsOverview
 
     /**
      * The one read of the screen Redirects (design 9.5, 17.6–17.9b, 17.15), in a fixed number of queries whatever the
-     * number of dead doors and redirects: the dead doors of the window of RateNotFoundPath (the urgent, then the most
-     * visited first, each with its proposal), the ignored addresses, every redirect with how it stands
-     * (RedirectStanding, traced in memory), the counts and the panel. The panel opens the redirect or dead door asked
-     * for, else, unless a new redirect is asked, the first dead door, or, when the filter shows only redirects, the
+     * number of dead doors and redirects: the dead doors of ListNotFoundDoors, each with its proposal, and apart
+     * those only bots tried, the ignored addresses, every redirect with how it stands (RedirectStanding, traced in
+     * memory), the counts and the panel. The panel opens the redirect or dead door asked for, else, unless a new
+     * redirect is asked, the first dead door a person or Google found, or, when the filter shows only redirects, the
      * first redirect it shows. A filter that counts nothing gives way to the dead doors.
      */
     public function handle(RedirectSearch $search): RedirectsOverview
@@ -56,11 +55,12 @@ final class OpenRedirectsOverview
         $tree = $pages->withoutArticles();
         $deleted = ListDeletedPages::run();
         $redirects = Redirect::query()->with(['route', 'link', 'fromPage'])->get();
-        $notFound = AddressHit::query()->outcome(HitOutcome::NotFound)->since($since)->hitsPerPathAndSource();
         $context = MakeRedirectSuggestionContext::run($pages, $deleted, $redirects);
+        $listed = ListNotFoundDoors::run();
 
-        $rows = $this->rows($redirects, $pages, $deleted, $now, $since, $notFound);
-        $doors = $this->doors($since, $notFound, $context);
+        $rows = $this->rows($redirects, $pages, $deleted, $now, $since);
+        $doors = $this->suggested($listed->doors, $context);
+        $botDoors = $this->suggested($listed->botDoors, $context);
         $chains = count(array_filter($rows, static fn (RedirectRow $row): bool => $row->standing === RedirectStanding::Chain));
         $broken = count(array_filter($rows, static fn (RedirectRow $row): bool => ! $row->standing->sendsVisitors()));
         $filter = match ($search->filter) {
@@ -77,7 +77,7 @@ final class OpenRedirectsOverview
         $shownDoors = $filter === RedirectFilter::Doors ? $doors : [];
 
         $redirect = $this->find($rows, $search->redirectId);
-        $door = $redirect === null && ! $search->new ? $this->door($doors, $shownDoors, $search->doorId) : null;
+        $door = $redirect === null && ! $search->new ? $this->door([...$doors, ...$botDoors], $shownDoors, $search->doorId) : null;
 
         if ($redirect === null && $door === null && ! $search->new && $filter !== RedirectFilter::Doors) {
             $redirect = $shown[0] ?? null;
@@ -86,6 +86,7 @@ final class OpenRedirectsOverview
         return new RedirectsOverview(
             filter: $filter,
             doors: $shownDoors,
+            botDoors: $filter === RedirectFilter::Doors ? $botDoors : [],
             ignored: $this->ignored(),
             redirects: $shown,
             destinations: array_values($context->pages),
@@ -101,14 +102,17 @@ final class OpenRedirectsOverview
 
     /**
      * @param  Collection<int, Redirect>  $redirects
-     * @param  array<string, array<string, int>>  $notFound
      * @return list<RedirectRow>
      */
-    private function rows(Collection $redirects, PageTree $tree, DeletedPages $deleted, CarbonImmutable $now, CarbonImmutable $since, array $notFound): array
+    private function rows(Collection $redirects, PageTree $tree, DeletedPages $deleted, CarbonImmutable $now, CarbonImmutable $since): array
     {
         $active = array_flip(Redirect::query()->active($now)->pluck('id')->all());
         $idle = array_flip(Redirect::query()->idleSince($now->subYear())->pluck('id')->all());
         $uses = AddressHit::query()->outcome(HitOutcome::Redirected)->since($since)->hitsPerPath();
+        // A redirect that does not work leaves its visitors at a dead door: how many, at its own address only.
+        $notFound = AddressHit::query()->outcome(HitOutcome::NotFound)->since($since)
+            ->atPaths(array_values($redirects->map(static fn (Redirect $redirect): ?string => $redirect->route?->path)->filter()->map(static fn (string $path): PagePath => PagePath::fromString($path))->all()))
+            ->hitsPerPath();
         $known = RedirectsByPath::of($redirects);
         $pages = [];
         $bin = [];
@@ -147,7 +151,7 @@ final class OpenRedirectsOverview
                 createdBy: $redirect->created_by,
                 lastUsedAt: $redirect->last_used_at,
                 uses: $uses[$from->value] ?? 0,
-                notFound: array_sum($notFound[$from->value] ?? []),
+                notFound: $notFound[$from->value] ?? 0,
                 idle: isset($idle[$redirect->id]),
                 formerTitle: $redirect->fromPage?->title,
             );
@@ -174,33 +178,20 @@ final class OpenRedirectsOverview
     }
 
     /**
-     * @param  array<string, array<string, int>>  $notFound
+     * @param  list<NotFoundDoor>  $doors
      * @return list<NotFoundDoor>
      */
-    private function doors(CarbonImmutable $since, array $notFound, RedirectSuggestionContext $context): array
+    private function suggested(array $doors, RedirectSuggestionContext $context): array
     {
-        $doors = [];
-
-        foreach (NotFoundPath::query()->listed($since)->get() as $door) {
-            $path = PagePath::fromString($door->path);
-            $hits = $notFound[$path->value] ?? [];
-
-            $doors[] = new NotFoundDoor(
-                id: $door->id,
-                path: $path,
-                severity: RateNotFoundPath::run(new NotFoundTally($path, $hits)),
-                hitsPerSource: $hits,
-                firstSeenAt: $door->first_seen_at,
-                lastSeenAt: $door->last_seen_at,
-                suggestion: SuggestRedirectTarget::run($path, $context)->suggestion,
-            );
-        }
-
-        usort($doors, static fn (NotFoundDoor $a, NotFoundDoor $b): int => $a->severity->rank() <=> $b->severity->rank()
-            ?: $b->hits() <=> $a->hits()
-            ?: strcmp($a->path->value, $b->path->value));
-
-        return $doors;
+        return array_map(static fn (NotFoundDoor $door): NotFoundDoor => new NotFoundDoor(
+            id: $door->id,
+            path: $door->path,
+            severity: $door->severity,
+            hitsPerSource: $door->hitsPerSource,
+            firstSeenAt: $door->firstSeenAt,
+            lastSeenAt: $door->lastSeenAt,
+            suggestion: SuggestRedirectTarget::run($door->path, $context)->suggestion,
+        ), $doors);
     }
 
     /**

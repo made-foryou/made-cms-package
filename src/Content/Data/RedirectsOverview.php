@@ -13,7 +13,9 @@ use Made\CmsPackage\Content\Enums\RedirectFilter;
 final readonly class RedirectsOverview
 {
     /**
-     * @param  list<NotFoundDoor>  $doors  the urgent and most visited first; none when the filter shows only redirects
+     * @param  list<NotFoundDoor>  $doors  where a person or Google came, the urgent and most visited first; none when
+     *                                     the filter shows only redirects
+     * @param  list<NotFoundDoor>  $botDoors  where only bots came, in the same order and with the same filter
      * @param  list<IgnoredDoor>  $ignored  by address
      * @param  list<RedirectRow>  $redirects  by address
      * @param  list<PageNode>  $destinations  the published pages with an address, in the order of the tree
@@ -22,6 +24,7 @@ final readonly class RedirectsOverview
     public function __construct(
         public RedirectFilter $filter,
         public array $doors,
+        public array $botDoors,
         public array $ignored,
         public array $redirects,
         public array $destinations,

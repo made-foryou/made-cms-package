@@ -7,8 +7,11 @@ use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\SyncLinkUsage;
 use Made\CmsPackage\Content\Data\LinkTarget;
+use Made\CmsPackage\Content\Enums\HitOutcome;
 use Made\CmsPackage\Content\Enums\RedirectOrigin;
 use Made\CmsPackage\Content\Enums\RedirectType;
+use Made\CmsPackage\Content\Enums\VisitSource;
+use Made\CmsPackage\Content\Models\AddressHit;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\NotFoundPath;
 use Made\CmsPackage\Content\Models\Page;
@@ -31,7 +34,8 @@ function screenAfter(): string
 
 it('sends a dead door on, with the links to it, and says so once at the next dead door', function (): void {
     $door = NotFoundPath::factory()->at('/contact.html')->create();
-    NotFoundPath::factory()->at('/wp-admin')->create();
+    NotFoundPath::factory()->at('/lid-worden-oud')->create();
+    AddressHit::factory()->at('/lid-worden-oud')->outcome(HitOutcome::NotFound)->daysAgo(1)->from(VisitSource::Direct)->create();
     $link = Link::factory()->create(['target_key' => LinkTarget::from(['url' => '/contact.html'])?->key(), 'url' => '/contact.html', 'new_tab' => false]);
     $times = Page::factory()->published()->withStrips([storedStrip('hero', ['actie' => ['text' => 'Mail ons', 'link' => ['link' => $link->id]]], id: 'a')])->create(['title' => 'Trainingstijden']);
     SyncLinkUsage::run($times);
@@ -46,7 +50,7 @@ it('sends a dead door on, with the links to it, and says so once at the next dea
         ->and($redirect->created_by)->toBe($this->editor->id)
         ->and(screenAfter())
         ->toContain('/contact.html stuurt nu door naar /contact, permanent. De links op Trainingstijden wijzen er nu ook heen.')
-        ->toContain('class="redirectpaneel-pad">/wp-admin</h2>')
+        ->toContain('class="redirectpaneel-pad">/lid-worden-oud</h2>')
         ->and(screenAfter())->not->toContain('stuurt nu door naar');
 });
 

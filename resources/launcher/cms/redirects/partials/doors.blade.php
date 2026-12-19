@@ -1,6 +1,7 @@
 {{--
     The addresses where visitors found no page in the last 30 days (design 9.5), the urgent and the most visited first,
-    each with the destination the CMS proposes, and below them the addresses ignored before (17.9).
+    each with the destination the CMS proposes; folded away below them the addresses only bots tried, which count
+    nowhere, and then the addresses ignored before (17.9).
 --}}
 <section class="redirectsectie" aria-labelledby="made-cms-deuren">
     <div class="metalijst-kop">
@@ -15,21 +16,21 @@
     @else
         <ul class="metarijen" role="list">
             @foreach ($doors as $door)
-                <li>
-                    <a @class(['metarij', 'deurrij', 'open' => $door['open']]) href="{{ $door['url'] }}"@if ($door['open']) aria-current="true"@endif>
-                        <span class="deurrij-bol {{ $door['dot'] }}" aria-hidden="true"></span>
-                        <span class="metarij-tekst">
-                            <span class="deurrij-pad"><span class="sr-only">{{ $door['severity'] }}: </span>{{ $door['path'] }}</span>
-                            <span class="metarij-pad">{{ $door['meta'] }}</span>
-                        </span>
-                        <span class="deurrij-voorstel">
-                            <span>{{ $t('redirects.screen.doors.suggestion') }}</span>
-                            <span class="deurrij-doel">{{ $door['suggestion'] }}</span>
-                        </span>
-                    </a>
-                </li>
+                @include('made-cms-package-launcher::cms.redirects.partials.door')
             @endforeach
         </ul>
+    @endif
+
+    @if ($botDoors !== null)
+        <details class="deurenbots"{{ $botDoors['open'] ? ' open' : '' }}>
+            <summary class="tekstlink klein">{{ $botDoors['label'] }}</summary>
+            <p class="klein">{{ $t('redirects.screen.doors.bots_note') }}</p>
+            <ul class="metarijen" role="list">
+                @foreach ($botDoors['rows'] as $door)
+                    @include('made-cms-package-launcher::cms.redirects.partials.door')
+                @endforeach
+            </ul>
+        </details>
     @endif
 
     @if ($ignored !== [])

@@ -7,6 +7,7 @@
     $failed = fn (string $text, bool $retry = true): array => ['text' => $text, 'retry' => $retry];
 @endphp
 <dialog class="weghaaldialoog accountdialoog passkeydialoog" id="made-cms-account-dialoog" aria-labelledby="made-cms-account-dialoog-kop" data-dialog data-close="{{ $dialog['closeUrl'] }}" data-passkey="{{ json_encode($dialog['config'], JSON_THROW_ON_ERROR) }}" open>
+    @csrf
     <div class="passkeydialoog-inhoud" data-passkey-view>
         <div class="weghaaldialoog-kop">
             <span class="weghaaldialoog-stap">{{ $t('account.page.passkey.add.step') }}</span>
@@ -72,3 +73,7 @@
         </template>
     @endforeach
 </dialog>
+
+@push('scripts')
+    <script type="module" src="{{ $dialog['script'] }}"@if ($nonce) nonce="{{ $nonce }}"@endif></script>
+@endpush

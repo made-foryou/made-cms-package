@@ -21,6 +21,7 @@ use Made\CmsPackage\Access\Data\TwoFactorSetupRequest;
 use Made\CmsPackage\Access\Enums\PasswordRequirement;
 use Made\CmsPackage\Access\Exceptions\TwoFactorSetupNotAllowed;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
 use Made\CmsPackage\Http\Launcher\Endpoints;
 use Made\CmsPackage\Http\Responses\AccountRedirect;
 use Made\CmsPackage\Http\Session\EditorSession;
@@ -455,6 +456,7 @@ final class AccountDialog
     {
         return [
             'kind' => 'passkey',
+            'script' => LauncherAssetController::url('passkey.js'),
             'site' => Passkeys::relyingPartyId(),
             'max' => StartPasskeyRegistration::MAX_PASSKEYS,
             'config' => [

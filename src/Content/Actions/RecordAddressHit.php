@@ -50,7 +50,9 @@ final class RecordAddressHit
 
         $now = now()->toImmutable();
 
-        if ($visit->outcome === HitOutcome::NotFound && ! self::noteNotFound($visit->path, $now)) {
+        // An address bots look for is no dead door an editor can do anything about: it is not noted and takes no
+        // place of the new addresses of the day.
+        if ($visit->outcome === HitOutcome::NotFound && (CheckBotPath::run($visit->path) || ! self::noteNotFound($visit->path, $now))) {
             return false;
         }
 

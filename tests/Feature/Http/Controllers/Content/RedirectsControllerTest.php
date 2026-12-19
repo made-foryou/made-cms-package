@@ -106,19 +106,24 @@ it('is a screen of the shell that nobody caches or frames, under Vindbaarheid', 
     expect($response->headers->getCacheControlDirective('no-store'))->toBeTrue();
 });
 
-it('lists the dead doors, the urgent first, each with its proposal', function (): void {
+it('lists the dead doors, the urgent first, each with its proposal, and folds away those only bots tried', function (): void {
     redirectsScreenSite();
     $screen = redirectsScreen();
 
     expect($screen)
         ->toContain('Bezoekers die een dichte deur vonden')
-        ->toContain('2 adressen zonder redirect')
+        ->toContain('1 adres zonder redirect')
         ->toContain('<span class="sr-only">Dringend: </span>/contact.html')
         ->toContain('14 keer in 30 dagen · 9 via Google')
         ->toContain('<span class="deurrij-doel">/contact</span>')
+        ->toContain('<details class="deurenbots">')
+        ->toContain('<summary class="tekstlink klein">1 adres waar alleen bots kwamen</summary>')
+        ->toContain('Geen mens en geen Google kwam hier. Ze tellen niet mee; doorsturen of negeren kan wel.')
+        ->toContain('<span class="sr-only">Alleen bots: </span>/wp-admin')
         ->toContain('31 keer in 30 dagen · alleen bots')
         ->toContain('<span class="deurrij-doel">negeren</span>')
-        ->and(strpos($screen, '/contact.html'))->toBeLessThan(strpos($screen, '/wp-admin'));
+        ->and(strpos($screen, '/contact.html'))->toBeLessThan(strpos($screen, '<details class="deurenbots">'))
+        ->and(strpos($screen, '<details class="deurenbots">'))->toBeLessThan(strpos($screen, '/wp-admin'));
 });
 
 it('opens the first dead door with where its visitors came from, the proposal and the pages whose links follow', function (): void {
@@ -141,6 +146,7 @@ it('opens the dead door asked for, and says why a bot address has no destination
     $site = redirectsScreenSite();
 
     expect(redirectsScreen('?door='.$site['bots']->id))
+        ->toContain('<details class="deurenbots" open>')
         ->toContain('class="redirectpaneel-pad">/wp-admin</h2>')
         ->toContain('name="to" value=""')
         ->toContain('Bots zoeken dit adres, bijvoorbeeld om WordPress te vinden. Negeren ligt voor de hand.');
@@ -176,7 +182,7 @@ it('offers the filters with their counts and shows only the chains or the redire
     redirectsScreenSite();
 
     expect(redirectsScreen())
-        ->toContain('name="filter" value="doors" aria-pressed="true"><span class="filter-bol alarm" aria-hidden="true"></span>2 adressen zonder redirect</button>')
+        ->toContain('name="filter" value="doors" aria-pressed="true"><span class="filter-bol alarm" aria-hidden="true"></span>1 adres zonder redirect</button>')
         ->toContain('>1 ketting</button>')
         ->toContain('>1 werkt niet</button>')
         ->toContain('>5 redirects</button>');
@@ -197,6 +203,7 @@ it('opens the first redirect when only the redirects show, and never says there 
     expect(redirectsScreen('?filter=redirects'))
         ->not->toContain('Bezoekers die een dichte deur vonden')
         ->not->toContain('Geen dichte deuren in de afgelopen 30 dagen')
+        ->not->toContain('deurenbots')
         ->toContain('Twee sprongen waar één genoeg is');
 });
 
@@ -360,4 +367,26 @@ it('reads the screen in the same number of queries, however many dead doors and 
     $this->actingAs($editor, 'made-cms')->get('made-cms/redirects')->assertOk();
 
     expect($count)->toBe($few);
+});
+
+it('says there are no dead doors when only bots tried an address, and opens none of theirs by itself', function (): void {
+    NotFoundPath::factory()->at('/oude-feed')->create();
+    AddressHit::factory()->at('/oude-feed')->outcome(HitOutcome::NotFound)->daysAgo(1)->from(VisitSource::Bot)->hits(31)->create();
+    NotFoundPath::factory()->at('/random-xyz.php')->create();
+    AddressHit::factory()->at('/random-xyz.php')->outcome(HitOutcome::NotFound)->daysAgo(1)->from(VisitSource::Bot)->hits(2)->create();
+    $screen = redirectsScreen();
+
+    expect($screen)
+        ->toContain('name="filter" value="doors" aria-pressed="true"><span class="filter-bol goed" aria-hidden="true"></span>Geen dichte deuren</button>')
+        ->toContain('Geen dichte deuren in de afgelopen 30 dagen')
+        ->toContain('<summary class="tekstlink klein">2 adressen waar alleen bots kwamen</summary>')
+        ->not->toContain('class="redirectpaneel-pad">/oude-feed</h2>')
+        ->and(strpos($screen, 'Geen dichte deuren in de afgelopen 30 dagen'))->toBeLessThan(strpos($screen, '<details class="deurenbots">'));
+
+    config(['made-cms-package.launcher.locale' => 'en']);
+
+    expect(redirectsScreen())
+        ->toContain('<summary class="tekstlink klein">2 addresses only bots tried</summary>')
+        ->toContain('No person and no Google came here. They do not count; you can still forward or ignore them.')
+        ->toContain('<span class="sr-only">Bots only: </span>/oude-feed');
 });

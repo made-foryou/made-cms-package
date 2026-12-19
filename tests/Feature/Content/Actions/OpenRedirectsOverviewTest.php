@@ -104,14 +104,32 @@ function redirectRowAt(string $path, ?RedirectsOverview $overview = null): Redir
     throw new LogicException("No redirect at [{$path}].");
 }
 
-it('lists the dead doors of the last 30 days, the urgent and the most visited first, each with a proposal', function (): void {
-    $doors = openRedirects()->doors;
+it('lists the dead doors of the last 30 days, the urgent and the most visited first, each with a proposal, and those only bots tried apart', function (): void {
+    $overview = openRedirects();
+    $rows = static fn (array $doors): array => array_map(static fn (NotFoundDoor $door): array => [$door->path->value, $door->severity, $door->hits(), $door->people(), $door->suggestion?->reason], $doors);
 
-    expect(array_map(static fn (NotFoundDoor $door): array => [$door->path->value, $door->severity, $door->hits(), $door->people(), $door->suggestion?->reason], $doors))->toBe([
+    expect($rows($overview->doors))->toBe([
         ['/contact.html', AttentionSeverity::High, 5, 5, RedirectSuggestionReason::SameName],
         ['/teams/merwestad-3', AttentionSeverity::Medium, 6, 6, RedirectSuggestionReason::Above],
-        ['/wp-admin', AttentionSeverity::Low, 31, 0, RedirectSuggestionReason::BotPath],
-    ])->and($doors[0]->suggestion?->page?->path?->value)->toBe('/contact');
+    ])->and($overview->doors[0]->suggestion?->page?->path?->value)->toBe('/contact')
+        ->and($rows($overview->botDoors))->toBe([
+            ['/wp-admin', AttentionSeverity::Low, 31, 0, RedirectSuggestionReason::BotPath],
+        ]);
+});
+
+it('never opens a dead door only bots tried by itself, only when it is asked for', function (): void {
+    NotFoundPath::query()->whereIn('path', ['/contact.html', '/teams/merwestad-3'])->delete();
+    $wordpress = NotFoundPath::query()->where('path', '/wp-admin')->sole();
+
+    expect(openRedirects()->door)->toBeNull()
+        ->and(openRedirects()->doorCount)->toBe(0)
+        ->and(openRedirects()->botDoors)->toHaveCount(1)
+        ->and(openRedirects(door: $wordpress->id)->door?->door->path->value)->toBe('/wp-admin');
+});
+
+it('shows no dead doors only bots tried when the filter shows only redirects', function (): void {
+    expect(openRedirects(RedirectFilter::Redirects)->botDoors)->toBe([])
+        ->and(openRedirects(RedirectFilter::Chains)->botDoors)->toBe([]);
 });
 
 it('proposes the article an address moved to for a dead door below the former address of its overview', function (): void {
@@ -168,10 +186,10 @@ it('says where a redirect points and where it ends, how it came about and how mu
         ->and(redirectRowAt('/poster')->idle)->toBeTrue();
 });
 
-it('counts the dead doors, the chains, the redirects that do not work and all redirects', function (): void {
+it('counts the dead doors but those only bots tried, the chains, the redirects that do not work and all redirects', function (): void {
     $overview = openRedirects();
 
-    expect([$overview->doorCount, $overview->chainCount, $overview->brokenCount, $overview->redirectCount])->toBe([3, 1, 5, 10])
+    expect([$overview->doorCount, $overview->chainCount, $overview->brokenCount, $overview->redirectCount])->toBe([2, 1, 5, 10])
         ->and($overview->filter)->toBe(RedirectFilter::Doors)
         ->and(array_map(static fn (RedirectRow $row): string => $row->from->value, $overview->redirects))
         ->toBe(['/heen', '/inschrijven', '/jeugd-oud', '/lid-worden-oud-pagina', '/naar-weg', '/over', '/poster', '/terug', '/trainingen', '/zomeractie']);

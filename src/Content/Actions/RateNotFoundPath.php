@@ -13,7 +13,8 @@ use Made\CmsPackage\Content\Enums\VisitSource;
 /**
  * The one rule for how much a dead door weighs, the colour of its mark in the lists: high once Google knows the
  * address (a person came from Google, or Googlebot fetched it) or HIGH_FROM people tried it in WINDOW_DAYS days;
- * medium for any other address people try; low when only bots come, or when bots look for it (CheckBotPath).
+ * medium for any other address people try; low when no person came, only bots: the screen Redirects folds those away
+ * and nothing counts them.
  */
 final class RateNotFoundPath
 {
@@ -40,10 +41,6 @@ final class RateNotFoundPath
 
     public function handle(NotFoundTally $tally): AttentionSeverity
     {
-        if (CheckBotPath::run($tally->path)) {
-            return AttentionSeverity::Low;
-        }
-
         $hits = static fn (VisitSource $source): int => $tally->hitsPerSource[$source->value] ?? 0;
         $people = array_sum(array_map($hits, VisitSource::people()));
 

@@ -7,6 +7,9 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Enums\HitOutcome;
+use Made\CmsPackage\Content\Enums\VisitSource;
+use Made\CmsPackage\Content\Models\AddressHit;
 use Made\CmsPackage\Content\Models\Media;
 use Made\CmsPackage\Content\Models\NotFoundPath;
 use Made\CmsPackage\Content\Models\Page;
@@ -359,9 +362,11 @@ it('points at Alt-teksten once every page is in order, for whoever opens it and 
 
 it('points at Redirects once every page is in order, for whoever opens it and while visitors find dead doors', function (): void {
     Page::factory()->published()->at('/')->withMeta(null, 'Welkom bij de club.')->create(['title' => 'Home']);
-    NotFoundPath::factory()->at('/contact.html')->create();
-    NotFoundPath::factory()->at('/lid-worden-oud')->create();
-    NotFoundPath::factory()->at('/wp-admin')->ignoredAt(now()->toImmutable())->create();
+    foreach (['/contact.html' => VisitSource::Google, '/lid-worden-oud' => VisitSource::Direct, '/oude-feed' => VisitSource::Bot] as $path => $source) {
+        NotFoundPath::factory()->at($path)->create();
+        AddressHit::factory()->at($path)->outcome(HitOutcome::NotFound)->daysAgo(1)->from($source)->create();
+    }
+    NotFoundPath::factory()->at('/oude-agenda')->ignoredAt(now()->toImmutable())->create();
 
     expect(metaScreen())
         ->toContain('<li class="punt"><a class="tekstlink" href="/made-cms/redirects">Redirects</a> <span class="punt-meta">2 adressen waar bezoekers een dichte deur vonden</span></li>')

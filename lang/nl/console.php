@@ -18,6 +18,7 @@ return [
         'versions' => '{0} Geen oudere versies opgeruimd.|{1} 1 oudere versie opgeruimd.|[2,*] :count oudere versies opgeruimd.',
         'address_hits' => '{0} Geen oude tellingen van adressen opgeruimd.|{1} 1 oude telling van een adres opgeruimd.|[2,*] :count oude tellingen van adressen opgeruimd.',
         'not_found_paths' => '{0} Geen dichte deuren opgeruimd.|{1} 1 dichte deur opgeruimd die niemand meer probeerde.|[2,*] :count dichte deuren opgeruimd die niemand meer probeerde.',
+        'bot_paths' => '{0} Geen dichte deuren opgeruimd op adressen waar bots zoeken.|{1} 1 dichte deur opgeruimd op een adres waar bots zoeken, met de tellingen.|[2,*] :count dichte deuren opgeruimd op adressen waar bots zoeken, met hun tellingen.',
     ],
     'version' => [
         'running' => 'Made CMS :version draait hier sinds :moment.',

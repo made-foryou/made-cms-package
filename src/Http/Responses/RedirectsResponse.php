@@ -59,6 +59,7 @@ final class RedirectsResponse
             'noRedirects' => $overview->redirectCount === 0,
             'showDoors' => $overview->filter === RedirectFilter::Doors,
             'doors' => array_map(static fn (NotFoundDoor $door): array => self::door($door, $overview), $overview->doors),
+            'botDoors' => self::botDoors($overview),
             'ignored' => array_map(self::ignored(...), $overview->ignored),
             'redirects' => array_map(static fn (RedirectRow $row): array => self::row($row, $overview), $overview->redirects),
             'panel' => self::panel($overview, $editing, $names),
@@ -110,6 +111,26 @@ final class RedirectsResponse
             'suggestion' => self::suggestionLabel($door->suggestion),
             'url' => RedirectLinks::screen($overview->filter, door: $door->id, panel: true),
             'open' => $overview->door?->door->id === $door->id,
+        ];
+    }
+
+    /**
+     * The dead doors only bots tried, folded away below the list: open only when one of them is open in the panel.
+     *
+     * @return array{label: string, open: bool, rows: list<array<string, mixed>>}|null
+     */
+    private static function botDoors(RedirectsOverview $overview): ?array
+    {
+        if ($overview->botDoors === []) {
+            return null;
+        }
+
+        $rows = array_map(static fn (NotFoundDoor $door): array => self::door($door, $overview), $overview->botDoors);
+
+        return [
+            'label' => self::choice('doors.bots_block', count($rows)),
+            'open' => array_filter($rows, static fn (array $row): bool => $row['open'] === true) !== [],
+            'rows' => $rows,
         ];
     }
 

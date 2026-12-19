@@ -8,6 +8,7 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use InvalidArgumentException;
+use Made\CmsPackage\Tests\Fixtures\ParallelWorker;
 
 /**
  * The database the tests run on: SQLite in memory, or a database of their own on the MySQL or PostgreSQL server that
@@ -58,9 +59,9 @@ final class TestDatabase
      */
     public static function name(): string
     {
-        $token = getenv('TEST_TOKEN');
+        $token = ParallelWorker::token();
 
-        return is_string($token) && $token !== '' ? self::NAME.'_'.$token : self::NAME;
+        return $token !== null ? self::NAME.'_'.$token : self::NAME;
     }
 
     /**

@@ -231,7 +231,9 @@ return [
     | bots adds parts of a user agent (whatever their capitals) to the bots
     | the package knows, such as curl and bingbot. bot_paths adds addresses
     | bots look for, an address under one included, to those the package
-    | knows, such as /wp-admin: such a dead door weighs little.
+    | knows anywhere in an address, such as wp-admin and .env. The CMS notes
+    | no dead door there, and made-cms:prune removes the ones it noted
+    | before, also the ignored ones.
     |
     */
 

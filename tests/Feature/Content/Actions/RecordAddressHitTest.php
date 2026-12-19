@@ -124,14 +124,14 @@ it('counts the files and redirects for people too', function (HitOutcome $outcom
 })->with([HitOutcome::Served, HitOutcome::Redirected]);
 
 it('notes when an address without a page was first and last seen', function (): void {
-    RecordAddressHit::run(visitOf('/wp-admin', userAgent: 'curl/8.7.1'));
+    RecordAddressHit::run(visitOf('/oude-agenda', userAgent: 'curl/8.7.1'));
 
     $this->travelTo(CarbonImmutable::parse('2026-11-30 08:15:00'));
-    RecordAddressHit::run(visitOf('/wp-admin', userAgent: 'curl/8.7.1'));
+    RecordAddressHit::run(visitOf('/oude-agenda', userAgent: 'curl/8.7.1'));
 
     $path = NotFoundPath::query()->sole();
 
-    expect($path->path)->toBe('/wp-admin')
+    expect($path->path)->toBe('/oude-agenda')
         ->and($path->first_seen_at->toDateTimeString())->toBe('2026-11-28 10:00:00')
         ->and($path->last_seen_at->toDateTimeString())->toBe('2026-11-30 08:15:00')
         ->and($path->ignored_at)->toBeNull();
@@ -145,10 +145,51 @@ it('notes no address for a file or a page', function (): void {
 });
 
 it('keeps counting an address that is ignored', function (): void {
-    NotFoundPath::factory()->at('/wp-admin')->ignoredAt(CarbonImmutable::parse('2026-10-02 10:00:00'))->create();
+    NotFoundPath::factory()->at('/oude-agenda')->ignoredAt(CarbonImmutable::parse('2026-10-02 10:00:00'))->create();
 
-    expect(RecordAddressHit::run(visitOf('/wp-admin', userAgent: 'curl/8.7.1')))->toBeTrue()
+    expect(RecordAddressHit::run(visitOf('/oude-agenda', userAgent: 'curl/8.7.1')))->toBeTrue()
         ->and(NotFoundPath::query()->sole()->ignored_at?->toDateString())->toBe('2026-10-02');
+});
+
+it('notes no dead door and counts nothing at an address bots look for, wherever it stands in the address', function (string $path): void {
+    expect(RecordAddressHit::run(visitOf($path, userAgent: 'curl/8.7.1')))->toBeFalse()
+        ->and(RecordAddressHit::run(visitOf($path)))->toBeFalse()
+        ->and(NotFoundPath::query()->exists())->toBeFalse()
+        ->and(storedHits())->toBe([]);
+})->with([
+    'at the start' => '/wp-admin',
+    'deeper in the address' => '/blog/wp-login.php',
+    'the secrets of a server' => '/api/.env',
+]);
+
+it('leaves a dead door it noted before at an address bots look for as it was, for prune to remove', function (): void {
+    NotFoundPath::factory()->at('/wp-admin')->seen(CarbonImmutable::parse('2026-11-20 10:00:00'))->create();
+
+    expect(RecordAddressHit::run(visitOf('/wp-admin')))->toBeFalse()
+        ->and(NotFoundPath::query()->sole()->last_seen_at->toDateString())->toBe('2026-11-20')
+        ->and(storedHits())->toBe([]);
+});
+
+it('keeps the new addresses of a day for the addresses bots do not look for', function (): void {
+    config(['made-cms-package.address_hits.new_paths_per_day' => 1]);
+
+    RecordAddressHit::run(visitOf('/wp-login.php', userAgent: 'curl/8.7.1'));
+    RecordAddressHit::run(visitOf('/oud/.git/config', userAgent: 'curl/8.7.1'));
+
+    expect(RecordAddressHit::run(visitOf('/lid-worden-oud')))->toBeTrue()
+        ->and(NotFoundPath::query()->pluck('path')->all())->toBe(['/lid-worden-oud']);
+});
+
+it('keeps counting a redirect or a page at an address bots look for, and a photo of a former WordPress site', function (): void {
+    expect(RecordAddressHit::run(visitOf('/wp-admin', HitOutcome::Redirected)))->toBeTrue()
+        ->and(RecordAddressHit::run(visitOf('/administrator', HitOutcome::Page, googlebot())))->toBeTrue()
+        ->and(RecordAddressHit::run(visitOf('/wp-content/uploads/2024/05/foto.jpg')))->toBeTrue()
+        ->and(collect(storedHits())->map(static fn (array $hit): string => $hit['outcome'].' '.$hit['path'])->all())->toBe([
+            'redirected /wp-admin',
+            'page /administrator',
+            'not_found /wp-content/uploads/2024/05/foto.jpg',
+        ])
+        ->and(NotFoundPath::query()->pluck('path')->all())->toBe(['/wp-content/uploads/2024/05/foto.jpg']);
 });
 
 it('takes no more new addresses in a day than config allows, but keeps counting the ones it knows', function (): void {

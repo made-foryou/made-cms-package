@@ -13397,6 +13397,11 @@ a.linkplek-naam:focus-visible::after {
     display: contents;
 }
 
+/* The heading of a step the script shows takes the focus only so a screen reader reads it, as in the launcher. */
+.passkeydialoog h2:focus {
+    outline: none;
+}
+
 .accountmelding {
     margin-bottom: 14px;
 }

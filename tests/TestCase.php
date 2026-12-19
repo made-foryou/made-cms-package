@@ -10,6 +10,7 @@ use Lorisleiva\Actions\ActionServiceProvider;
 use Made\CmsPackage\CmsPackageServiceProvider;
 use Made\CmsPackage\Support\HostAddresses;
 use Made\CmsPackage\Tests\Fixtures\Database\TestDatabase;
+use Made\CmsPackage\Tests\Fixtures\ParallelWorker;
 use Orchestra\Testbench\TestCase as Orchestra;
 
 abstract class TestCase extends Orchestra
@@ -57,6 +58,16 @@ abstract class TestCase extends Orchestra
     {
         if (self::$databasePath !== null) {
             $app->useDatabasePath(self::$databasePath);
+        }
+
+        // Every parallel worker compiles the views in a folder of its own: on Windows a worker cannot replace a compiled
+        // view another worker has open (rename: Access is denied).
+        $token = ParallelWorker::token();
+
+        if ($token !== null) {
+            $compiled = $app->storagePath('framework/views/worker-'.$token);
+            $app['files']->ensureDirectoryExists($compiled);
+            $app['config']->set('view.compiled', $compiled);
         }
 
         $app['config']->set('database.default', 'testing');

@@ -1228,18 +1228,20 @@ CreateRedirect::run(new NewRedirect(
 
 The screen Redirects at `/made-cms/redirects` (the admin, the SEO specialist and the webmaster) starts at the addresses visitors still try:
 
-- **Dead doors.** Every address where visitors found no page in the last 30 days (see [Address hits](#address-hits)), the urgent first (Google knows it, or ten people tried it), with how often and from where, and a proposed destination. "Doorsturen" makes a redirect at once; when it goes to a published page, the links on the site that point exactly at the dead address (live and draft) and the redirects to it go along to that page. "Negeren" moves an address to the ignored ones, which "Terughalen" brings back with the visits it got meanwhile.
+- **Dead doors.** Every address where visitors found no page in the last 30 days (see [Address hits](#address-hits)), the urgent first (Google knows it, or ten people tried it), with how often and from where, and a proposed destination. The addresses only bots tried (no person, no Google, no Googlebot) are folded away below the list, "12 adressen waar alleen bots kwamen": they count neither on the filter nor in "Wat je nu kunt doen" on the Meta-overzicht, and the panel never opens one by itself, but they open, forward and ignore as any other. "Doorsturen" makes a redirect at once; when it goes to a published page, the links on the site that point exactly at the dead address (live and draft) and the redirects to it go along to that page. "Negeren" moves an address to the ignored ones, which "Terughalen" brings back with the visits it got meanwhile.
 - **The proposal** comes from sources, the first with a destination a visitor opens: the history of the address (a page that moved away from an address above it, a page in the bin that had it, an address of the former site), an address bots look for ("negeren"), a published page with the same name (`/contact.html` → `/contact`) or one like it with the same numbers, the published page above it, the home page. A source of its own, such as an AI, can join later (`Content\Suggestions\RedirectTargetSource`, listed in `RedirectTargetSources`).
 - **Existing redirects.** Every redirect with its use in 30 days, how it came about (after moving a page, after removing one, the former site) and how it stands (`RedirectStanding`): a chain ("Herstellen" points it straight at the end), a loop, past its last day ("Verleng met een maand", "Maak permanent"), or to a draft, a page in the bin or one that is gone. A redirect is made by hand, changed and removed in its panel; the filters show only the chains or the redirects that do not work.
 
 ```php
 use Made\CmsPackage\Content\Actions\ForwardNotFoundPath;
+use Made\CmsPackage\Content\Actions\ListNotFoundDoors;
 use Made\CmsPackage\Content\Actions\OpenRedirectsOverview;
 use Made\CmsPackage\Content\Data\ForwardChoice;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Data\RedirectSearch;
 
 OpenRedirectsOverview::run(new RedirectSearch());   // the dead doors, the redirects with their standing, the counts and the panel
+ListNotFoundDoors::run();                           // the rated dead doors only: ->doors, and ->botDoors only bots tried
 ForwardNotFoundPath::run($door, new ForwardChoice(LinkTarget::from(['url' => '/contact'])), $editorId);
 ```
 
@@ -1251,9 +1253,10 @@ The CMS counts the visits of the addresses `Route::madeCms()` answers, so the SE
 
 - Counting happens after the answer is sent (Laravel's `defer()`, also after a 404), so a visitor never waits for it, and a count that fails is reported but never breaks the page.
 - An editor in the edit mode or the preview is never counted. A bot that tries addresses adds at most `address_hits.new_paths_per_day` (100) new dead doors a day; after that only the ones the CMS knows are counted.
+- At an address bots look for, software the site does not run, the CMS notes no dead door and counts no 404, so it takes no place of those new dead doors either. That is a part of WordPress, a file or folder that starts with a dot and a few tools, anywhere in the address (`/wp-admin`, `/blog/wp-login.php`, `/api/.env`, `/xmlrpc.php`, `/phpmyadmin`, `/cgi-bin`), and `/administrator` at the start; not the uploads of a former WordPress site (`/wp-content/uploads/…`), which other sites may still link to, nor `/.well-known/…`. A redirect or a page at such an address is counted as any other.
 - Googlebot is who calls itself so in its user agent: the counts are an indication, not proof.
-- `made-cms:prune` removes the counts older than `address_hits.keep_days` (90, at least 30) and the dead doors no one tried since; an ignored address stays.
-- Add bots and addresses bots look for to the ones the package knows:
+- `made-cms:prune` removes the counts older than `address_hits.keep_days` (90, at least 30) and the dead doors no one tried since; an ignored address stays. It removes the dead doors at an address bots look for as well, ignored or not, with their counts of a 404: those the CMS noted before it knew them, and those at an address added to `bot_paths` later.
+- Add bots and addresses bots look for to the ones the package knows (an address of `bot_paths` counts at the start: the address itself or one under it):
 
 ```php
 // config/made-cms-package.php

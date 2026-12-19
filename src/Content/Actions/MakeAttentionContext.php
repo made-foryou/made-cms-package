@@ -15,17 +15,19 @@ final class MakeAttentionContext
 
     /**
      * What the sources may know about the other pages, from pages already read with their addresses: it reads nothing
-     * itself. Two pages share a title when Google shows both and their titles in Google (their own or the one they get
-     * without) are the same on one line, whatever the capitals.
+     * itself. Every page is measured once (MeasurePageMeta) and the sources read that measure. Two pages share a title
+     * when Google shows both and their titles in Google (their own or the one they get without) are the same on one
+     * line, whatever the capitals.
      *
      * @param  iterable<Page>  $pages
      */
     public function handle(iterable $pages): AttentionContext
     {
         $byTitle = [];
+        $measures = [];
 
         foreach ($pages as $page) {
-            $measure = MeasurePageMeta::run($page);
+            $measure = $measures[$page->id] = MeasurePageMeta::run($page);
 
             if ($measure->shown()) {
                 $byTitle[Str::lower(Str::squish($measure->googleTitle))][] = $page;
@@ -49,6 +51,6 @@ final class MakeAttentionContext
             }
         }
 
-        return new AttentionContext($shared);
+        return new AttentionContext($shared, $measures);
     }
 }

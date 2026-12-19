@@ -111,3 +111,18 @@ it('reads the other pages google shows once, however many there are', function (
 
     expect(DB::getQueryLog())->toHaveCount(2);
 })->with([3, 30]);
+
+it('measures an article on its own screen by the article itself, not by the other pages it reads', function (): void {
+    useStripTypes();
+    $overview = newsOverview();
+    $summary = Page::factory()->article($overview)->published()->at('/nieuws/open-dag')
+        ->create(['title' => 'Open dag', 'summary' => 'Kom kijken op de open dag.']);
+    $text = Page::factory()->article($overview)->published()->at('/nieuws/verslag')
+        ->withStrips([storedStrip('hero', ['intro' => 'De open dag was een groot succes.'])])
+        ->create(['title' => 'Verslag', 'summary' => null]);
+    $nothing = Page::factory()->article($overview)->published()->at('/nieuws/leeg')->create(['title' => 'Leeg', 'summary' => null]);
+
+    expect(attentionReasons($summary))->toBe([AttentionReason::ArticlePhotoMissing])
+        ->and(attentionReasons($text))->toBe([AttentionReason::ArticlePhotoMissing, AttentionReason::ArticleSummaryMissing])
+        ->and(attentionReasons($nothing))->toBe([AttentionReason::MetaDescriptionMissing, AttentionReason::ArticlePhotoMissing]);
+});

@@ -28,14 +28,18 @@ use Made\CmsPackage\Access\Actions\RememberDevice;
 use Made\CmsPackage\Access\Enums\LoginMethod;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\CombinePageScans;
+use Made\CmsPackage\Content\Actions\MakeAttentionContext;
+use Made\CmsPackage\Content\Actions\MeasureMeta;
 use Made\CmsPackage\Content\Actions\RecognisePage;
 use Made\CmsPackage\Content\Actions\ResolveLink;
 use Made\CmsPackage\Content\Actions\ResolveLinks;
 use Made\CmsPackage\Content\Actions\SyncLinkUsage;
 use Made\CmsPackage\Content\Collections\Collection;
 use Made\CmsPackage\Content\Collections\Collections;
+use Made\CmsPackage\Content\Data\AttentionContext;
 use Made\CmsPackage\Content\Data\GeneratedStripTypes;
 use Made\CmsPackage\Content\Data\LinkTarget;
+use Made\CmsPackage\Content\Data\PageMetaMeasure;
 use Made\CmsPackage\Content\Data\PageNode;
 use Made\CmsPackage\Content\Data\PagePath;
 use Made\CmsPackage\Content\Data\RecognisedField;
@@ -46,6 +50,8 @@ use Made\CmsPackage\Content\Data\ScanResult;
 use Made\CmsPackage\Content\Data\ScanType;
 use Made\CmsPackage\Content\Enums\LinkCheckStatus;
 use Made\CmsPackage\Content\Enums\LinkProblem;
+use Made\CmsPackage\Content\Enums\MetaField;
+use Made\CmsPackage\Content\Enums\NotShownInGoogle;
 use Made\CmsPackage\Content\Enums\PageStatus;
 use Made\CmsPackage\Content\Enums\ScanDoubt;
 use Made\CmsPackage\Content\Models\Link;
@@ -1347,4 +1353,20 @@ function utf7Svg(string $name = 'logo.svg'): string
 function mediaFixture(string $fixture, ?string $name = null): string
 {
     return uploadable($name ?? $fixture, (string) file_get_contents(__DIR__."/Fixtures/Media/{$fixture}"));
+}
+
+/**
+ * The attention context of these pages alone, read again with their addresses as a list of pages reads them.
+ */
+function attentionContextOf(Page ...$pages): AttentionContext
+{
+    return MakeAttentionContext::run(Page::query()->with('route')->whereKey(array_map(static fn (Page $page): int => $page->id, $pages))->get());
+}
+
+/**
+ * A measure in Google made by hand, for a source that must read it from the context and not measure the page itself.
+ */
+function measureInGoogle(string $title, ?string $description, ?NotShownInGoogle $notShown = null): PageMetaMeasure
+{
+    return new PageMetaMeasure($title, MeasureMeta::run(MetaField::Title, $title), MeasureMeta::run(MetaField::Description, $description), $notShown);
 }

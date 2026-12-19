@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Content\Attention;
 
-use Made\CmsPackage\Content\Actions\MeasurePageMeta;
 use Made\CmsPackage\Content\Data\AttentionContext;
 use Made\CmsPackage\Content\Data\AttentionItem;
 use Made\CmsPackage\Content\Enums\AttentionReason;
@@ -23,9 +22,9 @@ final readonly class ArticleSummarySource implements AttentionSource
             return [];
         }
 
-        $measure = MeasurePageMeta::run($page);
+        $measure = $context->measureOf($page->id);
 
-        if ($measure->shown() && $measure->description->missing) {
+        if ($measure !== null && $measure->shown() && $measure->description->missing) {
             return [];
         }
 

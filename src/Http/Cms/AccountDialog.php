@@ -11,17 +11,21 @@ use Illuminate\Support\ViewErrorBag;
 use Made\CmsPackage\Access\Actions\CheckConfirmation;
 use Made\CmsPackage\Access\Actions\CheckPassword;
 use Made\CmsPackage\Access\Actions\FindPendingEmailChange;
+use Made\CmsPackage\Access\Actions\StartPasskeyRegistration;
 use Made\CmsPackage\Access\Actions\StartTwoFactorSetup;
 use Made\CmsPackage\Access\Data\AccountOverview;
 use Made\CmsPackage\Access\Data\ConfirmationCheck;
 use Made\CmsPackage\Access\Data\EmailChangeLookup;
+use Made\CmsPackage\Access\Data\PasskeyOverview;
 use Made\CmsPackage\Access\Data\TwoFactorSetupRequest;
 use Made\CmsPackage\Access\Enums\PasswordRequirement;
 use Made\CmsPackage\Access\Exceptions\TwoFactorSetupNotAllowed;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
 use Made\CmsPackage\Http\Launcher\Endpoints;
 use Made\CmsPackage\Http\Responses\AccountRedirect;
 use Made\CmsPackage\Http\Session\EditorSession;
+use Made\CmsPackage\Support\Passkeys;
 use Made\CmsPackage\Support\QrCode;
 use Made\CmsPackage\Support\Site;
 
@@ -50,10 +54,16 @@ final class AccountDialog
 
     public const string EMAIL_DONE = 'e-mailadres-klaar';
 
+    public const string PASSKEY = 'passkey';
+
+    public const string PASSKEY_NAME = 'passkey-naam';
+
+    public const string REMOVE_PASSKEY = 'passkey-verwijderen';
+
     /**
      * The windows that ask to confirm first.
      */
-    private const array SENSITIVE = [self::PASSWORD, self::REMOVE_PASSWORD, self::TWO_FACTOR, self::EMAIL];
+    private const array SENSITIVE = [self::PASSWORD, self::REMOVE_PASSWORD, self::TWO_FACTOR, self::EMAIL, self::PASSKEY, self::REMOVE_PASSKEY];
 
     /**
      * The window a confirmation leads on to, as an address or a form names it; null for anything else.
@@ -61,6 +71,21 @@ final class AccountDialog
     public static function after(mixed $window): ?string
     {
         return is_string($window) && in_array($window, self::SENSITIVE, true) ? $window : null;
+    }
+
+    /**
+     * What a window is about, carried from its route through confirming to the window itself: the passkey to remove.
+     * Anything else, or an id that is no number, carries nothing.
+     *
+     * @return array<string, string>
+     */
+    public static function subject(Request $request, ?string $window): array
+    {
+        $passkey = $request->route('passkey') ?? $request->input('passkey');
+
+        return $window === self::REMOVE_PASSKEY && is_string($passkey) && preg_match('/^[1-9]\d{0,17}$/', $passkey) === 1
+            ? ['passkey' => $passkey]
+            : [];
     }
 
     /**
@@ -100,6 +125,11 @@ final class AccountDialog
             return self::emailDone($request);
         }
 
+        // A name changes no login, so its window asks no confirmation.
+        if ($asked === self::PASSKEY_NAME) {
+            return self::passkeyName($request, $account);
+        }
+
         if ($asked === self::EMAIL_CODE) {
             $waiting = FindPendingEmailChange::run(new EmailChangeLookup($editor->id, EditorSession::of($request)->binding()));
 
@@ -123,6 +153,15 @@ final class AccountDialog
             $for = null;
         }
 
+        // A site no browser makes a passkey for, or an editor with as many as one may have, has no button to add one.
+        if ($for === self::PASSKEY && (! $account->passkeysSupported || count($account->passkeys) >= StartPasskeyRegistration::MAX_PASSKEYS)) {
+            $for = null;
+        }
+
+        if ($for === self::REMOVE_PASSKEY && self::passkeyOf($account, self::subject($request, $for)['passkey'] ?? null) === null) {
+            $for = null;
+        }
+
         if ($asked !== self::CONFIRM && $for === null) {
             return null;
         }
@@ -141,6 +180,8 @@ final class AccountDialog
             self::REMOVE_PASSWORD => self::removePassword($account, $locale),
             self::TWO_FACTOR => $account->twoFactorSince === null ? self::twoFactorSetup($request, $editor) : self::twoFactor($account, $locale),
             self::EMAIL => self::email(FindPendingEmailChange::run(new EmailChangeLookup($editor->id, EditorSession::of($request)->binding()))),
+            self::PASSKEY => self::passkey(),
+            self::REMOVE_PASSKEY => self::removePasskey($request, $account, $locale),
             default => null,
         };
     }
@@ -168,6 +209,8 @@ final class AccountDialog
             self::REMOVE_PASSWORD => 'why.password_remove',
             self::TWO_FACTOR => $twoFactor ? 'why.two_factor_manage' : 'why.two_factor_enable',
             self::EMAIL => 'why.email',
+            self::PASSKEY => 'why.passkey_add',
+            self::REMOVE_PASSKEY => 'why.passkey_remove',
             default => 'why.none',
         }, ['minutes' => $minutes]);
 
@@ -181,6 +224,7 @@ final class AccountDialog
             'kind' => 'confirm',
             'step' => $step,
             'for' => $for ?? '',
+            'subject' => self::subject($request, $for),
             'twoFactor' => $twoFactor,
             'email' => $account->email,
             'intro' => trim($why.' '.$how),
@@ -400,6 +444,72 @@ final class AccountDialog
             'previous' => $changed['previous'],
             'closeUrl' => AccountRedirect::email(absolute: false),
         ];
+    }
+
+    /**
+     * Adding a passkey (design 9.2): what it is, and the button that hands the browser the options. The script shows
+     * waiting for the device (9.3) and what went wrong (9.7 to 9.9) from the templates of the window.
+     *
+     * @return array<string, mixed>
+     */
+    private static function passkey(): array
+    {
+        return [
+            'kind' => 'passkey',
+            'script' => LauncherAssetController::url('passkey.js'),
+            'site' => Passkeys::relyingPartyId(),
+            'max' => StartPasskeyRegistration::MAX_PASSKEYS,
+            'config' => [
+                'options' => Endpoints::url('made-cms-package.account.passkeys.options'),
+                'add' => Endpoints::url('made-cms-package.account.passkeys'),
+            ],
+            'closeUrl' => AccountRedirect::login(absolute: false),
+        ];
+    }
+
+    /**
+     * The name of a passkey (design 9.4): right after adding it, with the name after the browser filled in, or later.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function passkeyName(Request $request, AccountOverview $account): ?array
+    {
+        $id = $request->query('passkey');
+        $passkey = self::passkeyOf($account, is_string($id) ? $id : null);
+
+        return $passkey === null ? null : [
+            'kind' => 'passkey-name',
+            'new' => EditorSession::of($request)->isNewPasskey($passkey->id),
+            'name' => $passkey->name,
+            'url' => Endpoints::url('made-cms-package.account.passkeys.rename', ['passkey' => (string) $passkey->id]),
+            'closeUrl' => AccountRedirect::login(absolute: false),
+        ];
+    }
+
+    /**
+     * Removing a passkey (design 9.10), once the editor confirmed it is them; keeping it has the focus.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function removePasskey(Request $request, AccountOverview $account, string $locale): ?array
+    {
+        $passkey = self::passkeyOf($account, self::subject($request, self::REMOVE_PASSKEY)['passkey'] ?? null);
+        $others = count($account->passkeys) - 1;
+
+        return $passkey === null ? null : [
+            'kind' => 'remove-passkey',
+            'name' => $passkey->name,
+            'intro' => (string) __('made-cms-package::account.page.passkey.remove.intro', [], $locale).' '.($others > 0
+                ? trans_choice('made-cms-package::account.page.passkey.remove.others', $others, [], $locale)
+                : (string) __('made-cms-package::account.page.passkey.remove.alone', [], $locale)),
+            'url' => Endpoints::url('made-cms-package.account.passkeys.remove', ['passkey' => (string) $passkey->id]),
+            'closeUrl' => AccountRedirect::login(absolute: false),
+        ];
+    }
+
+    private static function passkeyOf(AccountOverview $account, ?string $id): ?PasskeyOverview
+    {
+        return array_find($account->passkeys, fn (PasskeyOverview $passkey): bool => (string) $passkey->id === $id);
     }
 
     private static function errors(Request $request): MessageBag

@@ -22,8 +22,14 @@ it('continues to the method step for a known address', function (): void {
         ->assertJsonPath('data.email', 'menno@made-foryou.nl')
         ->assertJsonPath('data.name', null)
         ->assertJsonPath('data.preferred', null)
-        ->assertJsonPath('data.methods', ['code', 'password'])
+        ->assertJsonPath('data.methods', ['code', 'passkey', 'password'])
         ->assertJsonStructure(['step', 'data', 'csrf_token']);
+});
+
+it('offers no passkey on a site where no browser can make one', function (): void {
+    config(['app.url' => 'http://192.0.2.10']);
+
+    postLoginEmail('menno@made-foryou.nl')->assertJsonPath('data.methods', ['code', 'password']);
 });
 
 it('answers an unknown address exactly like a known one', function (): void {

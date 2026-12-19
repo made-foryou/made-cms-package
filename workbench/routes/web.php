@@ -84,9 +84,9 @@ Route::get('werkbank/mail/adres-gewijzigd', fn (Request $request) => $mail((new 
     userAgent: $request->userAgent(),
 )), $request));
 
-// ?wijziging= is one of AccountChange (password_set, two_factor_enabled, recovery_code_used, …); without it the password
-// changed. ?aantal= is how many recovery codes the mail counts (handed out, or left after one was used); a used code
-// leaves one fewer than a full set.
+// ?wijziging= is one of AccountChange (password_set, two_factor_enabled, recovery_code_used, passkey_added, …); without it
+// the password changed. ?aantal= is how many recovery codes the mail counts (handed out, or left after one was used; a
+// used code leaves one fewer than a full set), or the passkeys left after one was removed (none by default).
 Route::get('werkbank/mail/account', function (Request $request) use ($mail): mixed {
     $change = AccountChange::tryFrom($request->string('wijziging')->toString()) ?? AccountChange::PasswordChanged;
     $fullSet = config()->integer('made-cms-package.two_factor.recovery_codes');
@@ -98,7 +98,12 @@ Route::get('werkbank/mail/account', function (Request $request) use ($mail): mix
         changedAt: CarbonImmutable::now(),
         firstName: 'Sanne',
         userAgent: $request->userAgent(),
-        count: $request->integer('aantal', $change === AccountChange::RecoveryCodeUsed ? $fullSet - 1 : $fullSet),
+        count: $request->integer('aantal', match ($change) {
+            AccountChange::RecoveryCodeUsed => $fullSet - 1,
+            AccountChange::PasskeyRemoved => 0,
+            default => $fullSet,
+        }),
+        passkey: 'Safari op Mac',
     )), $request);
 });
 

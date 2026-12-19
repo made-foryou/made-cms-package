@@ -7,7 +7,9 @@ namespace Made\CmsPackage\Http\Responses;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Made\CmsPackage\Access\Actions\DescribeEditor;
+use Made\CmsPackage\Access\Actions\StartPasskeyRegistration;
 use Made\CmsPackage\Access\Data\AccountOverview;
+use Made\CmsPackage\Access\Data\PasskeyOverview;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Enums\Theme;
@@ -57,7 +59,7 @@ final class AccountResponse
                 'action' => $text('login.password.'.($account->hasPassword ? 'change' : 'add')),
                 'url' => AccountRedirect::window(AccountDialog::PASSWORD, absolute: false),
             ],
-            'loginNotice' => $notice === null ? null : $text('login.notice.'.$notice, ['email' => $account->email]),
+            'loginNotice' => $notice === null ? null : $text('login.notice.'.$notice, ['email' => $account->email, 'name' => AccountRedirect::noticedPasskey($request)]),
             'confirmNote' => $text('confirm_note', ['minutes' => config()->integer('made-cms-package.auth.confirm_minutes')]),
             'dialog' => AccountDialog::of($request, $editor, $account, $locale),
             'twoFactor' => [
@@ -66,6 +68,7 @@ final class AccountResponse
                 'action' => $text('login.two_factor.'.($account->twoFactorSince === null ? 'enable' : 'manage')),
                 'url' => AccountRedirect::window(AccountDialog::TWO_FACTOR, absolute: false),
             ],
+            'passkeys' => self::passkeys($request, $account, $locale),
             'themes' => array_map(fn (Theme $theme): array => [
                 'value' => $theme->value,
                 'label' => (string) __('made-cms-package::account.theme.options.'.$theme->value, [], $locale),
@@ -103,6 +106,61 @@ final class AccountResponse
             'moment' => Day::moment($account->emailLockedUntil, $locale),
             'hours' => $hours,
         ], $locale);
+    }
+
+    /**
+     * The row Passkeys (design 9.1): whether one logs in, the button to add one while the site can and there is room,
+     * and every passkey with what to do with it. The one added right before is marked new, once.
+     *
+     * @return array{on: bool, text: string, action: string, url: string|null, list: list<array<string, string|bool>>}
+     */
+    private static function passkeys(Request $request, AccountOverview $account, string $locale): array
+    {
+        $text = fn (string $key, array $replace = []): string => (string) __('made-cms-package::account.page.login.passkeys.'.$key, $replace, $locale);
+        $on = $account->passkeys !== [];
+        $full = count($account->passkeys) >= StartPasskeyRegistration::MAX_PASSKEYS;
+        $fresh = AccountRedirect::freshPasskey($request);
+
+        return [
+            'on' => $on,
+            'text' => match (true) {
+                ! $account->passkeysSupported => $text('unsupported'),
+                $full => $text('on').' '.$text('full', ['max' => StartPasskeyRegistration::MAX_PASSKEYS]),
+                default => $text($on ? 'on' : 'off'),
+            },
+            'action' => $text($on ? 'add_another' : 'add'),
+            'url' => $account->passkeysSupported && ! $full ? AccountRedirect::window(AccountDialog::PASSKEY, absolute: false) : null,
+            'list' => array_map(fn (PasskeyOverview $passkey): array => [
+                'name' => $passkey->name,
+                'fresh' => $passkey->id === $fresh,
+                'meta' => $passkey->id === $fresh ? $text('just_added') : self::passkeyMeta($passkey, $locale),
+                'renameUrl' => AccountRedirect::window(AccountDialog::PASSKEY_NAME, ['passkey' => (string) $passkey->id], absolute: false),
+                'renameLabel' => $text('rename_label', ['name' => $passkey->name]),
+                'removeUrl' => AccountRedirect::window(AccountDialog::REMOVE_PASSKEY, ['passkey' => (string) $passkey->id], absolute: false),
+                'removeLabel' => $text('remove_label', ['name' => $passkey->name]),
+            ], $account->passkeys),
+        ];
+    }
+
+    /**
+     * When a passkey was added and last logged in ("Toegevoegd op 12 oktober · laatst gebruikt vandaag").
+     */
+    private static function passkeyMeta(PasskeyOverview $passkey, string $locale): string
+    {
+        $text = fn (string $key, array $replace = []): string => (string) __('made-cms-package::account.page.login.passkeys.'.$key, $replace, $locale);
+
+        if ($passkey->lastUsedAt === null) {
+            $used = $text('unused');
+        } else {
+            // A day of the calendar reads "op 28 oktober", today and yesterday without it.
+            $day = Day::long($passkey->lastUsedAt, $locale);
+            $used = $text($day === Day::date($passkey->lastUsedAt, $locale) ? 'used_on' : 'used', ['day' => $day]);
+        }
+
+        return implode(' · ', array_filter([
+            $passkey->createdAt === null ? null : $text('added', ['date' => Day::date($passkey->createdAt, $locale)]),
+            $used,
+        ]));
     }
 
     /**

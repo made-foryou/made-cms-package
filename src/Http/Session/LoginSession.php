@@ -8,6 +8,7 @@ use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Made\CmsPackage\Support\Passkeys;
 
 /**
  * The login in progress in this browser: the typed address and a random binding that ties codes
@@ -18,6 +19,8 @@ final readonly class LoginSession
     private const string KEY = 'made-cms-package.login';
 
     private const string TWO_FACTOR = 'made-cms-package.two_factor';
+
+    private const string PASSKEY = 'made-cms-package.passkey_login';
 
     /**
      * How long the second factor may be entered after the password.
@@ -39,6 +42,7 @@ final readonly class LoginSession
             'email' => mb_strtolower(trim($email)),
             'binding' => Str::random(40),
         ]);
+        $this->session->forget(self::PASSKEY);
     }
 
     public function email(): ?string
@@ -78,7 +82,33 @@ final readonly class LoginSession
 
     public function forget(): void
     {
-        $this->session->forget([self::KEY, self::TWO_FACTOR]);
+        $this->session->forget([self::KEY, self::TWO_FACTOR, self::PASSKEY]);
+    }
+
+    /**
+     * The options this browser got for logging in with a passkey, for as long as the browser asks for one.
+     */
+    public function offerPasskey(string $options): void
+    {
+        $this->session->put(self::PASSKEY, [
+            'options' => $options,
+            'expires' => now()->getTimestamp() + Passkeys::TIMEOUT_SECONDS,
+        ]);
+    }
+
+    /**
+     * The options of the passkey login in progress, once: a second answer to them finds none. Null when they expired.
+     */
+    public function takePasskeyOptions(): ?string
+    {
+        $offer = $this->session->pull(self::PASSKEY);
+
+        if (! is_array($offer) || ! is_string($offer['options'] ?? null) || ! is_int($offer['expires'] ?? null)
+            || $offer['expires'] < now()->getTimestamp()) {
+            return null;
+        }
+
+        return $offer['options'];
     }
 
     /**

@@ -13,11 +13,12 @@ use Made\CmsPackage\Access\Models\ConfirmationCode;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Access\Models\EmailChange;
 use Made\CmsPackage\Access\Models\LoginCode;
+use Made\CmsPackage\Access\Models\Passkey;
 
 /**
  * "Dit was ik niet": the old address takes the account back, once and within the hours of the link. Whoever changed
- * the address may know the password and may have set up two factor, so both go, every device is logged out and every
- * open code ends; the editor logs in with a code on the old address again. It logs nobody in.
+ * the address may know the password and may have set up two factor or a passkey, so all of them go, every device is
+ * logged out and every open code ends; the editor logs in with a code on the old address again. It logs nobody in.
  */
 final class UndoEmailChange
 {
@@ -52,6 +53,8 @@ final class UndoEmailChange
             ConfirmationCode::query()->ofEditor($editor->id)->active()->update(['consumed_at' => now()]);
             EmailChange::query()->ofEditor($editor->id)->pending()->update(['consumed_at' => now()]);
             LoginCode::query()->forEmail($change->email)->active()->update(['consumed_at' => now()]);
+            // Whoever changed the address may have added a passkey of their own; the editor adds theirs again.
+            Passkey::query()->ofEditor($editor->id)->delete();
 
             return $editor;
         });

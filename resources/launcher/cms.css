@@ -13292,6 +13292,116 @@ a.linkplek-naam:focus-visible::after {
     justify-self: end;
 }
 
+/* The passkeys of the editor (design 9.6), under the row Passkeys and as wide as it. */
+.passkeylijst {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    margin: 14px 0 0;
+    padding: 0;
+    border-top: 1px solid var(--made-rand);
+    list-style: none;
+}
+
+.passkey {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 18px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--made-rand);
+}
+
+.passkey:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.passkey-tekst {
+    display: flex;
+    flex: 1 1 220px;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.passkey-naam {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.passkey-meta {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--made-inhoud-zwak);
+}
+
+.passkey-link {
+    padding: 8px 0;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--made-accent);
+    text-underline-offset: 3px;
+}
+
+/* Waiting for the device (design 9.3): a dot that pulses, still for whoever asks for less motion. */
+.passkey-wachten {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--made-inhoud-zwak);
+}
+
+.passkey-wachten strong {
+    color: var(--made-inhoud);
+}
+
+.passkey-puls {
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--made-inhoud-subtiel);
+    animation: passkey-puls 1.4s ease-in-out infinite;
+}
+
+@keyframes passkey-puls {
+    0%,
+    100% {
+        opacity: .4;
+        transform: scale(.8);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .passkey-puls {
+        animation: none;
+    }
+}
+
+.passkeydialoog-inhoud {
+    display: contents;
+}
+
+/* The heading of a step the script shows takes the focus only so a screen reader reads it, as in the launcher. */
+.passkeydialoog h2:focus {
+    outline: none;
+}
+
 .accountmelding {
     margin-bottom: 14px;
 }

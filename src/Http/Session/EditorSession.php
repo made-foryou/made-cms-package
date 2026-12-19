@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 use JsonException;
 use Made\CmsPackage\Access\Data\RecoveryCodes;
 use Made\CmsPackage\Access\Data\TwoFactorSetup;
+use Made\CmsPackage\Support\Passkeys;
 
 /**
  * The session of a logged-in editor in this browser: when it started, when the editor last confirmed it is them, a
@@ -31,6 +32,10 @@ final readonly class EditorSession
     private const string TWO_FACTOR_SETUP = 'made-cms-package.editor.two_factor_setup';
 
     private const string RECOVERY_CODES = 'made-cms-package.editor.recovery_codes';
+
+    private const string PASSKEY_REGISTRATION = 'made-cms-package.editor.passkey_registration';
+
+    private const string NEW_PASSKEY = 'made-cms-package.editor.new_passkey';
 
     public function __construct(
         private Request $request,
@@ -140,9 +145,53 @@ final readonly class EditorSession
         ];
     }
 
+    /**
+     * The options this browser was handed to make a passkey of the editor: they count once and for
+     * Passkeys::TIMEOUT_SECONDS, so an answer can never be sent twice.
+     */
+    public function offerPasskeyRegistration(int $editorId, string $options): void
+    {
+        $this->session->put(self::PASSKEY_REGISTRATION, [
+            'editor' => $editorId,
+            'options' => $options,
+            'expires' => now()->getTimestamp() + Passkeys::TIMEOUT_SECONDS,
+        ]);
+    }
+
+    public function takePasskeyRegistration(int $editorId): ?string
+    {
+        $held = $this->session->pull(self::PASSKEY_REGISTRATION);
+
+        return is_array($held)
+            && ($held['editor'] ?? null) === $editorId
+            && is_string($held['options'] ?? null)
+            && is_int($held['expires'] ?? null)
+            && $held['expires'] >= now()->getTimestamp()
+                ? $held['options']
+                : null;
+    }
+
+    /**
+     * The passkey this browser just added: the window of its name greets it as new until that name is saved.
+     */
+    public function holdNewPasskey(int $passkeyId): void
+    {
+        $this->session->put(self::NEW_PASSKEY, $passkeyId);
+    }
+
+    public function isNewPasskey(int $passkeyId): bool
+    {
+        return $this->session->get(self::NEW_PASSKEY) === $passkeyId;
+    }
+
+    public function forgetNewPasskey(): void
+    {
+        $this->session->forget(self::NEW_PASSKEY);
+    }
+
     public function forget(): void
     {
-        $this->session->forget([self::STARTED_AT, self::VERIFIED_AT, self::BINDING, self::TWO_FACTOR_SETUP, self::RECOVERY_CODES]);
+        $this->session->forget([self::STARTED_AT, self::VERIFIED_AT, self::BINDING, self::TWO_FACTOR_SETUP, self::RECOVERY_CODES, self::PASSKEY_REGISTRATION, self::NEW_PASSKEY]);
     }
 
     /**

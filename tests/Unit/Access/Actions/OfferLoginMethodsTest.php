@@ -17,12 +17,22 @@ function knownDeviceFor(string $email, string $firstName = 'Menno', ?LoginMethod
     );
 }
 
-it('offers the code and the password to everyone', function (): void {
+it('offers the code, a passkey and the password to everyone', function (): void {
+    config(['app.url' => 'https://example.org']);
+
     $options = OfferLoginMethods::run(new LoginStart(email: 'menno@made-foryou.nl', device: null));
 
-    expect($options->methods)->toBe([LoginMethod::Code, LoginMethod::Password])
+    expect($options->methods)->toBe([LoginMethod::Code, LoginMethod::Passkey, LoginMethod::Password])
         ->and($options->firstName)->toBeNull()
         ->and($options->preferred)->toBeNull();
+});
+
+it('leaves the passkey out on a site where no browser can make one', function (): void {
+    config(['app.url' => 'http://192.0.2.10']);
+
+    $options = OfferLoginMethods::run(new LoginStart(email: 'menno@made-foryou.nl', device: null));
+
+    expect($options->methods)->toBe([LoginMethod::Code, LoginMethod::Password]);
 });
 
 it('greets the editor and preselects the last method on a device that logged in with this address', function (): void {
@@ -33,7 +43,7 @@ it('greets the editor and preselects the last method on a device that logged in 
 
     expect($options->firstName)->toBe('Menno')
         ->and($options->preferred)->toBe(LoginMethod::Password)
-        ->and($options->methods)->toBe([LoginMethod::Code, LoginMethod::Password]);
+        ->and($options->methods)->toContain(LoginMethod::Code, LoginMethod::Password);
 });
 
 it('stays neutral when the device remembers another address', function (): void {

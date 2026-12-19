@@ -17,6 +17,8 @@ final class Endpoints
         'code' => 'made-cms-package.login.code',
         'verify' => 'made-cms-package.login.code.verify',
         'password' => 'made-cms-package.login.password',
+        'passkey_options' => 'made-cms-package.login.passkey.options',
+        'passkey' => 'made-cms-package.login.passkey',
         'two_factor' => 'made-cms-package.login.two-factor',
         'logout' => 'made-cms-package.logout',
         'start' => 'made-cms-package.start',

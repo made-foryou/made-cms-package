@@ -62,7 +62,7 @@ final class ConfirmWithCodeRequest extends LauncherRequest
 
     protected function getRedirectUrl(): string
     {
-        return AccountRedirect::confirm($this->for(), code: true);
+        return AccountRedirect::confirm($this->for(), code: true, subject: AccountDialog::subject($this, $this->for()));
     }
 
     private function text(string $key): string

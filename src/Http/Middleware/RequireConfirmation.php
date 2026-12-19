@@ -8,7 +8,9 @@ use Closure;
 use Illuminate\Http\Request;
 use Made\CmsPackage\Access\Actions\CheckConfirmation;
 use Made\CmsPackage\Access\Data\ConfirmationCheck;
+use Made\CmsPackage\Http\Cms\AccountDialog;
 use Made\CmsPackage\Http\Responses\AccountRedirect;
+use Made\CmsPackage\Http\Responses\PasskeyResponse;
 use Made\CmsPackage\Http\Session\EditorSession;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -35,6 +37,9 @@ final class RequireConfirmation
             return $next($request);
         }
 
-        return redirect()->to(AccountRedirect::confirm($window));
+        $confirm = AccountRedirect::confirm($window, subject: AccountDialog::subject($request, $window));
+
+        // A script follows the address it is handed: the window that asks to confirm, which leads back to its own.
+        return $request->expectsJson() ? PasskeyResponse::confirmFirst($confirm) : redirect()->to($confirm);
     }
 }

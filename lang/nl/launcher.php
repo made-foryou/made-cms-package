@@ -33,6 +33,11 @@ return [
             'text' => 'Zes cijfers in je mail. Niets om te onthouden.',
             'badge' => 'Snelst',
         ],
+        'passkey' => [
+            'title' => 'Met passkey',
+            'text' => 'Touch ID, Face ID of je wachtwoordmanager.',
+            'cancelled' => 'Het venster van je apparaat is gesloten, of het duurde te lang. Probeer het opnieuw, of log in met een code.',
+        ],
         'password' => [
             'title' => 'Met wachtwoord',
             'text' => 'Zoals je gewend bent.',
@@ -116,6 +121,7 @@ return [
         'throttled_minutes' => 'Even rustig aan. Probeer het over :minutes minuten opnieuw.',
         'code_incomplete' => 'Vul alle cijfers van de code in.',
         'code_invalid' => 'Die code klopt niet of is verlopen. Probeer het nog eens of vraag een nieuwe aan.',
+        'passkey_invalid' => 'Dat lukte niet. Probeer het opnieuw, of log in met een code.',
     ],
     'bar' => [
         'label' => 'Made CMS bewerkbalk',
@@ -145,13 +151,13 @@ return [
         'title' => 'Je account bij :site',
         'confirm' => [
             'heading' => 'Was jij dit niet?',
-            'intro' => 'Iemand zette het e-mailadres van je account om naar :new. Met de knop zet je het terug naar :old. We loggen elk apparaat uit en halen je wachtwoord en tweestapsverificatie weg; daarna log je in met een code op je oude adres.',
+            'intro' => 'Iemand zette het e-mailadres van je account om naar :new. Met de knop zet je het terug naar :old. We loggen elk apparaat uit en halen je wachtwoord, tweestapsverificatie en passkeys weg; daarna log je in met een code op je oude adres.',
             'submit' => 'Zet mijn account terug',
             'note' => 'De knop staat op deze pagina en niet in de mail, omdat mailprogramma\'s links soms alvast openen. Hij werkt :hours uur en één keer. Was jij het wel? Sluit dan dit tabblad; er verandert niets.',
         ],
         'done' => [
             'heading' => 'Je account is teruggezet.',
-            'intro' => 'Je logt in met een code op :old. Elk apparaat is uitgelogd. Je wachtwoord en tweestapsverificatie zijn weg; instellen kan opnieuw bij Je account, onder je naam rechtsboven.',
+            'intro' => 'Je logt in met een code op :old. Elk apparaat is uitgelogd. Je wachtwoord, tweestapsverificatie en passkeys zijn weg; instellen kan opnieuw bij Je account, onder je naam rechtsboven.',
             'note' => 'Weet je niet wie dit deed? Vertel het de beheerder van je site.',
         ],
         'expired' => [

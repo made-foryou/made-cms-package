@@ -34,6 +34,7 @@ it('serves the launcher assets with their content type', function (string $asset
     ['pages.js', 'text/javascript; charset=utf-8'],
     ['share.js', 'text/javascript; charset=utf-8'],
     ['whats-new.js', 'text/javascript; charset=utf-8'],
+    ['passkey.js', 'text/javascript; charset=utf-8'],
     ['nunito-700.woff2', 'font/woff2'],
     ['instrument-sans.woff2', 'font/woff2'],
 ]);
@@ -82,6 +83,7 @@ it('versions each asset url with a hash of its contents', function (string $asse
     ['pages.js', 'pages.js'],
     ['share.js', 'share.js'],
     ['whats-new.js', 'whats-new.js'],
+    ['passkey.js', 'passkey.js'],
     ['nunito-700.woff2', 'fonts/nunito-700.woff2'],
     ['instrument-sans.woff2', 'fonts/instrument-sans.woff2'],
 ]);

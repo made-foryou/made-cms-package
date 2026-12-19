@@ -33,6 +33,11 @@ return [
             'text' => 'Six digits in your inbox. Nothing to remember.',
             'badge' => 'Fastest',
         ],
+        'passkey' => [
+            'title' => 'With a passkey',
+            'text' => 'Touch ID, Face ID or your password manager.',
+            'cancelled' => "Your device's window was closed, or it took too long. Try again, or log in with a code.",
+        ],
         'password' => [
             'title' => 'With a password',
             'text' => "The way you're used to.",
@@ -116,6 +121,7 @@ return [
         'throttled_minutes' => 'Easy does it. Try again in :minutes minutes.',
         'code_incomplete' => 'Fill in all digits of the code.',
         'code_invalid' => "That code isn't right or has expired. Try again or ask for a new one.",
+        'passkey_invalid' => "That didn't work. Try again, or log in with a code.",
     ],
     'bar' => [
         'label' => 'Made CMS edit bar',
@@ -145,13 +151,13 @@ return [
         'title' => 'Your account at :site',
         'confirm' => [
             'heading' => "Wasn't this you?",
-            'intro' => 'Someone changed the e-mail address of your account to :new. The button puts it back to :old. We log out every device and take away your password and two factor; then you log in with a code on your old address.',
+            'intro' => 'Someone changed the e-mail address of your account to :new. The button puts it back to :old. We log out every device and take away your password, two factor and passkeys; then you log in with a code on your old address.',
             'submit' => 'Put my account back',
             'note' => '{1} The button is on this page and not in the e-mail, because mail programs sometimes open links ahead of you. It works for :hours hour and once. Was it you after all? Then close this tab; nothing changes.|[0,*] The button is on this page and not in the e-mail, because mail programs sometimes open links ahead of you. It works for :hours hours and once. Was it you after all? Then close this tab; nothing changes.',
         ],
         'done' => [
             'heading' => 'Your account is back.',
-            'intro' => 'You log in with a code on :old. Every device is logged out. Your password and two factor are gone; you can set them up again on Your account, under your name at the top right.',
+            'intro' => 'You log in with a code on :old. Every device is logged out. Your password, two factor and passkeys are gone; you can set them up again on Your account, under your name at the top right.',
             'note' => "Don't know who did this? Tell the administrator of your site.",
         ],
         'expired' => [

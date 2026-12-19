@@ -698,6 +698,10 @@ h2:focus {
     border-color: var(--made-amber);
 }
 
+.keuze[hidden] {
+    display: none;
+}
+
 .keuze-icoon {
     display: flex;
     align-items: center;

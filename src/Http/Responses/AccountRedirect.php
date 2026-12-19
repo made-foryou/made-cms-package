@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Made\CmsPackage\Access\Data\RecoveryCodes;
 use Made\CmsPackage\Access\Models\EmailChange;
+use Made\CmsPackage\Access\Models\Passkey;
 use Made\CmsPackage\Http\Cms\AccountDialog;
 use Made\CmsPackage\Http\Launcher\Endpoints;
 use Made\CmsPackage\Http\Launcher\Visitor;
@@ -32,10 +33,14 @@ final class AccountRedirect
 
     private const string EMAIL_CHANGED = 'made-cms-package.account.email_changed';
 
+    private const string PASSKEY_NAME = 'made-cms-package.account.passkey_name';
+
+    private const string FRESH_PASSKEY = 'made-cms-package.account.fresh_passkey';
+
     /**
      * What happened to how the editor logs in right before, for the notice in the card Inloggen.
      */
-    private const array LOGIN_NOTICES = ['set', 'changed', 'removed', 'removed_two_factor', 'two_factor_off'];
+    private const array LOGIN_NOTICES = ['set', 'changed', 'removed', 'removed_two_factor', 'two_factor_off', 'passkey_added', 'passkey_renamed', 'passkey_removed'];
 
     /**
      * The card Naam, where a refused name goes back to.
@@ -84,10 +89,12 @@ final class AccountRedirect
     /**
      * The window that asks the editor to confirm it is them, before the window it is for (null for none), with the
      * field of a code by mail once that was sent.
+     *
+     * @param  array<string, string>  $subject  what the window is about, such as the passkey to remove (AccountDialog::subject())
      */
-    public static function confirm(?string $for, bool $code = false): string
+    public static function confirm(?string $for, bool $code = false, array $subject = []): string
     {
-        return self::window(AccountDialog::CONFIRM, array_filter(['voor' => $for, 'met' => $code ? 'code' : null]));
+        return self::window(AccountDialog::CONFIRM, [...array_filter(['voor' => $for, 'met' => $code ? 'code' : null]), ...$subject]);
     }
 
     /**
@@ -97,12 +104,12 @@ final class AccountRedirect
     {
         EditorSession::of($request)->verify();
 
-        return redirect()->to($for === null ? self::login() : self::window($for));
+        return redirect()->to($for === null ? self::login() : self::window($for, AccountDialog::subject($request, $for)));
     }
 
-    public static function codeSent(?string $for): RedirectResponse
+    public static function codeSent(Request $request, ?string $for): RedirectResponse
     {
-        return redirect()->to(self::confirm($for, code: true));
+        return redirect()->to(self::confirm($for, code: true, subject: AccountDialog::subject($request, $for)));
     }
 
     /**
@@ -182,14 +189,59 @@ final class AccountRedirect
     }
 
     /**
+     * The passkey has its name: a new one is added from now on, and marked new in the list once.
+     */
+    public static function passkeyNamed(Request $request, Passkey $passkey): RedirectResponse
+    {
+        $session = EditorSession::of($request);
+        $added = $session->isNewPasskey($passkey->id);
+        $redirect = redirect()->to(self::login())
+            ->with(self::LOGIN_NOTICE, $added ? 'passkey_added' : 'passkey_renamed')
+            ->with(self::PASSKEY_NAME, $passkey->name);
+
+        if ($added) {
+            $session->forgetNewPasskey();
+            $redirect->with(self::FRESH_PASSKEY, $passkey->id);
+        }
+
+        return $redirect;
+    }
+
+    public static function passkeyRemoved(string $name): RedirectResponse
+    {
+        return redirect()->to(self::login())->with(self::LOGIN_NOTICE, 'passkey_removed')->with(self::PASSKEY_NAME, $name);
+    }
+
+    /**
      * What happened to how the editor logs in right before: the password 'set' (the first one), 'changed', 'removed',
-     * 'removed_two_factor', two factor 'two_factor_off', or null.
+     * 'removed_two_factor', two factor 'two_factor_off', a passkey 'passkey_added', 'passkey_renamed',
+     * 'passkey_removed', or null.
      */
     public static function loginNotice(Request $request): ?string
     {
         $notice = $request->hasSession() ? $request->session()->get(self::LOGIN_NOTICE) : null;
 
         return in_array($notice, self::LOGIN_NOTICES, true) ? $notice : null;
+    }
+
+    /**
+     * The name of the passkey the notice is about, or ''.
+     */
+    public static function noticedPasskey(Request $request): string
+    {
+        $name = $request->hasSession() ? $request->session()->get(self::PASSKEY_NAME) : null;
+
+        return is_string($name) ? $name : '';
+    }
+
+    /**
+     * The passkey that was added right before, which the list marks new once.
+     */
+    public static function freshPasskey(Request $request): ?int
+    {
+        $id = $request->hasSession() ? $request->session()->get(self::FRESH_PASSKEY) : null;
+
+        return is_int($id) ? $id : null;
     }
 
     /**
@@ -200,14 +252,15 @@ final class AccountRedirect
     public static function throttled(Request $request, array $headers): RedirectResponse
     {
         $for = AccountDialog::after($request->input('voor'));
+        $subject = AccountDialog::subject($request, $for);
 
         [$url, $field] = match (true) {
             $request->routeIs('made-cms-package.account.password') => [self::window(AccountDialog::PASSWORD), 'password'],
             $request->routeIs('made-cms-package.account.two-factor') => [self::window(AccountDialog::TWO_FACTOR), 'code'],
             $request->routeIs('made-cms-package.account.email') => [self::window(AccountDialog::EMAIL), 'email'],
             $request->routeIs('made-cms-package.account.email.verify') => [self::window(AccountDialog::EMAIL_CODE), 'code'],
-            $request->routeIs('made-cms-package.account.confirm.password') => [self::confirm($for), 'password'],
-            default => [self::confirm($for, code: true), 'code'],
+            $request->routeIs('made-cms-package.account.confirm.password') => [self::confirm($for, subject: $subject), 'password'],
+            default => [self::confirm($for, code: true, subject: $subject), 'code'],
         };
 
         return redirect()->to($url)->withErrors([$field => ThrottledResponse::message($headers)]);

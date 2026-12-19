@@ -25,6 +25,7 @@ final class AccountChangedNotification extends Notification
         public readonly ?string $firstName,
         public readonly ?string $userAgent,
         public readonly int $count = 0,
+        public readonly ?string $passkey = null,
     ) {}
 
     /**
@@ -49,6 +50,7 @@ final class AccountChangedNotification extends Notification
                     'changedAt' => $this->changedAt,
                     'device' => Device::describe($this->userAgent),
                     'count' => $this->count,
+                    'passkey' => $this->passkey ?? '',
                     'helpUrl' => config('made-cms-package.mail.help_url'),
                 ],
             );

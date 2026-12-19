@@ -24,6 +24,8 @@ use Made\CmsPackage\Access\Events\EditorEmailChanged;
 use Made\CmsPackage\Access\Events\EditorEmailChangeUndone;
 use Made\CmsPackage\Access\Events\EmailChangeRequested;
 use Made\CmsPackage\Access\Events\LoginCodeIssued;
+use Made\CmsPackage\Access\Events\PasskeyAdded;
+use Made\CmsPackage\Access\Events\PasskeyRemoved;
 use Made\CmsPackage\Access\Events\PasswordChanged;
 use Made\CmsPackage\Access\Events\PasswordRemoved;
 use Made\CmsPackage\Access\Events\RecoveryCodesRegenerated;
@@ -169,6 +171,8 @@ class CmsPackageServiceProvider extends ServiceProvider
         Event::listen(RecoveryCodesRegenerated::class, MailAccountChange::class);
         Event::listen(RecoveryCodeUsed::class, MailAccountChange::class);
         Event::listen(EditorEmailChangeUndone::class, MailAccountChange::class);
+        Event::listen(PasskeyAdded::class, MailAccountChange::class);
+        Event::listen(PasskeyRemoved::class, MailAccountChange::class);
 
         // A version the site never ran: its owners hear about it by mail, once the answer is sent.
         Event::listen(SiteVersionNoted::class, MailSiteUpdate::class);
@@ -459,6 +463,12 @@ class CmsPackageServiceProvider extends ServiceProvider
             ...$address($request, Limit::perHour(50), 'password-address'),
         ]);
 
+        RateLimiter::for('made-cms-package.passkey', fn (Request $request): array => [
+            Limit::perMinute(10)->by('passkey|'.$email($request).'|'.$network($request))->response($throttled),
+            Limit::perMinute(30)->by('passkey-ip|'.$network($request))->response($throttled),
+            ...$address($request, Limit::perHour(50), 'passkey-address'),
+        ]);
+
         // Per editor: the one halfway through a password login. Reaching this step takes the right password, so a limit
         // per editor, whatever the network, tells nothing about an account. Every request counts, but a right code ends
         // the step: in practice it counts the wrong codes.
@@ -485,6 +495,12 @@ class CmsPackageServiceProvider extends ServiceProvider
         RateLimiter::for('made-cms-package.confirm-code', fn (Request $request): array => [
             Limit::perMinutes(10, 3)->by('confirm-code|'.$this->accountEditor($request))->response($window),
             Limit::perHour(20)->by('confirm-code-ip|'.$network($request))->response($window),
+        ]);
+
+        // Adding a passkey, in the window of Je account: as confirming, but its script gets the wait in JSON.
+        RateLimiter::for('made-cms-package.passkey-registration', fn (Request $request): array => [
+            Limit::perMinute(10)->by('passkey-registration|'.$this->accountEditor($request).'|'.$network($request))->response($throttled),
+            Limit::perHour(30)->by('passkey-registration-editor|'.$this->accountEditor($request))->response($throttled),
         ]);
 
         // A code on a new address: per editor, per network, and per typed address whoever asks, so nobody fills a mailbox

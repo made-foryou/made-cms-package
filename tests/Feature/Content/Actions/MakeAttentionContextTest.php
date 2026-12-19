@@ -62,6 +62,19 @@ it('leaves out a page google does not show', function (Closure $twin): void {
     'a noindex page' => [static fn (): Page => Page::factory()->published()->noindex()->at('/intern')->withMeta('Contact')->create()],
 ]);
 
+it('keeps the measure in Google of every page it is made from, also of a page google does not show', function (): void {
+    $location = Page::factory()->published()->at('/locatie')->withMeta(str_repeat('a', 68), 'Waar we spelen.')->create(['title' => 'Locatie']);
+    $draft = Page::factory()->at('/concept')->withMeta(null, 'Een omschrijving.')->create(['title' => 'Concept']);
+
+    $context = attentionContextOf($location, $draft);
+
+    expect($context->measureOf($location->id)?->title->tooLong)->toBeTrue()
+        ->and($context->measureOf($location->id)?->shown())->toBeTrue()
+        ->and($context->measureOf($draft->id)?->shown())->toBeFalse()
+        ->and($context->measureOf($draft->id)?->description->length)->toBe(17)
+        ->and($context->measureOf(missingId()))->toBeNull();
+});
+
 it('reads nothing itself', function (): void {
     Page::factory()->published()->at('/contact')->create();
     Page::factory()->published()->at('/lid-worden')->create();

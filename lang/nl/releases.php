@@ -17,6 +17,52 @@ declare(strict_types=1);
 */
 
 return [
+    '0.7.0' => [
+        'date' => '2026-12-19',
+        'title' => 'Je links op orde en je account in eigen hand',
+        'lead' => 'Waar een link heen gaat, kies je voortaan in één venster, ook in een tekst, en gebroken links herstel je op het nieuwe scherm Links. En je regelt je eigen account: je naam, je e-mailadres, je wachtwoord, tweestapsverificatie en passkeys.',
+        'announcement' => 'Elke link kies je nu in één venster, en je account regel je voortaan zelf.',
+        'bar' => 'Onder meer de linkkiezer, het scherm Links en Je account',
+        'new' => [
+            'link-picker' => [
+                'title' => 'Linkkiezer',
+                'text' => 'Bij een link kies je in één venster waar hij heen gaat: een pagina, een bericht, een adres op een andere site, een e-mailadres of een telefoonnummer. Dat werkt ook voor een link in een tekst. Krijgt een pagina een ander adres, dan gaan je links mee.',
+            ],
+            'files' => [
+                'title' => 'Linken naar een bestand',
+                'text' => 'Kies in de linkkiezer Bestand uit Media om naar een document te linken, zoals een folder of een reglement. Vervang je het bestand in Media, dan wijst de link naar de nieuwe versie.',
+            ],
+            'anchors' => [
+                'title' => 'Naar een plek op een pagina',
+                'text' => 'Ondersteunt je site het, dan link je ook naar een strook op een pagina, zoals het contactformulier. De link volgt de strook, ook als je hem verplaatst.',
+            ],
+            'links' => [
+                'title' => 'Scherm Links',
+                'text' => 'Alle links van je site op één scherm, per bestemming en per pagina. Je ziet welke links niet meer werken, en met Vervang stuur je alle plekken tegelijk naar een nieuwe bestemming.',
+                'screen' => 'links',
+            ],
+            'account' => [
+                'title' => 'Je account',
+                'text' => 'Onder je naam rechtsboven open je Je account. Daar wijzig je je naam en je e-mailadres, stel je een wachtwoord in en zet je tweestapsverificatie aan of uit. Na elke wijziging krijg je een mail, zodat je het merkt als iemand anders het deed.',
+            ],
+            'passkeys' => [
+                'title' => 'Inloggen met een passkey',
+                'text' => 'Voeg op Je account een passkey toe. Daarna log je in met Touch ID, Face ID of je wachtwoordmanager, zonder code en zonder wachtwoord.',
+            ],
+        ],
+        'improved' => [
+            'new-tab' => 'Een link in een tekst naar een andere site opent nu in een nieuw tabblad, net als een losse link. Per link zet je dat uit.',
+            'dead-doors' => 'Bij Redirects staan alleen nog de adressen waar mensen of Google op stuiten. Adressen die alleen bots proberen, staan ingeklapt onder de lijst.',
+            'speed' => 'Pagina’s en Nieuws laden sneller op een site met veel pagina’s en berichten.',
+            'continue' => 'Log je in op de loginpagina, dan staan bij Verder waar je was de pagina’s en berichten die jij het laatst wijzigde.',
+            'examples' => 'Een blok op Start dat nog geen gegevens van je site toont, heeft het label Voorbeeld.',
+        ],
+        'fixed' => [
+            'card-header' => 'Opent een scherm bij een kaart, na het opslaan of via een link, dan staat die kaart nu helemaal onder de bovenbalk, niet meer half erachter.',
+            'dark-notice' => 'Een melding in een kaart, zoals Opgeslagen bij Redirects, heeft in het donkere thema weer een zichtbare rand.',
+        ],
+    ],
+
     '0.6.0' => [
         'date' => '2026-12-14',
         'title' => 'Je schrijft je eigen nieuws',

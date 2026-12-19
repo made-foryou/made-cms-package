@@ -33,6 +33,7 @@ final class PrunePagesCommand extends Command
 
         $this->components->info(trans_choice('made-cms-package::console.prune.address_hits', $addresses->hits));
         $this->components->info(trans_choice('made-cms-package::console.prune.not_found_paths', $addresses->paths));
+        $this->components->info(trans_choice('made-cms-package::console.prune.bot_paths', $addresses->botPaths));
 
         return self::SUCCESS;
     }

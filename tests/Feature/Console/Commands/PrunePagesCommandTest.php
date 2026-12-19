@@ -36,10 +36,13 @@ it('removes the old counts of the addresses and the dead doors no one tries any 
     AddressHit::factory()->daysAgo(91)->create();
     AddressHit::factory()->daysAgo(95)->at('/ander-adres')->create();
     NotFoundPath::factory()->at('/oud')->seen(CarbonImmutable::now()->subDays(100))->create();
+    NotFoundPath::factory()->at('/wp-admin')->create();
+    NotFoundPath::factory()->at('/xmlrpc.php')->ignoredAt(CarbonImmutable::now())->create();
 
     $this->artisan('made-cms:prune')
         ->expectsOutputToContain('2 oude tellingen van adressen opgeruimd.')
         ->expectsOutputToContain('1 dichte deur opgeruimd die niemand meer probeerde.')
+        ->expectsOutputToContain('2 dichte deuren opgeruimd op adressen waar bots zoeken, met hun tellingen.')
         ->assertSuccessful();
 
     expect(AddressHit::query()->exists())->toBeFalse()
@@ -52,5 +55,6 @@ it('says when there was nothing to remove', function (): void {
         ->expectsOutputToContain('Geen oudere versies opgeruimd.')
         ->expectsOutputToContain('Geen oude tellingen van adressen opgeruimd.')
         ->expectsOutputToContain('Geen dichte deuren opgeruimd.')
+        ->expectsOutputToContain('Geen dichte deuren opgeruimd op adressen waar bots zoeken.')
         ->assertSuccessful();
 });

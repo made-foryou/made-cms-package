@@ -104,6 +104,7 @@ it('stores a passkey the browser made for these options', function (): void {
     $registered = Passkeys::register($options, $authenticator->create($options));
 
     expect($registered['id'] ?? null)->toBe($authenticator->id())
+        ->and($registered['userHandle'] ?? null)->toBe(str_repeat('h', 32))
         ->and(passkeyJson($registered['record'] ?? '{}'))->toMatchArray([
             'publicKeyCredentialId' => $authenticator->id(),
             'userHandle' => rtrim(strtr(base64_encode(str_repeat('h', 32)), '+/', '-_'), '='),

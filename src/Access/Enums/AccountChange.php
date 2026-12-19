@@ -18,4 +18,6 @@ enum AccountChange: string
     case RecoveryCodesRegenerated = 'recovery_codes_regenerated';
     case RecoveryCodeUsed = 'recovery_code_used';
     case EmailChangeUndone = 'email_change_undone';
+    case PasskeyAdded = 'passkey_added';
+    case PasskeyRemoved = 'passkey_removed';
 }

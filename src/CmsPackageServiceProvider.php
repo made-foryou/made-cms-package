@@ -24,6 +24,8 @@ use Made\CmsPackage\Access\Events\EditorEmailChanged;
 use Made\CmsPackage\Access\Events\EditorEmailChangeUndone;
 use Made\CmsPackage\Access\Events\EmailChangeRequested;
 use Made\CmsPackage\Access\Events\LoginCodeIssued;
+use Made\CmsPackage\Access\Events\PasskeyAdded;
+use Made\CmsPackage\Access\Events\PasskeyRemoved;
 use Made\CmsPackage\Access\Events\PasswordChanged;
 use Made\CmsPackage\Access\Events\PasswordRemoved;
 use Made\CmsPackage\Access\Events\RecoveryCodesRegenerated;
@@ -169,6 +171,8 @@ class CmsPackageServiceProvider extends ServiceProvider
         Event::listen(RecoveryCodesRegenerated::class, MailAccountChange::class);
         Event::listen(RecoveryCodeUsed::class, MailAccountChange::class);
         Event::listen(EditorEmailChangeUndone::class, MailAccountChange::class);
+        Event::listen(PasskeyAdded::class, MailAccountChange::class);
+        Event::listen(PasskeyRemoved::class, MailAccountChange::class);
 
         // A version the site never ran: its owners hear about it by mail, once the answer is sent.
         Event::listen(SiteVersionNoted::class, MailSiteUpdate::class);

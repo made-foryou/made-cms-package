@@ -7,6 +7,7 @@ use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\Notification;
 use Made\CmsPackage\Access\Actions\ConfirmTwoFactor;
 use Made\CmsPackage\Access\Actions\RegenerateRecoveryCodes;
+use Made\CmsPackage\Access\Actions\RemovePasskey;
 use Made\CmsPackage\Access\Actions\RemovePassword;
 use Made\CmsPackage\Access\Actions\SetPassword;
 use Made\CmsPackage\Access\Actions\TurnOffTwoFactor;
@@ -14,14 +15,17 @@ use Made\CmsPackage\Access\Actions\UndoEmailChange;
 use Made\CmsPackage\Access\Actions\UseRecoveryCode;
 use Made\CmsPackage\Access\Data\EmailChangeUndo;
 use Made\CmsPackage\Access\Data\NewPassword;
+use Made\CmsPackage\Access\Data\PasskeyRemoval;
 use Made\CmsPackage\Access\Data\PasswordRemoval;
 use Made\CmsPackage\Access\Data\RecoveryCodesRequest;
 use Made\CmsPackage\Access\Data\RecoveryCodeUse;
 use Made\CmsPackage\Access\Data\TwoFactorConfirmation;
 use Made\CmsPackage\Access\Data\TwoFactorShutdown;
 use Made\CmsPackage\Access\Enums\AccountChange;
+use Made\CmsPackage\Access\Events\PasskeyAdded;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Access\Models\EmailChange;
+use Made\CmsPackage\Access\Models\Passkey;
 use Made\CmsPackage\Access\Notifications\AccountChangedNotification;
 use Made\CmsPackage\Database\Factories\Access\EditorFactory;
 use Made\CmsPackage\Database\Factories\Access\EmailChangeFactory;
@@ -286,7 +290,7 @@ it('mails the address that is back that the account was undone, with what to do 
     expect($mail->subject)->toBe('Je account voor TTV Merwestad is teruggezet')
         ->and($html)->toContain('Hoi Sanne, je account is teruggezet.')
         ->toContain('Je logt weer in met dit adres.')
-        ->toContain('E-mailadres teruggezet, wachtwoord en tweestapsverificatie weg')
+        ->toContain('E-mailadres teruggezet, wachtwoord, tweestapsverificatie en passkeys weg')
         ->toContain('Een Windows-pc (Chrome)')
         ->toContain('Weet je niet wie je adres wijzigde?')
         ->toContain('Vertel het de beheerder van je site.')
@@ -307,4 +311,64 @@ it('says per change what to do when it was not you', function (AccountChange $ch
     'two factor on' => [AccountChange::TwoFactorEnabled, 'Log in met een code in je mail, zet tweestapsverificatie uit en stel een nieuw wachtwoord in;', 'Was jij dit niet? Log in met een code in je mail, zet tweestapsverificatie uit en stel een nieuw wachtwoord in;'],
     'new recovery codes' => [AccountChange::RecoveryCodesRegenerated, 'Log in met een code in je mail, stel een nieuw wachtwoord in en maak nieuwe herstelcodes;', 'Was jij dit niet? Log in met een code in je mail, stel een nieuw wachtwoord in en maak nieuwe herstelcodes;'],
     'a recovery code used' => [AccountChange::RecoveryCodeUsed, 'Log in met een code in je mail, stel een nieuw wachtwoord in en maak nieuwe herstelcodes;', 'Was jij dit niet? Log in met een code in je mail, stel een nieuw wachtwoord in en maak nieuwe herstelcodes;'],
+    'a passkey added' => [AccountChange::PasskeyAdded, 'Log in met een code in je mail, verwijder deze passkey op Je account en stel een nieuw wachtwoord in;', 'Was jij dit niet? Log in met een code in je mail, verwijder deze passkey op Je account en stel een nieuw wachtwoord in;'],
+    'a passkey removed' => [AccountChange::PasskeyRemoved, 'Voeg je eigen passkey daarna opnieuw toe.', 'Was jij dit niet? Log in met een code in je mail en stel een nieuw wachtwoord in; dan wordt elk ander apparaat uitgelogd. Voeg je eigen passkey daarna opnieuw toe.'],
 ]);
+
+it('mails that a passkey was added, with its name and never its key', function (): void {
+    $editor = Editor::factory()->create(['name' => 'Sanne de Vries']);
+    $passkey = Passkey::factory()->for($editor)->create(['name' => 'Laptop <thuis>']);
+
+    PasskeyAdded::dispatch($editor, $passkey->name, CHROME_ON_WINDOWS);
+    app(DeferredCallbackCollection::class)->invoke();
+
+    Notification::assertSentOnDemand(AccountChangedNotification::class, fn (AccountChangedNotification $notification): bool => $notification->change === AccountChange::PasskeyAdded
+        && $notification->passkey === 'Laptop <thuis>');
+
+    [$mail, $html, $text] = accountChangedMail();
+
+    expect($mail->subject)->toContain('Er is een passkey toegevoegd aan je account voor')
+        ->and($html)->toContain('Hoi Sanne, er is een passkey toegevoegd.')
+        ->toContain('Vanaf nu kun je inloggen met je apparaat: met je vinger, je gezicht of je pincode.')
+        ->toContain('Passkey toegevoegd: Laptop &lt;thuis&gt;')
+        ->not->toContain('Laptop <thuis>')
+        ->not->toContain($passkey->credential_id)
+        ->and($text)->toContain('Hoi Sanne, er is een passkey toegevoegd aan je account voor')
+        ->toContain('‘Laptop <thuis>’')
+        ->not->toContain($passkey->credential_id);
+});
+
+it('mails that a passkey was removed and what still works', function (int $others, string $intro): void {
+    $editor = Editor::factory()->create(['name' => 'Sanne de Vries']);
+    $passkey = Passkey::factory()->for($editor)->create(['name' => 'Telefoon']);
+    Passkey::factory()->for($editor)->count($others)->create();
+
+    RemovePasskey::run(new PasskeyRemoval($editor, $passkey->id, CHROME_ON_WINDOWS));
+    app(DeferredCallbackCollection::class)->invoke();
+
+    [$mail, $html, $text] = accountChangedMail();
+
+    expect($mail->subject)->toContain('Er is een passkey verwijderd uit je account voor')
+        ->and($html)->toContain('Hoi Sanne, er is een passkey verwijderd.')
+        ->toContain($intro)
+        ->toContain('Passkey verwijderd: Telefoon')
+        ->and($text)->toContain('de passkey ‘Telefoon’ is verwijderd uit je account voor');
+})->with([
+    'none left' => [0, 'Met de passkey ‘Telefoon’ kun je niet meer inloggen. Een code per mail werkt gewoon nog.'],
+    'one left' => [1, 'Met de passkey ‘Telefoon’ kun je niet meer inloggen. Je andere passkey en een code per mail werken gewoon nog.'],
+    'more left' => [2, 'Met de passkey ‘Telefoon’ kun je niet meer inloggen. Je andere passkeys en een code per mail werken gewoon nog.'],
+]);
+
+it('writes the mails of a passkey in English for an English CMS', function (): void {
+    config(['made-cms-package.launcher.locale' => 'en']);
+    app()->setLocale('en');
+    $editor = Editor::factory()->create(['name' => 'Sanne de Vries']);
+
+    PasskeyAdded::dispatch($editor, 'Telefoon', null);
+    app(DeferredCallbackCollection::class)->invoke();
+
+    [$mail, $html] = accountChangedMail();
+
+    expect($mail->subject)->toContain('A passkey was added to your account for')
+        ->and($html)->toContain('Passkey added: Telefoon');
+});

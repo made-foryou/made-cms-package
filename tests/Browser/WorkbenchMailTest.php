@@ -37,6 +37,16 @@ it('shows every mail of a change of two factor in Dutch, with the count of recov
     'a recovery code used' => ['recovery_code_used', 3, 'Herstelcode gebruikt, nog 3 over'],
 ]);
 
+it('shows the mails of a passkey in Dutch, with its name', function (string $change, string $what): void {
+    visit('/werkbank/mail/account?wijziging='.$change)
+        ->assertSee($what)
+        ->assertSee('Was jij dit niet?')
+        ->assertNoJavaScriptErrors();
+})->with([
+    'a passkey added' => ['passkey_added', 'Passkey toegevoegd: Safari op Mac'],
+    'a passkey removed' => ['passkey_removed', 'Passkey verwijderd: Safari op Mac'],
+]);
+
 it('shows the mails of a change of the address in Dutch', function (string $address, string $what): void {
     visit($address)
         ->assertSee($what)
@@ -44,5 +54,5 @@ it('shows the mails of a change of the address in Dutch', function (string $addr
 })->with([
     'the code on the new address' => ['/werkbank/mail/adrescode', 'Hoi, hier is de code voor je nieuwe adres.'],
     'the old address' => ['/werkbank/mail/adres-gewijzigd', 'Dit was ik niet'],
-    'the address back' => ['/werkbank/mail/account?wijziging=email_change_undone', 'E-mailadres teruggezet, wachtwoord en tweestapsverificatie weg'],
+    'the address back' => ['/werkbank/mail/account?wijziging=email_change_undone', 'E-mailadres teruggezet, wachtwoord, tweestapsverificatie en passkeys weg'],
 ]);

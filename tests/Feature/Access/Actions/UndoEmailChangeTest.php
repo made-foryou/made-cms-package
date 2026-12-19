@@ -12,6 +12,7 @@ use Made\CmsPackage\Access\Models\ConfirmationCode;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Access\Models\EmailChange;
 use Made\CmsPackage\Access\Models\LoginCode;
+use Made\CmsPackage\Access\Models\Passkey;
 use Made\CmsPackage\Database\Factories\Access\EmailChangeFactory;
 
 beforeEach(function (): void {
@@ -52,6 +53,15 @@ it('puts the old address back, takes the password and two factor away and logs o
     Event::assertDispatched(EditorEmailChangeUndone::class, fn (EditorEmailChangeUndone $event): bool => $event->editor->id === $this->editor->id
         && $event->change->is($this->change)
         && $event->userAgent !== null);
+});
+
+it('takes every passkey of the editor away, and only theirs', function (): void {
+    Passkey::factory()->for($this->editor)->count(2)->create();
+    $other = Passkey::factory()->create();
+
+    undoEmailChange();
+
+    expect(Passkey::query()->orderBy('id')->pluck('id')->all())->toBe([$other->id]);
 });
 
 it('logs nobody in', function (): void {

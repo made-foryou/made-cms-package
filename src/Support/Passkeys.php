@@ -169,9 +169,10 @@ final class Passkeys
 
     /**
      * Checks the answer of the browser to the options for making a passkey. Null for anything that is not a passkey
-     * made for exactly these options, on an origin of the site and unlocked by the editor.
+     * made for exactly these options, on an origin of the site and unlocked by the editor. Gives the base64url id, the
+     * raw user handle it was made for and the record to store.
      *
-     * @return array{id: string, record: string}|null the base64url id and the record to store
+     * @return array{id: string, userHandle: string, record: string}|null
      */
     public static function register(string $options, string $answer): ?array
     {
@@ -196,6 +197,7 @@ final class Passkeys
 
         return [
             'id' => Base64UrlSafe::encodeUnpadded($record->publicKeyCredentialId),
+            'userHandle' => $record->userHandle,
             'record' => self::serialize($record),
         ];
     }

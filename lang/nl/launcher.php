@@ -145,13 +145,13 @@ return [
         'title' => 'Je account bij :site',
         'confirm' => [
             'heading' => 'Was jij dit niet?',
-            'intro' => 'Iemand zette het e-mailadres van je account om naar :new. Met de knop zet je het terug naar :old. We loggen elk apparaat uit en halen je wachtwoord en tweestapsverificatie weg; daarna log je in met een code op je oude adres.',
+            'intro' => 'Iemand zette het e-mailadres van je account om naar :new. Met de knop zet je het terug naar :old. We loggen elk apparaat uit en halen je wachtwoord, tweestapsverificatie en passkeys weg; daarna log je in met een code op je oude adres.',
             'submit' => 'Zet mijn account terug',
             'note' => 'De knop staat op deze pagina en niet in de mail, omdat mailprogramma\'s links soms alvast openen. Hij werkt :hours uur en één keer. Was jij het wel? Sluit dan dit tabblad; er verandert niets.',
         ],
         'done' => [
             'heading' => 'Je account is teruggezet.',
-            'intro' => 'Je logt in met een code op :old. Elk apparaat is uitgelogd. Je wachtwoord en tweestapsverificatie zijn weg; instellen kan opnieuw bij Je account, onder je naam rechtsboven.',
+            'intro' => 'Je logt in met een code op :old. Elk apparaat is uitgelogd. Je wachtwoord, tweestapsverificatie en passkeys zijn weg; instellen kan opnieuw bij Je account, onder je naam rechtsboven.',
             'note' => 'Weet je niet wie dit deed? Vertel het de beheerder van je site.',
         ],
         'expired' => [

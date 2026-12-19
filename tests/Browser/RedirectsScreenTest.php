@@ -81,10 +81,43 @@ it('fixes a chain, so it points straight at the end', function (): void {
     expect($chain->refresh()->link?->page_id)->toBe($this->joining->id);
 });
 
+it('folds away the dead doors only bots tried, opens one when asked, and ignores it', function (): void {
+    NotFoundPath::factory()->at('/oude-feed')->create();
+    AddressHit::factory()->at('/oude-feed')->outcome(HitOutcome::NotFound)->daysAgo(1)->from(VisitSource::Bot)->hits(31)->create();
+
+    $screen = visit('/made-cms/redirects')->resize(1280, 1400);
+    $state = "() => [document.querySelector('details.deurenbots').open, document.querySelector('.deurenbots .deurrij').checkVisibility()]";
+
+    $screen->assertSee('1 adres waar alleen bots kwamen')->assertSee('1 adres zonder redirect');
+
+    expect($screen->script($state))->toBe([false, false]);
+
+    $screen->click('details.deurenbots > summary');
+
+    expect($screen->script($state))->toBe([true, true]);
+
+    $screen->click('.deurenbots a.deurrij')
+        ->assertSee('Geen mens en geen Google kwam hier.');
+
+    expect($screen->script("() => document.getElementById('made-cms-redirect-kop').textContent.trim()"))->toBe('/oude-feed')
+        ->and($screen->script($state))->toBe([true, true]);
+
+    $screen->click('button[form="made-cms-redirect-negeren"]')
+        ->assertSee('/oude-feed genegeerd. Je vindt het onder Genegeerde adressen.')
+        ->assertNoJavaScriptErrors();
+
+    expect($screen->script("() => document.querySelector('details.deurenbots')"))->toBeNull();
+});
+
 it('fits the width of a phone and reads in the dark', function (): void {
     Redirect::factory()->at('/inschrijven')->toUrl('https://www.nttb.nl/een-heel-lang-adres-van-de-bond-dat-niet-past')->create();
+    NotFoundPath::factory()->at('/een-heel-lang-adres-dat-alleen-bots-probeerden/met/nog-meer/delen.php')->create();
 
     $screen = visit('/made-cms/redirects')->inDarkMode()->resize(375, 812);
+
+    expect($screen->script('() => document.documentElement.scrollWidth <= window.innerWidth'))->toBeTrue();
+
+    $screen->click('details.deurenbots > summary');
 
     expect($screen->script('() => document.documentElement.scrollWidth <= window.innerWidth'))->toBeTrue();
 

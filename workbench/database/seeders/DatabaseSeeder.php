@@ -312,8 +312,8 @@ class DatabaseSeeder extends Seeder
     /**
      * The screen Redirects has work (issue #93): addresses where visitors found a dead door, each with a proposal. A page
      * of the former site that "Ons verhaal" on Home still links to (the same name as Over ons), a file below the address
-     * Downloads left (its history), one bots look for, and one only a few people try; an address ignored ten days ago,
-     * and the use of "/over".
+     * Downloads left (its history), and one only a few people try; two only bots tried, folded away below the list; an
+     * address ignored ten days ago, and the use of "/over".
      */
     private function deadDoors(): void
     {
@@ -328,10 +328,12 @@ class DatabaseSeeder extends Seeder
         $door('/over-ons.html', [[VisitSource::Google, 9, 2, ''], [VisitSource::Internal, 3, 1, '/'], [VisitSource::Direct, 2, 4, '']]);
         $door('/bestanden/schema-najaar.pdf', [[VisitSource::Google, 2, 3, ''], [VisitSource::External, 1, 6, '']]);
         $door('/fotos-2024', [[VisitSource::Direct, 4, 5, '']]);
-        $door('/wp-admin', [[VisitSource::Bot, 31, 1, '']]);
+        // Only bots tried these, so Redirects folds them away below the list (MADE-273).
+        $door('/oude-feed', [[VisitSource::Bot, 31, 1, '']]);
+        $door('/random-xyz.php', [[VisitSource::Bot, 4, 2, '']]);
 
-        NotFoundPath::factory()->at('/xmlrpc.php')->seen(now()->subDays(40)->toImmutable(), now()->subDays(2)->toImmutable())->ignoredAt(now()->subDays(10)->toImmutable())->create();
-        AddressHit::factory()->at('/xmlrpc.php')->outcome(HitOutcome::NotFound)->daysAgo(2)->from(VisitSource::Bot, '')->hits(7)->create();
+        NotFoundPath::factory()->at('/oude-agenda')->seen(now()->subDays(40)->toImmutable(), now()->subDays(2)->toImmutable())->ignoredAt(now()->subDays(10)->toImmutable())->create();
+        AddressHit::factory()->at('/oude-agenda')->outcome(HitOutcome::NotFound)->daysAgo(2)->from(VisitSource::Direct, '')->hits(7)->create();
         AddressHit::factory()->at('/over')->outcome(HitOutcome::Redirected)->daysAgo(3)->from(VisitSource::Google, '')->hits(12)->create();
 
         // Googlebot fetched Over ons three days ago: its card of Google says so under "Staat in de sitemap" (issue #96).

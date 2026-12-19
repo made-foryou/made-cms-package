@@ -20,7 +20,7 @@ Keep package code, dependencies, and workflows compatible with the supported Lar
 4. When changing dependencies, confirm constraints still allow the intended Laravel and Testbench versions.
 5. Validate with the smallest local command available, then rely on CI for full OS and dependency matrix coverage.
 6. The `mysql` (MySQL 8.4, as the production servers) and `postgres` (PostgreSQL 18) jobs run `composer test:unit` on the newest stack against a service container, with `pdo_mysql` and `pdo_pgsql`; the matrix, Windows and the browser tests stay on SQLite. They set `DB_CONNECTION` and the server, never `DB_DATABASE`: the tests create their own database.
-7. The browser plugin needs `ext-sockets` in every CI job (dev dependencies install everywhere) and resolves to 4.x on the prefer-lowest lanes and 5.x on prefer-stable. The browser tests run in the `browser` job on the newest stack only; the PHP matrix excludes the `Browser` testsuite (a group filter still loads the files and then needs Playwright).
+7. The browser plugin needs `ext-sockets` in every CI job (dev dependencies install everywhere) and resolves to 4.x on the prefer-lowest lanes and 5.x on prefer-stable. The browser tests run in the `browser` job on the newest stack on Ubuntu only (Windows runs the unit suite, which covers paths and line endings); the PHP matrix excludes the `Browser` testsuite (a group filter still loads the files and then needs Playwright).
 
 ## References
 

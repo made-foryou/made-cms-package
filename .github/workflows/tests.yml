@@ -221,17 +221,13 @@ jobs:
 
     steps: *database-steps
 
-  # Browser tests drive Chromium through Playwright; behaviour in the browser does not differ per PHP or Laravel version,
-  # so the newest stack is enough. Windows runs too, for paths and the Playwright driver on another OS.
+  # Browser tests drive Chromium through Playwright; behaviour in the browser does not differ per PHP or Laravel version
+  # or per OS, so the newest stack on Ubuntu is enough. Paths and other Windows concerns are covered by the unit suite
+  # on Windows; in the browser, Windows only ever showed its slower runner.
   browser:
-    name: Browser (Playwright) - ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
+    name: Browser (Playwright)
+    runs-on: ubuntu-latest
     timeout-minutes: 20
-
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
 
     steps:
       - name: Checkout code
@@ -281,6 +277,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-screenshots-${{ matrix.os }}
+          name: browser-screenshots
           path: tests/Browser/Screenshots
           if-no-files-found: ignore

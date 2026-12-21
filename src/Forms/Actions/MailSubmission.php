@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Forms\Data\AnsweredField;
+use Made\CmsPackage\Forms\Data\MailAttempt;
 use Made\CmsPackage\Forms\Data\SubmissionMail;
 use Made\CmsPackage\Forms\Enums\MailFailure;
 use Made\CmsPackage\Forms\Models\FormField;
@@ -44,21 +45,19 @@ final class MailSubmission
 
     /**
      * Mails the submission when it is due and no other round has it.
-     *
-     * @return MailFailure|null why the mail failed; null when it went out or there was nothing to mail
      */
-    public function handle(int $submissionId): ?MailFailure
+    public function handle(int $submissionId): MailAttempt
     {
         $now = CarbonImmutable::now();
 
         if (! $this->claim($submissionId, $now)) {
-            return null;
+            return new MailAttempt(sent: false);
         }
 
         $submission = FormSubmission::query()->with('form')->find($submissionId);
 
         if ($submission === null) {
-            return null;
+            return new MailAttempt(sent: false);
         }
 
         $recipient = FindFormRecipient::run($submission->form);
@@ -66,11 +65,13 @@ final class MailSubmission
 
         if ($failure === null) {
             $submission->delete();
-        } else {
-            $this->postpone($submission, $recipient, $failure, $now);
+
+            return new MailAttempt(sent: true);
         }
 
-        return $failure;
+        $this->postpone($submission, $recipient, $failure, $now);
+
+        return new MailAttempt(sent: false, failure: $failure);
     }
 
     /**

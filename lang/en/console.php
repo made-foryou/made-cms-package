@@ -13,12 +13,18 @@ return [
         'exists' => 'An account for :email already exists.',
         'created' => 'Account for :email created.',
     ],
+    'forms_mail' => [
+        'mailed' => '{0} No submissions mailed.|{1} 1 submission mailed.|[2,*] :count submissions mailed.',
+        'failed' => '{1} 1 submission could not be mailed; the CMS tries again later.|[2,*] :count submissions could not be mailed; the CMS tries again later.',
+        'stopped' => 'The mail server cannot be reached; the rest waits for the next round.',
+    ],
     'prune' => [
         'pruned' => '{0} No pages removed for good.|{1} 1 page removed for good.|[2,*] :count pages removed for good.',
         'versions' => '{0} No older versions removed.|{1} 1 older version removed.|[2,*] :count older versions removed.',
         'address_hits' => '{0} No old counts of addresses removed.|{1} 1 old count of an address removed.|[2,*] :count old counts of addresses removed.',
         'not_found_paths' => '{0} No dead doors removed.|{1} 1 dead door no one tried any more removed.|[2,*] :count dead doors no one tried any more removed.',
         'bot_paths' => '{0} No dead doors at addresses bots look for removed.|{1} 1 dead door at an address bots look for removed, with its counts.|[2,*] :count dead doors at addresses bots look for removed, with their counts.',
+        'held_submissions' => '{0} No submissions removed that were still not mailed after :days days.|{1} 1 submission removed that was still not mailed after :days days.|[2,*] :count submissions removed that were still not mailed after :days days.',
     ],
     'version' => [
         'running' => 'Made CMS :version runs here since :moment.',

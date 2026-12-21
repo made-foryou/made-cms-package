@@ -7,6 +7,7 @@ use Made\CmsPackage\Content\Models\AddressHit;
 use Made\CmsPackage\Content\Models\NotFoundPath;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\PageVersion;
+use Made\CmsPackage\Forms\Models\FormSubmission;
 
 it('removes pages deleted more than the kept days ago and says how many', function (): void {
     $old = Page::factory()->deletedAt(now()->subDays(31))->create();
@@ -49,6 +50,17 @@ it('removes the old counts of the addresses and the dead doors no one tries any 
         ->and(NotFoundPath::query()->exists())->toBeFalse();
 });
 
+it('removes the submissions that could not be mailed in the days they are kept, and says how many', function (): void {
+    FormSubmission::factory()->count(2)->create(['created_at' => now()->subDays(31)]);
+    FormSubmission::factory()->create(['created_at' => now()->subDays(29)]);
+
+    $this->artisan('made-cms:prune')
+        ->expectsOutputToContain('2 inzendingen opgeruimd die na 30 dagen nog niet gemaild waren.')
+        ->assertSuccessful();
+
+    expect(FormSubmission::query()->count())->toBe(1);
+});
+
 it('says when there was nothing to remove', function (): void {
     $this->artisan('made-cms:prune')
         ->expectsOutputToContain('Geen pagina’s definitief verwijderd.')
@@ -56,5 +68,6 @@ it('says when there was nothing to remove', function (): void {
         ->expectsOutputToContain('Geen oude tellingen van adressen opgeruimd.')
         ->expectsOutputToContain('Geen dichte deuren opgeruimd.')
         ->expectsOutputToContain('Geen dichte deuren opgeruimd op adressen waar bots zoeken.')
+        ->expectsOutputToContain('Geen inzendingen opgeruimd die na 30 dagen nog niet gemaild waren.')
         ->assertSuccessful();
 });

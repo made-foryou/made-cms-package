@@ -44,6 +44,7 @@ use Made\CmsPackage\Console\Commands\CheckLinksCommand;
 use Made\CmsPackage\Console\Commands\ConvertToArticleCommand;
 use Made\CmsPackage\Console\Commands\CreateEditorCommand;
 use Made\CmsPackage\Console\Commands\LinksCommand;
+use Made\CmsPackage\Console\Commands\MailFormSubmissionsCommand;
 use Made\CmsPackage\Console\Commands\MediaSvgsCommand;
 use Made\CmsPackage\Console\Commands\MediaThumbnailsCommand;
 use Made\CmsPackage\Console\Commands\MediaUsageCommand;
@@ -234,6 +235,7 @@ class CmsPackageServiceProvider extends ServiceProvider
             LinksCommand::class,
             CheckLinksCommand::class,
             ConvertToArticleCommand::class,
+            MailFormSubmissionsCommand::class,
         ]);
 
         // With the host's scheduler: deleted pages can be restored for a while and go for good after that, and a
@@ -241,11 +243,13 @@ class CmsPackageServiceProvider extends ServiceProvider
         // overlapping runs: a page is published with its row locked and only while it is still planned at that moment.
         // A deploy is noticed within five minutes, also when nobody opens the CMS; the database notes a version once,
         // so the owners hear about it once, whatever the number of servers that run the scheduler.
+        // A submission whose mail failed is tried again every five minutes, never twice at once, as its attempt comes.
         // The links are checked every night, never twice at once: a round waits on the sites it asks.
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('made-cms:prune')->daily();
             $schedule->command('made-cms:publish-scheduled')->everyMinute();
             $schedule->command('made-cms:note-version')->everyFiveMinutes();
+            $schedule->command('made-cms:forms:mail')->everyFiveMinutes()->withoutOverlapping();
 
             if (config('made-cms-package.links.check.enabled', true) !== false) {
                 $schedule->command('made-cms:links:check')->dailyAt(CheckLinks::at())->withoutOverlapping();

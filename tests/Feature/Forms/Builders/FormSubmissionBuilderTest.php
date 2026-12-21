@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
 use Made\CmsPackage\Forms\Enums\MailFailure;
+use Made\CmsPackage\Forms\Models\Form;
 use Made\CmsPackage\Forms\Models\FormSubmission;
 
 it('reads the submissions whose mail is due: not mailed, its moment come and claimed by no one', function (): void {
@@ -35,4 +36,15 @@ it('reads the submissions not mailed that came in before a moment', function ():
     FormSubmission::factory()->create(['created_at' => $moment->subDay(), 'mailed_at' => $moment]);
 
     expect(FormSubmission::query()->unmailedSince($moment)->pluck('id')->all())->toBe([$old->id]);
+});
+
+it('counts the submissions per form', function (): void {
+    $contact = Form::factory()->create();
+    $booking = Form::factory()->create();
+    FormSubmission::factory()->for($contact)->count(2)->create();
+    FormSubmission::factory()->for($booking)->create();
+
+    expect(FormSubmission::query()->countPerForm())->toBe([$contact->id => 2, $booking->id => 1])
+        ->and(FormSubmission::query()->ofForm($booking->id)->countPerForm())->toBe([$booking->id => 1])
+        ->and(FormSubmission::query()->held()->countPerForm())->toBe([]);
 });

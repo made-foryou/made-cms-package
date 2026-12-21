@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Made\CmsPackage\Forms\Actions\MailSubmission;
 use Made\CmsPackage\Forms\Data\AnsweredField;
+use Made\CmsPackage\Forms\Data\MailAttempt;
 use Made\CmsPackage\Forms\Enums\FieldKind;
 use Made\CmsPackage\Forms\Enums\MailFailure;
 use Made\CmsPackage\Forms\Enums\ShortTextContent;
@@ -57,7 +58,7 @@ it('mails the submission to whoever the form mails to, and keeps it no longer', 
     $this->freezeSecond();
     $submission = heldSubmission();
 
-    expect(MailSubmission::run($submission->id))->toBeNull();
+    expect(MailSubmission::run($submission->id))->toEqual(new MailAttempt(sent: true));
 
     Notification::assertSentOnDemand(SubmissionNotification::class, function (SubmissionNotification $notification, array $channels, AnonymousNotifiable $notifiable) use ($submission): bool {
         return $notifiable->routes['mail'] === 'info@example.org'
@@ -101,7 +102,7 @@ it('keeps the submission and tries again later when the mail fails, and says why
     failMailWith($failure);
     $submission = heldSubmission();
 
-    expect(MailSubmission::run($submission->id))->toBe($reason);
+    expect(MailSubmission::run($submission->id))->toEqual(new MailAttempt(sent: false, failure: $reason));
 
     expect($submission->fresh())
         ->attempts->toBe(1)
@@ -123,7 +124,7 @@ it('keeps the submission when there is no address to mail it to', function (): v
     Notification::fake();
     $submission = heldSubmission(mailTo: null);
 
-    expect(MailSubmission::run($submission->id))->toBe(MailFailure::NoAddress);
+    expect(MailSubmission::run($submission->id))->toEqual(new MailAttempt(sent: false, failure: MailFailure::NoAddress));
 
     Notification::assertNothingSent();
     expect($submission->fresh())
@@ -176,7 +177,7 @@ it('leaves a submission alone that is not due, that another round has claimed or
     $submission = heldSubmission();
     $submission->update($state);
 
-    expect(MailSubmission::run($submission->id))->toBeNull();
+    expect(MailSubmission::run($submission->id))->toEqual(new MailAttempt(sent: false));
 
     Notification::assertNothingSent();
     expect($submission->fresh())->not->toBeNull();
@@ -189,7 +190,7 @@ it('leaves a submission alone that is not due, that another round has claimed or
 it('leaves alone a submission that is not there', function (): void {
     Notification::fake();
 
-    expect(MailSubmission::run(missingId()))->toBeNull();
+    expect(MailSubmission::run(missingId()))->toEqual(new MailAttempt(sent: false));
 
     Notification::assertNothingSent();
 });

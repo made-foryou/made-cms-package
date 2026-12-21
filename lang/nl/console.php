@@ -13,12 +13,18 @@ return [
         'exists' => 'Er bestaat al een account voor :email.',
         'created' => 'Account voor :email aangemaakt.',
     ],
+    'forms_mail' => [
+        'mailed' => '{0} Geen inzendingen gemaild.|{1} 1 inzending gemaild.|[2,*] :count inzendingen gemaild.',
+        'failed' => '{1} 1 inzending kon niet worden gemaild; het CMS probeert het later opnieuw.|[2,*] :count inzendingen konden niet worden gemaild; het CMS probeert het later opnieuw.',
+        'stopped' => 'De mailserver is niet te bereiken; de rest wacht op de volgende ronde.',
+    ],
     'prune' => [
         'pruned' => '{0} Geen pagina’s definitief verwijderd.|{1} 1 pagina definitief verwijderd.|[2,*] :count pagina’s definitief verwijderd.',
         'versions' => '{0} Geen oudere versies opgeruimd.|{1} 1 oudere versie opgeruimd.|[2,*] :count oudere versies opgeruimd.',
         'address_hits' => '{0} Geen oude tellingen van adressen opgeruimd.|{1} 1 oude telling van een adres opgeruimd.|[2,*] :count oude tellingen van adressen opgeruimd.',
         'not_found_paths' => '{0} Geen dichte deuren opgeruimd.|{1} 1 dichte deur opgeruimd die niemand meer probeerde.|[2,*] :count dichte deuren opgeruimd die niemand meer probeerde.',
         'bot_paths' => '{0} Geen dichte deuren opgeruimd op adressen waar bots zoeken.|{1} 1 dichte deur opgeruimd op een adres waar bots zoeken, met de tellingen.|[2,*] :count dichte deuren opgeruimd op adressen waar bots zoeken, met hun tellingen.',
+        'held_submissions' => '{0} Geen inzendingen opgeruimd die na :days dagen nog niet gemaild waren.|{1} 1 inzending opgeruimd die na :days dagen nog niet gemaild was.|[2,*] :count inzendingen opgeruimd die na :days dagen nog niet gemaild waren.',
     ],
     'version' => [
         'running' => 'Made CMS :version draait hier sinds :moment.',

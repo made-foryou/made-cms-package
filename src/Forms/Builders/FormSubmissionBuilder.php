@@ -46,4 +46,20 @@ final class FormSubmissionBuilder extends Builder
     {
         return $this->where('form_id', $formId);
     }
+
+    /**
+     * How many of these submissions each form has, by the id of the form.
+     *
+     * @return array<int, int>
+     */
+    public function countPerForm(): array
+    {
+        $counts = [];
+
+        foreach ($this->toBase()->selectRaw('form_id, count(*) as submissions')->groupBy('form_id')->orderBy('form_id')->get() as $row) {
+            $counts[(int) $row->form_id] = (int) $row->submissions;
+        }
+
+        return $counts;
+    }
 }

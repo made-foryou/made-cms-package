@@ -59,7 +59,7 @@ it('keeps the checked answers with the page, ready to mail at once, and tells th
 
     expect($submission->fresh())
         ->form_id->toBe($form->id)
-        ->answers->toBe(['naam' => 'R. Bakker', 'e-mailadres' => 'r.bakker@example.com', 'bericht' => 'Is de zaal vrij?'])
+        ->answers->toBeStoredAs(['naam' => 'R. Bakker', 'e-mailadres' => 'r.bakker@example.com', 'bericht' => 'Is de zaal vrij?'])
         ->sent_from->toBe('/contact')
         ->attempts->toBe(0)
         ->mailed_at->toBeNull()

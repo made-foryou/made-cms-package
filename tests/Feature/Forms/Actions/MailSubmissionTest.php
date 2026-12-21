@@ -112,7 +112,7 @@ it('keeps the submission and tries again later when the mail fails, and says why
         ->mailed_to->toBe('info@example.org')
         ->mailed_at->toBeNull()
         ->claimed_until->toBeNull()
-        ->answers->toBe(['naam' => 'R. Bakker', 'e-mailadres' => 'r.bakker@example.com', 'telefoon' => '06 12345678', 'bericht' => 'Is de zaal vrij?']);
+        ->answers->toBeStoredAs(['naam' => 'R. Bakker', 'e-mailadres' => 'r.bakker@example.com', 'telefoon' => '06 12345678', 'bericht' => 'Is de zaal vrij?']);
 })->with([
     'the mail server cannot be reached' => [fn (): Throwable => new TransportException('Connection could not be established with host "mail.example.org:587".'), MailFailure::NoConnection],
     'the mail server is busy' => [fn (): Throwable => new UnexpectedResponseException('Expected response code "250" but got code "421".', 421), MailFailure::NoConnection],

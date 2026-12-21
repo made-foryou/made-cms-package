@@ -347,6 +347,10 @@ abstract class KindRules
             return null;
         }
 
+        if (is_string($value) && $this->mayGroupThousands(trim($value))) {
+            $this->refuse("{$path}.{$name}", FormDefinitionError::SettingInvalid);
+        }
+
         $text = is_int($value) || is_float($value) ? (string) $value : (is_string($value) ? str_replace(',', '.', trim($value)) : '');
 
         if (preg_match('/^-?\d{1,12}(?:\.\d{1,6})?$/', $text) !== 1) {
@@ -354,6 +358,15 @@ abstract class KindRules
         }
 
         return (float) $text === floor((float) $text) ? (int) $text : (float) $text;
+    }
+
+    /**
+     * A point before three digits (1.000, 12.500) separates thousands as often as decimals, so it is read neither
+     * way: nothing typed silently becomes another number.
+     */
+    protected function mayGroupThousands(string $text): bool
+    {
+        return preg_match('/^-?\d+(?:\.\d{3})+$/', $text) === 1;
     }
 
     /**

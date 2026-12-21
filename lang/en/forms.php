@@ -18,6 +18,7 @@ return [
         'dutch_phone_invalid' => 'Please enter a Dutch phone number, such as 06 12345678.',
         'not_a_number' => 'Please enter a number.',
         'not_whole' => 'Please enter a whole number.',
+        'thousands_separator' => 'Please enter the number without a point, like 1000.',
         'out_of_range' => [
             'between' => 'Please enter a number from :min to :max.',
             'from' => 'Please enter a number of :min or more.',

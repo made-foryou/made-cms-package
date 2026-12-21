@@ -29,6 +29,8 @@ enum AnswerError: string
     case DutchPhoneInvalid = 'dutch_phone_invalid';
     case NotANumber = 'not_a_number';
     case NotWhole = 'not_whole';
+    /** A point before three digits, as in 1.000: it may separate thousands as well as decimals. */
+    case ThousandsSeparator = 'thousands_separator';
     /** A number below the lowest or above the highest; parameters min and max, each only when the field has it. */
     case OutOfRange = 'out_of_range';
     case DateInvalid = 'date_invalid';

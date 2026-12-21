@@ -31,13 +31,18 @@ it('lists what a visitor may read under a field, the refusal of an empty require
     ]],
     'a phone number' => [FieldKind::Phone, false, [], [new AnswerRefusal(AnswerError::PhoneInvalid)]],
     'a Dutch phone number' => [FieldKind::Phone, false, ['dutch_only' => true], [new AnswerRefusal(AnswerError::DutchPhoneInvalid)]],
-    'a whole number' => [FieldKind::Number, false, [], [new AnswerRefusal(AnswerError::NotWhole)]],
+    'a whole number' => [FieldKind::Number, false, [], [
+        new AnswerRefusal(AnswerError::NotWhole),
+        new AnswerRefusal(AnswerError::ThousandsSeparator),
+    ]],
     'a number from 2 to 60' => [FieldKind::Number, false, ['min' => 2, 'max' => 60], [
         new AnswerRefusal(AnswerError::NotWhole),
+        new AnswerRefusal(AnswerError::ThousandsSeparator),
         new AnswerRefusal(AnswerError::OutOfRange, ['min' => 2, 'max' => 60]),
     ]],
     'a broken number of at most 2,5' => [FieldKind::Number, false, ['max' => 2.5, 'whole' => false], [
         new AnswerRefusal(AnswerError::NotANumber),
+        new AnswerRefusal(AnswerError::ThousandsSeparator),
         new AnswerRefusal(AnswerError::OutOfRange, ['max' => 2.5]),
     ]],
     'any day' => [FieldKind::Date, false, [], []],

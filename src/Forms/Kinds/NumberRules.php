@@ -34,6 +34,7 @@ final class NumberRules extends KindRules
 
     /**
      * A number with a comma or a point before its decimals, of at most twelve digits before and six after it.
+     * A point before three digits is refused: it may separate thousands.
      */
     protected function answer(mixed $sent, array $settings, CarbonImmutable $today): int|float|null
     {
@@ -44,7 +45,13 @@ final class NumberRules extends KindRules
         }
 
         $whole = $this->boolSetting($settings, 'whole', true);
-        $text = str_replace([' ', ','], ['', '.'], $text);
+        $text = str_replace(' ', '', $text);
+
+        if (is_string($sent) && $this->mayGroupThousands($text)) {
+            $this->refuseAnswer(AnswerError::ThousandsSeparator);
+        }
+
+        $text = str_replace(',', '.', $text);
 
         if (preg_match('/^-?\d{1,12}(?:\.\d{1,6})?$/', $text) !== 1) {
             $this->refuseAnswer($whole ? AnswerError::NotWhole : AnswerError::NotANumber);
@@ -69,7 +76,10 @@ final class NumberRules extends KindRules
     protected function checks(array $settings): array
     {
         $range = array_filter(['min' => $this->numberSetting($settings, 'min'), 'max' => $this->numberSetting($settings, 'max')], fn (int|float|null $bound): bool => $bound !== null);
-        $checks = [new AnswerRefusal($this->boolSetting($settings, 'whole', true) ? AnswerError::NotWhole : AnswerError::NotANumber)];
+        $checks = [
+            new AnswerRefusal($this->boolSetting($settings, 'whole', true) ? AnswerError::NotWhole : AnswerError::NotANumber),
+            new AnswerRefusal(AnswerError::ThousandsSeparator),
+        ];
 
         return $range === [] ? $checks : [...$checks, new AnswerRefusal(AnswerError::OutOfRange, $range)];
     }

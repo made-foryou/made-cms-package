@@ -18,6 +18,7 @@ return [
         'dutch_phone_invalid' => 'Vul een Nederlands telefoonnummer in, zoals 06 12345678.',
         'not_a_number' => 'Vul een getal in.',
         'not_whole' => 'Vul een heel getal in.',
+        'thousands_separator' => 'Vul het getal in zonder punt, zoals 1000.',
         'out_of_range' => [
             'between' => 'Vul een getal in van :min tot en met :max.',
             'from' => 'Vul een getal in van :min of hoger.',

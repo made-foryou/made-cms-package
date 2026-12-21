@@ -22,6 +22,7 @@ it('says in Dutch why a field refuses an answer, without naming the field', func
     [new AnswerRefusal(AnswerError::DutchPhoneInvalid), 'Vul een Nederlands telefoonnummer in, zoals 06 12345678.'],
     [new AnswerRefusal(AnswerError::NotANumber), 'Vul een getal in.'],
     [new AnswerRefusal(AnswerError::NotWhole), 'Vul een heel getal in.'],
+    [new AnswerRefusal(AnswerError::ThousandsSeparator), 'Vul het getal in zonder punt, zoals 1000.'],
     [new AnswerRefusal(AnswerError::OutOfRange, ['min' => 2, 'max' => 60]), 'Vul een getal in van 2 tot en met 60.'],
     [new AnswerRefusal(AnswerError::OutOfRange, ['min' => 0.5]), 'Vul een getal in van 0,5 of hoger.'],
     [new AnswerRefusal(AnswerError::OutOfRange, ['max' => -2.25]), 'Vul een getal in van -2,25 of lager.'],
@@ -44,6 +45,7 @@ it('says it in English, with a point before the decimals', function (AnswerRefus
     expect(AnswerMessage::of($refusal))->toBe($message);
 })->with([
     [new AnswerRefusal(AnswerError::Empty), 'Please fill in this field.'],
+    [new AnswerRefusal(AnswerError::ThousandsSeparator), 'Please enter the number without a point, like 1000.'],
     [new AnswerRefusal(AnswerError::OutOfRange, ['min' => 0.5, 'max' => 2]), 'Please enter a number from 0.5 to 2.'],
     [new AnswerRefusal(AnswerError::TooEarly, ['earliest' => 'week']), 'Please choose a day a week from now or later.'],
 ]);

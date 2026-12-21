@@ -45,4 +45,11 @@ final class LongTextRules extends KindRules
 
         return $max === null ? [] : [new AnswerRefusal(AnswerError::TooLong, ['max' => $max])];
     }
+
+    protected function attributes(array $settings, CarbonImmutable $today): array
+    {
+        $rows = TextRows::tryFrom($this->stringSetting($settings, 'rows') ?? '') ?? TextRows::Normal;
+
+        return ['rows' => $rows->lines(), 'maxlength' => $this->intSetting($settings, 'max_length') ?? self::MAX_LENGTH];
+    }
 }

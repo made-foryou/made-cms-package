@@ -100,4 +100,16 @@ final class DateRules extends KindRules
             $latest === null ? null : new AnswerRefusal(AnswerError::TooLate, ['latest' => $latest->value]),
         ]));
     }
+
+    protected function attributes(array $settings, CarbonImmutable $today): array
+    {
+        $earliest = EarliestDay::tryFrom($this->stringSetting($settings, 'earliest') ?? '');
+        $latest = LatestDay::tryFrom($this->stringSetting($settings, 'latest') ?? '');
+
+        return array_filter([
+            'type' => 'date',
+            'min' => $earliest === null ? null : $this->firstDay($earliest, $today),
+            'max' => $latest === null ? null : $this->lastDay($latest, $today),
+        ], fn (?string $value): bool => $value !== null);
+    }
 }

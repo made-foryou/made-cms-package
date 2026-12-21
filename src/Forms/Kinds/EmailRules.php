@@ -55,4 +55,9 @@ final class EmailRules extends KindRules
             ? [new AnswerRefusal(AnswerError::EmailInvalid), new AnswerRefusal(AnswerError::EmailsDiffer)]
             : [new AnswerRefusal(AnswerError::EmailInvalid)];
     }
+
+    protected function attributes(array $settings, CarbonImmutable $today): array
+    {
+        return ['type' => 'email', 'maxlength' => self::MAX_LENGTH, 'autocomplete' => 'email'];
+    }
 }

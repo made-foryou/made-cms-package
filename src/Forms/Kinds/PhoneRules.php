@@ -58,4 +58,9 @@ final class PhoneRules extends KindRules
     {
         return [new AnswerRefusal($this->boolSetting($settings, 'dutch_only', false) ? AnswerError::DutchPhoneInvalid : AnswerError::PhoneInvalid)];
     }
+
+    protected function attributes(array $settings, CarbonImmutable $today): array
+    {
+        return ['type' => 'tel', 'autocomplete' => 'tel'];
+    }
 }

@@ -73,4 +73,12 @@ final class NumberRules extends KindRules
 
         return $range === [] ? $checks : [...$checks, new AnswerRefusal(AnswerError::OutOfRange, $range)];
     }
+
+    /**
+     * A number stays a text with a keyboard of digits: a browser reads a comma in a field for numbers in its own way.
+     */
+    protected function attributes(array $settings, CarbonImmutable $today): array
+    {
+        return ['type' => 'text', 'inputmode' => $this->boolSetting($settings, 'whole', true) ? 'numeric' : 'decimal'];
+    }
 }

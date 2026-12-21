@@ -91,4 +91,9 @@ final class ChoicesRules extends KindRules
             $max === null ? null : new AnswerRefusal(AnswerError::TooManyChosen, ['max' => $max]),
         ]));
     }
+
+    protected function requiredInBrowser(): bool
+    {
+        return false;
+    }
 }

@@ -91,6 +91,38 @@ abstract class KindRules
     }
 
     /**
+     * The attributes a browser needs to mirror a field of this kind with these settings: its type, the keyboard and
+     * what it fills in, and its limits. They help a visitor along; the field itself checks the answer again.
+     *
+     * @param  array<string, mixed>  $settings
+     * @return array<string, string|int|true>
+     */
+    final public function inputAttributes(array $settings, bool $required, CarbonImmutable $today): array
+    {
+        $attributes = $this->attributes($settings, $today);
+
+        return $required && $this->requiredInBrowser() ? [...$attributes, 'required' => true] : $attributes;
+    }
+
+    /**
+     * @param  array<string, mixed>  $settings
+     * @return array<string, string|int>
+     */
+    protected function attributes(array $settings, CarbonImmutable $today): array
+    {
+        return [];
+    }
+
+    /**
+     * Whether the browser may know the field is required. Not for a kind whose every input would then be required
+     * by itself, such as the boxes of choices.
+     */
+    protected function requiredInBrowser(): bool
+    {
+        return true;
+    }
+
+    /**
      * The refusals the settings of a field of this kind switch on, besides the one of an empty required field.
      *
      * @param  array<string, mixed>  $settings

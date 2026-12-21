@@ -90,4 +90,20 @@ final class ShortTextRules extends KindRules
             $max === null ? null : new AnswerRefusal(AnswerError::TooLong, ['max' => $max]),
         ]));
     }
+
+    /**
+     * A web address stays a text: a visitor may leave out its start, which a browser refuses in a field for addresses.
+     */
+    protected function attributes(array $settings, CarbonImmutable $today): array
+    {
+        $content = ShortTextContent::tryFrom($this->stringSetting($settings, 'content') ?? '') ?? ShortTextContent::Free;
+
+        return array_filter([
+            'type' => 'text',
+            'maxlength' => $this->intSetting($settings, 'max_length') ?? self::MAX_LENGTH,
+            'autocomplete' => $content->autocomplete(),
+            'inputmode' => $content === ShortTextContent::Url ? 'url' : null,
+            'placeholder' => $this->stringSetting($settings, 'placeholder'),
+        ], fn (string|int|null $value): bool => $value !== null);
+    }
 }

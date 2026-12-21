@@ -15,6 +15,13 @@ use Made\CmsPackage\Access\Notifications\SiteUpdatedNotification;
 use Made\CmsPackage\Content\Collections\Collections;
 use Made\CmsPackage\Content\Models\MediaFolder;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Forms\Data\AnsweredField;
+use Made\CmsPackage\Forms\Data\ConfirmationMail;
+use Made\CmsPackage\Forms\Data\Sender;
+use Made\CmsPackage\Forms\Data\SubmissionMail;
+use Made\CmsPackage\Forms\Enums\FieldKind;
+use Made\CmsPackage\Forms\Notifications\ConfirmationNotification;
+use Made\CmsPackage\Forms\Notifications\SubmissionNotification;
 use Made\CmsPackage\Http\Site\Article;
 use Made\CmsPackage\Http\Site\Category;
 use Made\CmsPackage\Http\Site\PlannedArticle;
@@ -33,9 +40,10 @@ Route::get('werkbank/uploadveld', fn (Request $request) => view('upload-field', 
 
 // The mails of the CMS as a mail app shows them, to look at them in a browser: the login mail (design 1.10), the code
 // that confirms it is you, the mail after a change of the account (design 5.14), the code for a new address (5.20), the
-// mail to the old address (5.19) and the mail after an update (design 1.11–1.13), with the draft notes of 0.3.0 of the
-// design. ?vorm=tekst gives the plain text that goes along.
-$mail = function (LoginCodeNotification|ConfirmationCodeNotification|AccountChangedNotification|EmailChangeCodeNotification|EmailChangedNotification|SiteUpdatedNotification $notification, Request $request): mixed {
+// mail to the old address (5.19), the mail after an update (design 1.11–1.13), with the draft notes of 0.3.0 of the
+// design, and the mail of a submission of a form with the confirmation to the visitor (forms, design 19.3 and 19.4).
+// ?vorm=tekst gives the plain text that goes along.
+$mail = function (LoginCodeNotification|ConfirmationCodeNotification|AccountChangedNotification|EmailChangeCodeNotification|EmailChangedNotification|SiteUpdatedNotification|SubmissionNotification|ConfirmationNotification $notification, Request $request): mixed {
     // A notification takes the language of the CMS once it is sent, also for the words it makes in toMail(); shown
     // here, the app gets that language first.
     app()->setLocale(Locale::launcher());
@@ -126,6 +134,41 @@ Route::get('werkbank/mail/update', fn (Request $request) => $mail((new SiteUpdat
     site: Site::name(),
     host: Site::host(),
     url: Site::url(route('made-cms-package.whats-new', [], false)),
+)), $request));
+
+// ?naam=0 shows the mail of a visitor who gave no name; the confirmation is a fixed text of the site, without answers.
+Route::get('werkbank/mail/formulier', fn (Request $request) => $mail((new SubmissionNotification(
+    mail: new SubmissionMail(
+        formName: 'Contact',
+        fields: [
+            new AnsweredField('Naam', FieldKind::ShortText, [], $request->query('naam') === '0' ? null : 'Robin Bakker'),
+            new AnsweredField('E-mailadres', FieldKind::Email, [], 'r.bakker@example.com'),
+            new AnsweredField('Telefoon', FieldKind::Phone, [], '06 12345678'),
+            new AnsweredField('Onderwerp', FieldKind::Choice, ['options' => ['Een vraag', 'Een offerte', 'Iets anders'], 'other' => true], 'Een offerte'),
+            new AnsweredField('Aantal personen', FieldKind::Number, ['min' => 1, 'max' => null, 'unit' => 'personen', 'whole' => true], 12),
+            new AnsweredField('Gewenste datum', FieldKind::Date, [], '2027-03-14'),
+            new AnsweredField('Je bericht', FieldKind::LongText, [], "Hallo,\n\nWe willen in maart met ons team een middag bij jullie langskomen. Kan dat op een vrijdag?\n\nGroet, Robin"),
+            new AnsweredField('Houd me op de hoogte', FieldKind::Checkbox, [], true),
+        ],
+        sender: new Sender($request->query('naam') === '0' ? null : 'Robin Bakker', 'r.bakker@example.com'),
+        receivedAt: CarbonImmutable::now()->subMinutes(3),
+        pageUrl: Site::url('/contact'),
+    ),
+    site: Site::name(),
+    host: Site::host(),
+)), $request));
+
+Route::get('werkbank/mail/formulier-bevestiging', fn (Request $request) => $mail((new ConfirmationNotification(
+    mail: new ConfirmationMail(
+        formName: 'Contact',
+        purpose: 'We beantwoorden je vraag binnen twee werkdagen.',
+        pageUrl: Site::url('/contact'),
+        sentAt: CarbonImmutable::now(),
+        replyTo: 'info@example.org',
+    ),
+    site: Site::name(),
+    host: Site::host(),
+    siteUrl: Site::url('/'),
 )), $request));
 
 // Routes of the site go above this line: the CMS pages take every address that is left. The overview page of the news

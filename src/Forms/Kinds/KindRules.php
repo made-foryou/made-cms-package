@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Forms\Kinds;
 
 use BackedEnum;
+use Carbon\CarbonImmutable;
+use Made\CmsPackage\Forms\Enums\AnswerError;
 use Made\CmsPackage\Forms\Enums\FormDefinitionError;
+use Made\CmsPackage\Forms\Exceptions\InvalidAnswer;
 use Made\CmsPackage\Forms\Exceptions\InvalidFormDefinition;
 
 /**
@@ -36,6 +39,123 @@ abstract class KindRules
      * @throws InvalidFormDefinition at the first setting it cannot take
      */
     abstract public function tidy(array $settings, string $path): array;
+
+    /**
+     * What a field of this kind keeps of what a visitor sent: the answer tidied, or null when the visitor gave none.
+     * Something of another shape than the kind takes, such as a list for a text, counts as none.
+     *
+     * @param  array<string, mixed>  $settings  the settings of the field, as tidy() gave them
+     *
+     * @throws InvalidAnswer when the field refuses it
+     */
+    final public function check(mixed $sent, array $settings, bool $required, CarbonImmutable $today): mixed
+    {
+        $answer = $this->answer($sent, $settings, $today);
+
+        if ($answer === null && $required) {
+            throw $this->missing($settings);
+        }
+
+        return $answer;
+    }
+
+    /**
+     * @param  array<string, mixed>  $settings
+     *
+     * @throws InvalidAnswer
+     */
+    abstract protected function answer(mixed $sent, array $settings, CarbonImmutable $today): mixed;
+
+    /**
+     * Why a required field of this kind refuses to stay empty.
+     *
+     * @param  array<string, mixed>  $settings
+     */
+    protected function missing(array $settings): InvalidAnswer
+    {
+        return InvalidAnswer::because(AnswerError::Empty);
+    }
+
+    /**
+     * What a visitor sent as one line: without the spaces around it, and every run of white space as one space.
+     */
+    protected function sentLine(mixed $sent): ?string
+    {
+        $text = $this->sentText($sent);
+
+        return $text === null ? null : (string) preg_replace('/\s+/u', ' ', $text);
+    }
+
+    /**
+     * What a visitor sent as text, its lines ending in a newline, without white space around it.
+     */
+    protected function sentText(mixed $sent): ?string
+    {
+        if (is_int($sent) || is_float($sent)) {
+            $sent = (string) $sent;
+        }
+
+        if (! is_string($sent) || ! mb_check_encoding($sent, 'UTF-8')) {
+            return null;
+        }
+
+        $text = trim(str_replace(["\r\n", "\r"], "\n", $sent));
+
+        return $text === '' ? null : $text;
+    }
+
+    /**
+     * @param  array<string, mixed>  $settings
+     */
+    protected function intSetting(array $settings, string $name): ?int
+    {
+        return is_int($settings[$name] ?? null) ? $settings[$name] : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $settings
+     */
+    protected function numberSetting(array $settings, string $name): int|float|null
+    {
+        $value = $settings[$name] ?? null;
+
+        return is_int($value) || is_float($value) ? $value : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $settings
+     */
+    protected function boolSetting(array $settings, string $name, bool $default): bool
+    {
+        return is_bool($settings[$name] ?? null) ? $settings[$name] : $default;
+    }
+
+    /**
+     * @param  array<string, mixed>  $settings
+     */
+    protected function stringSetting(array $settings, string $name): ?string
+    {
+        return is_string($settings[$name] ?? null) ? $settings[$name] : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $settings
+     * @return list<string>
+     */
+    protected function optionsSetting(array $settings): array
+    {
+        $options = $settings['options'] ?? [];
+
+        return is_array($options) ? array_values(array_filter($options, is_string(...))) : [];
+    }
+
+    /**
+     * @param  array<string, int|float|string>  $parameters
+     */
+    protected function refuseAnswer(AnswerError $error, array $parameters = []): never
+    {
+        throw InvalidAnswer::because($error, $parameters);
+    }
 
     /**
      * @param  array<string, mixed>  $settings

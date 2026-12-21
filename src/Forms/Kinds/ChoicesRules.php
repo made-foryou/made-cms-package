@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Forms\Kinds;
 
+use Carbon\CarbonImmutable;
+use Made\CmsPackage\Forms\Enums\AnswerError;
 use Made\CmsPackage\Forms\Enums\FormDefinitionError;
+use Made\CmsPackage\Forms\Exceptions\InvalidAnswer;
 
 /**
  * Any number of the options, at least and at most as many as the editor sets.
@@ -22,5 +25,58 @@ final class ChoicesRules extends KindRules
         $this->refuseWhen($min !== null && $max !== null && $max < $min, "{$path}.max_choices", FormDefinitionError::RangeReversed);
 
         return ['options' => $options, 'min_choices' => $min, 'max_choices' => $max];
+    }
+
+    /**
+     * The options the visitor ticked, each once, in the order of the field.
+     *
+     * @return non-empty-list<string>|null
+     */
+    protected function answer(mixed $sent, array $settings, CarbonImmutable $today): ?array
+    {
+        $options = $this->optionsSetting($settings);
+        $chosen = [];
+
+        foreach (is_array($sent) ? $sent : [$sent] as $choice) {
+            if ($choice === null || (is_string($choice) && trim($choice) === '')) {
+                continue;
+            }
+
+            $choice = is_string($choice) ? trim($choice) : null;
+
+            if ($choice === null || ! in_array($choice, $options, true)) {
+                $this->refuseAnswer(AnswerError::NothingChosen);
+            }
+
+            $chosen[$choice] = true;
+        }
+
+        $answer = array_values(array_filter($options, fn (string $option): bool => isset($chosen[$option])));
+
+        if ($answer === []) {
+            return null;
+        }
+
+        $min = $this->intSetting($settings, 'min_choices');
+        $max = $this->intSetting($settings, 'max_choices');
+
+        if ($min !== null && count($answer) < $min) {
+            $this->refuseAnswer(AnswerError::TooFewChosen, ['min' => $min]);
+        }
+
+        if ($max !== null && count($answer) > $max) {
+            $this->refuseAnswer(AnswerError::TooManyChosen, ['max' => $max]);
+        }
+
+        return $answer;
+    }
+
+    protected function missing(array $settings): InvalidAnswer
+    {
+        $min = $this->intSetting($settings, 'min_choices');
+
+        return $min !== null && $min > 1
+            ? InvalidAnswer::because(AnswerError::TooFewChosen, ['min' => $min])
+            : InvalidAnswer::because(AnswerError::NothingChosen);
     }
 }

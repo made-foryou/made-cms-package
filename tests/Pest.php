@@ -64,6 +64,9 @@ use Made\CmsPackage\Content\Scan\ScannedStripType;
 use Made\CmsPackage\Content\Scan\StripTypeSource;
 use Made\CmsPackage\Content\Strips\StripType;
 use Made\CmsPackage\Content\Strips\StripTypes;
+use Made\CmsPackage\Forms\Data\AnswerRefusal;
+use Made\CmsPackage\Forms\Enums\FieldKind;
+use Made\CmsPackage\Forms\Exceptions\InvalidAnswer;
 use Made\CmsPackage\Forms\Exceptions\InvalidFormDefinition;
 use Made\CmsPackage\Http\Cookies\EditorDevice;
 use Made\CmsPackage\Support\InstalledPackage;
@@ -243,6 +246,34 @@ function formDefinitionRefusal(Closure $callback): InvalidFormDefinition
     }
 
     test()->fail('The definition was taken.');
+}
+
+/**
+ * How a field of the kind, with these settings, refuses what a visitor sent; the test fails when it takes it. The
+ * field is required, and today is Wednesday 10 March 2027.
+ *
+ * @param  array<string, mixed>  $settings
+ */
+function answerRefusal(FieldKind $kind, mixed $sent, array $settings = []): AnswerRefusal
+{
+    try {
+        $kind->rules()->check($sent, $kind->rules()->tidy($settings, 'settings'), true, CarbonImmutable::parse('2027-03-10'));
+    } catch (InvalidAnswer $invalid) {
+        return $invalid->refusal;
+    }
+
+    test()->fail('The answer was taken.');
+}
+
+/**
+ * What a field of the kind, with these settings, keeps of what a visitor sent; null when the visitor gave none. The
+ * field is not required, and today is Wednesday 10 March 2027.
+ *
+ * @param  array<string, mixed>  $settings
+ */
+function takenAnswer(FieldKind $kind, mixed $sent, array $settings = []): mixed
+{
+    return $kind->rules()->check($sent, $kind->rules()->tidy($settings, 'settings'), false, CarbonImmutable::parse('2027-03-10'));
 }
 
 /**

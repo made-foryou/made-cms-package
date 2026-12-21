@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Made\CmsPackage\Forms\Enums\AnswerError;
 use Made\CmsPackage\Forms\Enums\FieldKind;
 use Made\CmsPackage\Forms\Enums\FormDefinitionError;
 
@@ -37,4 +38,34 @@ it('refuses a setting it cannot take, and says where', function (array $settings
     'a highest below the lowest' => [['min' => 10, 'max' => 2], 'max', FormDefinitionError::RangeReversed],
     'a long word after it' => [['unit' => str_repeat('u', 31)], 'unit', FormDefinitionError::SettingTooLong],
     'whole as text' => [['whole' => 'ja'], 'whole', FormDefinitionError::SettingInvalid],
+]);
+
+it('takes a number', function (mixed $sent, array $settings, int|float|null $answer): void {
+    expect(takenAnswer(FieldKind::Number, $sent, $settings))->toBe($answer);
+})->with([
+    'a whole number' => [' 12 ', [], 12],
+    'below zero' => ['-3', [], -3],
+    'a whole number with a comma' => ['12,0', [], 12],
+    'a number as a number' => [12, [], 12],
+    'nothing' => ['', [], null],
+    'with a comma' => ['12,5', ['whole' => false], 12.5],
+    'with a point' => ['0.25', ['whole' => false], 0.25],
+    'the lowest' => ['2', ['min' => 2, 'max' => 60], 2],
+    'the highest' => ['60', ['min' => 2, 'max' => 60], 60],
+]);
+
+it('refuses an answer it cannot take', function (mixed $sent, array $settings, AnswerError $error, array $parameters): void {
+    $refusal = answerRefusal(FieldKind::Number, $sent, $settings);
+
+    expect([$refusal->error, $refusal->parameters])->toBe([$error, $parameters]);
+})->with([
+    'nothing, while it is required' => ['', [], AnswerError::Empty, []],
+    'a word, while a whole number is asked' => ['twaalf', [], AnswerError::NotWhole, []],
+    'a broken number, while a whole number is asked' => ['12,5', [], AnswerError::NotWhole, []],
+    'a word' => ['twaalf', ['whole' => false], AnswerError::NotANumber, []],
+    'thousands with points' => ['1.000.000', ['whole' => false], AnswerError::NotANumber, []],
+    'below the lowest' => ['1', ['min' => 2, 'max' => 60], AnswerError::OutOfRange, ['min' => 2, 'max' => 60]],
+    'above the highest' => ['61', ['min' => 2, 'max' => 60], AnswerError::OutOfRange, ['min' => 2, 'max' => 60]],
+    'below the lowest, without a highest' => ['1', ['min' => 2], AnswerError::OutOfRange, ['min' => 2]],
+    'above the highest, without a lowest' => ['0,5', ['max' => 0.25, 'whole' => false], AnswerError::OutOfRange, ['max' => 0.25]],
 ]);

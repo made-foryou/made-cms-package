@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use Carbon\CarbonImmutable;
+use Made\CmsPackage\Forms\Enums\AnswerError;
 use Made\CmsPackage\Forms\Enums\FieldKind;
 use Made\CmsPackage\Forms\Enums\FormDefinitionError;
+use Made\CmsPackage\Forms\Exceptions\InvalidAnswer;
 use Made\CmsPackage\Forms\Kinds\ChoiceRules;
 
 it('tidies its settings, with a default for each it leaves out', function (array $settings, array $tidied): void {
@@ -32,3 +35,33 @@ it('refuses a setting it cannot take, and says where', function (array $settings
     'something else as text' => [['options' => ['Ja'], 'other' => '1'], 'other', FormDefinitionError::SettingInvalid],
     'a setting of another kind' => [['options' => ['Ja'], 'max_choices' => 1], 'max_choices', FormDefinitionError::SettingUnknown],
 ]);
+
+it('takes one of its options, or something else when it allows it', function (mixed $sent, array $settings, string|array|null $answer): void {
+    expect(takenAnswer(FieldKind::Choice, $sent, ['options' => ['Bedrijfsuitje', 'Verjaardag'], ...$settings]))->toBe($answer);
+})->with([
+    'an option' => ['Verjaardag', [], 'Verjaardag'],
+    'an option, sent with an empty something else' => [['option' => 'Verjaardag', 'other' => ''], ['other' => true], 'Verjaardag'],
+    'something else' => [['option' => ChoiceRules::OTHER, 'other' => ' Bruiloft '], ['other' => true], ['other' => 'Bruiloft']],
+    'nothing' => ['', [], null],
+    'nothing, sent as a list' => [['option' => ''], ['other' => true], null],
+]);
+
+it('refuses an answer it cannot take', function (mixed $sent, array $settings, AnswerError $error, array $parameters): void {
+    $refusal = answerRefusal(FieldKind::Choice, $sent, ['options' => ['Bedrijfsuitje', 'Verjaardag'], ...$settings]);
+
+    expect([$refusal->error, $refusal->parameters])->toBe([$error, $parameters]);
+})->with([
+    'nothing, while it is required' => [null, [], AnswerError::NothingChosen, []],
+    'an option it does not have' => ['Feest', [], AnswerError::NothingChosen, []],
+    'something else, while it does not allow it' => [ChoiceRules::OTHER, [], AnswerError::NothingChosen, []],
+    'something else, without saying what' => [['option' => ChoiceRules::OTHER, 'other' => ' '], ['other' => true], AnswerError::OtherMissing, []],
+    'something else, too long' => [['option' => ChoiceRules::OTHER, 'other' => str_repeat('a', 256)], ['other' => true], AnswerError::TooLong, ['max' => 255]],
+]);
+
+it('refuses something else without saying what, also when it is not required', function (): void {
+    $rules = FieldKind::Choice->rules();
+    $settings = $rules->tidy(['options' => ['Ja'], 'other' => true], 'settings');
+
+    expect(fn () => $rules->check(['option' => ChoiceRules::OTHER], $settings, false, CarbonImmutable::parse('2027-03-10')))
+        ->toThrow(fn (InvalidAnswer $invalid) => expect($invalid->refusal->error)->toBe(AnswerError::OtherMissing));
+});

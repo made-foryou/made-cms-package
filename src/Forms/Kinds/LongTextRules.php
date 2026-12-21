@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Forms\Kinds;
 
+use Carbon\CarbonImmutable;
+use Made\CmsPackage\Forms\Enums\AnswerError;
 use Made\CmsPackage\Forms\Enums\TextRows;
 
 final class LongTextRules extends KindRules
@@ -22,5 +24,17 @@ final class LongTextRules extends KindRules
             'max_length' => $this->tidyLimit($settings, 'max_length', self::MAX_LENGTH, $path),
             'counter' => $this->tidyBool($settings, 'counter', false, $path),
         ];
+    }
+
+    protected function answer(mixed $sent, array $settings, CarbonImmutable $today): ?string
+    {
+        $text = $this->sentText($sent);
+        $max = $this->intSetting($settings, 'max_length') ?? self::MAX_LENGTH;
+
+        if ($text !== null && mb_strlen($text) > $max) {
+            $this->refuseAnswer(AnswerError::TooLong, ['max' => $max]);
+        }
+
+        return $text;
     }
 }

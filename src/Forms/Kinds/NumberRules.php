@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Forms\Kinds;
 
+use Carbon\CarbonImmutable;
+use Made\CmsPackage\Forms\Enums\AnswerError;
 use Made\CmsPackage\Forms\Enums\FormDefinitionError;
 
 final class NumberRules extends KindRules
@@ -27,5 +29,39 @@ final class NumberRules extends KindRules
         $this->refuseWhen($min !== null && $max !== null && $max < $min, "{$path}.max", FormDefinitionError::RangeReversed);
 
         return ['min' => $min, 'max' => $max, 'unit' => $unit, 'whole' => $whole];
+    }
+
+    /**
+     * A number with a comma or a point before its decimals, of at most twelve digits before and six after it.
+     */
+    protected function answer(mixed $sent, array $settings, CarbonImmutable $today): int|float|null
+    {
+        $text = $this->sentLine($sent);
+
+        if ($text === null) {
+            return null;
+        }
+
+        $whole = $this->boolSetting($settings, 'whole', true);
+        $text = str_replace([' ', ','], ['', '.'], $text);
+
+        if (preg_match('/^-?\d{1,12}(?:\.\d{1,6})?$/', $text) !== 1) {
+            $this->refuseAnswer($whole ? AnswerError::NotWhole : AnswerError::NotANumber);
+        }
+
+        $number = (float) $text === floor((float) $text) ? (int) $text : (float) $text;
+
+        if ($whole && is_float($number)) {
+            $this->refuseAnswer(AnswerError::NotWhole);
+        }
+
+        $min = $this->numberSetting($settings, 'min');
+        $max = $this->numberSetting($settings, 'max');
+
+        if (($min !== null && $number < $min) || ($max !== null && $number > $max)) {
+            $this->refuseAnswer(AnswerError::OutOfRange, array_filter(['min' => $min, 'max' => $max], fn (int|float|null $bound): bool => $bound !== null));
+        }
+
+        return $number;
     }
 }

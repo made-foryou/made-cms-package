@@ -7,6 +7,9 @@ namespace Made\CmsPackage\Forms\Actions;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Forms\Data\FieldDefinition;
 use Made\CmsPackage\Forms\Data\FormKey;
+use Made\CmsPackage\Forms\Enums\FormDefinitionError;
+use Made\CmsPackage\Forms\Enums\FormState;
+use Made\CmsPackage\Forms\Exceptions\InvalidFormDefinition;
 use Made\CmsPackage\Forms\Exceptions\UnknownFormField;
 use Made\CmsPackage\Forms\Models\Form;
 use Made\CmsPackage\Forms\Models\FormField;
@@ -27,10 +30,13 @@ final class SyncFormFields
     /**
      * A field with a key the form has is changed, a field without a key is added with a key from its label that no
      * field of the form ever had, and a field of the form the list leaves out is removed: it keeps its row and key.
+     * Only a draft changes the kind of a field: once the form has been open, what visitors sent must still read
+     * right under the field, so a field of another kind takes its place as a new field.
      *
      * @param  list<FieldDefinition>  $fields
      *
      * @throws UnknownFormField for a key the form does not have, or has only for a field it removed
+     * @throws InvalidFormDefinition for another kind of a field of a form that has been open
      */
     public function handle(Form $form, array $fields): void
     {
@@ -60,6 +66,10 @@ final class SyncFormFields
 
             if ($field === null || $field->removed_at !== null) {
                 throw UnknownFormField::in($form->id, $definition->key);
+            }
+
+            if ($field->kind !== $definition->kind && $form->state !== FormState::Draft) {
+                throw InvalidFormDefinition::at("fields.{$position}.kind", FormDefinitionError::KindFixed);
             }
 
             $field->fill($attributes)->save();

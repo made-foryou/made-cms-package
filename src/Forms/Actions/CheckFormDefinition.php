@@ -88,7 +88,9 @@ final class CheckFormDefinition
                 $keys[$key] = true;
             }
 
-            $checked[] = new FieldDefinition($field->kind, $label, $key, $help, $field->required, $field->settings);
+            $settings = $field->kind->rules()->tidy($field->settings, "fields.{$index}.settings");
+
+            $checked[] = new FieldDefinition($field->kind, $label, $key, $help, $field->required, $settings);
         }
 
         return $checked;

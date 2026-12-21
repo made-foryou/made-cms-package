@@ -144,6 +144,48 @@ it('refuses a definition it cannot take, and changes nothing', function (): void
     expect(currentFields($form))->toHaveCount(3);
 });
 
+it('lets a field of a draft change its kind, and keeps its label and options', function (): void {
+    $form = contactForm();
+
+    ChangeForm::run($form, new FormDefinition('Contact', fields: [
+        new FieldDefinition(FieldKind::Select, 'Naam', key: 'naam', settings: ['options' => ['Ja', 'Nee']]),
+        new FieldDefinition(FieldKind::Choice, 'E-mail', key: 'e-mail', settings: ['options' => ['Ja', 'Nee']]),
+    ]));
+
+    $fields = FormField::query()->ofForm($form->id)->current()->inOrder()->get();
+
+    expect($fields->map(fn (FormField $field): array => [$field->key, $field->kind, $field->label])->all())->toBe([
+        ['naam', FieldKind::Select, 'Naam'],
+        ['e-mail', FieldKind::Choice, 'E-mail'],
+    ])
+        ->and($fields[1]->settings)->toBeStoredAs(['options' => ['Ja', 'Nee'], 'other' => false]);
+});
+
+it('keeps the kind of a field once the form has been open, and changes nothing', function (FormState $state): void {
+    $form = contactForm();
+    $form->update(['state' => $state]);
+
+    expect(fn () => ChangeForm::run($form, new FormDefinition('Andere naam', mailTo: 'info@example.org', fields: [
+        new FieldDefinition(FieldKind::ShortText, 'Naam', key: 'naam'),
+        new FieldDefinition(FieldKind::ShortText, 'E-mail', key: 'e-mail'),
+    ])))->toThrow(fn (InvalidFormDefinition $invalid) => expect([$invalid->path, $invalid->error])->toBe(['fields.1.kind', FormDefinitionError::KindFixed]));
+
+    expect($form->fresh()?->name)->toBe('Contact')
+        ->and(FormField::query()->ofForm($form->id)->where('key', 'e-mail')->value('kind'))->toBe(FieldKind::Email);
+})->with([FormState::Open, FormState::Closed]);
+
+it('lets a form that has been open take a new field of another kind in the place of one it removes', function (): void {
+    $form = contactForm();
+    $form->update(['state' => FormState::Open]);
+
+    ChangeForm::run($form, new FormDefinition('Contact', mailTo: 'info@example.org', fields: [
+        new FieldDefinition(FieldKind::ShortText, 'Naam', key: 'naam'),
+        new FieldDefinition(FieldKind::ShortText, 'E-mail'),
+    ]));
+
+    expect(currentFields($form))->toBe([['naam', 'Naam', 0], ['e-mail-2', 'E-mail', 1]]);
+});
+
 it('keeps an open form able to open', function (FormDefinition $definition, array $refusals): void {
     config(['made-cms-package.forms.mail_to' => null]);
     $form = contactForm();

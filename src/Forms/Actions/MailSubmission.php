@@ -16,8 +16,6 @@ use Made\CmsPackage\Forms\Models\FormSubmission;
 use Made\CmsPackage\Forms\Notifications\SubmissionNotification;
 use Made\CmsPackage\Support\Locale;
 use Made\CmsPackage\Support\Site;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
-use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
 use Throwable;
 
 /**
@@ -92,7 +90,7 @@ final class MailSubmission
         try {
             Notification::route('mail', $recipient)->notifyNow($notification);
         } catch (Throwable $exception) {
-            return $this->failureOf($exception);
+            return MailFailure::of($exception);
         }
 
         return null;
@@ -118,18 +116,6 @@ final class MailSubmission
             receivedAt: $submission->created_at ?? CarbonImmutable::now(),
             pageUrl: $submission->sent_from === null ? null : Site::url($submission->sent_from),
         );
-    }
-
-    /**
-     * A refusal of the mail server stays refused; a server that is busy or out of reach may take it later.
-     */
-    private function failureOf(Throwable $exception): MailFailure
-    {
-        return match (true) {
-            $exception instanceof UnexpectedResponseException && $exception->getCode() >= 500 => MailFailure::Refused,
-            $exception instanceof TransportExceptionInterface => MailFailure::NoConnection,
-            default => MailFailure::Other,
-        };
     }
 
     private function postpone(FormSubmission $submission, ?string $recipient, MailFailure $failure, CarbonImmutable $now): void

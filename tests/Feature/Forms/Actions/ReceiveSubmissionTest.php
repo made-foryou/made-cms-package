@@ -69,6 +69,7 @@ it('keeps the checked answers with the page, ready to mail at once, and tells th
         && $event->formKey === 'contact'
         && $event->submissionId === $submission->id
         && $event->answers === ['naam' => 'R. Bakker', 'e-mailadres' => 'r.bakker@example.com', 'bericht' => 'Is de zaal vrij?']
+        && $event->page === '/contact'
         && $event->confirms === true);
 });
 

@@ -97,6 +97,8 @@ use Made\CmsPackage\Content\Suggestions\FileNameAltTextSource;
 use Made\CmsPackage\Content\Suggestions\FormerAddressRedirectTargetSource;
 use Made\CmsPackage\Content\Suggestions\NameRedirectTargetSource;
 use Made\CmsPackage\Content\Suggestions\PageTextDescriptionSource;
+use Made\CmsPackage\Forms\Events\FormSubmitted;
+use Made\CmsPackage\Forms\Listeners\MailFormSubmission;
 use Made\CmsPackage\Http\Cookies\EditorDevice;
 use Made\CmsPackage\Http\Middleware\EndOutdatedSession;
 use Made\CmsPackage\Http\Middleware\InjectLauncher;
@@ -176,6 +178,9 @@ class CmsPackageServiceProvider extends ServiceProvider
 
         // A version the site never ran: its owners hear about it by mail, once the answer is sent.
         Event::listen(SiteVersionNoted::class, MailSiteUpdate::class);
+
+        // What a visitor sends goes out by mail once the answer is sent; synchronous, so no answer is in a queue payload.
+        Event::listen(FormSubmitted::class, MailFormSubmission::class);
 
         // Every change of a page that can change the sitemap builds it again, once the answer is sent.
         Event::listen([

@@ -19,6 +19,7 @@ The rules of each topic live in a file of their own in `.claude/rules/`. Claude 
 - `.claude/rules/edit-shell.md`: the edit shell, its side panel, opbouw, Koppen and bar.
 - `.claude/rules/scan.md`: the scan of a site and generating strip types.
 - `.claude/rules/news.md`: collections, their articles, the overview page, the screen of a page.
+- `.claude/rules/forms.md`: forms, their fields, their state and who gets a submission.
 
 A new rule goes into the file of its topic; only a rule that holds for the whole package belongs here.
 
@@ -34,7 +35,7 @@ A new rule goes into the file of its topic; only a rule that holds for the whole
 ## Architecture
 
 - Work test-first: write the failing test in the mirrored `tests/` path, make it pass, then run `composer analyse` and `composer test`.
-- `src/` is organised per bounded context (`Access`, `Content`); technical layers (`Http`, `Console`, `Support`) live outside them. The media library, `Strips`, `PageTypes`, `Scan`, `Sitemap`, `Attention` and `Suggestions` belong to `Content`. Create a folder with its first class, never empty.
+- `src/` is organised per bounded context (`Access`, `Content`, `Forms`); technical layers (`Http`, `Console`, `Support`) live outside them. The media library, `Strips`, `PageTypes`, `Scan`, `Sitemap`, `Attention` and `Suggestions` belong to `Content`. Create a folder with its first class, never empty.
 - Contexts never import each other and never use `Http`, `Console` or the service provider; they communicate through events. `Support` holds final, context-free helpers (`Site`, `MediaLink`, `HttpProbe`, `InstalledPackage`, `ReleaseNotes`, `PublishedMigrations`, `MailFrom`, …) and never uses a context, `Http` or `Console`.
 - Actions are the only place for writes and business rules, also for decisions without a write (who sees the launcher): `final`, `use AsAction`, a typed `handle()`, invoked as `Action::run(...)`, a Data object as input. No `asController`, `asListener`, `asJob`, `asCommand`, `rules()` or `Illuminate\Http`.
 - Models only represent a table row: `$table`, `$timestamps`, `$fillable`, `$hidden`, `casts()`, relations, `newEloquentBuilder()`, `newFactory()`. No business logic, no facades. `Editor` also implements `Authenticatable` through its trait.

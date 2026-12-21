@@ -837,6 +837,20 @@ UpdateArticleBasics::run($article, new ArticleBasics(title: $old->title, slug: n
 
 Between steps 3 and 4 the article is on the site for a moment with the date of today. Who wrote an article that has no editor in the CMS is up to the site: no author, or an editor it makes for it.
 
+## Forms
+
+The CMS keeps the forms of your site: each has a name, fields in a fixed order (a line of text, a longer text, an e-mail address, a phone number, a number, a date, one or more of a few options, a list to choose from, or a box to tick), settings and a state. A draft takes nothing yet, an open form takes submissions and a closed one no longer does. Every form has a key that never changes, made from its first name (`contact`, `proefles-aanvragen`). A field an editor removes stays with what was sent with it, and no new field ever gets its key. The screens to make and manage forms, the field that puts a form on a page and the submissions follow in the next versions.
+
+A submission goes to the address of the form. A form without an address of its own mails to the default address of the site at that moment:
+
+```env
+MADE_CMS_FORMS_MAIL_TO=info@example.org
+```
+
+Change it and every form without an address of its own follows. Without an address of its own and without this one, a form cannot open.
+
+Config key: `forms.mail_to`.
+
 ## Serving pages
 
 Every page lives at an address of the site (`/` for the home page, `/over-ons/team` for a nested one). Serve the pages with one line, as the **last** line of `routes/web.php`:
@@ -2092,6 +2106,7 @@ src/
 │   ├── Suggestions/ the sources of a proposed description in Google
 │   ├── Actions/    e.g. RenderStrips, the strips of a page ready to render, and UploadMedia
 │   └── ...
+├── Forms/      forms, their fields, their state and who gets a submission
 ├── Console/    technical layer: artisan commands
 ├── Http/       technical layer: middleware (the launcher, page lookup), the Route::madeCms() macro (pages, sitemap.xml, robots.txt), the <x-made-cms::strips>, <x-made-cms::heading> and <x-made-cms::emphasis> components, controllers grouped per context, the login session
 ├── Support/    context-free helpers: site name and url, launcher locale, QR code

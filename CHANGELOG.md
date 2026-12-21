@@ -2,6 +2,15 @@
 
 ## [Unreleased](https://github.com/made-foryou/made-cms-package/compare/v0.7.0...main)
 
+### Added
+
+- Forms (MADE-287): the CMS keeps the forms of a site, each with a name, fields in a fixed order (ten kinds), settings and a state: draft, open or closed. A form and each of its fields has a key that never changes; a removed field keeps its row and key, so what was sent with it can still name it. There are no screens yet. `CreateForm::run(new FormDefinition(...), $editorId)` makes a draft, `ChangeForm` changes it, `OpenForm` and `CloseForm` open and close it, `ListFormOpenRefusals` says why it cannot open and `FindFormRecipient` who gets a submission.
+- `made-cms-package.forms.mail_to` (`MADE_CMS_FORMS_MAIL_TO`, MADE-287): the default address a form without an address of its own mails to, at the moment it mails. Without an address of its own and without this one, a form cannot open.
+
+### Changed
+
+- **Publish the migrations again and run `migrate`** (MADE-287): `create_cms_forms_table` and `create_cms_form_fields_table` give the tables `cms_forms` and `cms_form_fields`. `php artisan vendor:publish --tag="made-cms-package-migrations"`, then `php artisan migrate`.
+
 ## [v0.7.0](https://github.com/made-foryou/made-cms-package/releases/tag/v0.7.0) - 2026-12-19
 
 ### Added

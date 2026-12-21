@@ -23,13 +23,18 @@ function linkRow(string $key, ?int $pageId = null): array
 
 it('creates the table of the destinations of links and takes it away again', function (): void {
     $columns = ['kind', 'target_key', 'page_id', 'url', 'email', 'subject', 'phone', 'new_tab', 'nofollow', 'sponsored', 'ugc', 'created_at', 'updated_at'];
-    // The redirects and the places of links point at the destinations, so they go first and come back last.
+    // The redirects, the places of links and the thank-you pages of forms point at the destinations, so they go
+    // first and come back last.
     $redirects = require __DIR__.'/../../../database/migrations/2026_11_30_000200_create_cms_redirects_table.php';
     $fromPage = require __DIR__.'/../../../database/migrations/2026_12_01_000000_add_from_page_id_to_cms_redirects_table.php';
     $usages = require __DIR__.'/../../../database/migrations/2026_11_30_000100_create_cms_link_usages_table.php';
+    $forms = require __DIR__.'/../../../database/migrations/2026_12_21_000000_create_cms_forms_table.php';
+    $formFields = require __DIR__.'/../../../database/migrations/2026_12_21_000100_create_cms_form_fields_table.php';
 
     expect(Schema::hasColumns('cms_links', $columns))->toBeTrue();
 
+    $formFields->down();
+    $forms->down();
     $redirects->down();
     $usages->down();
     linksMigration()->down();
@@ -40,6 +45,8 @@ it('creates the table of the destinations of links and takes it away again', fun
     $usages->up();
     $redirects->up();
     $fromPage->up();
+    $forms->up();
+    $formFields->up();
 
     expect(Schema::hasColumns('cms_links', $columns))->toBeTrue();
 });

@@ -271,7 +271,7 @@ function claimAddressFirst(string $routable = 'cms_page'): void
  */
 function contexts(): array
 {
-    return ['Access', 'Content'];
+    return ['Access', 'Content', 'Forms'];
 }
 
 /**

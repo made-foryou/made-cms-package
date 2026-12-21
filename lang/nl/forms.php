@@ -41,4 +41,10 @@ return [
         // The sign before the decimals of a number in a sentence.
         'decimal' => ',',
     ],
+    // How an answer reads in the mail of a submission, where the kind of the field needs a word.
+    'answer_texts' => [
+        'yes' => 'Ja',
+        'no' => 'Nee',
+        'other' => 'Anders: :answer',
+    ],
 ];

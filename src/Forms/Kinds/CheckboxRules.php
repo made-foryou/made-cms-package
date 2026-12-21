@@ -49,6 +49,18 @@ final class CheckboxRules extends KindRules
         return in_array($sent, [true, 1, '1', 'on', 'yes', 'true'], true) ? true : null;
     }
 
+    /**
+     * Yes or no: a box left empty is an answer too.
+     */
+    protected function answerText(mixed $answer, array $settings): ?string
+    {
+        return match ($answer) {
+            true => (string) __('made-cms-package::forms.answer_texts.yes'),
+            null => (string) __('made-cms-package::forms.answer_texts.no'),
+            default => null,
+        };
+    }
+
     protected function missing(array $settings): InvalidAnswer
     {
         return InvalidAnswer::because(AnswerError::NotTicked);

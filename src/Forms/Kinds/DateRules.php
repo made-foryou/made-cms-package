@@ -90,6 +90,18 @@ final class DateRules extends KindRules
         return $last->toDateString();
     }
 
+    /**
+     * The day written out in the language of the moment, such as 11 maart 2027.
+     */
+    protected function answerText(mixed $answer, array $settings): ?string
+    {
+        if (! is_string($answer) || preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $answer, $parts) !== 1 || ! checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
+            return null;
+        }
+
+        return CarbonImmutable::createFromFormat('!Y-m-d', $answer)?->settings(['locale' => app()->getLocale()])->translatedFormat('j F Y');
+    }
+
     protected function checks(array $settings): array
     {
         $earliest = EarliestDay::tryFrom($this->stringSetting($settings, 'earliest') ?? '');

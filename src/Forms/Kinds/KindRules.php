@@ -91,6 +91,25 @@ abstract class KindRules
     }
 
     /**
+     * How an answer of this kind reads as one text, in the language of the moment, such as in the mail of a
+     * submission: null for a field left empty, or for an answer of another shape than the kind keeps.
+     *
+     * @param  array<string, mixed>  $settings  the settings of the field, as tidy() gave them
+     */
+    final public function text(mixed $answer, array $settings): ?string
+    {
+        return $this->answerText($answer, $settings);
+    }
+
+    /**
+     * @param  array<string, mixed>  $settings
+     */
+    protected function answerText(mixed $answer, array $settings): ?string
+    {
+        return is_string($answer) && $answer !== '' ? $answer : null;
+    }
+
+    /**
      * The attributes a browser needs to mirror a field of this kind with these settings: its type, the keyboard and
      * what it fills in, and its limits. They help a visitor along; the field itself checks the answer again.
      *

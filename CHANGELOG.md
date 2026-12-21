@@ -10,7 +10,7 @@
 
 ### Changed
 
-- **Publish the migrations again and run `migrate`** (MADE-287): `create_cms_forms_table` and `create_cms_form_fields_table` give the tables `cms_forms` and `cms_form_fields`. `php artisan vendor:publish --tag="made-cms-package-migrations"`, then `php artisan migrate`.
+- **Publish the migrations again and run `migrate`** (MADE-287, MADE-290): `create_cms_forms_table`, `create_cms_form_fields_table` and `create_cms_form_submissions_table` give the tables `cms_forms`, `cms_form_fields` and `cms_form_submissions`. `php artisan vendor:publish --tag="made-cms-package-migrations"`, then `php artisan migrate`.
 
 ## [v0.7.0](https://github.com/made-foryou/made-cms-package/releases/tag/v0.7.0) - 2026-12-19
 

@@ -23,9 +23,11 @@ it('creates the table of the forms and takes it away again', function (): void {
 
     expect(Schema::hasColumns('cms_forms', $columns))->toBeTrue();
 
-    // The fields hang on the forms, so they go first and come back last.
+    // The fields and the submissions hang on the forms, so they go first and come back last.
     $fields = require __DIR__.'/../../../database/migrations/2026_12_21_000100_create_cms_form_fields_table.php';
+    $submissions = require __DIR__.'/../../../database/migrations/2026_12_21_000200_create_cms_form_submissions_table.php';
 
+    $submissions->down();
     $fields->down();
     formsMigration()->down();
 
@@ -33,6 +35,7 @@ it('creates the table of the forms and takes it away again', function (): void {
 
     formsMigration()->up();
     $fields->up();
+    $submissions->up();
 
     expect(Schema::hasColumns('cms_forms', $columns))->toBeTrue();
 });

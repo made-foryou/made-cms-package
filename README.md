@@ -57,7 +57,7 @@ A site that already had pages before it got the table `cms_media_usages` runs `p
 
 ### Scheduler
 
-The package puts its own commands in the scheduler of the site: `made-cms:publish-scheduled` every minute, which puts a planned publication live within the minute of its moment, `made-cms:note-version` every five minutes, which notes the version of the CMS the site runs (see [Mail after an update](#mail-after-an-update)), `made-cms:prune` every day, which removes deleted pages, older versions and old counts of addresses for good, and `made-cms:links:check` every night at 03:10, which checks whether the addresses the site links to still work (see [Checking links](#checking-links)). They only run when the host runs Laravel's scheduler every minute:
+The package puts its own commands in the scheduler of the site: `made-cms:publish-scheduled` every minute, which puts a planned publication live within the minute of its moment, `made-cms:note-version` every five minutes, which notes the version of the CMS the site runs (see [Mail after an update](#mail-after-an-update)), `made-cms:forms:mail` every five minutes, which mails again the submissions of forms whose mail failed (see [Submissions and their mail](#submissions-and-their-mail)), `made-cms:prune` every day, which removes deleted pages, older versions, old counts of addresses and submissions that could not be mailed in 30 days for good, and `made-cms:links:check` every night at 03:10, which checks whether the addresses the site links to still work (see [Checking links](#checking-links)). They only run when the host runs Laravel's scheduler every minute:
 
 ```bash
 * * * * * cd /path-to-your-site && php artisan schedule:run >> /dev/null 2>&1
@@ -852,6 +852,18 @@ MADE_CMS_FORMS_MAIL_TO=info@example.org
 Change it and every form without an address of its own follows. Without an address of its own and without this one, a form cannot open.
 
 Config key: `forms.mail_to`.
+
+### Submissions and their mail
+
+`ReceiveSubmission::run(new Submission($form, $request->input(), $page, $network))` takes what a visitor sends with a form. `$page` is the path of the page the form stood on (`/contact`), `$network` the address of the visitor, which limits the confirmations. It checks the answers itself and throws `AnswersRefused` with an `AnswerRefusal` per field (`$exception->refusals`) when one refuses its answer, and `FormNotTakingSubmissions` when the form is not open. Otherwise it keeps the submission and gives it back.
+
+Right after the answer is sent, the CMS mails the submission to whoever the form mails to: every answered field with its label, a long text in a box of its own, the page and the moment, with a reply that goes straight to the visitor when the visitor gave an e-mail address. The CMS keeps a submission only until that mail is out. When the mail fails, it tries again after 5 minutes, after an hour and then every 6 hours, through `made-cms:forms:mail` in the [scheduler](#scheduler); a submission that could still not be mailed after 30 days goes. Each failure writes a warning in the log of the site, with the ids and the reason (`no_address`, `no_connection`, `refused`, `other`), never what the visitor sent. `ListHeldSubmissions::run()` says per form how many submissions wait, since when and why the last attempt failed.
+
+When the form confirms (`confirms`) and the visitor gave an e-mail address, the visitor gets a confirmation too. It is a fixed text of the site, with nothing the visitor typed in it, so nobody can use the form to send a text of their own to someone else's address: which form, on which page and when, what the form is for, and that a reply goes to whoever the form mails to. It sends from the address of the site (`mail.from.address`) with the name of the site, at most 3 times an hour to one address and 20 times an hour from one network. It is the site's mail, without anything of Made CMS: publish the views and make `mail/form-confirmation.blade.php` and `mail/form-confirmation-text.blade.php` your own.
+
+```bash
+php artisan vendor:publish --tag="made-cms-package-views"
+```
 
 ## Serving pages
 

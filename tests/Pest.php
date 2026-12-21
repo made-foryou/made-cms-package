@@ -64,6 +64,7 @@ use Made\CmsPackage\Content\Scan\ScannedStripType;
 use Made\CmsPackage\Content\Scan\StripTypeSource;
 use Made\CmsPackage\Content\Strips\StripType;
 use Made\CmsPackage\Content\Strips\StripTypes;
+use Made\CmsPackage\Forms\Exceptions\InvalidFormDefinition;
 use Made\CmsPackage\Http\Cookies\EditorDevice;
 use Made\CmsPackage\Support\InstalledPackage;
 use Made\CmsPackage\Support\ReleaseNotes;
@@ -228,6 +229,20 @@ function withDestinations(array $strips): array
 function missingId(): int
 {
     return 2_000_000_000;
+}
+
+/**
+ * What the callback throws when it refuses a definition of a form; the test fails when it takes the definition.
+ */
+function formDefinitionRefusal(Closure $callback): InvalidFormDefinition
+{
+    try {
+        $callback();
+    } catch (InvalidFormDefinition $refusal) {
+        return $refusal;
+    }
+
+    test()->fail('The definition was taken.');
 }
 
 /**

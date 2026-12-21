@@ -67,7 +67,7 @@ it('puts the fields in the order given, each with a key from its label', functio
             ['e-mailadres', FieldKind::Email, 'E-mailadres', 'We sturen je een bevestiging.', true, 1, null],
             ['onderwerp', FieldKind::Select, 'Onderwerp', null, false, 2, null],
         ])
-        ->and($fields[2]->settings)->toBeStoredAs(['options' => ['Lid worden', 'Anders']]);
+        ->and($fields[2]->settings)->toBeStoredAs(['options' => ['Lid worden', 'Anders'], 'placeholder' => null]);
 });
 
 it('gives two fields with the same label a key of their own', function (): void {

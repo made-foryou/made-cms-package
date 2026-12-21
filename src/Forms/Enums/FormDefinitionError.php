@@ -28,4 +28,19 @@ enum FormDefinitionError: string
 
     /** Two fields of the definition name the same field. */
     case KeyRepeated = 'key_repeated';
+    /** The field had another kind, and the form has been open: a new field takes its place. */
+    case KindFixed = 'kind_fixed';
+    /** A setting its kind does not have. */
+    case SettingUnknown = 'setting_unknown';
+    /** A setting of a type or value its kind does not take. */
+    case SettingInvalid = 'setting_invalid';
+    case SettingTooLong = 'setting_too_long';
+    /** A number of characters or choices below one or above what the field holds. */
+    case SettingOutOfRange = 'setting_out_of_range';
+    /** A highest below the lowest, or a last day before the first. */
+    case RangeReversed = 'range_reversed';
+    case OptionsMissing = 'options_missing';
+    case OptionMissing = 'option_missing';
+    case OptionRepeated = 'option_repeated';
+    case TooManyOptions = 'too_many_options';
 }

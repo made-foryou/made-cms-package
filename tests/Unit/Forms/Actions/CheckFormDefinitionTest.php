@@ -15,7 +15,7 @@ it('tidies a definition: text without the spaces around it, and empty text as no
         name: '  Contact  ',
         fields: [
             new FieldDefinition(FieldKind::ShortText, ' Naam ', help: '  '),
-            new FieldDefinition(FieldKind::LongText, 'Bericht', key: ' bericht ', help: ' Waar gaat het over? ', required: true, settings: ['rows' => 4]),
+            new FieldDefinition(FieldKind::LongText, 'Bericht', key: ' bericht ', help: ' Waar gaat het over? ', required: true, settings: ['rows' => 'large']),
         ],
         purpose: ' ',
         mailTo: ' info@example.org ',
@@ -28,8 +28,8 @@ it('tidies a definition: text without the spaces around it, and empty text as no
     expect($checked)->toEqual(new FormDefinition(
         name: 'Contact',
         fields: [
-            new FieldDefinition(FieldKind::ShortText, 'Naam'),
-            new FieldDefinition(FieldKind::LongText, 'Bericht', key: 'bericht', help: 'Waar gaat het over?', required: true, settings: ['rows' => 4]),
+            new FieldDefinition(FieldKind::ShortText, 'Naam', settings: ['content' => 'free', 'placeholder' => null, 'max_length' => null]),
+            new FieldDefinition(FieldKind::LongText, 'Bericht', key: 'bericht', help: 'Waar gaat het over?', required: true, settings: ['rows' => 'large', 'max_length' => null, 'counter' => false]),
         ],
         purpose: null,
         mailTo: 'info@example.org',
@@ -49,7 +49,7 @@ it('keeps the lines of a thank-you text', function (): void {
 it('takes the longest text each part holds', function (): void {
     $definition = new FormDefinition(
         name: str_repeat('n', 100),
-        fields: [new FieldDefinition(FieldKind::ShortText, str_repeat('é', 255), help: str_repeat('h', 500))],
+        fields: [new FieldDefinition(FieldKind::ShortText, str_repeat('é', 255), help: str_repeat('h', 500), settings: ['content' => 'free', 'placeholder' => null, 'max_length' => 255])],
         purpose: str_repeat('p', 255),
         mailTo: str_repeat('a', 64).'@'.str_repeat('b', 63).'.'.str_repeat('c', 63).'.example.org',
         thanksMessage: str_repeat('t', 1000),
@@ -76,5 +76,7 @@ it('refuses a definition it cannot take, and says where', function (FormDefiniti
     'no label' => [new FormDefinition('Contact', fields: [new FieldDefinition(FieldKind::Email, 'E-mail'), new FieldDefinition(FieldKind::Email, ' ')]), 'fields.1.label', FormDefinitionError::LabelMissing],
     'a long label' => [new FormDefinition('Contact', fields: [new FieldDefinition(FieldKind::Email, str_repeat('l', 256))]), 'fields.0.label', FormDefinitionError::LabelTooLong],
     'a long explanation' => [new FormDefinition('Contact', fields: [new FieldDefinition(FieldKind::Email, 'E-mail', help: str_repeat('h', 501))]), 'fields.0.help', FormDefinitionError::HelpTooLong],
+    'a setting its kind does not have' => [new FormDefinition('Contact', fields: [new FieldDefinition(FieldKind::Email, 'E-mail'), new FieldDefinition(FieldKind::Email, 'Ander adres', settings: ['rows' => 'large'])]), 'fields.1.settings.rows', FormDefinitionError::SettingUnknown],
+    'a choice without options' => [new FormDefinition('Contact', fields: [new FieldDefinition(FieldKind::Choice, 'Waarvoor?')]), 'fields.0.settings.options', FormDefinitionError::OptionsMissing],
     'a key twice' => [new FormDefinition('Contact', fields: [new FieldDefinition(FieldKind::Email, 'E-mail', key: 'e-mail'), new FieldDefinition(FieldKind::Email, 'Ander adres', key: 'e-mail')]), 'fields.1.key', FormDefinitionError::KeyRepeated],
 ]);

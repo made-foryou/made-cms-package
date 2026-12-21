@@ -48,3 +48,14 @@ it('counts the submissions per form', function (): void {
         ->and(FormSubmission::query()->ofForm($booking->id)->countPerForm())->toBe([$booking->id => 1])
         ->and(FormSubmission::query()->held()->countPerForm())->toBe([]);
 });
+
+it('sums up the submissions per form: how many, the first that came in and the last tried', function (): void {
+    $this->freezeSecond();
+    $form = Form::factory()->create();
+    FormSubmission::factory()->for($form)->failed(MailFailure::Refused, attempts: 1)->create(['created_at' => now()->subDay(), 'last_attempt_at' => now()->subHour()]);
+    FormSubmission::factory()->for($form)->failed(MailFailure::Refused, attempts: 1)->create(['created_at' => now()->subHours(2), 'last_attempt_at' => now()->subMinute()]);
+
+    expect(FormSubmission::query()->held()->summaryPerForm())->toEqual([
+        $form->id => ['count' => 2, 'oldest' => CarbonImmutable::now()->subDay(), 'lastAttemptAt' => CarbonImmutable::now()->subMinute()],
+    ]);
+});

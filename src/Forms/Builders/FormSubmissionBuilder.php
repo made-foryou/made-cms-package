@@ -48,6 +48,39 @@ final class FormSubmissionBuilder extends Builder
     }
 
     /**
+     * The submission tried last first.
+     */
+    public function latestAttemptFirst(): self
+    {
+        return $this->orderByDesc('last_attempt_at')->orderByDesc('id');
+    }
+
+    /**
+     * Per form, how many of these submissions there are, when the first came in and when the last was tried.
+     *
+     * @return array<int, array{count: int, oldest: CarbonImmutable, lastAttemptAt: CarbonImmutable}> by the id of the form
+     */
+    public function summaryPerForm(): array
+    {
+        $rows = $this->toBase()
+            ->selectRaw('form_id, count(*) as submissions, min(created_at) as oldest, max(last_attempt_at) as last_attempt_at')
+            ->groupBy('form_id')->orderBy('form_id')
+            ->get();
+
+        $summaries = [];
+
+        foreach ($rows as $row) {
+            $summaries[(int) $row->form_id] = [
+                'count' => (int) $row->submissions,
+                'oldest' => CarbonImmutable::parse((string) $row->oldest),
+                'lastAttemptAt' => CarbonImmutable::parse((string) $row->last_attempt_at),
+            ];
+        }
+
+        return $summaries;
+    }
+
+    /**
      * How many of these submissions each form has, by the id of the form.
      *
      * @return array<int, int>

@@ -71,7 +71,8 @@ it('merges the package config', function (): void {
         ->and(config('made-cms-package.media.image.max_width'))->toBe(1920)
         ->and(config('made-cms-package.media.image.format'))->toBe('webp')
         ->and(config('made-cms-package.media.image.quality'))->toBe(82)
-        ->and(config('made-cms-package.links.check'))->toBe(['enabled' => true, 'at' => '03:10', 'timeout' => 10, 'concurrency' => 5]);
+        ->and(config('made-cms-package.links.check'))->toBe(['enabled' => true, 'at' => '03:10', 'timeout' => 10, 'concurrency' => 5])
+        ->and(config('made-cms-package.forms.mail_to'))->toBeNull();
 });
 
 it('builds the strip type catalogue once from the configured folder', function (): void {

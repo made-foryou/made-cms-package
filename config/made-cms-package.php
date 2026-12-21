@@ -329,6 +329,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Forms
+    |--------------------------------------------------------------------------
+    |
+    | A submission of a form goes to the address of that form. A form without
+    | an address of its own mails to mail_to, the address it is at the moment
+    | of the mail, so changing it moves every such form along. Without an
+    | address of its own and without mail_to, a form cannot open.
+    |
+    */
+
+    'forms' => [
+        'mail_to' => env('MADE_CMS_FORMS_MAIL_TO'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Media
     |--------------------------------------------------------------------------
     |

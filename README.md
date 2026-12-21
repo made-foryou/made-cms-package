@@ -841,6 +841,8 @@ Between steps 3 and 4 the article is on the site for a moment with the date of t
 
 The CMS keeps the forms of your site: each has a name, fields in a fixed order (a line of text, a longer text, an e-mail address, a phone number, a number, a date, one or more of a few options, a list to choose from, or a box to tick), settings and a state. A draft takes nothing yet, an open form takes submissions and a closed one no longer does. Every form has a key that never changes, made from its first name (`contact`, `proefles-aanvragen`). A field an editor removes stays with what was sent with it, and no new field ever gets its key. The screens to make and manage forms, the field that puts a form on a page and the submissions follow in the next versions.
 
+Each kind of field has its own settings and checks what a visitor sends. `CheckAnswers::run($form, $request->input())` gives the tidied answers by the key of each field, and for each field that refuses its answer an `AnswerRefusal`; `AnswerMessage::of($refusal)` is the sentence to show right under that field (`Vul dit veld in.`, `Vul een postcode in, zoals 1234 AB.`). `DescribeFieldInput::run($field)` gives the attributes for its input (`type`, `inputmode`, `autocomplete`, `maxlength`, the `min` and `max` of a date, `required`), to set as they are in Blade, Vue or React. Once a form has been open, the kind of a field stays: a field of another kind takes its place as a new field.
+
 A submission goes to the address of the form. A form without an address of its own mails to the default address of the site at that moment:
 
 ```env

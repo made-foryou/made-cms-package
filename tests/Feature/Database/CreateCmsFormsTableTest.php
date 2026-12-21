@@ -15,11 +15,6 @@ function formsMigration(): Migration
     return require __DIR__.'/../../../database/migrations/2026_12_21_000000_create_cms_forms_table.php';
 }
 
-function formFieldsMigration(): Migration
-{
-    return require __DIR__.'/../../../database/migrations/2026_12_21_000100_create_cms_form_fields_table.php';
-}
-
 it('creates the table of the forms and takes it away again', function (): void {
     $columns = [
         'key', 'name', 'state', 'purpose', 'mail_to', 'confirms', 'after_sending', 'thanks_message', 'thanks_link_id',
@@ -28,13 +23,16 @@ it('creates the table of the forms and takes it away again', function (): void {
 
     expect(Schema::hasColumns('cms_forms', $columns))->toBeTrue();
 
-    formFieldsMigration()->down();
+    // The fields hang on the forms, so they go first and come back last.
+    $fields = require __DIR__.'/../../../database/migrations/2026_12_21_000100_create_cms_form_fields_table.php';
+
+    $fields->down();
     formsMigration()->down();
 
     expect(Schema::hasTable('cms_forms'))->toBeFalse();
 
     formsMigration()->up();
-    formFieldsMigration()->up();
+    $fields->up();
 
     expect(Schema::hasColumns('cms_forms', $columns))->toBeTrue();
 });

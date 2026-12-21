@@ -2,10 +2,16 @@
 
 declare(strict_types=1);
 
+use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Schema;
 use Made\CmsPackage\Forms\Models\Form;
 use Made\CmsPackage\Forms\Models\FormField;
+
+function formFieldsMigration(): Migration
+{
+    return require __DIR__.'/../../../database/migrations/2026_12_21_000100_create_cms_form_fields_table.php';
+}
 
 it('creates the table of the fields of a form and takes it away again', function (): void {
     $columns = ['form_id', 'key', 'kind', 'label', 'help', 'required', 'settings', 'position', 'removed_at', 'created_at', 'updated_at'];

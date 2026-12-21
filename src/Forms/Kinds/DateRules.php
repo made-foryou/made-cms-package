@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Forms\Kinds;
 
 use Carbon\CarbonImmutable;
+use Made\CmsPackage\Forms\Data\AnswerRefusal;
 use Made\CmsPackage\Forms\Enums\AnswerError;
 use Made\CmsPackage\Forms\Enums\EarliestDay;
 use Made\CmsPackage\Forms\Enums\FormDefinitionError;
@@ -87,5 +88,16 @@ final class DateRules extends KindRules
         };
 
         return $last->toDateString();
+    }
+
+    protected function checks(array $settings): array
+    {
+        $earliest = EarliestDay::tryFrom($this->stringSetting($settings, 'earliest') ?? '');
+        $latest = LatestDay::tryFrom($this->stringSetting($settings, 'latest') ?? '');
+
+        return array_values(array_filter([
+            $earliest === null ? null : new AnswerRefusal(AnswerError::TooEarly, ['earliest' => $earliest->value]),
+            $latest === null ? null : new AnswerRefusal(AnswerError::TooLate, ['latest' => $latest->value]),
+        ]));
     }
 }

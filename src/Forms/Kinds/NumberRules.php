@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Forms\Kinds;
 
 use Carbon\CarbonImmutable;
+use Made\CmsPackage\Forms\Data\AnswerRefusal;
 use Made\CmsPackage\Forms\Enums\AnswerError;
 use Made\CmsPackage\Forms\Enums\FormDefinitionError;
 
@@ -63,5 +64,13 @@ final class NumberRules extends KindRules
         }
 
         return $number;
+    }
+
+    protected function checks(array $settings): array
+    {
+        $range = array_filter(['min' => $this->numberSetting($settings, 'min'), 'max' => $this->numberSetting($settings, 'max')], fn (int|float|null $bound): bool => $bound !== null);
+        $checks = [new AnswerRefusal($this->boolSetting($settings, 'whole', true) ? AnswerError::NotWhole : AnswerError::NotANumber)];
+
+        return $range === [] ? $checks : [...$checks, new AnswerRefusal(AnswerError::OutOfRange, $range)];
     }
 }

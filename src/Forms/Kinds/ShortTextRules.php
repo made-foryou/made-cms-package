@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Forms\Kinds;
 
 use Carbon\CarbonImmutable;
+use Made\CmsPackage\Forms\Data\AnswerRefusal;
 use Made\CmsPackage\Forms\Enums\AnswerError;
 use Made\CmsPackage\Forms\Enums\ShortTextContent;
 
@@ -74,5 +75,19 @@ final class ShortTextRules extends KindRules
         }
 
         return $url;
+    }
+
+    protected function checks(array $settings): array
+    {
+        $max = $this->intSetting($settings, 'max_length');
+
+        return array_values(array_filter([
+            match (ShortTextContent::tryFrom($this->stringSetting($settings, 'content') ?? '')) {
+                ShortTextContent::PostalCode => new AnswerRefusal(AnswerError::PostcodeInvalid),
+                ShortTextContent::Url => new AnswerRefusal(AnswerError::UrlInvalid),
+                default => null,
+            },
+            $max === null ? null : new AnswerRefusal(AnswerError::TooLong, ['max' => $max]),
+        ]));
     }
 }

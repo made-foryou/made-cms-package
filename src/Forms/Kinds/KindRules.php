@@ -6,6 +6,7 @@ namespace Made\CmsPackage\Forms\Kinds;
 
 use BackedEnum;
 use Carbon\CarbonImmutable;
+use Made\CmsPackage\Forms\Data\AnswerRefusal;
 use Made\CmsPackage\Forms\Enums\AnswerError;
 use Made\CmsPackage\Forms\Enums\FormDefinitionError;
 use Made\CmsPackage\Forms\Exceptions\InvalidAnswer;
@@ -65,6 +66,40 @@ abstract class KindRules
      * @throws InvalidAnswer
      */
     abstract protected function answer(mixed $sent, array $settings, CarbonImmutable $today): mixed;
+
+    /**
+     * What a visitor may read under a field of this kind with these settings: the refusal of an empty required field
+     * first, then each check the settings switch on. A limit the field always has, such as the most characters of a
+     * short text, is only in it when the editor set one of its own: the browser keeps a visitor within the other.
+     *
+     * @param  array<string, mixed>  $settings
+     * @return list<AnswerRefusal>
+     */
+    final public function possibleRefusals(array $settings, bool $required): array
+    {
+        $refusals = $required ? [$this->missing($settings)->refusal] : [];
+
+        foreach ($this->checks($settings) as $check) {
+            $known = array_any($refusals, fn (AnswerRefusal $refusal): bool => $refusal->error === $check->error && $refusal->parameters === $check->parameters);
+
+            if (! $known) {
+                $refusals[] = $check;
+            }
+        }
+
+        return $refusals;
+    }
+
+    /**
+     * The refusals the settings of a field of this kind switch on, besides the one of an empty required field.
+     *
+     * @param  array<string, mixed>  $settings
+     * @return list<AnswerRefusal>
+     */
+    protected function checks(array $settings): array
+    {
+        return [];
+    }
 
     /**
      * Why a required field of this kind refuses to stay empty.

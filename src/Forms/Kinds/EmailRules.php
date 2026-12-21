@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Forms\Kinds;
 
 use Carbon\CarbonImmutable;
+use Made\CmsPackage\Forms\Data\AnswerRefusal;
 use Made\CmsPackage\Forms\Enums\AnswerError;
 
 final class EmailRules extends KindRules
@@ -46,5 +47,12 @@ final class EmailRules extends KindRules
         }
 
         return $address;
+    }
+
+    protected function checks(array $settings): array
+    {
+        return $this->boolSetting($settings, 'confirm', false)
+            ? [new AnswerRefusal(AnswerError::EmailInvalid), new AnswerRefusal(AnswerError::EmailsDiffer)]
+            : [new AnswerRefusal(AnswerError::EmailInvalid)];
     }
 }

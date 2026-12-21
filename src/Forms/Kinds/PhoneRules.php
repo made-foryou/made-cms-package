@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Forms\Kinds;
 
 use Carbon\CarbonImmutable;
+use Made\CmsPackage\Forms\Data\AnswerRefusal;
 use Made\CmsPackage\Forms\Enums\AnswerError;
 
 final class PhoneRules extends KindRules
@@ -51,5 +52,10 @@ final class PhoneRules extends KindRules
         $compact = (string) preg_replace('/[\s()-]/', '', str_replace('(0)', '', $number));
 
         return preg_match('/^(?:0|\+31|0031)[1-9]\d{8}$/', $compact) === 1;
+    }
+
+    protected function checks(array $settings): array
+    {
+        return [new AnswerRefusal($this->boolSetting($settings, 'dutch_only', false) ? AnswerError::DutchPhoneInvalid : AnswerError::PhoneInvalid)];
     }
 }

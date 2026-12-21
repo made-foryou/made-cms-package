@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Forms\Kinds;
 
 use Carbon\CarbonImmutable;
+use Made\CmsPackage\Forms\Data\AnswerRefusal;
 use Made\CmsPackage\Forms\Enums\AnswerError;
 use Made\CmsPackage\Forms\Enums\TextRows;
 
@@ -36,5 +37,12 @@ final class LongTextRules extends KindRules
         }
 
         return $text;
+    }
+
+    protected function checks(array $settings): array
+    {
+        $max = $this->intSetting($settings, 'max_length');
+
+        return $max === null ? [] : [new AnswerRefusal(AnswerError::TooLong, ['max' => $max])];
     }
 }

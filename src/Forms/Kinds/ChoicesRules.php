@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Forms\Kinds;
 
 use Carbon\CarbonImmutable;
+use Made\CmsPackage\Forms\Data\AnswerRefusal;
 use Made\CmsPackage\Forms\Enums\AnswerError;
 use Made\CmsPackage\Forms\Enums\FormDefinitionError;
 use Made\CmsPackage\Forms\Exceptions\InvalidAnswer;
@@ -78,5 +79,16 @@ final class ChoicesRules extends KindRules
         return $min !== null && $min > 1
             ? InvalidAnswer::because(AnswerError::TooFewChosen, ['min' => $min])
             : InvalidAnswer::because(AnswerError::NothingChosen);
+    }
+
+    protected function checks(array $settings): array
+    {
+        $min = $this->intSetting($settings, 'min_choices');
+        $max = $this->intSetting($settings, 'max_choices');
+
+        return array_values(array_filter([
+            $min === null ? null : new AnswerRefusal(AnswerError::TooFewChosen, ['min' => $min]),
+            $max === null ? null : new AnswerRefusal(AnswerError::TooManyChosen, ['max' => $max]),
+        ]));
     }
 }

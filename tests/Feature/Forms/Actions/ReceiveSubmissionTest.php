@@ -83,7 +83,7 @@ it('counts what comes in per form and day, and nothing it refuses', function ():
     $this->travelTo('2026-12-23 00:01:00');
     sendForm($form, ['naam' => 'T. Visser']);
 
-    expect(FormTally::query()->orderBy('day')->get()->map(fn (FormTally $tally): array => [$tally->form_id, $tally->day->toDateString(), $tally->outcome, $tally->count, $tally->last_at->toDateTimeString()])->all())->toBe([
+    expect(FormTally::query()->orderBy('day')->get()->map(fn (FormTally $tally): array => [$tally->form_id, $tally->day, $tally->outcome, $tally->count, $tally->last_at->toDateTimeString()])->all())->toBe([
         [$form->id, '2026-12-22', SubmissionOutcome::Received, 2, '2026-12-22 23:59:00'],
         [$form->id, '2026-12-23', SubmissionOutcome::Received, 1, '2026-12-23 00:01:00'],
     ]);

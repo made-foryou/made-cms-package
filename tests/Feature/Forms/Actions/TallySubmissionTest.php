@@ -23,6 +23,19 @@ it('keeps one row per form, day and outcome, and when the last came in', functio
         ->and($tallies->summaryPerForm()[$trial->id]['count'])->toBe(1);
 });
 
+it('adds to a row the model wrote for that day, never a second one', function (): void {
+    $this->travelTo('2026-12-22 14:12:00');
+    $tally = FormTally::factory()->create(['count' => 4, 'last_at' => '2026-12-22 09:00:00']);
+
+    TallySubmission::run($tally->form_id, SubmissionOutcome::Received);
+
+    expect(FormTally::query()->count())->toBe(1)
+        ->and($tally->fresh())
+        ->day->toBe('2026-12-22')
+        ->count->toBe(5)
+        ->last_at->toDateTimeString()->toBe('2026-12-22 14:12:00');
+});
+
 it('takes its counts along when the form goes', function (): void {
     $form = Form::factory()->create();
     TallySubmission::run($form->id, SubmissionOutcome::Received);

@@ -18,7 +18,7 @@ use Made\CmsPackage\Forms\Enums\SubmissionOutcome;
  *
  * @property int $id
  * @property int $form_id
- * @property CarbonImmutable $day in the timezone of the app
+ * @property string $day the date (2026-12-22) in the timezone of the app
  * @property SubmissionOutcome $outcome
  * @property int $count
  * @property CarbonImmutable|null $last_at when the last of them came in
@@ -49,7 +49,9 @@ class FormTally extends Model
     {
         return [
             'form_id' => 'integer',
-            'day' => 'immutable_date',
+            // Not a date cast: that writes a time along, which SQLite keeps, so the unique index would let a second row
+            // of the day in.
+            'day' => 'string',
             'outcome' => SubmissionOutcome::class,
             'count' => 'integer',
             'last_at' => 'immutable_datetime',

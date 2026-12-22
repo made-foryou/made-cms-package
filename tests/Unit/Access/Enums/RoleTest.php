@@ -23,8 +23,8 @@ it('gives each role the screens of its menu', function (Role $role, array $scree
     expect($role->screens())->toBe($screens);
 })->with([
     'webmaster' => [Role::Webmaster, [
-        Screen::Pages, Screen::News, Screen::Media, Screen::Messages, Screen::Links, Screen::Redirects,
-        Screen::Editors, Screen::Forms, Screen::Backups, Screen::Log, Screen::Domain,
+        Screen::Pages, Screen::News, Screen::Media, Screen::Forms, Screen::Messages, Screen::Links, Screen::Redirects,
+        Screen::Editors, Screen::Backups, Screen::Log, Screen::Domain,
     ]],
     'content manager' => [Role::ContentManager, [Screen::Pages, Screen::News, Screen::Media, Screen::Messages]],
     'seo specialist' => [Role::SeoSpecialist, [

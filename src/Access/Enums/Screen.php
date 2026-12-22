@@ -12,6 +12,7 @@ enum Screen: string
     case Pages = 'pages';
     case News = 'news';
     case Media = 'media';
+    case Forms = 'forms';
     case Messages = 'messages';
     case MetaTags = 'meta-tags';
     case AltTexts = 'alt-texts';
@@ -20,7 +21,6 @@ enum Screen: string
     case Sitemap = 'sitemap';
     case Keywords = 'keywords';
     case Editors = 'editors';
-    case Forms = 'forms';
     case Backups = 'backups';
     case Log = 'log';
     case Domain = 'domain';
@@ -32,9 +32,10 @@ enum Screen: string
     {
         return match ($this) {
             self::Pages => ScreenGroup::Site,
-            self::News, self::Media, self::Messages => ScreenGroup::Collections,
+            self::News, self::Media => ScreenGroup::Collections,
+            self::Forms, self::Messages => ScreenGroup::Forms,
             self::MetaTags, self::AltTexts, self::Links, self::Redirects, self::Sitemap, self::Keywords => ScreenGroup::Findability,
-            self::Editors, self::Forms, self::Backups, self::Log, self::Domain => ScreenGroup::Management,
+            self::Editors, self::Backups, self::Log, self::Domain => ScreenGroup::Management,
         };
     }
 

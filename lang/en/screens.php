@@ -23,6 +23,7 @@ return [
     'group' => [
         'site' => 'Your site',
         'collections' => 'Collections',
+        'forms' => 'Forms',
         'findability' => 'Findability',
         'management' => 'Management',
     ],

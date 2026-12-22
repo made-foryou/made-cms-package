@@ -23,6 +23,7 @@ return [
     'group' => [
         'site' => 'Je site',
         'collections' => 'Verzamelingen',
+        'forms' => 'Formulieren',
         'findability' => 'Vindbaarheid',
         'management' => 'Beheer',
     ],

@@ -207,6 +207,64 @@ it('fails when the mailer of the site is not set up while a form is open', funct
         ->and($output)->toContain('De mailer weg is niet ingesteld. Stel MAIL_MAILER in.');
 });
 
+it('fails when a failover falls back on a mailer that keeps the mail, or on one that is not set up', function (?array $second, string $problem): void {
+    config([
+        'mail.default' => 'failover',
+        'mail.mailers.failover' => ['transport' => 'failover', 'mailers' => ['smtp', 'tweede']],
+        'mail.mailers.tweede' => $second,
+    ]);
+    checkedForm('contact', 'Contact');
+
+    [$code, $output] = checkForms();
+
+    expect($code)->toBe(1)
+        ->and($output)
+        ->toContain('failover (smtp, tweede), van noreply@example.org')
+        ->toContain($problem)
+        ->toContain('Een open formulier kan geen inzendingen ontvangen.');
+})->with([
+    'the log' => [['transport' => 'log'], 'De mailer failover kan een mail aan tweede geven, en die verstuurt niets (log): de inzending is dan weg. Haal tweede uit de mailers van failover.'],
+    'not set up' => [null, 'De mailer tweede in failover is niet ingesteld. Stel hem in, of haal hem uit de mailers van failover.'],
+]);
+
+it('fails when a failover has no mailers while a form is open', function (): void {
+    config(['mail.default' => 'failover', 'mail.mailers.failover' => ['transport' => 'failover', 'mailers' => []]]);
+    checkedForm('contact', 'Contact');
+
+    [$code, $output] = checkForms();
+
+    expect($code)->toBe(1)
+        ->and($output)->toContain('De mailer failover is niet ingesteld. Stel MAIL_MAILER in.');
+});
+
+it('passes for a failover between mailers that both hand the mail on', function (): void {
+    config([
+        'mail.default' => 'failover',
+        'mail.mailers.failover' => ['transport' => 'failover', 'mailers' => ['smtp', 'ses']],
+        'mail.mailers.ses' => ['transport' => 'ses'],
+    ]);
+    checkedForm('contact', 'Contact');
+
+    [$code, $output] = checkForms();
+
+    expect($code)->toBe(0)
+        ->and($output)->toContain('failover (smtp, ses), van noreply@example.org');
+});
+
+it('passes for a mailer that is set up with a url and a sender of its own', function (): void {
+    config([
+        'mail.from.address' => null,
+        'mail.mailers.smtp' => ['url' => 'smtp://user:geheim@mail.example.org:587', 'from' => ['address' => 'mailer@example.org']],
+    ]);
+    checkedForm('contact', 'Contact');
+
+    [$code, $output] = checkForms();
+
+    expect($code)->toBe(0)
+        ->and($output)->toContain('smtp, van mailer@example.org')
+        ->not->toContain('geheim');
+});
+
 it('never mails without being asked', function (): void {
     Notification::fake();
     checkedForm('contact', 'Contact');
@@ -258,6 +316,21 @@ it('says a test mail stayed in a mailer that keeps it', function (): void {
 
     expect($code)->toBe(1)
         ->and($output)->toContain('bleef in de mailer array');
+});
+
+it('never says a test mail was sent when a failover may have kept it', function (): void {
+    config([
+        'mail.default' => 'failover',
+        'mail.mailers.failover' => ['transport' => 'failover', 'mailers' => ['array', 'log']],
+        'mail.mailers.array' => ['transport' => 'array'],
+        'mail.mailers.log' => ['transport' => 'log'],
+    ]);
+    checkedForm('contact', 'Contact');
+
+    [$code, $output] = checkForms(testMail: true);
+
+    expect($code)->toBe(1)
+        ->and($output)->toContain('verstuurd of gebleven in array, log');
 });
 
 it('says no test mail went out when no open form mails to an address', function (): void {

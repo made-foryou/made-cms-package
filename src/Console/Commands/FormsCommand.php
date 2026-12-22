@@ -159,24 +159,16 @@ final class FormsCommand extends Command
      */
     private function checkMail(): bool
     {
-        $transport = SiteMail::transport();
         $from = SiteMail::fromAddress();
-        $named = $transport ?? SiteMail::mailer() ?? self::text('no_mailer');
 
         $this->components->twoColumnDetail(
             self::text('mail'),
             OutputFormatter::escape($from === null
-                ? self::text('mail_no_from', ['transport' => $named])
-                : self::text('mail_setup', ['transport' => $named, 'address' => $from])),
+                ? self::text('mail_no_from', ['transport' => $this->mailerName()])
+                : self::text('mail_setup', ['transport' => $this->mailerName(), 'address' => $from])),
         );
 
-        $problems = [];
-
-        if ($transport === null) {
-            $problems[] = self::text('mailer_missing', ['mailer' => SiteMail::mailer() ?? '']);
-        } elseif (! SiteMail::delivers()) {
-            $problems[] = self::text('mail_kept', ['transport' => $transport]);
-        }
+        $problems = $this->mailerProblems();
 
         if ($from === null) {
             $problems[] = self::text('no_from');
@@ -187,6 +179,50 @@ final class FormsCommand extends Command
         }
 
         return $problems === [];
+    }
+
+    /**
+     * The transport the site mails with, and the mailers in it when it is a failover or a round robin.
+     */
+    private function mailerName(): string
+    {
+        $mailer = SiteMail::mailer();
+        $name = SiteMail::transport() ?? $mailer ?? self::text('no_mailer');
+        $mailers = array_diff(array_keys(SiteMail::mailers()), [$mailer]);
+
+        return $mailers === [] ? $name : $name.' ('.implode(', ', $mailers).')';
+    }
+
+    /**
+     * What keeps a mail in at the mailer of the site, or at one of the mailers in it.
+     *
+     * @return list<string>
+     */
+    private function mailerProblems(): array
+    {
+        $mailer = SiteMail::mailer() ?? '';
+        $transport = SiteMail::transport();
+        $mailers = SiteMail::mailers();
+
+        if ($transport === null || $mailers === []) {
+            return [self::text('mailer_missing', ['mailer' => $mailer])];
+        }
+
+        if (SiteMail::keeps($transport)) {
+            return [self::text('mail_kept', ['transport' => $transport])];
+        }
+
+        $problems = [];
+
+        foreach ($mailers as $inside => $insideTransport) {
+            if ($insideTransport === null) {
+                $problems[] = self::text('mailer_missing_inside', ['mailer' => $mailer, 'inside' => $inside]);
+            } elseif (SiteMail::keeps($insideTransport)) {
+                $problems[] = self::text('mail_kept_inside', ['mailer' => $mailer, 'inside' => $inside, 'transport' => $insideTransport]);
+            }
+        }
+
+        return $problems;
     }
 
     /**
@@ -216,10 +252,12 @@ final class FormsCommand extends Command
 
     private function reportTestMail(TestMail $mail): bool
     {
-        $kept = $mail->failure === null && ! SiteMail::delivers();
+        $keeping = array_keys(array_filter(SiteMail::mailers(), SiteMail::keeps(...)));
         $outcome = match (true) {
             $mail->failure !== null => '<fg=red>'.self::text('test_mail.not_sent').'</>',
-            $kept => '<fg=red>'.OutputFormatter::escape(self::text('test_mail.kept', ['transport' => SiteMail::transport() ?? ''])).'</>',
+            SiteMail::keeps(SiteMail::transport()) => '<fg=red>'.OutputFormatter::escape(self::text('test_mail.kept', ['transport' => SiteMail::transport() ?? ''])).'</>',
+            // A failover does not tell which of its mailers took the mail.
+            $keeping !== [] => '<fg=yellow>'.OutputFormatter::escape(self::text('test_mail.maybe_kept', ['mailers' => implode(', ', $keeping)])).'</>',
             default => '<fg=green>'.self::text('test_mail.sent').'</>',
         };
 
@@ -234,7 +272,7 @@ final class FormsCommand extends Command
             ]));
         }
 
-        return $mail->failure === null && ! $kept;
+        return $mail->failure === null && ! SiteMail::keeps(SiteMail::transport());
     }
 
     private function failing(string $text): void

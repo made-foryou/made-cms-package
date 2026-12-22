@@ -50,6 +50,12 @@ it('comes from the site, and a reply goes to whoever the form mails to', functio
         ->and($mail->replyTo)->toBe([['info@example.org', null]]);
 });
 
+it('leaves the sender to the mailer when the site has no address', function (?string $address): void {
+    config(['mail.from.address' => $address]);
+
+    expect(confirmationMailMessage(confirmationMail())->from)->toBe([]);
+})->with(['none' => [null], 'empty' => ['']]);
+
 it('says what was sent through which form and why, and nothing the visitor typed', function (): void {
     $html = confirmationMailHtml(confirmationMail());
 

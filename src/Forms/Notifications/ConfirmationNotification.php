@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Forms\Notifications;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Made\CmsPackage\Forms\Data\ConfirmationMail;
+use Made\CmsPackage\Support\MailFrom;
 
 /**
  * The confirmation to a visitor that their message came in (design 19.4). It comes from the site, not from the CMS:
@@ -35,8 +36,7 @@ final class ConfirmationNotification extends Notification
         $form = $this->mail->formName;
         $sentAt = $this->mail->sentAt->setTimezone(config()->string('app.timezone'))->settings(['locale' => app()->getLocale()]);
 
-        $message = (new MailMessage)
-            ->from(config()->string('mail.from.address'), $this->site)
+        $message = MailFrom::named(new MailMessage, $this->site)
             ->subject((string) __('made-cms-package::mail.form_confirmation.subject', ['form' => $form]))
             ->view(
                 ['html' => 'made-cms-package::mail.form-confirmation', 'text' => 'made-cms-package::mail.form-confirmation-text'],

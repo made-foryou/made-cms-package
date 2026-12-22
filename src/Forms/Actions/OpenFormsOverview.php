@@ -28,6 +28,7 @@ final class OpenFormsOverview
     {
         $forms = $this->listed();
         $default = FindDefaultFormAddress::run();
+        $thisMonth = FormTally::query()->received()->since(CarbonImmutable::now()->startOfMonth())->summaryPerForm();
 
         $open = array_values(array_filter($forms, static fn (ListedForm $form): bool => $form->state === FormState::Open));
         $closed = array_values(array_filter($forms, static fn (ListedForm $form): bool => $form->state === FormState::Closed));
@@ -36,7 +37,8 @@ final class OpenFormsOverview
         return new FormsOverview(
             open: $this->latestFirst($open, static fn (ListedForm $form): ?CarbonImmutable => $form->lastAt),
             rest: [...$this->latestFirst($closed, static fn (ListedForm $form): ?CarbonImmutable => $form->closedAt), ...$drafts],
-            receivedThisMonth: FormTally::query()->received()->since(CarbonImmutable::now()->startOfMonth())->total(),
+            receivedThisMonth: array_sum(array_column($thisMonth, 'count')),
+            formsWithSubmissionsThisMonth: count($thisMonth),
             defaultAddress: $default !== null && MailAddress::isValid($default) ? $default : null,
         );
     }

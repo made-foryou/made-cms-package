@@ -15,12 +15,14 @@ final readonly class FormsOverview
      * @param  list<ListedForm>  $open  the forms that take submissions, the one that got something last first
      * @param  list<ListedForm>  $rest  the closed forms, the one that closed last first, and then the drafts
      * @param  int  $receivedThisMonth  how many submissions came in since the first of this month
+     * @param  int  $formsWithSubmissionsThisMonth  how many forms those came in through
      * @param  string|null  $defaultAddress  where a form without an address of its own mails to; null when there is none mail can go to
      */
     public function __construct(
         public array $open,
         public array $rest,
         public int $receivedThisMonth,
+        public int $formsWithSubmissionsThisMonth,
         public ?string $defaultAddress,
     ) {}
 

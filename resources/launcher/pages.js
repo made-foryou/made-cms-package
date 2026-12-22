@@ -31,6 +31,8 @@
 // same markup (data-pages, data-swap, data-block) and no list to move a page in (data-tree). The keys of its groups hold
 // an underscore (NewsResponse::UPCOMING, LIVE), which no key of a menu holds, so their state never meets a block's.
 //
+// The screen Formulieren uses only its groups that fold (FormsResponse::OPEN, REST), in the same markup.
+//
 // The window with the tags of a row is a plain form that works without this script, with only the tags of the page.
 // The script fills it with every tag (template[data-tag-options], with their counts), keeps the ticks of the page,
 // hides the tags that do not hold what the editor types and says what "Maak" makes; Escape or a click beside it

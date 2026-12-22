@@ -31,14 +31,6 @@ final class FormTallyBuilder extends Builder
     }
 
     /**
-     * How many submissions these counts hold together.
-     */
-    public function total(): int
-    {
-        return (int) $this->toBase()->sum('count');
-    }
-
-    /**
      * Per form, how many submissions these counts hold and when the last came in.
      *
      * @return array<int, array{count: int, lastAt: CarbonImmutable|null}> by the id of the form

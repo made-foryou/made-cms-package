@@ -17,18 +17,22 @@ enum MailFailure: string
     /** The form has no address of its own and the site has no default address. */
     case NoAddress = 'no_address';
 
-    /** The mail server answered, but would not take the mail. */
+    /** The mail server answered, but turned this mail down for good. */
     case Refused = 'refused';
 
-    /** The mail server could not be reached, or was too busy to take the mail. */
+    /**
+     * The mail server could not be reached, was busy, asked to slow down or refused the login, or a mail service
+     * failed: whatever the next mail would run into as well, so a round stops.
+     */
     case NoConnection = 'no_connection';
 
     /** Anything else went wrong. */
     case Other = 'other';
 
     /**
-     * Why sending failed: a refusal of the mail server stays refused, a server that is busy or out of reach may take
-     * the mail later.
+     * Why sending failed. Only an answer of 5xx from the mail server to this mail counts as refused; when in doubt it
+     * is no connection, which stops a round: going on would log in again for every mail, and a mail server blocks an
+     * account or a server that keeps failing to log in.
      */
     public static function of(Throwable $exception): self
     {

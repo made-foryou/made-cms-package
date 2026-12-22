@@ -49,7 +49,7 @@ final class FormCannotOpen extends RuntimeException
     {
         return match ($refusal) {
             OpenFormRefusal::NoFields => 'Give it a field.',
-            OpenFormRefusal::NoAddress => 'Give it an address of its own (mailTo), or the site a default address (MADE_CMS_FORMS_MAIL_TO).',
+            OpenFormRefusal::NoAddress => 'Give it an address of its own (mailTo), or the site a default address mail can go to (MADE_CMS_FORMS_MAIL_TO).',
             OpenFormRefusal::NoThanksPage => 'Choose the page a visitor goes to after sending (thanksLinkId), or show a message instead.',
         };
     }

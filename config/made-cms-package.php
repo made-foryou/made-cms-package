@@ -335,7 +335,8 @@ return [
     | A submission of a form goes to the address of that form. A form without
     | an address of its own mails to mail_to, the address it is at the moment
     | of the mail, so changing it moves every such form along. Without an
-    | address of its own and without mail_to, a form cannot open.
+    | address of its own and without mail_to, a form cannot open; a mail_to
+    | that is not an e-mail address counts as none.
     |
     */
 

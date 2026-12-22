@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Console\Commands;
 use Illuminate\Console\Command;
 use Made\CmsPackage\Content\Enums\LinkStanding;
 use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Forms\Actions\FindDefaultFormAddress;
 use Made\CmsPackage\Forms\Actions\FindFormRecipient;
 use Made\CmsPackage\Forms\Actions\ListFormOpenRefusals;
 use Made\CmsPackage\Forms\Actions\ListHeldSubmissions;
@@ -18,6 +19,7 @@ use Made\CmsPackage\Forms\Enums\FormState;
 use Made\CmsPackage\Forms\Models\Form;
 use Made\CmsPackage\Forms\Models\FormSetupKey;
 use Made\CmsPackage\Http\Cms\Day;
+use Made\CmsPackage\Support\MailAddress;
 use Made\CmsPackage\Support\SiteMail;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 
@@ -176,6 +178,13 @@ final class FormsCommand extends Command
 
         foreach ($problems as $problem) {
             $this->failing($problem);
+        }
+
+        $default = FindDefaultFormAddress::run();
+
+        // Only a warning: an open form that counts on this address already fails on its own line.
+        if ($default !== null && ! MailAddress::isValid($default)) {
+            $this->warning(self::text('default_address_invalid', ['address' => $default]));
         }
 
         return $problems === [];

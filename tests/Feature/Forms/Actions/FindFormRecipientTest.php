@@ -27,6 +27,13 @@ it('knows no one without an address of the form and without a default address', 
     expect(FindFormRecipient::run(Form::factory()->create()))->toBeNull();
 })->with([null, '', '  ']);
 
+it('knows no one when the default address is no address mail can go to', function (): void {
+    config(['made-cms-package.forms.mail_to' => 'info@']);
+
+    expect(FindFormRecipient::run(Form::factory()->create()))->toBeNull()
+        ->and(FindFormRecipient::run(Form::factory()->mailingTo('training@example.org')->create()))->toBe('training@example.org');
+});
+
 it('takes the default address without the spaces around it', function (): void {
     config(['made-cms-package.forms.mail_to' => ' info@example.org ']);
 

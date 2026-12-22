@@ -119,8 +119,8 @@ it('ties the key to a form an editor made again after removing the first', funct
         ->and(FormSetupKey::query()->count())->toBe(1);
 });
 
-it('refuses to set up an open form that cannot open, and writes nothing', function (): void {
-    config(['made-cms-package.forms.mail_to' => null]);
+it('refuses to set up an open form that cannot open, and writes nothing', function (?string $default): void {
+    config(['made-cms-package.forms.mail_to' => $default]);
 
     expect(fn () => SetUpForm::run(contactSetup(open: true, mailTo: null)))
         ->toThrow(fn (FormCannotOpen $refused) => expect($refused->refusals)->toBe([OpenFormRefusal::NoAddress])
@@ -129,7 +129,7 @@ it('refuses to set up an open form that cannot open, and writes nothing', functi
     expect(Form::query()->count())->toBe(0)
         ->and(FormField::query()->count())->toBe(0)
         ->and(FormSetupKey::query()->count())->toBe(0);
-});
+})->with(['no default address' => null, 'a default address that is no address' => 'info@']);
 
 it('sets up a draft without an address, as a draft need not open', function (): void {
     config(['made-cms-package.forms.mail_to' => null]);

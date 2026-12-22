@@ -110,6 +110,28 @@ it('says what a draft still needs to open, without failing', function (): void {
         ->toContain('Heeft geen adres: geef het formulier een adres of stel MADE_CMS_FORMS_MAIL_TO in.');
 });
 
+it('fails when an open form counts on a default address that is no address', function (): void {
+    config(['made-cms-package.forms.mail_to' => 'info@']);
+    checkedForm('contact', 'Contact', mailTo: null);
+
+    [$code, $output] = checkForms();
+
+    expect($code)->toBe(1)
+        ->and($output)
+        ->toContain('Heeft geen adres')
+        ->toContain('MADE_CMS_FORMS_MAIL_TO is geen e-mailadres (info@): een formulier zonder eigen adres mailt nergens naartoe.');
+});
+
+it('only warns about the default address while every open form has its own', function (): void {
+    config(['made-cms-package.forms.mail_to' => 'info@']);
+    checkedForm('contact', 'Contact');
+
+    [$code, $output] = checkForms();
+
+    expect($code)->toBe(0)
+        ->and($output)->toContain('MADE_CMS_FORMS_MAIL_TO is geen e-mailadres (info@)');
+});
+
 it('warns when the thank-you page of a form is gone', function (): void {
     $page = Page::factory()->create();
     checkedForm('contact', 'Contact', attributes: ['after_sending' => AfterSending::Page, 'thanks_link_id' => Link::factory()->toPage($page)->create()->id]);

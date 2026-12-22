@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Forms\Kinds;
 use Carbon\CarbonImmutable;
 use Made\CmsPackage\Forms\Data\AnswerRefusal;
 use Made\CmsPackage\Forms\Enums\AnswerError;
+use Made\CmsPackage\Support\MailAddress;
 
 final class EmailRules extends KindRules
 {
@@ -22,7 +23,7 @@ final class EmailRules extends KindRules
     /**
      * The longest address mail is delivered to.
      */
-    public const int MAX_LENGTH = 254;
+    public const int MAX_LENGTH = MailAddress::MAX_LENGTH;
 
     /**
      * With the address asked twice, the visitor sends ['address' => …, 'again' => …].
@@ -36,7 +37,7 @@ final class EmailRules extends KindRules
             return null;
         }
 
-        if (mb_strlen($address) > self::MAX_LENGTH || filter_var($address, FILTER_VALIDATE_EMAIL) === false) {
+        if (! MailAddress::isValid($address)) {
             $this->refuseAnswer(AnswerError::EmailInvalid);
         }
 

@@ -40,6 +40,7 @@ return [
             'other' => 'Het mailen mislukte.',
             'late' => 'Het mailen is nog niet geprobeerd: draait de scheduler?',
         ],
+        'default_address_invalid' => 'MADE_CMS_FORMS_MAIL_TO is geen e-mailadres (:address): een formulier zonder eigen adres mailt nergens naartoe.',
         'removed' => 'Verwijderd in het CMS, komt niet terug bij een uitrol: :keys',
         'mail' => 'Mail van de site',
         'mail_setup' => ':transport, van :address',

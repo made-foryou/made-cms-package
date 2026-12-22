@@ -7,9 +7,9 @@ namespace Made\CmsPackage\Support;
 use Illuminate\Notifications\Messages\MailMessage;
 
 /**
- * Who a mail of the CMS comes from: the address of the site (SiteMail::fromAddress()) under the name of the CMS, never an
- * address of MADE, which the mail server of a site may not send for; a mail of the site to a visitor goes under the
- * name of the site. Without an address the mailer of the site decides.
+ * Who a mail of the CMS comes from: the address of the site (SiteMail::fromAddress()) under the name of the CMS,
+ * never an address of MADE, which the mail server of a site may not send for; a mail of the site to a visitor goes
+ * under the name of the site. Without an address the mailer of the site decides.
  */
 final class MailFrom
 {

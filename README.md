@@ -865,6 +865,49 @@ When the form confirms (`confirms`) and the visitor gave an e-mail address, the 
 php artisan vendor:publish --tag="made-cms-package-views"
 ```
 
+### Forms from the code of the site
+
+A site can set up its forms itself, in a migration, so a new site starts with its forms and a deploy brings a new form along. `SetUpForm` makes the form once, under the key the code gives:
+
+```php
+use Illuminate\Database\Migrations\Migration;
+use Made\CmsPackage\Forms\Actions\SetUpForm;
+use Made\CmsPackage\Forms\Data\FieldDefinition;
+use Made\CmsPackage\Forms\Data\FormDefinition;
+use Made\CmsPackage\Forms\Data\FormSetup;
+use Made\CmsPackage\Forms\Enums\FieldKind;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        SetUpForm::run(new FormSetup(
+            key: 'contact',
+            definition: new FormDefinition('Contact', fields: [
+                new FieldDefinition(FieldKind::ShortText, 'Naam', key: 'naam', required: true, settings: ['content' => 'name']),
+                new FieldDefinition(FieldKind::Email, 'E-mailadres', key: 'e-mailadres', required: true),
+                new FieldDefinition(FieldKind::LongText, 'Je vraag', key: 'vraag', required: true),
+            ], purpose: 'We beantwoorden je vraag binnen twee werkdagen.', mailTo: 'info@example.org'),
+            open: true,
+        ));
+    }
+};
+```
+
+- **Once.** A form with that key that is already there stays as it is, also when an editor changed it: a deploy never overwrites what an editor did. Change it in the CMS, or with `ChangeForm` in a migration of its own. `SetUpForm` says what it did in `FormSetupResult::$outcome`: `Created`, `Existing` or `Removed`.
+- **A removed form stays away.** The CMS remembers the keys the code set up (`cms_form_setup_keys`). A form an editor removed does not come back with the next deploy (`Removed`, without a form); to bring it back, set it up under a new key.
+- **Open or a draft.** The site chooses with `open`. A form that should open but cannot (no field, no address and no default address, or a thank-you page that is not there) throws `FormCannotOpen` and writes nothing, so the deploy stops and the form never goes live as a draft without anyone noticing. A definition the CMS refuses throws `InvalidFormDefinition`, naming the form, the field and what is wrong.
+- **Keys.** The key of the form and of each field is what the site finds them by: lowercase letters and digits with a hyphen in between, at most 60 characters. A field without a key gets one from its label.
+
+After a deploy, `made-cms:forms` checks whether every form can take submissions: a line per form with its state, who gets what it takes and what it misses, the submissions that wait for their mail, the keys an editor removed, and whether the mail of the site leaves it (a mailer that is set up and not `log` or `array`, and `MAIL_FROM_ADDRESS`). It ends with exit code 1 when an open form cannot take a submission or the mail of the site does not leave while a form is open, and it never asks anything, so it fits in a deploy script:
+
+```bash
+php artisan migrate --force
+php artisan made-cms:forms
+```
+
+`--test-mail` sends one test mail to every address an open form mails to, the way the mail of a submission goes, and ends with exit code 1 when one did not get out. Without it the command mails nothing.
+
 ## Serving pages
 
 Every page lives at an address of the site (`/` for the home page, `/over-ons/team` for a nested one). Serve the pages with one line, as the **last** line of `routes/web.php`:

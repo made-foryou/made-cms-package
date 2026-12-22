@@ -243,13 +243,14 @@ class CmsPackageServiceProvider extends ServiceProvider
         // overlapping runs: a page is published with its row locked and only while it is still planned at that moment.
         // A deploy is noticed within five minutes, also when nobody opens the CMS; the database notes a version once,
         // so the owners hear about it once, whatever the number of servers that run the scheduler.
-        // A submission whose mail failed is tried again every five minutes, never twice at once, as its attempt comes.
+        // A submission whose mail failed is tried again every five minutes, never twice at once, as its attempt comes;
+        // a round that died leaves its lock for ten minutes only, not the day the scheduler would hold it.
         // The links are checked every night, never twice at once: a round waits on the sites it asks.
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('made-cms:prune')->daily();
             $schedule->command('made-cms:publish-scheduled')->everyMinute();
             $schedule->command('made-cms:note-version')->everyFiveMinutes();
-            $schedule->command('made-cms:forms:mail')->everyFiveMinutes()->withoutOverlapping();
+            $schedule->command('made-cms:forms:mail')->everyFiveMinutes()->withoutOverlapping(10);
 
             if (config('made-cms-package.links.check.enabled', true) !== false) {
                 $schedule->command('made-cms:links:check')->dailyAt(CheckLinks::at())->withoutOverlapping();

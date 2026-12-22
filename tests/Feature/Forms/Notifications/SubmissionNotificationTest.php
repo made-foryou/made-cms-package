@@ -130,6 +130,16 @@ it('escapes what the visitor typed', function (): void {
         ->and($html)->toContain('&lt;a href=&quot;https://example.com&quot;&gt;Klik&lt;/a&gt;');
 });
 
+it('links an address only to that address, also when it holds the parts of a link', function (): void {
+    $html = submissionMailHtml(submissionMail(
+        fields: [new AnsweredField('E-mailadres', FieldKind::Email, [], 'r.bakker?bcc=iemand@example.com')],
+        sender: new Sender(null, 'r.bakker?bcc=iemand@example.com'),
+    ));
+
+    expect(substr_count($html, 'href="mailto:r.bakker%3Fbcc%3Diemand@example.com"'))->toBe(2)
+        ->and($html)->not->toContain('mailto:r.bakker?bcc');
+});
+
 it('says the same as plain text', function (): void {
     $text = submissionMailText(submissionMail());
 

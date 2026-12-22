@@ -66,6 +66,7 @@ final class SubmissionNotification extends Notification
                 'received' => (string) __('made-cms-package::mail.form_submission.moment', ['date' => $receivedAt->translatedFormat('l j F Y'), 'time' => $receivedAt->format('H:i')]),
                 'pageUrl' => $this->mail->pageUrl,
                 'replyTo' => $sender->email,
+                'replyHref' => $sender->email === null ? null : self::mailto($sender->email),
                 'replyName' => $sender->name ?? $sender->email,
                 'helpUrl' => config('made-cms-package.mail.help_url'),
             ],
@@ -96,10 +97,19 @@ final class SubmissionNotification extends Notification
                 continue;
             }
 
-            $rows[] = ['label' => $field->label, 'value' => $value, 'mailto' => $field->kind === FieldKind::Email ? $value : null];
+            $rows[] = ['label' => $field->label, 'value' => $value, 'mailto' => $field->kind === FieldKind::Email ? self::mailto($value) : null];
         }
 
         return [$rows, $texts];
+    }
+
+    /**
+     * A link that writes to the address and nothing more: a valid address may hold a ? or an =, which would otherwise
+     * add a copy to someone else or a text of the visitor's own to the mail.
+     */
+    private static function mailto(string $address): string
+    {
+        return 'mailto:'.str_replace('%40', '@', rawurlencode($address));
     }
 
     /**

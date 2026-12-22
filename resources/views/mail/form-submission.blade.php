@@ -51,7 +51,7 @@
                                     <td valign="top" style="padding: 5px 16px 5px 0; width: 130px; font-family: {{ $body }}; font-size: 14px; line-height: 1.5; color: #6e7f78;">{{ $row['label'] }}</td>
                                     <td valign="top" style="padding: 5px 0; font-family: {{ $body }}; font-size: 15px; line-height: 1.5; font-weight: 600; color: #0e2b26; word-break: break-word;">
                                         @if ($row['mailto'] !== null)
-                                            <a href="mailto:{{ $row['mailto'] }}" style="color: #0e2b26; text-decoration: underline;">{{ $row['value'] }}</a>
+                                            <a href="{{ $row['mailto'] }}" style="color: #0e2b26; text-decoration: underline;">{{ $row['value'] }}</a>
                                         @else
                                             {{ $row['value'] }}
                                         @endif
@@ -98,7 +98,7 @@
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                     <tr>
                         <td style="background-color: #be8a1c; border-radius: 10px;">
-                            <a href="mailto:{{ $replyTo }}" style="display: inline-block; padding: 16px 28px; font-family: {{ $heading }}; font-size: 16px; line-height: 1; font-weight: 700; color: #0e2b26; text-decoration: none; border-radius: 10px;">{{ $t('reply', ['name' => $replyName]) }}</a>
+                            <a href="{{ $replyHref }}" style="display: inline-block; padding: 16px 28px; font-family: {{ $heading }}; font-size: 16px; line-height: 1; font-weight: 700; color: #0e2b26; text-decoration: none; border-radius: 10px;">{{ $t('reply', ['name' => $replyName]) }}</a>
                         </td>
                     </tr>
                 </table>

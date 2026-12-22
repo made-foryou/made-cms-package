@@ -35,8 +35,30 @@ it('says per form how many submissions wait for a mail that failed, since when, 
     ]);
 });
 
-it('leaves out what was never tried yet', function (): void {
-    FormSubmission::factory()->create();
+it('counts a submission whose first attempt is more than ten minutes late: then the scheduler does not run', function (): void {
+    $form = Form::factory()->create();
+    FormSubmission::factory()->for($form)->create(['created_at' => now()->subMinutes(11), 'next_attempt_at' => now()->subMinutes(11)]);
+
+    expect(ListHeldSubmissions::run())->toEqual([
+        $form->id => new HeldSubmissions($form->id, 1, CarbonImmutable::now()->subMinutes(11), null, null),
+    ]);
+});
+
+it('names the last failure of a form that also has a submission that was never tried', function (): void {
+    $form = Form::factory()->create();
+    FormSubmission::factory()->for($form)->create(['created_at' => now()->subDay(), 'next_attempt_at' => now()->subDay()]);
+    FormSubmission::factory()->for($form)->failed(MailFailure::Refused, attempts: 1)->create([
+        'created_at' => now()->subHour(),
+        'last_attempt_at' => now()->subMinutes(20),
+    ]);
+
+    expect(ListHeldSubmissions::run())->toEqual([
+        $form->id => new HeldSubmissions($form->id, 2, CarbonImmutable::now()->subDay(), CarbonImmutable::now()->subMinutes(20), MailFailure::Refused),
+    ]);
+});
+
+it('leaves out what is not late yet', function (): void {
+    FormSubmission::factory()->create(['next_attempt_at' => now()->subMinutes(10)]);
 
     expect(ListHeldSubmissions::run())->toBe([]);
 });

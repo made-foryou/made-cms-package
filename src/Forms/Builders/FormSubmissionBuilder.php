@@ -23,9 +23,18 @@ final class FormSubmissionBuilder extends Builder
     }
 
     /**
-     * The submissions held back because mailing them failed at least once.
+     * The submissions that wait: mailing them failed at least once, or their first attempt is due since before a
+     * moment and never came.
      */
-    public function held(): self
+    public function held(CarbonImmutable $lateSince): self
+    {
+        return $this->where(fn (self $query): self => $query->where('attempts', '>', 0)->orWhere('next_attempt_at', '<', $lateSince));
+    }
+
+    /**
+     * The submissions that mailing failed for at least once.
+     */
+    public function tried(): self
     {
         return $this->where('attempts', '>', 0);
     }
@@ -57,7 +66,7 @@ final class FormSubmissionBuilder extends Builder
     /**
      * Per form, how many of these submissions there are, when the first came in and when the last was tried.
      *
-     * @return array<int, array{count: int, oldest: CarbonImmutable, lastAttemptAt: CarbonImmutable}> by the id of the form
+     * @return array<int, array{count: int, oldest: CarbonImmutable, lastAttemptAt: CarbonImmutable|null}> by the id of the form
      */
     public function summaryPerForm(): array
     {
@@ -72,7 +81,7 @@ final class FormSubmissionBuilder extends Builder
             $summaries[(int) $row->form_id] = [
                 'count' => (int) $row->submissions,
                 'oldest' => CarbonImmutable::parse((string) $row->oldest),
-                'lastAttemptAt' => CarbonImmutable::parse((string) $row->last_attempt_at),
+                'lastAttemptAt' => $row->last_attempt_at === null ? null : CarbonImmutable::parse((string) $row->last_attempt_at),
             ];
         }
 

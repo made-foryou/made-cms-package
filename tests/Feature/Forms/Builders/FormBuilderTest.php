@@ -26,3 +26,11 @@ it('reads the keys of every form', function (): void {
 
     expect(Form::query()->keys())->toEqualCanonicalizing(['contact', 'proefles']);
 });
+
+it('lists the forms by their key', function (): void {
+    Form::factory()->withKey('zaalhuur')->create();
+    Form::factory()->withKey('contact')->create();
+    Form::factory()->withKey('proefles')->create();
+
+    expect(Form::query()->alphabetical()->pluck('key')->all())->toBe(['contact', 'proefles', 'zaalhuur']);
+});

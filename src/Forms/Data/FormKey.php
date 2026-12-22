@@ -33,6 +33,15 @@ final readonly class FormKey
     }
 
     /**
+     * Whether a key the code of a site gives is one the CMS could have made: lower-case letters and digits in words
+     * joined by single hyphens, at most MAX_LENGTH characters.
+     */
+    public static function isValid(string $key): bool
+    {
+        return strlen($key) <= self::MAX_LENGTH && preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $key) === 1;
+    }
+
+    /**
      * The key itself, or the first of -2, -3… that is not taken, each cut short to fit.
      *
      * @param  array<string, mixed>  $taken  the keys that are taken, as keys of the array

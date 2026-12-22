@@ -14,7 +14,7 @@ use Throwable;
  */
 enum MailFailure: string
 {
-    /** The form has no address of its own and the site has no default address. */
+    /** The form has no address of its own and the site has no default address mail can go to. */
     case NoAddress = 'no_address';
 
     /** The mail server answered, but turned this mail down for good. */

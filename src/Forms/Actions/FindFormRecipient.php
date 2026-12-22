@@ -6,6 +6,7 @@ namespace Made\CmsPackage\Forms\Actions;
 
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Forms\Models\Form;
+use Made\CmsPackage\Support\MailAddress;
 
 /**
  * The one place that says who gets a submission of a form; nothing reads mail_to or the default address itself.
@@ -15,18 +16,20 @@ final class FindFormRecipient
     use AsAction;
 
     /**
-     * The address of the form itself, or else the default address of the site at this moment (forms.mail_to);
-     * null when there is neither.
+     * The address of the form itself, or else the default address of the site at this moment; null when there is
+     * neither. The address of a form was checked when it was saved, the default address comes straight from the
+     * settings of the site: one no mail can go to counts as none, or every mail to it would fail.
      */
     public function handle(Form $form): ?string
     {
-        return $this->addressOrNull($form->mail_to) ?? $this->addressOrNull(config('made-cms-package.forms.mail_to'));
-    }
+        $own = trim($form->mail_to ?? '');
 
-    private function addressOrNull(mixed $address): ?string
-    {
-        $address = is_string($address) ? trim($address) : '';
+        if ($own !== '') {
+            return $own;
+        }
 
-        return $address === '' ? null : $address;
+        $default = FindDefaultFormAddress::run();
+
+        return $default !== null && MailAddress::isValid($default) ? $default : null;
     }
 }

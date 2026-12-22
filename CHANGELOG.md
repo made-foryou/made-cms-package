@@ -11,10 +11,13 @@
 - The confirmation to a visitor (MADE-290): a form that confirms mails the visitor who gave an e-mail address a fixed text of the site, without anything the visitor typed, from `mail.from.address` with the name of the site and a reply to whoever the form mails to; at most 3 an hour per address and 20 an hour per network. Its view is the site's own: publish the views (`made-cms-package-views`) and change `mail/form-confirmation.blade.php` and `mail/form-confirmation-text.blade.php`.
 - `made-cms:forms:mail` (MADE-290): mails the submissions whose next attempt has come. The package runs it every five minutes without overlapping, so the site needs the [scheduler](README.md#scheduler).
 - Translations `forms.answer_texts`, `mail.form_submission`, `mail.form_confirmation`, `console.forms_mail` and `console.prune.held_submissions` (MADE-290): hosts that published `lang/vendor/made-cms-package` add them.
+- Forms from the code of the site (MADE-299): `SetUpForm::run(new FormSetup($key, $definition, open: true))` sets up a form once under the key the code gives, in a seeder the deploy runs after `migrate` (`php artisan db:seed --class=FormSeeder --force`), [never in a migration](README.md#forms-from-the-code-of-the-site). A form that is there stays as an editor left it (`Existing`) and a form an editor removed does not come back (`Removed`); a form that should open but cannot throws `FormCannotOpen` and writes nothing, so the deploy stops. `CreateForm` takes the key of a new form and of its fields too; `InvalidFormDefinition` now names the form and the field.
+- `made-cms:forms` (MADE-299): checks after a deploy whether every form can take submissions and whether the mail of the site leaves it, also when a failover falls back on `log`, and ends with exit code 1 when an open form cannot. `--test-mail` sends one test mail to every address an open form mails to.
+- Translations `mail.form_test` and `console.forms` (MADE-299): hosts that published `lang/vendor/made-cms-package` add them.
 
 ### Changed
 
-- **Publish the migrations again and run `migrate`** (MADE-287, MADE-290): `create_cms_forms_table`, `create_cms_form_fields_table` and `create_cms_form_submissions_table` give the tables `cms_forms`, `cms_form_fields` and `cms_form_submissions`. `php artisan vendor:publish --tag="made-cms-package-migrations"`, then `php artisan migrate`.
+- **Publish the migrations again and run `migrate`** (MADE-287, MADE-290, MADE-299): `create_cms_forms_table`, `create_cms_form_fields_table`, `create_cms_form_submissions_table` and `create_cms_form_setup_keys_table` give the tables `cms_forms`, `cms_form_fields`, `cms_form_submissions` and `cms_form_setup_keys`. `php artisan vendor:publish --tag="made-cms-package-migrations"`, then `php artisan migrate`.
 
 ## [v0.7.0](https://github.com/made-foryou/made-cms-package/releases/tag/v0.7.0) - 2026-12-19
 

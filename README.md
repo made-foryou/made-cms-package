@@ -849,7 +849,7 @@ A submission goes to the address of the form. A form without an address of its o
 MADE_CMS_FORMS_MAIL_TO=info@example.org
 ```
 
-Change it and every form without an address of its own follows. Without an address of its own and without this one, a form cannot open.
+Change it and every form without an address of its own follows. Without an address of its own and without this one, a form cannot open; a default address that is not an e-mail address counts as none.
 
 Config key: `forms.mail_to`.
 
@@ -864,6 +864,59 @@ When the form confirms (`confirms`) and the visitor gave an e-mail address, the 
 ```bash
 php artisan vendor:publish --tag="made-cms-package-views"
 ```
+
+### Forms from the code of the site
+
+A site can set up its forms itself, in a seeder the deploy runs after `migrate`, so a new site starts with its forms and a deploy brings a new form along. `SetUpForm` makes the form once, under the key the code gives, so the seeder is safe to run on every deploy:
+
+```php
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+use Made\CmsPackage\Forms\Actions\SetUpForm;
+use Made\CmsPackage\Forms\Data\FieldDefinition;
+use Made\CmsPackage\Forms\Data\FormDefinition;
+use Made\CmsPackage\Forms\Data\FormSetup;
+use Made\CmsPackage\Forms\Enums\FieldKind;
+
+final class FormSeeder extends Seeder
+{
+    public function run(): void
+    {
+        SetUpForm::run(new FormSetup(
+            key: 'contact',
+            definition: new FormDefinition('Contact', fields: [
+                new FieldDefinition(FieldKind::ShortText, 'Naam', key: 'naam', required: true, settings: ['content' => 'name']),
+                new FieldDefinition(FieldKind::Email, 'E-mailadres', key: 'e-mailadres', required: true),
+                new FieldDefinition(FieldKind::LongText, 'Je vraag', key: 'vraag', required: true),
+            ], purpose: 'We beantwoorden je vraag binnen twee werkdagen.', mailTo: 'info@example.org'),
+            open: true,
+        ));
+    }
+}
+```
+
+Run it in the deploy, right after `migrate`, and check the forms with `made-cms:forms`. Let the script stop at the first command that fails (`set -e`), so a form that cannot open stops the deploy:
+
+```bash
+php artisan migrate --force
+php artisan db:seed --class=FormSeeder --force
+php artisan made-cms:forms
+```
+
+Call it from `DatabaseSeeder` as well (`$this->call(FormSeeder::class)`), so `migrate:fresh --seed` gives a new development environment its forms, and a test of the site gets them with `$this->seed(FormSeeder::class)`.
+
+Do not set up or change a form in a migration. A migration keeps its date, but runs the code of the version you have: once a later version adds a column to the forms, its migration comes after yours, and `migrate` on a fresh database (a new development environment, CI) stops at a column that is not there yet. A seeder runs after all migrations.
+
+- **Once.** A form with that key that is already there stays as it is, also when an editor changed it: a deploy never overwrites what an editor did. That goes for its state and the keys of its fields too: a draft stays a draft, also when the code asks for `open: true`, and `made-cms:forms` only warns about it. When the site counts on the form, look at the form `SetUpForm` gives back (`$result->form?->state`). Change a form in the CMS, or once with `ChangeForm` in a command of your own. `SetUpForm` says what it did in `FormSetupResult::$outcome`: `Created`, `Existing` or `Removed`.
+- **A removed form stays away.** The CMS remembers the keys the code set up (`cms_form_setup_keys`). A form an editor removed does not come back with the next deploy (`Removed`, without a form); to bring it back, set it up under a new key.
+- **Open or a draft.** The site chooses with `open`. A form that should open but cannot (no field, no address and no default address, or a visitor sent to a page without a page chosen) throws `FormCannotOpen` and writes nothing, so the deploy stops and the form never goes live as a draft without anyone noticing. A definition the CMS refuses throws `InvalidFormDefinition`, naming the form, the field and what is wrong.
+- **A thank-you page.** Without one the visitor reads a message (`thanksMessage`). To send the visitor to a page, give `afterSending: AfterSending::Page` and the id of the destination as `thanksLinkId`: `ResolveLink::run(LinkTarget::page($page->id))?->id`, with a page that is there. An id that is not there fails on the foreign key of the table; a page that is a draft or in the bin is taken, and `made-cms:forms` warns about it.
+- **Keys.** The key of the form and of each field is what the site finds them by: lowercase letters and digits with a hyphen in between, at most 60 characters. A field without a key gets one from its label.
+
+After a deploy, `made-cms:forms` checks whether every form can take submissions: a line per form with its state, who gets what it takes and what it misses, the submissions that wait for their mail, the keys an editor removed, and whether the mail of the site leaves it: a mailer that is set up and not `log` or `array`, and an address to send from (`MAIL_FROM_ADDRESS`, or the `from` of the mailer). In a `failover` or `roundrobin` every mailer must hand the mail on: with `log` as the last resort, as in the default `config/mail.php` of Laravel, a mail that ends up there counts as sent and the CMS lets the submission go. It ends with exit code 1 when an open form cannot take a submission or the mail of the site does not leave while a form is open, and it never asks anything, so it fits in a deploy script.
+
+`--test-mail` sends one test mail to every address an open form mails to, the way the mail of a submission goes, and ends with exit code 1 when one did not get out. Once the mail server is out of reach or refuses the login, it leaves the other addresses. Without it the command mails nothing.
 
 ## Serving pages
 

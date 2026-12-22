@@ -266,6 +266,18 @@ return [
         'closing' => 'Klopt er iets niet, of wil je iets aanvullen? Beantwoord dan deze mail.',
         'footer_reason' => 'Je krijgt deze mail omdat je het formulier :form invulde op :host. Was jij dat niet? Dan hoef je niets te doen.',
     ],
+    'form_test' => [
+        'subject' => 'Proefmail: de formulieren van :host komen hier aan',
+        'preheader' => 'Komt deze mail aan, dan komen de inzendingen ook aan.',
+        'label' => 'Proefmail',
+        'heading' => 'De formulieren van :host komen hier aan',
+        'intro' => '{1} Een ontwikkelaar van de site stuurde deze proefmail. Nu hij aankomt, komt een inzending van dit formulier ook bij dit adres aan:|[2,*] Een ontwikkelaar van de site stuurde deze proefmail. Nu hij aankomt, komt een inzending van deze formulieren ook bij dit adres aan:',
+        'spam_title' => 'Staat deze mail in je spam?',
+        'spam' => 'Markeer hem dan als geen spam: de inzendingen komen van hetzelfde adres.',
+        'nothing' => 'Verder hoef je niets te doen.',
+        'footer_reason' => 'Je krijgt deze mail omdat een formulier op :host naar dit adres mailt. Naar welk adres het gaat, stel je in bij Formulieren.',
+        'help' => 'Hulp nodig?',
+    ],
     'footer' => [
         'built' => 'Gebouwd door',
         'people' => ': de mensen die je site bouwden, zijn de mensen die je spreekt.',

@@ -79,4 +79,7 @@ it('refuses a definition it cannot take, and says where', function (FormDefiniti
     'a setting its kind does not have' => [new FormDefinition('Contact', fields: [new FieldDefinition(FieldKind::Email, 'E-mail'), new FieldDefinition(FieldKind::Email, 'Ander adres', settings: ['rows' => 'large'])]), 'fields.1.settings.rows', FormDefinitionError::SettingUnknown],
     'a choice without options' => [new FormDefinition('Contact', fields: [new FieldDefinition(FieldKind::Choice, 'Waarvoor?')]), 'fields.0.settings.options', FormDefinitionError::OptionsMissing],
     'a key twice' => [new FormDefinition('Contact', fields: [new FieldDefinition(FieldKind::Email, 'E-mail', key: 'e-mail'), new FieldDefinition(FieldKind::Email, 'Ander adres', key: 'e-mail')]), 'fields.1.key', FormDefinitionError::KeyRepeated],
+    'a key with a capital' => [new FormDefinition('Contact', fields: [new FieldDefinition(FieldKind::Email, 'E-mail', key: 'E-mail')]), 'fields.0.key', FormDefinitionError::KeyInvalid],
+    'a key with a space' => [new FormDefinition('Contact', fields: [new FieldDefinition(FieldKind::Email, 'E-mail', key: 'e mail')]), 'fields.0.key', FormDefinitionError::KeyInvalid],
+    'a key too long' => [new FormDefinition('Contact', fields: [new FieldDefinition(FieldKind::Email, 'E-mail', key: str_repeat('e', 61))]), 'fields.0.key', FormDefinitionError::KeyInvalid],
 ]);

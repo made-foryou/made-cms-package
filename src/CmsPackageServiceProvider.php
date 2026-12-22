@@ -43,6 +43,7 @@ use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Console\Commands\CheckLinksCommand;
 use Made\CmsPackage\Console\Commands\ConvertToArticleCommand;
 use Made\CmsPackage\Console\Commands\CreateEditorCommand;
+use Made\CmsPackage\Console\Commands\FormsCommand;
 use Made\CmsPackage\Console\Commands\LinksCommand;
 use Made\CmsPackage\Console\Commands\MailFormSubmissionsCommand;
 use Made\CmsPackage\Console\Commands\MediaSvgsCommand;
@@ -236,6 +237,7 @@ class CmsPackageServiceProvider extends ServiceProvider
             CheckLinksCommand::class,
             ConvertToArticleCommand::class,
             MailFormSubmissionsCommand::class,
+            FormsCommand::class,
         ]);
 
         // With the host's scheduler: deleted pages can be restored for a while and go for good after that, and a

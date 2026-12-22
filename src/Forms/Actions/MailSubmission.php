@@ -6,7 +6,6 @@ namespace Made\CmsPackage\Forms\Actions;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Notification;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Forms\Data\AnsweredField;
 use Made\CmsPackage\Forms\Data\MailAttempt;
@@ -15,7 +14,6 @@ use Made\CmsPackage\Forms\Enums\MailFailure;
 use Made\CmsPackage\Forms\Models\FormField;
 use Made\CmsPackage\Forms\Models\FormSubmission;
 use Made\CmsPackage\Forms\Notifications\SubmissionNotification;
-use Made\CmsPackage\Support\Locale;
 use Made\CmsPackage\Support\Site;
 use Throwable;
 
@@ -91,10 +89,7 @@ final class MailSubmission
     private function send(FormSubmission $submission, string $recipient): ?Throwable
     {
         try {
-            $notification = new SubmissionNotification($this->mail($submission), Site::name(), Site::host());
-            $notification->locale(Locale::launcher());
-
-            Notification::route('mail', $recipient)->notifyNow($notification);
+            NotifyRecipient::run($recipient, new SubmissionNotification($this->mail($submission), Site::name(), Site::host()));
         } catch (Throwable $exception) {
             return $exception;
         }

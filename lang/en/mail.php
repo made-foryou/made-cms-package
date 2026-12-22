@@ -266,6 +266,18 @@ return [
         'closing' => 'Is something not right, or would you like to add something? Just reply to this mail.',
         'footer_reason' => 'You get this mail because you filled in the form :form on :host. Was that not you? Then you need not do anything.',
     ],
+    'form_test' => [
+        'subject' => 'Test mail: the forms of :host arrive here',
+        'preheader' => 'If this mail arrives, the submissions arrive as well.',
+        'label' => 'Test mail',
+        'heading' => 'The forms of :host arrive here',
+        'intro' => '{1} A developer of the site sent this test mail. Now that it arrives, a submission to this form arrives at this address as well:|[2,*] A developer of the site sent this test mail. Now that it arrives, a submission to these forms arrives at this address as well:',
+        'spam_title' => 'Is this mail in your spam?',
+        'spam' => 'Then mark it as not spam: the submissions come from the same address.',
+        'nothing' => 'There is nothing else you need to do.',
+        'footer_reason' => 'You get this mail because a form on :host mails to this address. You choose that address in Forms.',
+        'help' => 'Need help?',
+    ],
     'footer' => [
         'built' => 'Built by',
         'people' => ': the people who built your site are the people you talk to.',

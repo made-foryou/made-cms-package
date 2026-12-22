@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Database\UniqueConstraintViolationException;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Forms\Actions\CreateForm;
 use Made\CmsPackage\Forms\Data\FieldDefinition;
@@ -11,7 +12,6 @@ use Made\CmsPackage\Forms\Enums\FieldKind;
 use Made\CmsPackage\Forms\Enums\FormDefinitionError;
 use Made\CmsPackage\Forms\Enums\FormState;
 use Made\CmsPackage\Forms\Exceptions\InvalidFormDefinition;
-use Made\CmsPackage\Forms\Exceptions\UnknownFormField;
 use Made\CmsPackage\Forms\Models\Form;
 use Made\CmsPackage\Forms\Models\FormField;
 
@@ -111,9 +111,32 @@ it('refuses a definition it cannot take, and makes nothing', function (): void {
     expect(Form::query()->count())->toBe(0);
 });
 
-it('refuses a field with a key, as a new form has no fields yet', function (): void {
-    expect(fn () => CreateForm::run(new FormDefinition('Contact', fields: [new FieldDefinition(FieldKind::Email, 'E-mail', key: 'e-mail')])))
-        ->toThrow(fn (UnknownFormField $unknown) => expect($unknown->key)->toBe('e-mail'));
+it('takes the key the code gives for the form and for its fields', function (): void {
+    $form = CreateForm::run(new FormDefinition('Neem contact op', fields: [
+        new FieldDefinition(FieldKind::ShortText, 'Naam'),
+        new FieldDefinition(FieldKind::ShortText, 'Je naam', key: 'naam'),
+        new FieldDefinition(FieldKind::Email, 'E-mailadres', key: 'email'),
+    ]), key: 'contact');
+
+    // A field without a key never takes one the code gives to a field after it.
+    expect($form->key)->toBe('contact')
+        ->and(FormField::query()->ofForm($form->id)->inOrder()->get()->map(fn (FormField $field): array => [$field->key, $field->label])->all())
+        ->toBe([['naam-2', 'Naam'], ['naam', 'Je naam'], ['email', 'E-mailadres']]);
+});
+
+it('refuses the key the code gives when another form holds it, and makes nothing', function (): void {
+    Form::factory()->withKey('contact')->create();
+
+    expect(fn () => CreateForm::run(new FormDefinition('Contact', fields: [new FieldDefinition(FieldKind::Email, 'E-mail')]), key: 'contact'))
+        ->toThrow(UniqueConstraintViolationException::class);
+
+    expect(Form::query()->count())->toBe(1)
+        ->and(FormField::query()->count())->toBe(0);
+});
+
+it('refuses a key for the form the CMS would never make', function (string $key): void {
+    expect(fn () => CreateForm::run(new FormDefinition('Contact'), key: $key))
+        ->toThrow(fn (InvalidFormDefinition $invalid) => expect([$invalid->path, $invalid->error])->toBe(['key', FormDefinitionError::KeyInvalid]));
 
     expect(Form::query()->count())->toBe(0);
-});
+})->with(['Contact', 'neem contact op', '', str_repeat('c', 61)]);

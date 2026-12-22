@@ -56,3 +56,10 @@ it('shows the mails of a change of the address in Dutch', function (string $addr
     'the old address' => ['/werkbank/mail/adres-gewijzigd', 'Dit was ik niet'],
     'the address back' => ['/werkbank/mail/account?wijziging=email_change_undone', 'E-mailadres teruggezet, wachtwoord, tweestapsverificatie en passkeys weg'],
 ]);
+
+it('shows the test mail of the forms in Dutch, with the forms that mail to the address', function (): void {
+    visit('/werkbank/mail/formulier-proef')
+        ->assertSee('komen hier aan')
+        ->assertSee('Zaalhuur')
+        ->assertNoJavaScriptErrors();
+});

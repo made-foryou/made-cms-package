@@ -7,8 +7,10 @@ namespace Made\CmsPackage\Forms\Actions;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Forms\Data\FieldDefinition;
 use Made\CmsPackage\Forms\Data\FormDefinition;
+use Made\CmsPackage\Forms\Data\FormKey;
 use Made\CmsPackage\Forms\Enums\FormDefinitionError;
 use Made\CmsPackage\Forms\Exceptions\InvalidFormDefinition;
+use Made\CmsPackage\Support\MailAddress;
 
 /**
  * The one rule for what a definition of a form may hold. A screen mirrors the limits, never decides them.
@@ -24,7 +26,7 @@ final class CheckFormDefinition
     /**
      * The longest address a mail can go to.
      */
-    public const int ADDRESS_MAX_LENGTH = 254;
+    public const int ADDRESS_MAX_LENGTH = MailAddress::MAX_LENGTH;
 
     public const int THANKS_MAX_LENGTH = 1000;
 
@@ -47,7 +49,7 @@ final class CheckFormDefinition
         $this->refuseWhen(mb_strlen($purpose ?? '') > self::PURPOSE_MAX_LENGTH, 'purpose', FormDefinitionError::PurposeTooLong);
 
         $mailTo = $this->textOrNull($definition->mailTo);
-        $this->refuseWhen($mailTo !== null && ! $this->isAddress($mailTo), 'mailTo', FormDefinitionError::AddressInvalid);
+        $this->refuseWhen($mailTo !== null && ! MailAddress::isValid($mailTo), 'mailTo', FormDefinitionError::AddressInvalid);
 
         $thanksMessage = $this->textOrNull($definition->thanksMessage);
         $this->refuseWhen(mb_strlen($thanksMessage ?? '') > self::THANKS_MAX_LENGTH, 'thanksMessage', FormDefinitionError::ThanksTooLong);
@@ -84,6 +86,7 @@ final class CheckFormDefinition
             $key = $this->textOrNull($field->key);
 
             if ($key !== null) {
+                $this->refuseWhen(! FormKey::isValid($key), "fields.{$index}.key", FormDefinitionError::KeyInvalid);
                 $this->refuseWhen(isset($keys[$key]), "fields.{$index}.key", FormDefinitionError::KeyRepeated);
                 $keys[$key] = true;
             }
@@ -94,11 +97,6 @@ final class CheckFormDefinition
         }
 
         return $checked;
-    }
-
-    private function isAddress(string $address): bool
-    {
-        return mb_strlen($address) <= self::ADDRESS_MAX_LENGTH && filter_var($address, FILTER_VALIDATE_EMAIL) !== false;
     }
 
     private function textOrNull(?string $text): ?string

@@ -29,20 +29,30 @@ final class SyncFormFields
 
     /**
      * A field with a key the form has is changed, a field without a key is added with a key from its label that no
-     * field of the form ever had, and a field of the form the list leaves out is removed: it keeps its row and key.
+     * field of the form ever had, and a field of the form the list leaves out is removed: it keeps its row and key. A
+     * new form takes the key of a field as given, and a field without a key never gets one given to another field.
      * Only a draft changes the kind of a field: once the form has been open, what visitors sent must still read
      * right under the field, so a field of another kind takes its place as a new field.
      *
      * @param  list<FieldDefinition>  $fields
+     * @param  bool  $isNew  whether the form was made in this transaction and has no fields yet
      *
      * @throws UnknownFormField for a key the form does not have, or has only for a field it removed
      * @throws InvalidFormDefinition for another kind of a field of a form that has been open
      */
-    public function handle(Form $form, array $fields): void
+    public function handle(Form $form, array $fields, bool $isNew = false): void
     {
         $existing = FormField::query()->ofForm($form->id)->inOrder()->get()->keyBy('key');
         $taken = array_fill_keys(array_map(strval(...), $existing->keys()->all()), true);
         $kept = [];
+
+        if ($isNew) {
+            foreach ($fields as $definition) {
+                if ($definition->key !== null) {
+                    $taken[$definition->key] = true;
+                }
+            }
+        }
 
         foreach ($fields as $position => $definition) {
             $attributes = [
@@ -63,6 +73,12 @@ final class SyncFormFields
             }
 
             $field = $existing->get($definition->key);
+
+            if ($field === null && $isNew) {
+                $kept[] = FormField::query()->create(['form_id' => $form->id, 'key' => $definition->key, ...$attributes])->id;
+
+                continue;
+            }
 
             if ($field === null || $field->removed_at !== null) {
                 throw UnknownFormField::in($form->id, $definition->key);

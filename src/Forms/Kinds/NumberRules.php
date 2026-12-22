@@ -73,6 +73,22 @@ final class NumberRules extends KindRules
         return $number;
     }
 
+    /**
+     * The number with the decimal sign of the language, without thousands separators, and its word after it.
+     */
+    protected function answerText(mixed $answer, array $settings): ?string
+    {
+        if (! is_int($answer) && ! is_float($answer)) {
+            return null;
+        }
+
+        $number = is_int($answer) ? (string) $answer : rtrim(rtrim(number_format($answer, 6, '.', ''), '0'), '.');
+        $number = str_replace('.', (string) __('made-cms-package::forms.answers.decimal'), $number);
+        $unit = $this->stringSetting($settings, 'unit');
+
+        return $unit === null ? $number : "{$number} {$unit}";
+    }
+
     protected function checks(array $settings): array
     {
         $range = array_filter(['min' => $this->numberSetting($settings, 'min'), 'max' => $this->numberSetting($settings, 'max')], fn (int|float|null $bound): bool => $bound !== null);

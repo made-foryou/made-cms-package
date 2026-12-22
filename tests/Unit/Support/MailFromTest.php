@@ -25,3 +25,13 @@ it('leaves the sender to the mailer when the site has no address', function (?st
 
     expect(MailFrom::apply(new MailMessage)->from)->toBe([]);
 })->with(['none' => [null], 'empty' => ['']]);
+
+it('sends a mail of the site under a name of its own, and leaves it to the mailer without an address', function (?string $address, array $from): void {
+    config(['mail.from' => ['address' => $address, 'name' => 'Laravel']]);
+
+    expect(MailFrom::named(new MailMessage, 'Tafeltennisclub Voorbeeld')->from)->toBe($from);
+})->with([
+    'an address' => ['website@example.org', ['website@example.org', 'Tafeltennisclub Voorbeeld']],
+    'none' => [null, []],
+    'empty' => ['', []],
+]);

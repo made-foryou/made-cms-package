@@ -74,7 +74,7 @@ A new rule goes into the file of its topic; only a rule that holds for the whole
 - A screen never refuses its address: what its request does not know it leaves out. Filters, searches and rounds live in the address only.
 - A script never decides: rules, addresses, texts and plurals come from the server (`data-config` JSON, `<template>`s); a script only mirrors a limit or pattern it is handed.
 - Moments are read and shown in `app.timezone` through `Day`. Absolute addresses come from `app.url` (`Site::url()`, `Site::absolute()`), never from the Host of the request.
-- Listeners and notifications run synchronously and are never queued; work after the answer uses `defer(..., always: true)` (the provider prepends `InvokeDeferredCallbacks` to a kernel that lacks it). Every mail of the CMS sends from `Support\MailFrom` with the partials `mail/partials/brand` and `mail/partials/footer`; the workbench shows them at `werkbank/mail/*`.
+- Listeners and notifications run synchronously and are never queued; work after the answer uses `defer(..., always: true)` (the provider prepends `InvokeDeferredCallbacks` to a kernel that lacks it). Every mail of the CMS sends from `Support\MailFrom` with the partials `mail/partials/brand` and `mail/partials/footer`; only a mail of the site to a visitor (the confirmation of a form) sends from `mail.from.address` with the name of the site, without the brand of the CMS, in a view the site publishes. The workbench shows them at `werkbank/mail/*`.
 - Http middleware the host must get without configuration is appended to the kernel's `web` group via `callAfterResolving(Kernel)`, never pushed onto the router.
 
 ## Quick Commands

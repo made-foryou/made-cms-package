@@ -72,6 +72,18 @@ final class ChoicesRules extends KindRules
         return $answer;
     }
 
+    /**
+     * The options ticked, in the order of the field.
+     */
+    protected function answerText(mixed $answer, array $settings): ?string
+    {
+        if (! is_array($answer) || $answer === [] || ! array_all($answer, fn (mixed $option): bool => is_string($option))) {
+            return null;
+        }
+
+        return implode(', ', $answer);
+    }
+
     protected function missing(array $settings): InvalidAnswer
     {
         $min = $this->intSetting($settings, 'min_choices');

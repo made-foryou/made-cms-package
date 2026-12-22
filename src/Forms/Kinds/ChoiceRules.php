@@ -60,6 +60,20 @@ final class ChoiceRules extends KindRules
         return $option;
     }
 
+    /**
+     * The option, or what the visitor typed at something else, marked as such.
+     */
+    protected function answerText(mixed $answer, array $settings): ?string
+    {
+        if (is_array($answer)) {
+            $other = $answer['other'] ?? null;
+
+            return is_string($other) ? (string) __('made-cms-package::forms.answer_texts.other', ['answer' => $other]) : null;
+        }
+
+        return parent::answerText($answer, $settings);
+    }
+
     protected function missing(array $settings): InvalidAnswer
     {
         return InvalidAnswer::because(AnswerError::NothingChosen);

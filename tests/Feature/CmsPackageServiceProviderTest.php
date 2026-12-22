@@ -234,6 +234,17 @@ it('registers the command that notes the version this site runs and runs it ever
         ->and($events->first()?->expression)->toBe('*/5 * * * *');
 });
 
+it('registers the command that mails the submissions that wait and runs it every five minutes, without overlapping for at most ten', function (): void {
+    $events = collect(app(Schedule::class)->events())
+        ->filter(fn (Event $event): bool => str_contains((string) $event->command, 'made-cms:forms:mail'));
+
+    expect(Artisan::all())->toHaveKey('made-cms:forms:mail')
+        ->and($events)->toHaveCount(1)
+        ->and($events->first()?->expression)->toBe('*/5 * * * *')
+        ->and($events->first()?->withoutOverlapping)->toBeTrue()
+        ->and($events->first()?->expiresAt)->toBe(10);
+});
+
 /**
  * The scheduled runs of a command of the package, from a scheduler built again with the config of the test.
  *

@@ -16,12 +16,22 @@ final class SiteMail
     private const array KEEPING = ['log', 'array'];
 
     /**
+     * The name of the mailer the site sends with (mail.default); null when there is none.
+     */
+    public static function mailer(): ?string
+    {
+        $mailer = config('mail.default');
+
+        return is_string($mailer) && $mailer !== '' ? $mailer : null;
+    }
+
+    /**
      * The transport of the default mailer (smtp, ses, log…); null when that mailer is not set up.
      */
     public static function transport(): ?string
     {
-        $mailer = config('mail.default');
-        $transport = is_string($mailer) ? config("mail.mailers.{$mailer}.transport") : null;
+        $mailer = self::mailer();
+        $transport = $mailer === null ? null : config("mail.mailers.{$mailer}.transport");
 
         return is_string($transport) && $transport !== '' ? $transport : null;
     }

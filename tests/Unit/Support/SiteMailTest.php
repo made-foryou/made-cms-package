@@ -21,7 +21,16 @@ it('knows that mail written to the log or kept in memory never leaves the site',
 it('knows a mailer that is not set up delivers nothing', function (): void {
     config(['mail.default' => 'weg']);
 
-    expect(SiteMail::transport())->toBeNull()
+    expect(SiteMail::mailer())->toBe('weg')
+        ->and(SiteMail::transport())->toBeNull()
+        ->and(SiteMail::delivers())->toBeFalse();
+});
+
+it('knows a site without a mailer delivers nothing', function (): void {
+    config(['mail.default' => null]);
+
+    expect(SiteMail::mailer())->toBeNull()
+        ->and(SiteMail::transport())->toBeNull()
         ->and(SiteMail::delivers())->toBeFalse();
 });
 

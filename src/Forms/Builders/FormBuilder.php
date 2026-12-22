@@ -30,6 +30,14 @@ final class FormBuilder extends Builder
     }
 
     /**
+     * By their key, as the code of a site knows them.
+     */
+    public function alphabetical(): self
+    {
+        return $this->orderBy('key');
+    }
+
+    /**
      * The keys these forms hold.
      *
      * @return list<string>

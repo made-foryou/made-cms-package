@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Forms\Actions;
 
-use Illuminate\Support\Facades\Notification;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Forms\Data\TestMail;
 use Made\CmsPackage\Forms\Enums\MailFailure;
 use Made\CmsPackage\Forms\Models\Form;
 use Made\CmsPackage\Forms\Notifications\TestMailNotification;
-use Made\CmsPackage\Support\Locale;
 use Made\CmsPackage\Support\Site;
 use Throwable;
 
@@ -65,10 +63,7 @@ final class MailFormTests
     private function send(string $address, array $forms): TestMail
     {
         try {
-            $notification = new TestMailNotification($forms, Site::name(), Site::host());
-            $notification->locale(Locale::launcher());
-
-            Notification::route('mail', $address)->notifyNow($notification);
+            NotifyRecipient::run($address, new TestMailNotification($forms, Site::name(), Site::host()));
         } catch (Throwable $exception) {
             return new TestMail($address, $forms, MailFailure::of($exception), $exception::class, $exception->getCode());
         }

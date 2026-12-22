@@ -186,7 +186,7 @@ In the menu the screens sit in four groups, in this order: your site (pages), co
 
 An article of a [collection](#news) belongs to the news screen: its edit shell, its edit mode and "Bewerken" on the site open for an editor who opens the news, and the pages screen does not know it.
 
-Every screen has its own route, `/made-cms/<screen>` (named `made-cms-package.screens.<screen>`, e.g. `/made-cms/redirects`). The pages screen, the media library, the Meta-overzicht, Alt-teksten, Links, Redirects and the screen Sitemap are built; the other screens show that they are coming until they are. The routes are guarded by the `EnsureScreenAccess` middleware: a guest is sent to the login page, an editor without a role for the screen gets a 403.
+Every screen has its own route, `/made-cms/<screen>` (named `made-cms-package.screens.<screen>`, e.g. `/made-cms/redirects`). The pages screen, the media library, the Meta-overzicht, Alt-teksten, Links, Redirects, Sitemap and Formulieren are built; the other screens show that they are coming until they are. The routes are guarded by the `EnsureScreenAccess` middleware: a guest is sent to the login page, an editor without a role for the screen gets a 403.
 
 ```php
 use Made\CmsPackage\Http\Middleware\EnsureScreenAccess;
@@ -864,6 +864,12 @@ When the form confirms (`confirms`) and the visitor gave an e-mail address, the 
 ```bash
 php artisan vendor:publish --tag="made-cms-package-views"
 ```
+
+### The screen Formulieren
+
+The screen Formulieren at `/made-cms/forms` (the admin and the webmaster) shows how every form stands: whether it is open, how many submissions it got and when last, who it mails and whether the sender gets a confirmation. When the mail of a submission waits, its row says how many wait, when mailing was tried last and why it failed, or that the scheduler does not run. "Opnieuw sturen" tries at once, at most 25 submissions; the rest goes with the next round of `made-cms:forms:mail`.
+
+The numbers come from a count per form and day (`cms_form_tallies`), which starts once the migration ran and holds nothing a visitor sent, so they stay when a submission is mailed and goes.
 
 ### Forms from the code of the site
 

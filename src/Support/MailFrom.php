@@ -23,9 +23,9 @@ final class MailFrom
      */
     public static function named(MailMessage $message, string $name): MailMessage
     {
-        $address = config('mail.from.address');
+        $address = SiteMail::fromAddress();
 
-        if (is_string($address) && $address !== '') {
+        if ($address !== null) {
             $message->from($address, $name);
         }
 

@@ -62,7 +62,19 @@ it('says why a test mail did not get out, without the message of the mail server
     ]);
 });
 
-it('tries every address, also after one failed', function (): void {
+it('stops at a mail server out of reach, so it never keeps logging in', function (): void {
+    Mail::extend('failing', fn (): FailingTransport => new FailingTransport(new TransportException('Failed to authenticate', 535)));
+    config(['mail.mailers.failing' => ['transport' => 'failing'], 'mail.default' => 'failing']);
+    Form::factory()->open()->mailingTo('info@example.org')->withKey('contact')->create(['name' => 'Contact']);
+    Form::factory()->open()->mailingTo('training@example.org')->withKey('proefles')->create(['name' => 'Proefles']);
+
+    expect(MailFormTests::run())->toEqual([
+        new TestMail('info@example.org', ['Contact'], MailFailure::NoConnection, TransportException::class, 535),
+        new TestMail('training@example.org', ['Proefles'], tried: false),
+    ]);
+});
+
+it('tries every address, also after one failed for a reason of its own', function (): void {
     config(['mail.default' => 'weg']);
     Form::factory()->open()->mailingTo('info@example.org')->create(['name' => 'Contact']);
     Form::factory()->open()->mailingTo('training@example.org')->create(['name' => 'Proefles']);

@@ -26,9 +26,13 @@ final class MailFormTests
     public function handle(): array
     {
         $mails = [];
+        $outOfReach = false;
 
         foreach ($this->formsPerAddress() as [$address, $forms]) {
-            $mails[] = $this->send($address, $forms);
+            $mail = $outOfReach ? new TestMail($address, $forms, tried: false) : $this->send($address, $forms);
+            // As in a round of submissions: going on would log in again for every address, which blocks an account.
+            $outOfReach = $outOfReach || $mail->failure === MailFailure::NoConnection;
+            $mails[] = $mail;
         }
 
         return $mails;

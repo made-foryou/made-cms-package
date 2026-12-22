@@ -60,6 +60,7 @@ return [
             'kept' => 'stayed in the mailer :transport',
             'maybe_kept' => 'sent or kept in :mailers',
             'not_sent' => 'failed',
+            'not_tried' => 'not tried',
             'forms' => 'For :forms',
             'reason' => ':reason Error: :exception, code :code.',
             'none' => 'No open form mails to an address: no test mail went out.',

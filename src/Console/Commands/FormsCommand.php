@@ -263,6 +263,7 @@ final class FormsCommand extends Command
     {
         $keeping = array_keys(array_filter(SiteMail::mailers(), SiteMail::keeps(...)));
         $outcome = match (true) {
+            ! $mail->tried => '<fg=yellow>'.self::text('test_mail.not_tried').'</>',
             $mail->failure !== null => '<fg=red>'.self::text('test_mail.not_sent').'</>',
             SiteMail::keeps(SiteMail::transport()) => '<fg=red>'.OutputFormatter::escape(self::text('test_mail.kept', ['transport' => SiteMail::transport() ?? ''])).'</>',
             // A failover does not tell which of its mailers took the mail.
@@ -281,7 +282,7 @@ final class FormsCommand extends Command
             ]));
         }
 
-        return $mail->failure === null && ! SiteMail::keeps(SiteMail::transport());
+        return $mail->tried && $mail->failure === null && ! SiteMail::keeps(SiteMail::transport());
     }
 
     private function failing(string $text): void

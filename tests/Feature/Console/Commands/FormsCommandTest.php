@@ -342,6 +342,21 @@ it('fails when a test mail does not get out, and says why without the message of
         ->not->toContain('geheim');
 });
 
+it('says which addresses got no test mail once the mail server is out of reach', function (): void {
+    Mail::extend('failing', fn (): FailingTransport => new FailingTransport(new TransportException('Connection refused')));
+    config(['mail.mailers.failing' => ['transport' => 'failing'], 'mail.default' => 'failing']);
+    checkedForm('contact', 'Contact');
+    checkedForm('proefles', 'Proefles', mailTo: 'training@example.org');
+
+    [$code, $output] = checkForms(testMail: true);
+
+    expect($code)->toBe(1)
+        ->and($output)
+        ->toMatch('/Proefmail naar info@example\.org \.+ mislukt/')
+        ->toMatch('/Proefmail naar training@example\.org \.+ niet geprobeerd/')
+        ->toContain('Voor Proefles');
+});
+
 it('says a test mail stayed in a mailer that keeps it', function (): void {
     config(['mail.default' => 'array', 'mail.mailers.array' => ['transport' => 'array']]);
     checkedForm('contact', 'Contact');

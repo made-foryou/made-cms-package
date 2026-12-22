@@ -60,6 +60,7 @@ return [
             'kept' => 'bleef in de mailer :transport',
             'maybe_kept' => 'verstuurd of gebleven in :mailers',
             'not_sent' => 'mislukt',
+            'not_tried' => 'niet geprobeerd',
             'forms' => 'Voor :forms',
             'reason' => ':reason Fout: :exception, code :code.',
             'none' => 'Geen open formulier mailt naar een adres: er ging geen proefmail uit.',

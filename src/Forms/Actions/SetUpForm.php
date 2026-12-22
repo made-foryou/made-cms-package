@@ -19,7 +19,9 @@ use Made\CmsPackage\Forms\Models\FormSetupKey;
 
 /**
  * The one way for the code of a site to set up a form, and the one writer of cms_form_setup_keys. Safe to run on
- * every deploy: it makes a form only the first time, and never overwrites what an editor did.
+ * every deploy: it makes a form only the first time, and never overwrites what an editor did. It belongs in a seeder
+ * after migrate, never in a migration: that would run the code of today on the tables of back then, so a fresh
+ * database breaks once a later version adds a column.
  */
 final class SetUpForm
 {

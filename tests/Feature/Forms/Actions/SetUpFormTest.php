@@ -3,14 +3,20 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Content\Actions\ResolveLink;
+use Made\CmsPackage\Content\Data\LinkTarget;
+use Made\CmsPackage\Content\Data\PagePath;
+use Made\CmsPackage\Content\Models\Link;
+use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Forms\Actions\ChangeForm;
 use Made\CmsPackage\Forms\Actions\SetUpForm;
 use Made\CmsPackage\Forms\Data\FieldDefinition;
 use Made\CmsPackage\Forms\Data\FormDefinition;
 use Made\CmsPackage\Forms\Data\FormSetup;
+use Made\CmsPackage\Forms\Enums\AfterSending;
 use Made\CmsPackage\Forms\Enums\FieldKind;
 use Made\CmsPackage\Forms\Enums\FormDefinitionError;
 use Made\CmsPackage\Forms\Enums\FormSetupOutcome;
@@ -21,6 +27,7 @@ use Made\CmsPackage\Forms\Exceptions\InvalidFormDefinition;
 use Made\CmsPackage\Forms\Models\Form;
 use Made\CmsPackage\Forms\Models\FormField;
 use Made\CmsPackage\Forms\Models\FormSetupKey;
+use Made\CmsPackage\Tests\Fixtures\Database\FormSeeder;
 
 function contactSetup(bool $open = false, string $key = 'contact', ?string $mailTo = 'info@example.org'): FormSetup
 {
@@ -176,17 +183,33 @@ it('leaves the form to a deploy that set it up at the same moment', function ():
         ->and(FormField::query()->count())->toBe(0);
 });
 
-it('sets up a form from a migration of the site', function (): void {
-    $migration = new class extends Migration
-    {
-        public function up(): void
-        {
-            SetUpForm::run(contactSetup(open: true));
-        }
-    };
+it('sets up a form from a seeder the deploy runs after migrate, every time', function (): void {
+    config(['made-cms-package.forms.mail_to' => 'info@example.org']);
 
-    $migration->up();
-    $migration->up();
+    $this->artisan('db:seed', ['--class' => FormSeeder::class, '--force' => true])->assertSuccessful();
+    ChangeForm::run(Form::query()->withKey('contact')->sole(), new FormDefinition('Vragen', fields: [new FieldDefinition(FieldKind::Email, 'E-mailadres', key: 'e-mailadres')]));
+    $this->artisan('db:seed', ['--class' => FormSeeder::class, '--force' => true])->assertSuccessful();
 
-    expect(Form::query()->open()->keys())->toBe(['contact']);
+    expect(Form::query()->pluck('name', 'key')->all())->toBe(['contact' => 'Vragen']);
+});
+
+it('stops the deploy when the seeder asks to open a form that cannot', function (): void {
+    config(['made-cms-package.forms.mail_to' => null]);
+
+    expect(fn () => Artisan::call('db:seed', ['--class' => FormSeeder::class, '--force' => true]))->toThrow(FormCannotOpen::class);
+});
+
+it('sends a visitor to a page the seeder looks up', function (): void {
+    $page = Page::factory()->published()->at('/bedankt')->create();
+    $thanks = ResolveLink::run(LinkTarget::page(Page::query()->atPath(PagePath::fromString('/bedankt'))->sole()->id));
+
+    $form = SetUpForm::run(new FormSetup('contact', new FormDefinition(
+        'Contact',
+        fields: [new FieldDefinition(FieldKind::Email, 'E-mailadres')],
+        mailTo: 'info@example.org',
+        afterSending: AfterSending::Page,
+        thanksLinkId: $thanks?->id,
+    ), open: true))->form;
+
+    expect(Link::query()->whereKey($form?->thanks_link_id)->value('page_id'))->toBe($page->id);
 });

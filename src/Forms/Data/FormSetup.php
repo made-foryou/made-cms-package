@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Forms\Data;
 
 /**
- * A form as the code of a site sets it up once (SetUpForm), in a migration or a seeder: its fixed key, what it holds
- * and whether it opens at once.
+ * A form as the code of a site sets it up once (SetUpForm), in a seeder the deploy runs after migrate: its fixed key,
+ * what it holds and whether it opens at once.
  */
 final readonly class FormSetup
 {

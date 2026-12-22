@@ -67,7 +67,7 @@ return [
             'received' => '{1} submission in :month|[0,*] submissions in :month',
             'received_by' => '{0} nothing came in yet|{1} from 1 form|[2,*] from :count forms',
             'attention' => '{1} asks for attention|[0,*] ask for attention',
-            'no_attention' => 'every mail arrives',
+            'no_attention' => 'no mail waits',
             'reasons' => [
                 'held' => 'mail waits',
                 'no_address' => 'mails nobody',
@@ -105,7 +105,9 @@ return [
         'held' => [
             'waiting' => '{1} 1 submission waits to be sent.|[2,*] :count submissions wait to be sent.',
             'last_attempt' => 'The last attempt was :moment.',
-            'late' => 'Mailing was not tried yet: the scheduler of your site does not run. Ask the developer of your site to look at it.',
+            'not_tried' => 'Mailing was not tried yet.',
+            'tries_again' => 'The CMS tries again by itself.',
+            'scheduler_stopped' => 'The scheduler of your site does not run, so nothing tries again by itself. Ask the developer of your site to look at it.',
             'reasons' => [
                 'no_address' => 'There was no address to mail to.',
                 'no_connection' => 'The mail server could not be reached.',
@@ -116,14 +118,20 @@ return [
         'no_recipient' => [
             'heading' => 'This form mails nobody.',
             'text' => 'It has no address of its own and there is no default address. What comes in now keeps waiting.',
+            'held' => 'Without an address the CMS cannot send them.',
         ],
         'resend' => 'Send again',
         'resend_label' => 'Send the waiting submissions of :form again',
         'done' => [
             'sent' => '{1} 1 submission sent.|[2,*] :count submissions sent.',
-            'failed' => 'Sending did not work. The CMS tries again later by itself.',
-            'rest_failed' => 'The rest did not work. The CMS tries again later by itself.',
+            'failed' => 'Sending did not work.',
+            'rest_failed' => 'The rest did not work.',
+            'busy' => 'The CMS is sending already. Look again in a few minutes.',
             'nothing' => 'There was nothing left to send.',
+        ],
+        'mail_stays' => [
+            'heading' => 'Your site sends no mail.',
+            'text' => 'What visitors send reaches nobody and is not kept either. Ask the developer of your site to set up its mail.',
         ],
         'default_address' => 'A form without an address of its own mails to :address.',
         'default_address_none' => 'There is no default address: a form only opens with an address of its own.',

@@ -67,7 +67,7 @@ return [
             'received' => '{1} inzending in :month|[0,*] inzendingen in :month',
             'received_by' => '{0} nog niets binnengekomen|{1} van 1 formulier|[2,*] van :count formulieren',
             'attention' => '{1} vraagt aandacht|[0,*] vragen aandacht',
-            'no_attention' => 'elke mail komt aan',
+            'no_attention' => 'geen mail wacht',
             'reasons' => [
                 'held' => 'mail wacht',
                 'no_address' => 'mailt naar niemand',
@@ -105,7 +105,9 @@ return [
         'held' => [
             'waiting' => '{1} 1 inzending wacht op verzending.|[2,*] :count inzendingen wachten op verzending.',
             'last_attempt' => 'De laatste poging was :moment.',
-            'late' => 'Er is nog niet geprobeerd te mailen: de planner van je site draait niet. Vraag de bouwer van je site om ernaar te kijken.',
+            'not_tried' => 'Er is nog niet geprobeerd te mailen.',
+            'tries_again' => 'Het CMS probeert het vanzelf opnieuw.',
+            'scheduler_stopped' => 'De planner van je site draait niet, dus vanzelf gaat het niet opnieuw. Vraag de bouwer van je site om ernaar te kijken.',
             'reasons' => [
                 'no_address' => 'Er was geen adres om naar te mailen.',
                 'no_connection' => 'De mailserver was niet te bereiken.',
@@ -116,14 +118,20 @@ return [
         'no_recipient' => [
             'heading' => 'Dit formulier mailt naar niemand.',
             'text' => 'Het heeft geen eigen adres en er is geen standaardadres. Wat nu binnenkomt, blijft wachten.',
+            'held' => 'Zonder adres kan het CMS ze niet sturen.',
         ],
         'resend' => 'Opnieuw sturen',
         'resend_label' => 'De wachtende inzendingen van :form opnieuw sturen',
         'done' => [
             'sent' => '{1} 1 inzending verstuurd.|[2,*] :count inzendingen verstuurd.',
-            'failed' => 'Versturen lukte niet. Het CMS probeert het later vanzelf opnieuw.',
-            'rest_failed' => 'De rest lukte niet. Het CMS probeert het later vanzelf opnieuw.',
+            'failed' => 'Versturen lukte niet.',
+            'rest_failed' => 'De rest lukte niet.',
+            'busy' => 'Het CMS is al bezig met versturen. Kijk over een paar minuten nog eens.',
             'nothing' => 'Er was niets meer om te versturen.',
+        ],
+        'mail_stays' => [
+            'heading' => 'Je site verstuurt geen mail.',
+            'text' => 'Wat bezoekers insturen, komt bij niemand aan en blijft ook niet bewaard. Vraag de bouwer van je site om de mail in te stellen.',
         ],
         'default_address' => 'Een formulier zonder eigen adres mailt naar :address.',
         'default_address_none' => 'Er is geen standaardadres ingesteld: een formulier kan alleen open met een eigen adres.',

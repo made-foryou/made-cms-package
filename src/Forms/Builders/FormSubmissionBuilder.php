@@ -38,6 +38,48 @@ final class FormSubmissionBuilder extends Builder
     }
 
     /**
+     * The submissions a run is mailing now.
+     */
+    public function claimed(CarbonImmutable $now): self
+    {
+        return $this->where('claimed_until', '>=', $now);
+    }
+
+    /**
+     * The submissions an editor may send now: due, or waiting for a next attempt, and no run mailing them.
+     */
+    public function mailableByHand(CarbonImmutable $now): self
+    {
+        return $this->where(fn (self $query): self => $query->where('attempts', '>', 0)->orWhere('next_attempt_at', '<=', $now))->unclaimed($now);
+    }
+
+    /**
+     * The submissions whose next attempt is due since before a moment and never came, and no run mailing them.
+     */
+    public function overdue(CarbonImmutable $lateSince): self
+    {
+        return $this->where('next_attempt_at', '<', $lateSince)->unclaimed(CarbonImmutable::now());
+    }
+
+    /**
+     * The submission whose attempt comes first, first.
+     */
+    public function longestWaitingFirst(): self
+    {
+        return $this->orderBy('next_attempt_at')->orderBy('id');
+    }
+
+    /**
+     * The ids of these submissions, in their order.
+     *
+     * @return list<int>
+     */
+    public function ids(int $limit): array
+    {
+        return array_values(array_map(intval(...), $this->limit($limit)->pluck('id')->all()));
+    }
+
+    /**
      * The submissions that wait: mailing them failed at least once, or their first attempt is due since before a
      * moment and never came.
      */
@@ -52,6 +94,14 @@ final class FormSubmissionBuilder extends Builder
     public function tried(): self
     {
         return $this->where('attempts', '>', 0);
+    }
+
+    /**
+     * The submissions tried before a moment, and not since.
+     */
+    public function lastTriedBefore(CarbonImmutable $moment): self
+    {
+        return $this->where('last_attempt_at', '<', $moment);
     }
 
     /**

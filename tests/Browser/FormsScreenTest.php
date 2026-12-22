@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Notification;
 use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Forms\Enums\MailFailure;
@@ -28,6 +29,9 @@ it('remembers a group the editor folded', function (): void {
 });
 
 it('mails what waits with "Opnieuw sturen" and says so at the row', function (): void {
+    // A mailer that hands its mail on, or the screen offers no second try; nothing leaves the test.
+    config(['mail.default' => 'smtp']);
+    Notification::fake();
     $form = Form::factory()->open()->mailingTo('info@example.org')->create();
     FormSubmission::factory()->for($form)->failed(MailFailure::NoConnection)->create();
 

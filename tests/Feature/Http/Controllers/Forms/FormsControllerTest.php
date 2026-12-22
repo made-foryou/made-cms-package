@@ -17,7 +17,7 @@ use Made\CmsPackage\Tests\Fixtures\Mail\FailingTransport;
 use Symfony\Component\Mailer\Exception\TransportException;
 
 beforeEach(function (): void {
-    config(['app.url' => 'http://localhost', 'made-cms-package.forms.mail_to' => 'info@example.org']);
+    config(['app.url' => 'http://localhost', 'made-cms-package.forms.mail_to' => 'info@example.org', 'mail.default' => 'smtp']);
     $this->travelTo('2026-12-22 12:00:00');
 });
 
@@ -119,7 +119,7 @@ it('says which mail waits, since when and why, with a button to try now', functi
 
     $html = formsScreen();
 
-    expect(formRow($html, $form))->toContain('2 inzendingen wachten op verzending. De laatste poging was vandaag om 11:55. '.$reason)
+    expect(formRow($html, $form))->toContain('2 inzendingen wachten op verzending. De laatste poging was vandaag om 11:55. '.$reason.' Het CMS probeert het vanzelf opnieuw.')
         ->and($html)->toContain('action="/made-cms/forms/'.$form->id.'/resend"');
 })->with([
     [MailFailure::NoConnection, 'De mailserver was niet te bereiken.'],
@@ -132,7 +132,7 @@ it('says the scheduler does not run when a submission was never tried', function
     $form = Form::factory()->open()->create();
     FormSubmission::factory()->for($form)->create(['next_attempt_at' => now()->subHour()]);
 
-    expect(formRow(formsScreen(), $form))->toContain('1 inzending wacht op verzending. Er is nog niet geprobeerd te mailen: de planner van je site draait niet.');
+    expect(formRow(formsScreen(), $form))->toContain('1 inzending wacht op verzending. Er is nog niet geprobeerd te mailen. De planner van je site draait niet');
 });
 
 it('says an open form mails nobody, and offers no second try without an address', function (): void {
@@ -144,6 +144,7 @@ it('says an open form mails nobody, and offers no second try without an address'
     $html = formsScreen();
 
     expect(formRow($html, $form))->toContain('Dit formulier mailt naar niemand.')
+        ->and(formRow($html, $waiting))->toContain('Dit formulier mailt naar niemand. Zonder adres kan het CMS ze niet sturen.')
         ->and($html)->toContain('Er is geen standaardadres')
         ->and($html)->not->toContain('/resend"');
 });
@@ -185,4 +186,29 @@ it('answers 404 for a form that is not there', function (): void {
     $this->actingAs(Editor::factory()->withRoles(Role::Webmaster)->create(), 'made-cms')
         ->post('made-cms/forms/'.missingId().'/resend')
         ->assertNotFound();
+});
+
+it('warns that a mailer that keeps its mail loses what visitors send, and offers no second try', function (): void {
+    $form = Form::factory()->open()->create();
+    FormSubmission::factory()->for($form)->failed(MailFailure::NoConnection)->create();
+
+    expect(formsScreen())->not->toContain('Je site verstuurt geen mail.')->toContain('/resend"');
+
+    config(['mail.default' => 'log']);
+
+    expect(formsScreen())->toContain('Je site verstuurt geen mail.')->not->toContain('/resend"');
+});
+
+it('claims no more than that no mail waits', function (): void {
+    Form::factory()->open()->create();
+
+    expect(formsScreen())->toContain('geen mail wacht');
+});
+
+it('says the CMS is sending already when another round has what waits', function (): void {
+    $form = Form::factory()->open()->create();
+    FormSubmission::factory()->for($form)->failed(MailFailure::NoConnection)->create(['claimed_until' => now()->addMinutes(5)]);
+    $this->actingAs(Editor::factory()->withRoles(Role::Webmaster)->create(), 'made-cms')->post('made-cms/forms/'.$form->id.'/resend');
+
+    expect(formRow((string) $this->get('made-cms/forms')->getContent(), $form))->toContain('Het CMS is al bezig met versturen.')->not->toContain('niets meer');
 });

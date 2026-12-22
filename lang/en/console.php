@@ -38,7 +38,7 @@ return [
             'no_connection' => 'The mail server could not be reached.',
             'refused' => 'The mail server refused the mail.',
             'other' => 'Mailing it failed.',
-            'late' => 'Mailing it was not tried yet: does the scheduler run?',
+            'late' => 'made-cms:forms:mail did not run in the last ten minutes: does the scheduler run?',
         ],
         'default_address_invalid' => 'MADE_CMS_FORMS_MAIL_TO is not an e-mail address (:address): a form without an address of its own mails to no one.',
         'removed' => 'Removed in the CMS, does not come back with a deploy: :keys',

@@ -17,6 +17,7 @@ use Made\CmsPackage\Http\Cms\FormLinks;
 use Made\CmsPackage\Http\Cms\Shell;
 use Made\CmsPackage\Http\Controllers\Access\LauncherAssetController;
 use Made\CmsPackage\Support\Locale;
+use Made\CmsPackage\Support\SiteMail;
 
 /**
  * The screen Formulieren (design Formulieren 1.1 and 1.2): how the forms stand in three cards, then the open forms and
@@ -48,6 +49,8 @@ final class FormsResponse
 
         return Shell::respond('made-cms-package-launcher::cms.forms.index', $editor, $screens, Screen::Forms, [
             'cards' => $overview->all() === [] ? [] : self::cards($overview, $locale),
+            // A mailer that keeps its mail loses a submission: to the CMS it went out.
+            'mailStays' => ! SiteMail::delivers(),
             'groups' => $groups,
             'footer' => $overview->defaultAddress === null
                 ? self::text('default_address_none', $locale)
@@ -142,7 +145,7 @@ final class FormsResponse
             'recipient' => $form->recipient === null ? null : self::text('steps.mail', $locale, ['address' => $form->recipient]),
             'confirms' => $form->confirms,
             'warning' => self::warning($form, $locale),
-            'resendUrl' => $form->held === null || $form->recipient === null ? null : FormLinks::resend($form->id),
+            'resendUrl' => $form->held === null || $form->recipient === null || ! SiteMail::delivers() ? null : FormLinks::resend($form->id),
             'done' => $done !== null && $done['form'] === $form->id ? $done : null,
         ];
     }
@@ -180,7 +183,11 @@ final class FormsResponse
     private static function warning(ListedForm $form, string $locale): ?array
     {
         if ($form->held !== null) {
-            return ['heading' => self::choice('held.waiting', $form->held->count, $locale), 'text' => self::whyHeld($form->held, $locale)];
+            return [
+                'heading' => self::choice('held.waiting', $form->held->count, $locale),
+                'text' => self::whyHeld($form->held, $locale)
+                    .($form->recipient === null ? ' '.self::text('no_recipient.heading', $locale).' '.self::text('no_recipient.held', $locale) : ''),
+            ];
         }
 
         return $form->lacksRecipient()
@@ -188,14 +195,16 @@ final class FormsResponse
             : null;
     }
 
+    /**
+     * When mailing was tried last and why it failed, and whether the CMS tries again by itself.
+     */
     private static function whyHeld(HeldSubmissions $held, string $locale): string
     {
-        if ($held->lastAttemptAt === null) {
-            return self::text('held.late', $locale);
-        }
-
-        return self::text('held.last_attempt', $locale, ['moment' => Day::at($held->lastAttemptAt, $locale)])
-            .($held->lastFailure === null ? '' : ' '.self::text('held.reasons.'.$held->lastFailure->value, $locale));
+        return implode(' ', array_filter([
+            $held->lastAttemptAt === null ? self::text('held.not_tried', $locale) : self::text('held.last_attempt', $locale, ['moment' => Day::at($held->lastAttemptAt, $locale)]),
+            $held->lastFailure === null ? null : self::text('held.reasons.'.$held->lastFailure->value, $locale),
+            self::text($held->schedulerStopped ? 'held.scheduler_stopped' : 'held.tries_again', $locale),
+        ]));
     }
 
     /**

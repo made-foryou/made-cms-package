@@ -38,7 +38,7 @@ return [
             'no_connection' => 'De mailserver was niet te bereiken.',
             'refused' => 'De mailserver weigerde de mail.',
             'other' => 'Het mailen mislukte.',
-            'late' => 'Het mailen is nog niet geprobeerd: draait de scheduler?',
+            'late' => 'made-cms:forms:mail draaide de laatste tien minuten niet: draait de scheduler?',
         ],
         'default_address_invalid' => 'MADE_CMS_FORMS_MAIL_TO is geen e-mailadres (:address): een formulier zonder eigen adres mailt nergens naartoe.',
         'removed' => 'Verwijderd in het CMS, komt niet terug bij een uitrol: :keys',

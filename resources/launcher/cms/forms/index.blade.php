@@ -15,6 +15,12 @@
             <p class="leeg">{{ $t('forms.screen.empty.what') }} {{ $t('forms.screen.empty.who') }}</p>
         </section>
     @else
+        @if ($mailStays)
+            <section class="blok" aria-label="{{ $t('forms.screen.mail_stays.heading') }}">
+                <p class="bericht fout"><strong>{{ $t('forms.screen.mail_stays.heading') }}</strong> {{ $t('forms.screen.mail_stays.text') }}</p>
+            </section>
+        @endif
+
         @include('made-cms-package-launcher::cms.partials.state-cards', ['label' => $t('forms.screen.cards.label')])
 
         {{-- The groups fold without a script; pages.js remembers what an editor closed. --}}

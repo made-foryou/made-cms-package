@@ -43,12 +43,15 @@ final class MailSubmission
 
     /**
      * Mails the submission when it is due and no other round has it.
+     *
+     * @param  bool  $byHand  an editor asked for it: it need not be due, and a failure does not put off the next
+     *                        scheduled attempt
      */
-    public function handle(int $submissionId): MailAttempt
+    public function handle(int $submissionId, bool $byHand = false): MailAttempt
     {
         $now = CarbonImmutable::now();
 
-        if (! $this->claim($submissionId, $now)) {
+        if (! $this->claim($submissionId, $byHand, $now)) {
             return new MailAttempt(sent: false);
         }
 
@@ -68,17 +71,19 @@ final class MailSubmission
         }
 
         $failure = $exception === null ? MailFailure::NoAddress : MailFailure::of($exception);
-        $this->postpone($submission, $recipient, $failure, $exception, $now);
+        $this->postpone($submission, $failure, $exception, $byHand, $now);
 
         return new MailAttempt(sent: false, failure: $failure);
     }
 
     /**
-     * Takes the submission for this attempt, only while it is due; a write, so of two rounds at once only one gets it.
+     * Takes the submission for this attempt, only while it may be mailed; a write, so of two rounds at once only one gets it.
      */
-    private function claim(int $submissionId, CarbonImmutable $now): bool
+    private function claim(int $submissionId, bool $byHand, CarbonImmutable $now): bool
     {
-        return FormSubmission::query()->whereKey($submissionId)->due($now)->toBase()
+        $submission = FormSubmission::query()->whereKey($submissionId);
+
+        return ($byHand ? $submission->mailableByHand($now) : $submission->due($now))->toBase()
             ->update(['claimed_until' => $now->addMinutes(self::CLAIM_MINUTES)]) === 1;
     }
 
@@ -119,10 +124,17 @@ final class MailSubmission
         );
     }
 
-    private function postpone(FormSubmission $submission, ?string $recipient, MailFailure $failure, ?Throwable $exception, CarbonImmutable $now): void
+    private function postpone(FormSubmission $submission, MailFailure $failure, ?Throwable $exception, bool $byHand, CarbonImmutable $now): void
     {
-        $attempt = $submission->attempts + 1;
-        $nextAttemptAt = $now->addMinutes(self::RETRY_AFTER_MINUTES[$attempt] ?? self::RETRY_EVERY_MINUTES);
+        // An attempt by hand is one more, never one instead: it stays out of the schedule, or every click would make the
+        // submission wait longer. Only a first attempt starts the schedule, whoever makes it.
+        if ($byHand && $submission->attempts > 0) {
+            $attempt = $submission->attempts;
+            $nextAttemptAt = $submission->next_attempt_at?->greaterThan($now) === true ? $submission->next_attempt_at : $now->addMinutes(self::RETRY_AFTER_MINUTES[1]);
+        } else {
+            $attempt = $submission->attempts + 1;
+            $nextAttemptAt = $now->addMinutes(self::RETRY_AFTER_MINUTES[$attempt] ?? self::RETRY_EVERY_MINUTES);
+        }
 
         $submission->update([
             'attempts' => $attempt,

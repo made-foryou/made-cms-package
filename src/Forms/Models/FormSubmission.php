@@ -18,7 +18,7 @@ use Made\CmsPackage\Forms\Enums\MailFailure;
  *
  * @property int $id
  * @property int $form_id
- * @property array<string, mixed> $answers the answers by the key of their field, as CheckAnswers tidied them
+ * @property array<string, mixed> $answers the checked answers by the key of their field, stored encrypted
  * @property string|null $sent_from the address of the page it was sent from (/contact); null when it is not known
  * @property int $attempts how often mailing it was tried and failed
  * @property CarbonImmutable|null $last_attempt_at when mailing it failed last
@@ -55,7 +55,7 @@ class FormSubmission extends Model
     {
         return [
             'form_id' => 'integer',
-            'answers' => 'array',
+            'answers' => 'encrypted:array',
             'attempts' => 'integer',
             'last_failure' => MailFailure::class,
             'last_attempt_at' => 'immutable_datetime',

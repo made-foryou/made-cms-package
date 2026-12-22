@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -123,7 +124,9 @@ it('keeps the submission and lets it go back in line when its mail cannot be mad
     Notification::fake();
     $this->freezeSecond();
     $submission = heldSubmission();
-    DB::table('cms_form_submissions')->where('id', $submission->id)->update(['answers' => '"geen lijst"']);
+    // As after a new APP_KEY without the old one in APP_PREVIOUS_KEYS: the answers can no longer be read.
+    $anotherKey = new Encrypter(Encrypter::generateKey('aes-256-cbc'), 'aes-256-cbc');
+    DB::table('cms_form_submissions')->where('id', $submission->id)->update(['answers' => $anotherKey->encryptString('{"naam":"R. Bakker"}')]);
 
     expect(MailSubmission::run($submission->id))->toEqual(new MailAttempt(sent: false, failure: MailFailure::Other));
 

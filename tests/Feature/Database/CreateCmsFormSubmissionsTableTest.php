@@ -3,8 +3,11 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Made\CmsPackage\Forms\Enums\MailFailure;
+use Made\CmsPackage\Forms\Kinds\LongTextRules;
 use Made\CmsPackage\Forms\Models\Form;
 use Made\CmsPackage\Forms\Models\FormSubmission;
 
@@ -35,6 +38,26 @@ it('stores the answers by the key of their field as given', function (): void {
     $submission = FormSubmission::factory()->create(['answers' => ['naam' => 'R. Bakker', 'keuzes' => ['Zaalhuur', 'Lid worden'], 'akkoord' => true, 'leeg' => null]]);
 
     expect($submission->fresh()?->answers)->toBeStoredAs(['naam' => 'R. Bakker', 'keuzes' => ['Zaalhuur', 'Lid worden'], 'akkoord' => true, 'leeg' => null]);
+});
+
+it('keeps the answers encrypted with the key of the app, so a copy of the database does not show them', function (): void {
+    $submission = FormSubmission::factory()->create(['answers' => ['naam' => 'R. Bakker']]);
+    $stored = DB::table('cms_form_submissions')->where('id', $submission->id)->value('answers');
+
+    expect($stored)->toBeString()->not->toContain('R. Bakker')
+        ->and(json_decode(Crypt::decryptString((string) $stored), true))->toBe(['naam' => 'R. Bakker']);
+});
+
+it('has room for many long answers, once they are encrypted', function (): void {
+    $answers = [];
+
+    foreach (range(1, 10) as $field) {
+        $answers["bericht-{$field}"] = str_repeat('é😀', LongTextRules::MAX_LENGTH / 2);
+    }
+
+    $submission = FormSubmission::factory()->create(['answers' => $answers]);
+
+    expect($submission->fresh()?->answers)->toBe($answers);
 });
 
 it('reads why the last attempt failed as a reason of its own', function (): void {

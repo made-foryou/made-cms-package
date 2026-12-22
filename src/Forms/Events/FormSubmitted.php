@@ -17,7 +17,6 @@ final class FormSubmitted implements ShouldDispatchAfterCommit
 
     /**
      * @param  array<string, mixed>  $answers  the checked answers, null for a field the visitor left empty
-     * @param  string|null  $page  the path of the page the form was sent from
      * @param  bool  $confirms  whether the visitor gets a confirmation
      */
     public function __construct(
@@ -25,7 +24,6 @@ final class FormSubmitted implements ShouldDispatchAfterCommit
         public readonly string $formKey,
         public readonly int $submissionId,
         public readonly array $answers,
-        public readonly ?string $page,
         public readonly bool $confirms,
     ) {}
 }

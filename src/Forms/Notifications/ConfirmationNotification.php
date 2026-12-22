@@ -34,7 +34,6 @@ final class ConfirmationNotification extends Notification
     {
         $form = $this->mail->formName;
         $sentAt = $this->mail->sentAt->setTimezone(config()->string('app.timezone'))->settings(['locale' => app()->getLocale()]);
-        $page = $this->mail->pageUrl === null ? $this->host : (string) preg_replace('#^https?://(www\.)?#i', '', $this->mail->pageUrl);
 
         $message = (new MailMessage)
             ->from(config()->string('mail.from.address'), $this->site)
@@ -46,7 +45,7 @@ final class ConfirmationNotification extends Notification
                     'host' => $this->host,
                     'siteUrl' => $this->siteUrl,
                     'form' => $form,
-                    'intro' => (string) __('made-cms-package::mail.form_confirmation.intro', ['date' => $sentAt->translatedFormat('l j F Y'), 'form' => $form, 'page' => $page]),
+                    'intro' => (string) __('made-cms-package::mail.form_confirmation.intro', ['date' => $sentAt->translatedFormat('l j F Y'), 'form' => $form, 'host' => $this->host]),
                     'purpose' => $this->mail->purpose,
                 ],
             );

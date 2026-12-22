@@ -14,13 +14,11 @@ final readonly class ConfirmationMail
 {
     /**
      * @param  string|null  $purpose  what the form is for, as the editor wrote it
-     * @param  string|null  $pageUrl  the absolute address of the page the form was sent from
      * @param  string|null  $replyTo  where a reply goes: whoever the form mails to
      */
     public function __construct(
         public string $formName,
         public ?string $purpose,
-        public ?string $pageUrl,
         public CarbonImmutable $sentAt,
         public ?string $replyTo,
     ) {}

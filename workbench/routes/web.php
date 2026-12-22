@@ -162,7 +162,6 @@ Route::get('werkbank/mail/formulier-bevestiging', fn (Request $request) => $mail
     mail: new ConfirmationMail(
         formName: 'Contact',
         purpose: 'We beantwoorden je vraag binnen twee werkdagen.',
-        pageUrl: Site::url('/contact'),
         sentAt: CarbonImmutable::now(),
         replyTo: 'info@example.org',
     ),

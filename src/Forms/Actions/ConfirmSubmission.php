@@ -40,7 +40,6 @@ final class ConfirmSubmission
             mail: new ConfirmationMail(
                 formName: $form->name,
                 purpose: $form->purpose,
-                pageUrl: $confirmation->page === null ? null : Site::url($confirmation->page),
                 sentAt: CarbonImmutable::now(),
                 replyTo: FindFormRecipient::run($form),
             ),

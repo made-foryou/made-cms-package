@@ -20,7 +20,7 @@ final class MailFormSubmission
     public function handle(FormSubmitted $event): void
     {
         $submissionId = $event->submissionId;
-        $confirmation = $event->confirms ? new Confirmation($event->formId, $event->answers, $event->page) : null;
+        $confirmation = $event->confirms ? new Confirmation($event->formId, $event->answers) : null;
 
         defer(static function () use ($submissionId, $confirmation): void {
             MailSubmission::run($submissionId);

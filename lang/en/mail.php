@@ -261,7 +261,7 @@ return [
         'subject' => 'We received your message · :form',
         'preheader' => 'Your message through :host has arrived.',
         'heading' => 'We received your message',
-        'intro' => 'Thank you. On :date you sent us a message through the form :form on :page.',
+        'intro' => 'Thank you. On :date you sent us a message through the form :form on :host.',
         'purpose_title' => 'What we do with your details',
         'closing' => 'Is something not right, or would you like to add something? Just reply to this mail.',
         'footer_reason' => 'You get this mail because you filled in the form :form on :host. Was that not you? Then you need not do anything.',

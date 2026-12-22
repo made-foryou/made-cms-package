@@ -35,7 +35,7 @@ it('confirms to the address the visitor gave, from the site, and a reply goes to
     $this->freezeSecond();
     $form = confirmingForm();
 
-    expect(ConfirmSubmission::run(new Confirmation($form->id, ['e-mailadres' => 'r.bakker@example.com'], '/contact')))->toBeTrue();
+    expect(ConfirmSubmission::run(new Confirmation($form->id, ['e-mailadres' => 'r.bakker@example.com'])))->toBeTrue();
 
     Notification::assertSentOnDemand(ConfirmationNotification::class, fn (ConfirmationNotification $notification, array $channels, AnonymousNotifiable $notifiable): bool => $notifiable->routes['mail'] === 'r.bakker@example.com'
         && $notification->site === 'Tafeltennisclub Voorbeeld'
@@ -43,7 +43,6 @@ it('confirms to the address the visitor gave, from the site, and a reply goes to
         && $notification->siteUrl === 'https://example.org/'
         && $notification->mail->formName === 'Contact'
         && $notification->mail->purpose === 'We gebruiken je gegevens om je vraag te beantwoorden.'
-        && $notification->mail->pageUrl === 'https://example.org/contact'
         && $notification->mail->sentAt->equalTo(now())
         && $notification->mail->replyTo === 'info@example.org');
 });
@@ -51,7 +50,7 @@ it('confirms to the address the visitor gave, from the site, and a reply goes to
 it('confirms nothing without an address of the visitor, or once the form is gone', function (int $formId, array $answers): void {
     Notification::fake();
 
-    expect(ConfirmSubmission::run(new Confirmation($formId, $answers, null)))->toBeFalse();
+    expect(ConfirmSubmission::run(new Confirmation($formId, $answers)))->toBeFalse();
 
     Notification::assertNothingSent();
 })->with([
@@ -65,7 +64,7 @@ it('tries a confirmation once, and writes a line in the log without the address 
     config(['mail.mailers.failing' => ['transport' => 'failing'], 'mail.default' => 'failing']);
     $form = confirmingForm();
 
-    expect(ConfirmSubmission::run(new Confirmation($form->id, ['e-mailadres' => 'r.bakker@example.com'], '/contact')))->toBeFalse();
+    expect(ConfirmSubmission::run(new Confirmation($form->id, ['e-mailadres' => 'r.bakker@example.com'])))->toBeFalse();
 
     Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => $context === ['form' => $form->id, 'reason' => 'no_connection']);
 });

@@ -26,12 +26,12 @@ beforeEach(function (): void {
 /**
  * Sends an open form that mails to info@example.org, with the address r.bakker@example.com.
  */
-function sendConfirmingForm(bool $confirms = true): FormSubmission
+function sendConfirmingForm(bool $confirms = true, string $page = '/contact'): FormSubmission
 {
     $form = Form::factory()->open()->mailingTo('info@example.org')->create(['confirms' => $confirms]);
     FormField::factory()->for($form)->withKey('e-mailadres')->create(['kind' => FieldKind::Email, 'settings' => []]);
 
-    return ReceiveSubmission::run(new Submission($form, ['e-mailadres' => 'r.bakker@example.com'], '/contact', '192.0.2.10'));
+    return ReceiveSubmission::run(new Submission($form, ['e-mailadres' => 'r.bakker@example.com'], $page, '192.0.2.10'));
 }
 
 it('mails the submission and then the confirmation, once the answer is sent', function (): void {
@@ -43,9 +43,23 @@ it('mails the submission and then the confirmation, once the answer is sent', fu
     app(DeferredCallbackCollection::class)->invoke();
 
     Notification::assertSentOnDemand(SubmissionNotification::class, fn (SubmissionNotification $notification, array $channels, AnonymousNotifiable $notifiable): bool => $notifiable->routes['mail'] === 'info@example.org');
-    Notification::assertSentOnDemand(ConfirmationNotification::class, fn (ConfirmationNotification $notification, array $channels, AnonymousNotifiable $notifiable): bool => $notifiable->routes['mail'] === 'r.bakker@example.com'
-        && $notification->mail->pageUrl === 'https://example.org/contact');
+    Notification::assertSentOnDemand(ConfirmationNotification::class, fn (ConfirmationNotification $notification, array $channels, AnonymousNotifiable $notifiable): bool => $notifiable->routes['mail'] === 'r.bakker@example.com');
     expect(FormSubmission::query()->whereKey($submission->id)->exists())->toBeFalse();
+});
+
+it('never puts the page the visitor names in the confirmation, only in the mail to the form', function (): void {
+    Notification::fake();
+    sendConfirmingForm(page: '/uw-rekening-is-geblokkeerd-bel-0900-1234');
+
+    app(DeferredCallbackCollection::class)->invoke();
+
+    Notification::assertSentOnDemand(SubmissionNotification::class, fn (SubmissionNotification $notification, array $channels, AnonymousNotifiable $notifiable): bool => str_contains((string) $notification->toMail($notifiable)->render(), 'bel-0900-1234'));
+    Notification::assertSentOnDemand(ConfirmationNotification::class, function (ConfirmationNotification $notification, array $channels, AnonymousNotifiable $notifiable): bool {
+        $mail = $notification->toMail($notifiable);
+
+        return ! str_contains((string) $mail->render(), 'bel-0900-1234')
+            && ! str_contains(view($mail->view['text'], $mail->data())->render(), 'bel-0900-1234');
+    });
 });
 
 it('sends no confirmation when the visitor gets none', function (): void {

@@ -72,7 +72,6 @@ final class ReceiveSubmission
             $form->key,
             $received->id,
             $received->answers,
-            $received->sent_from,
             $this->confirms($form, $received->answers, $submission->network),
         );
 

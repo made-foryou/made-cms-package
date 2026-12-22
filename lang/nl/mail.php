@@ -261,7 +261,7 @@ return [
         'subject' => 'We hebben je bericht ontvangen · :form',
         'preheader' => 'Je bericht via :host is aangekomen.',
         'heading' => 'We hebben je bericht ontvangen',
-        'intro' => 'Bedankt. Je stuurde ons op :date een bericht via het formulier :form op :page.',
+        'intro' => 'Bedankt. Je stuurde ons op :date een bericht via het formulier :form op :host.',
         'purpose_title' => 'Wat we met je gegevens doen',
         'closing' => 'Klopt er iets niet, of wil je iets aanvullen? Beantwoord dan deze mail.',
         'footer_reason' => 'Je krijgt deze mail omdat je het formulier :form invulde op :host. Was jij dat niet? Dan hoef je niets te doen.',

@@ -83,12 +83,16 @@ final class MailSubmission
             ->update(['claimed_until' => $now->addMinutes(self::CLAIM_MINUTES)]) === 1;
     }
 
+    /**
+     * Makes the mail inside the try as well: a row it cannot read must go back in line like any failure, or it would
+     * stay first in every round and hold up the rest.
+     */
     private function send(FormSubmission $submission, string $recipient): ?MailFailure
     {
-        $notification = new SubmissionNotification($this->mail($submission), Site::name(), Site::host());
-        $notification->locale(Locale::launcher());
-
         try {
+            $notification = new SubmissionNotification($this->mail($submission), Site::name(), Site::host());
+            $notification->locale(Locale::launcher());
+
             Notification::route('mail', $recipient)->notifyNow($notification);
         } catch (Throwable $exception) {
             return MailFailure::of($exception);

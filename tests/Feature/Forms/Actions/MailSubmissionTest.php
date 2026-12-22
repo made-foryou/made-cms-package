@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -119,6 +120,22 @@ it('keeps the submission and tries again later when the mail fails, and says why
     'the mail server refuses the mail' => [fn (): Throwable => new UnexpectedResponseException('Expected response code "250" but got code "550".', 550), MailFailure::Refused],
     'something else goes wrong' => [fn (): Throwable => new RuntimeException('The view cannot be found.'), MailFailure::Other],
 ]);
+
+it('keeps the submission and lets it go back in line when its mail cannot be made', function (): void {
+    Notification::fake();
+    $this->freezeSecond();
+    $submission = heldSubmission();
+    DB::table('cms_form_submissions')->where('id', $submission->id)->update(['answers' => '"geen lijst"']);
+
+    expect(MailSubmission::run($submission->id))->toEqual(new MailAttempt(sent: false, failure: MailFailure::Other));
+
+    Notification::assertNothingSent();
+    expect($submission->fresh())
+        ->attempts->toBe(1)
+        ->last_failure->toBe(MailFailure::Other)
+        ->next_attempt_at->toEqual(now()->addMinutes(5)->toImmutable())
+        ->claimed_until->toBeNull();
+});
 
 it('keeps the submission when there is no address to mail it to', function (): void {
     Notification::fake();

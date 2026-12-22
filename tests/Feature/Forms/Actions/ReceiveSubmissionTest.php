@@ -62,7 +62,6 @@ it('keeps the checked answers with the page, ready to mail at once, and tells th
         ->answers->toBeStoredAs(['naam' => 'R. Bakker', 'e-mailadres' => 'r.bakker@example.com', 'bericht' => 'Is de zaal vrij?'])
         ->sent_from->toBe('/contact')
         ->attempts->toBe(0)
-        ->mailed_at->toBeNull()
         ->next_attempt_at->toEqual(now()->toImmutable());
 
     Event::assertDispatched(FormSubmitted::class, fn (FormSubmitted $event): bool => $event->formId === $form->id

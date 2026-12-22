@@ -18,15 +18,13 @@ return new class extends Migration
             $table->foreignId('form_id')->constrained('cms_forms')->cascadeOnDelete();
             $table->json('answers');
             $table->string('sent_from', 255)->nullable();
-            $table->string('mailed_to', 255)->nullable();
-            $table->timestamp('mailed_at')->nullable();
             $table->unsignedInteger('attempts')->default(0);
             $table->timestamp('last_attempt_at')->nullable();
             $table->string('last_failure', 32)->nullable();
             $table->timestamp('next_attempt_at')->nullable();
             $table->timestamp('claimed_until')->nullable();
             $table->timestamps();
-            $table->index(['mailed_at', 'next_attempt_at']);
+            $table->index('next_attempt_at');
         });
     }
 

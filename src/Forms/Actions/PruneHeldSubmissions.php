@@ -27,7 +27,7 @@ final class PruneHeldSubmissions
      */
     public function handle(): int
     {
-        $expired = FormSubmission::query()->unmailedSince(CarbonImmutable::now()->subDays(self::KEEP_DAYS));
+        $expired = FormSubmission::query()->cameInBefore(CarbonImmutable::now()->subDays(self::KEEP_DAYS));
 
         $perForm = (clone $expired)->countPerForm();
 

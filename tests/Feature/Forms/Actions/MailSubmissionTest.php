@@ -110,8 +110,6 @@ it('keeps the submission and tries again later when the mail fails, and says why
         ->last_failure->toBe($reason)
         ->last_attempt_at->toEqual(now()->toImmutable())
         ->next_attempt_at->toEqual(now()->addMinutes(5)->toImmutable())
-        ->mailed_to->toBe('info@example.org')
-        ->mailed_at->toBeNull()
         ->claimed_until->toBeNull()
         ->answers->toBeStoredAs(['naam' => 'R. Bakker', 'e-mailadres' => 'r.bakker@example.com', 'telefoon' => '06 12345678', 'bericht' => 'Is de zaal vrij?']);
 })->with([
@@ -146,8 +144,7 @@ it('keeps the submission when there is no address to mail it to', function (): v
     Notification::assertNothingSent();
     expect($submission->fresh())
         ->attempts->toBe(1)
-        ->last_failure->toBe(MailFailure::NoAddress)
-        ->mailed_to->toBeNull();
+        ->last_failure->toBe(MailFailure::NoAddress);
 });
 
 it('tries again after five minutes, then after an hour, then every six hours', function (int $attempts, int $minutes): void {
@@ -203,7 +200,6 @@ it('leaves a submission alone that is not due, that another round has claimed or
 })->with([
     'not due yet' => [fn (): array => ['next_attempt_at' => now()->addMinute()]],
     'claimed by another round' => [fn (): array => ['claimed_until' => now()->addMinute()]],
-    'mailed already' => [fn (): array => ['mailed_at' => now()]],
 ]);
 
 it('leaves alone a submission that is not there', function (): void {

@@ -48,7 +48,6 @@ final class FormSubmissionFactory extends Factory
             'attempts' => $attempts,
             'last_attempt_at' => now()->toImmutable(),
             'last_failure' => $failure,
-            'mailed_to' => $failure === MailFailure::NoAddress ? null : 'info@example.org',
             'next_attempt_at' => now()->toImmutable()->addMinutes(5),
         ]);
     }

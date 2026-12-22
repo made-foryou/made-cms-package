@@ -15,11 +15,12 @@ function formSubmissionsMigration(): Migration
 
 it('creates the table of the submissions of a form and takes it away again', function (): void {
     $columns = [
-        'form_id', 'answers', 'sent_from', 'mailed_to', 'mailed_at', 'attempts', 'last_attempt_at', 'last_failure',
-        'next_attempt_at', 'claimed_until', 'created_at', 'updated_at',
+        'form_id', 'answers', 'sent_from', 'attempts', 'last_attempt_at', 'last_failure', 'next_attempt_at',
+        'claimed_until', 'created_at', 'updated_at',
     ];
 
-    expect(Schema::hasColumns('cms_form_submissions', $columns))->toBeTrue();
+    // A row lives only until its mail is out, so it keeps no address or moment of a mail that got out.
+    expect(Schema::getColumnListing('cms_form_submissions'))->toEqualCanonicalizing(['id', ...$columns]);
 
     formSubmissionsMigration()->down();
 

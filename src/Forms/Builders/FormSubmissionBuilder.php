@@ -14,12 +14,11 @@ use Made\CmsPackage\Forms\Models\FormSubmission;
 final class FormSubmissionBuilder extends Builder
 {
     /**
-     * The submissions whose mail may be sent now: not mailed yet, their next attempt come, and no run mailing them.
+     * The submissions whose mail may be sent now: their next attempt come, and no run mailing them.
      */
     public function due(CarbonImmutable $now): self
     {
-        return $this->whereNull('mailed_at')
-            ->where('next_attempt_at', '<=', $now)
+        return $this->where('next_attempt_at', '<=', $now)
             ->where(fn (self $query): self => $query->whereNull('claimed_until')->orWhere('claimed_until', '<', $now));
     }
 
@@ -28,15 +27,15 @@ final class FormSubmissionBuilder extends Builder
      */
     public function held(): self
     {
-        return $this->whereNull('mailed_at')->where('attempts', '>', 0);
+        return $this->where('attempts', '>', 0);
     }
 
     /**
-     * The submissions not mailed that came in before a moment.
+     * The submissions that came in before a moment.
      */
-    public function unmailedSince(CarbonImmutable $moment): self
+    public function cameInBefore(CarbonImmutable $moment): self
     {
-        return $this->whereNull('mailed_at')->where('created_at', '<', $moment);
+        return $this->where('created_at', '<', $moment);
     }
 
     /**

@@ -133,7 +133,6 @@ final class MailSubmission
             'attempts' => $attempt,
             'last_attempt_at' => $now,
             'last_failure' => $failure,
-            'mailed_to' => $recipient,
             'next_attempt_at' => $nextAttemptAt,
             'claimed_until' => null,
         ]);

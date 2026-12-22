@@ -112,16 +112,15 @@ final class ReceiveSubmission
             $limits['made-cms-package.form-confirmation-network|'.$network] = self::CONFIRMATIONS_PER_NETWORK;
         }
 
+        $withinLimits = true;
+
+        // Count first and then compare: two submissions at the same moment can then never both slip in under the limit.
         foreach ($limits as $key => $maximum) {
-            if (RateLimiter::tooManyAttempts($key, $maximum)) {
-                return false;
+            if (RateLimiter::hit($key, 3600) > $maximum) {
+                $withinLimits = false;
             }
         }
 
-        foreach (array_keys($limits) as $key) {
-            RateLimiter::hit($key, 3600);
-        }
-
-        return true;
+        return $withinLimits;
     }
 }

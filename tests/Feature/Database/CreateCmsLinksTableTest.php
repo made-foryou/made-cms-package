@@ -31,9 +31,11 @@ it('creates the table of the destinations of links and takes it away again', fun
     $forms = require __DIR__.'/../../../database/migrations/2026_12_21_000000_create_cms_forms_table.php';
     $formFields = require __DIR__.'/../../../database/migrations/2026_12_21_000100_create_cms_form_fields_table.php';
     $formSubmissions = require __DIR__.'/../../../database/migrations/2026_12_21_000200_create_cms_form_submissions_table.php';
+    $formSetupKeys = require __DIR__.'/../../../database/migrations/2026_12_22_000000_create_cms_form_setup_keys_table.php';
 
     expect(Schema::hasColumns('cms_links', $columns))->toBeTrue();
 
+    $formSetupKeys->down();
     $formSubmissions->down();
     $formFields->down();
     $forms->down();
@@ -50,6 +52,7 @@ it('creates the table of the destinations of links and takes it away again', fun
     $forms->up();
     $formFields->up();
     $formSubmissions->up();
+    $formSetupKeys->up();
 
     expect(Schema::hasColumns('cms_links', $columns))->toBeTrue();
 });

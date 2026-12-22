@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Forms\Actions;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Forms\Data\FieldDefinition;
 use Made\CmsPackage\Forms\Data\FormDefinition;
+use Made\CmsPackage\Forms\Data\FormKey;
 use Made\CmsPackage\Forms\Enums\FormDefinitionError;
 use Made\CmsPackage\Forms\Exceptions\InvalidFormDefinition;
 
@@ -84,6 +85,7 @@ final class CheckFormDefinition
             $key = $this->textOrNull($field->key);
 
             if ($key !== null) {
+                $this->refuseWhen(! FormKey::isValid($key), "fields.{$index}.key", FormDefinitionError::KeyInvalid);
                 $this->refuseWhen(isset($keys[$key]), "fields.{$index}.key", FormDefinitionError::KeyRepeated);
                 $keys[$key] = true;
             }

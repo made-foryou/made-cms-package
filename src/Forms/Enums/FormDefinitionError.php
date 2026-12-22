@@ -28,6 +28,8 @@ enum FormDefinitionError: string
 
     /** Two fields of the definition name the same field. */
     case KeyRepeated = 'key_repeated';
+    /** A key of other characters than the CMS makes keys of: lower-case letters, digits and single hyphens. */
+    case KeyInvalid = 'key_invalid';
     /** The field had another kind, and the form has been open: a new field takes its place. */
     case KindFixed = 'kind_fixed';
     /** A setting its kind does not have. */

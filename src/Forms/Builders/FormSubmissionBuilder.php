@@ -18,8 +18,23 @@ final class FormSubmissionBuilder extends Builder
      */
     public function due(CarbonImmutable $now): self
     {
-        return $this->where('next_attempt_at', '<=', $now)
-            ->where(fn (self $query): self => $query->whereNull('claimed_until')->orWhere('claimed_until', '<', $now));
+        return $this->where('next_attempt_at', '<=', $now)->unclaimed($now);
+    }
+
+    /**
+     * The submissions whose next attempt is still to come.
+     */
+    public function notDueYet(CarbonImmutable $now): self
+    {
+        return $this->where('next_attempt_at', '>', $now);
+    }
+
+    /**
+     * The submissions no run is mailing.
+     */
+    public function unclaimed(CarbonImmutable $now): self
+    {
+        return $this->where(fn (self $query): self => $query->whereNull('claimed_until')->orWhere('claimed_until', '<', $now));
     }
 
     /**

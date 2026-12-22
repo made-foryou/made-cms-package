@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Forms\Builders;
 
 use Illuminate\Database\Eloquent\Builder;
+use Made\CmsPackage\Forms\Enums\FieldKind;
 use Made\CmsPackage\Forms\Models\FormField;
 
 /**
@@ -26,6 +27,30 @@ final class FormFieldBuilder extends Builder
     public function current(): self
     {
         return $this->whereNull('removed_at');
+    }
+
+    /**
+     * The fields of one kind.
+     */
+    public function ofKind(FieldKind $kind): self
+    {
+        return $this->where('kind', $kind->value);
+    }
+
+    /**
+     * How many of these fields each form has.
+     *
+     * @return array<int, int> by the id of the form
+     */
+    public function countPerForm(): array
+    {
+        $counts = [];
+
+        foreach ($this->toBase()->selectRaw('form_id, count(*) as fields')->groupBy('form_id')->orderBy('form_id')->get() as $row) {
+            $counts[(int) $row->form_id] = (int) $row->fields;
+        }
+
+        return $counts;
     }
 
     /**

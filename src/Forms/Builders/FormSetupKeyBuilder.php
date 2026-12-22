@@ -29,6 +29,16 @@ final class FormSetupKeyBuilder extends Builder
     }
 
     /**
+     * The forms these keys still have.
+     *
+     * @return list<int>
+     */
+    public function formIds(): array
+    {
+        return array_values(array_map(intval(...), $this->whereNotNull('form_id')->orderBy('form_id')->pluck('form_id')->all()));
+    }
+
+    /**
      * The keys these notes hold, in alphabetical order.
      *
      * @return list<string>

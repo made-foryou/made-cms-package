@@ -58,3 +58,14 @@ it('mails no more than one round holds', function (): void {
     expect(MailDueSubmissions::run()->mailed)->toBe(MailDueSubmissions::ROUND_LIMIT)
         ->and(FormSubmission::query()->count())->toBe(1);
 });
+
+it('mails only the submissions of one form when asked, up to a limit', function (): void {
+    Notification::fake();
+    $form = Form::factory()->open()->mailingTo('info@example.org')->create();
+    FormSubmission::factory()->for($form)->count(3)->create(['next_attempt_at' => now()->subMinute()]);
+    $other = FormSubmission::factory()->for(Form::factory()->open()->mailingTo('info@example.org'))->create(['next_attempt_at' => now()->subHour()]);
+
+    expect(MailDueSubmissions::run($form->id, 2))->toEqual(new MailRound(mailed: 2, failed: 0, stopped: false))
+        ->and(FormSubmission::query()->ofForm($form->id)->count())->toBe(1)
+        ->and($other->fresh())->not->toBeNull();
+});

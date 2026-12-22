@@ -6,6 +6,7 @@ namespace Made\CmsPackage\Forms\Actions;
 
 use Carbon\CarbonImmutable;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Made\CmsPackage\Forms\Builders\FormSubmissionBuilder;
 use Made\CmsPackage\Forms\Data\MailRound;
 use Made\CmsPackage\Forms\Enums\MailFailure;
 use Made\CmsPackage\Forms\Models\FormSubmission;
@@ -22,11 +23,15 @@ final class MailDueSubmissions
      */
     public const int ROUND_LIMIT = 100;
 
-    public function handle(): MailRound
+    /**
+     * @param  int|null  $formId  only the submissions of this form; null for every form
+     */
+    public function handle(?int $formId = null, int $limit = self::ROUND_LIMIT): MailRound
     {
         $due = FormSubmission::query()->due(CarbonImmutable::now())
+            ->when($formId !== null, fn (FormSubmissionBuilder $query): FormSubmissionBuilder => $query->ofForm((int) $formId))
             ->orderBy('next_attempt_at')->orderBy('id')
-            ->limit(self::ROUND_LIMIT)
+            ->limit($limit)
             ->pluck('id');
 
         $mailed = 0;

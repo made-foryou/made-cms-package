@@ -38,6 +38,14 @@ final class FormBuilder extends Builder
     }
 
     /**
+     * By their name, as editors know them.
+     */
+    public function byName(): self
+    {
+        return $this->orderBy('name')->orderBy('id');
+    }
+
+    /**
      * The keys these forms hold.
      *
      * @return list<string>

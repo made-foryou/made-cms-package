@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Made\CmsPackage\Content\Enums\LinkCheckStatus;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Forms\Enums\AfterSending;
@@ -132,6 +133,17 @@ it('only warns about the default address while every open form has its own', fun
         ->and($output)->toContain('MADE_CMS_FORMS_MAIL_TO is geen e-mailadres (info@)');
 });
 
+it('warns when what a visitor goes to after sending does not work', function (): void {
+    checkedForm('contact', 'Contact', attributes: ['after_sending' => AfterSending::Page, 'thanks_link_id' => Link::factory()->checked(LinkCheckStatus::Broken)->create()->id]);
+
+    [$code, $output] = checkForms();
+
+    expect($code)->toBe(0)
+        ->and($output)
+        ->toContain('De bedankpagina werkt niet: bezoekers komen na het versturen niet waar ze moeten zijn.')
+        ->not->toContain('weg');
+});
+
 it('warns when the thank-you page of a form is gone', function (): void {
     $page = Page::factory()->create();
     checkedForm('contact', 'Contact', attributes: ['after_sending' => AfterSending::Page, 'thanks_link_id' => Link::factory()->toPage($page)->create()->id]);
@@ -140,7 +152,7 @@ it('warns when the thank-you page of a form is gone', function (): void {
     [$code, $output] = checkForms();
 
     expect($code)->toBe(0)
-        ->and($output)->toContain('De bedankpagina is weg: bezoekers komen na het versturen op een pagina die niet bestaat.');
+        ->and($output)->toContain('De bedankpagina werkt niet: bezoekers komen na het versturen niet waar ze moeten zijn.');
 });
 
 it('warns when the thank-you page of a form is not published yet', function (): void {

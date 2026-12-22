@@ -149,7 +149,7 @@ final class FormsCommand extends Command
 
         return match (true) {
             $standing === LinkStanding::Draft => 'thanks_page_draft',
-            $standing->isBroken() => 'thanks_page_gone',
+            $standing->isBroken() => 'thanks_page_broken',
             default => null,
         };
     }

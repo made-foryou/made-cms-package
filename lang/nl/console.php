@@ -30,7 +30,7 @@ return [
             'no_address' => 'Heeft geen adres: geef het formulier een adres of stel MADE_CMS_FORMS_MAIL_TO in.',
             'no_thanks_page' => 'Stuurt bezoekers na het versturen naar een pagina, maar er is er geen gekozen.',
         ],
-        'thanks_page_gone' => 'De bedankpagina is weg: bezoekers komen na het versturen op een pagina die niet bestaat.',
+        'thanks_page_broken' => 'De bedankpagina werkt niet: bezoekers komen na het versturen niet waar ze moeten zijn.',
         'thanks_page_draft' => 'De bedankpagina is nog niet gepubliceerd: bezoekers komen na het versturen op een pagina die nog niet bestaat.',
         'held' => '{1} 1 inzending wacht op haar mail, sinds :since.|[2,*] :count inzendingen wachten op hun mail, de oudste sinds :since.',
         'held_reasons' => [

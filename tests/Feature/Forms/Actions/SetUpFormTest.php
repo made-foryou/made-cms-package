@@ -1,0 +1,192 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Made\CmsPackage\Access\Models\Editor;
+use Made\CmsPackage\Forms\Actions\ChangeForm;
+use Made\CmsPackage\Forms\Actions\SetUpForm;
+use Made\CmsPackage\Forms\Data\FieldDefinition;
+use Made\CmsPackage\Forms\Data\FormDefinition;
+use Made\CmsPackage\Forms\Data\FormSetup;
+use Made\CmsPackage\Forms\Enums\FieldKind;
+use Made\CmsPackage\Forms\Enums\FormDefinitionError;
+use Made\CmsPackage\Forms\Enums\FormSetupOutcome;
+use Made\CmsPackage\Forms\Enums\FormState;
+use Made\CmsPackage\Forms\Enums\OpenFormRefusal;
+use Made\CmsPackage\Forms\Exceptions\FormCannotOpen;
+use Made\CmsPackage\Forms\Exceptions\InvalidFormDefinition;
+use Made\CmsPackage\Forms\Models\Form;
+use Made\CmsPackage\Forms\Models\FormField;
+use Made\CmsPackage\Forms\Models\FormSetupKey;
+
+function contactSetup(bool $open = false, string $key = 'contact', ?string $mailTo = 'info@example.org'): FormSetup
+{
+    return new FormSetup($key, new FormDefinition('Contact', fields: [
+        new FieldDefinition(FieldKind::ShortText, 'Je naam', key: 'naam', required: true),
+        new FieldDefinition(FieldKind::Email, 'E-mailadres', key: 'email', required: true),
+        new FieldDefinition(FieldKind::LongText, 'Bericht', key: 'bericht', required: true),
+    ], mailTo: $mailTo), open: $open);
+}
+
+it('sets up a form as a draft with the keys the code gives, made by nobody', function (): void {
+    $result = SetUpForm::run(contactSetup());
+
+    expect($result->outcome)->toBe(FormSetupOutcome::Created)
+        ->and($result->form?->only(['key', 'name', 'state', 'mail_to', 'created_by']))->toBe([
+            'key' => 'contact',
+            'name' => 'Contact',
+            'state' => FormState::Draft,
+            'mail_to' => 'info@example.org',
+            'created_by' => null,
+        ])
+        ->and(FormField::query()->ofForm((int) $result->form?->id)->inOrder()->pluck('key')->all())->toBe(['naam', 'email', 'bericht'])
+        ->and(FormSetupKey::query()->withKey('contact')->value('form_id'))->toBe($result->form?->id);
+});
+
+it('opens the form at once when the code asks for it', function (): void {
+    $result = SetUpForm::run(contactSetup(open: true));
+
+    expect($result->outcome)->toBe(FormSetupOutcome::Created)
+        ->and($result->form?->fresh()?->state)->toBe(FormState::Open);
+});
+
+it('makes one form when it runs twice', function (): void {
+    $first = SetUpForm::run(contactSetup(open: true));
+    $second = SetUpForm::run(contactSetup(open: true));
+
+    expect($second->outcome)->toBe(FormSetupOutcome::Existing)
+        ->and($second->form?->id)->toBe($first->form?->id)
+        ->and(Form::query()->count())->toBe(1)
+        ->and(FormField::query()->count())->toBe(3)
+        ->and(FormSetupKey::query()->count())->toBe(1);
+});
+
+it('leaves a form an editor changed meanwhile as the editor left it', function (): void {
+    $form = SetUpForm::run(contactSetup())->form;
+    $editor = Editor::factory()->create();
+
+    ChangeForm::run($form, new FormDefinition('Stel je vraag', fields: [
+        new FieldDefinition(FieldKind::ShortText, 'Naam', key: 'naam'),
+        new FieldDefinition(FieldKind::Email, 'E-mail', key: 'email', required: true),
+    ], mailTo: 'vragen@example.org'), $editor->id);
+
+    $again = SetUpForm::run(contactSetup(open: true));
+
+    expect($again->outcome)->toBe(FormSetupOutcome::Existing)
+        ->and($again->form?->fresh()?->only(['name', 'state', 'mail_to', 'updated_by']))->toBe([
+            'name' => 'Stel je vraag',
+            'state' => FormState::Draft,
+            'mail_to' => 'vragen@example.org',
+            'updated_by' => $editor->id,
+        ])
+        ->and(FormField::query()->ofForm((int) $form?->id)->current()->inOrder()->pluck('label')->all())->toBe(['Naam', 'E-mail']);
+});
+
+it('never brings back a form an editor removed', function (): void {
+    SetUpForm::run(contactSetup(open: true))->form?->delete();
+
+    $again = SetUpForm::run(contactSetup(open: true));
+
+    expect($again->outcome)->toBe(FormSetupOutcome::Removed)
+        ->and($again->form)->toBeNull()
+        ->and(Form::query()->count())->toBe(0)
+        ->and(FormSetupKey::query()->removed()->keys())->toBe(['contact']);
+});
+
+it('counts a form an editor made with the key as there, and notes the key', function (): void {
+    $form = Form::factory()->withKey('contact')->create(['name' => 'Contact van de redactie']);
+
+    $result = SetUpForm::run(contactSetup(open: true));
+
+    expect($result->outcome)->toBe(FormSetupOutcome::Existing)
+        ->and($result->form?->id)->toBe($form->id)
+        ->and($form->fresh()?->state)->toBe(FormState::Draft)
+        ->and(FormSetupKey::query()->withKey('contact')->value('form_id'))->toBe($form->id);
+});
+
+it('ties the key to a form an editor made again after removing the first', function (): void {
+    SetUpForm::run(contactSetup())->form?->delete();
+    $form = Form::factory()->withKey('contact')->create();
+
+    $result = SetUpForm::run(contactSetup());
+
+    expect($result->outcome)->toBe(FormSetupOutcome::Existing)
+        ->and($result->form?->id)->toBe($form->id)
+        ->and(FormSetupKey::query()->withKey('contact')->value('form_id'))->toBe($form->id)
+        ->and(FormSetupKey::query()->count())->toBe(1);
+});
+
+it('refuses to set up an open form that cannot open, and writes nothing', function (): void {
+    config(['made-cms-package.forms.mail_to' => null]);
+
+    expect(fn () => SetUpForm::run(contactSetup(open: true, mailTo: null)))
+        ->toThrow(fn (FormCannotOpen $refused) => expect($refused->refusals)->toBe([OpenFormRefusal::NoAddress])
+            ->and($refused->getMessage())->toContain('[contact]')->toContain('MADE_CMS_FORMS_MAIL_TO'));
+
+    expect(Form::query()->count())->toBe(0)
+        ->and(FormField::query()->count())->toBe(0)
+        ->and(FormSetupKey::query()->count())->toBe(0);
+});
+
+it('sets up a draft without an address, as a draft need not open', function (): void {
+    config(['made-cms-package.forms.mail_to' => null]);
+
+    expect(SetUpForm::run(contactSetup(mailTo: null))->outcome)->toBe(FormSetupOutcome::Created);
+});
+
+it('refuses a definition it cannot take, names the form and the field, and writes nothing', function (): void {
+    $setup = new FormSetup('aanmelden', new FormDefinition('Aanmelden', fields: [
+        new FieldDefinition(FieldKind::ShortText, 'Naam'),
+        new FieldDefinition(FieldKind::Number, 'Aantal', settings: ['min' => 4, 'max' => 2]),
+    ]), open: false);
+
+    expect(fn () => SetUpForm::run($setup))
+        ->toThrow(fn (InvalidFormDefinition $invalid) => expect([$invalid->path, $invalid->error])->toBe(['fields.1.settings.max', FormDefinitionError::RangeReversed])
+            ->and($invalid->getMessage())->toContain('[aanmelden]')->toContain('[Aantal]'));
+
+    expect(Form::query()->count())->toBe(0)
+        ->and(FormSetupKey::query()->count())->toBe(0);
+});
+
+it('refuses a key the CMS would never make, and writes nothing', function (string $key): void {
+    expect(fn () => SetUpForm::run(contactSetup(key: $key)))
+        ->toThrow(fn (InvalidFormDefinition $invalid) => expect([$invalid->path, $invalid->error])->toBe(['key', FormDefinitionError::KeyInvalid]));
+
+    expect(Form::query()->count())->toBe(0)
+        ->and(FormSetupKey::query()->count())->toBe(0);
+})->with(['Contact', 'neem contact op', '']);
+
+it('leaves the form to a deploy that set it up at the same moment', function (): void {
+    // The other deploy makes the form right after this one looked for it: the unique key decides.
+    $competing = null;
+    DB::listen(function (QueryExecuted $query) use (&$competing): void {
+        if ($competing === null && str_contains($query->sql, 'cms_forms') && str_starts_with(strtolower($query->sql), 'select')) {
+            $competing = Form::factory()->withKey('contact')->create();
+        }
+    });
+
+    $result = SetUpForm::run(contactSetup(open: true));
+
+    expect($result->outcome)->toBe(FormSetupOutcome::Existing)
+        ->and($result->form?->id)->toBe($competing?->id)
+        ->and(Form::query()->count())->toBe(1)
+        ->and(FormField::query()->count())->toBe(0);
+});
+
+it('sets up a form from a migration of the site', function (): void {
+    $migration = new class extends Migration
+    {
+        public function up(): void
+        {
+            SetUpForm::run(contactSetup(open: true));
+        }
+    };
+
+    $migration->up();
+    $migration->up();
+
+    expect(Form::query()->open()->keys())->toBe(['contact']);
+});

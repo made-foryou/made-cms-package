@@ -61,15 +61,16 @@ final class MailSubmission
         }
 
         $recipient = FindFormRecipient::run($submission->form);
-        $failure = $recipient === null ? MailFailure::NoAddress : $this->send($submission, $recipient);
+        $exception = $recipient === null ? null : $this->send($submission, $recipient);
 
-        if ($failure === null) {
+        if ($recipient !== null && $exception === null) {
             $submission->delete();
 
             return new MailAttempt(sent: true);
         }
 
-        $this->postpone($submission, $recipient, $failure, $now);
+        $failure = $exception === null ? MailFailure::NoAddress : MailFailure::of($exception);
+        $this->postpone($submission, $recipient, $failure, $exception, $now);
 
         return new MailAttempt(sent: false, failure: $failure);
     }
@@ -87,7 +88,7 @@ final class MailSubmission
      * Makes the mail inside the try as well: a row it cannot read must go back in line like any failure, or it would
      * stay first in every round and hold up the rest.
      */
-    private function send(FormSubmission $submission, string $recipient): ?MailFailure
+    private function send(FormSubmission $submission, string $recipient): ?Throwable
     {
         try {
             $notification = new SubmissionNotification($this->mail($submission), Site::name(), Site::host());
@@ -95,7 +96,7 @@ final class MailSubmission
 
             Notification::route('mail', $recipient)->notifyNow($notification);
         } catch (Throwable $exception) {
-            return MailFailure::of($exception);
+            return $exception;
         }
 
         return null;
@@ -123,7 +124,7 @@ final class MailSubmission
         );
     }
 
-    private function postpone(FormSubmission $submission, ?string $recipient, MailFailure $failure, CarbonImmutable $now): void
+    private function postpone(FormSubmission $submission, ?string $recipient, MailFailure $failure, ?Throwable $exception, CarbonImmutable $now): void
     {
         $attempt = $submission->attempts + 1;
         $nextAttemptAt = $now->addMinutes(self::RETRY_AFTER_MINUTES[$attempt] ?? self::RETRY_EVERY_MINUTES);
@@ -137,12 +138,15 @@ final class MailSubmission
             'claimed_until' => null,
         ]);
 
-        // Ids and the reason only: never an answer or an address, which the message of a mail server may hold.
+        // Ids, the reason and the class and code of the failure only: never its message, which may hold an answer or
+        // an address.
         Log::warning('Made CMS could not mail a submission of a form; it tries again later.', [
             'form' => $submission->form_id,
             'submission' => $submission->id,
             'attempt' => $attempt,
             'reason' => $failure->value,
+            'exception' => $exception === null ? null : $exception::class,
+            'code' => $exception?->getCode(),
             'next_attempt_at' => $nextAttemptAt->toIso8601String(),
         ]);
     }

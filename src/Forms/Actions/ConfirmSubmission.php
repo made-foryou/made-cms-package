@@ -51,10 +51,13 @@ final class ConfirmSubmission
         try {
             Notification::route('mail', $email)->notifyNow($notification);
         } catch (Throwable $exception) {
-            // The id and the reason only: never the address, which the message of a mail server may hold.
+            // The id, the reason and the class and code of the failure only: never its message, which may hold the
+            // address.
             Log::warning('Made CMS could not send a visitor the confirmation of a submission.', [
                 'form' => $form->id,
                 'reason' => MailFailure::of($exception)->value,
+                'exception' => $exception::class,
+                'code' => $exception->getCode(),
             ]);
 
             return false;

@@ -168,7 +168,7 @@ it('tries again after five minutes, then after an hour, then every six hours', f
     'the tenth' => [10, 360],
 ]);
 
-it('writes a line in the log for every failed attempt, without the answers or an address', function (): void {
+it('writes a line in the log for every failed attempt, with the kind of failure but without the answers or an address', function (): void {
     Log::spy();
     failMailWith(new UnexpectedResponseException('Expected response code "250" but got code "550", with message "550 5.1.1 <info@example.org>: Recipient address rejected".', 550));
     $submission = heldSubmission();
@@ -182,6 +182,8 @@ it('writes a line in the log for every failed attempt, without the answers or an
             && $context['submission'] === $submission->id
             && $context['attempt'] === 1
             && $context['reason'] === 'refused'
+            && $context['exception'] === UnexpectedResponseException::class
+            && $context['code'] === 550
             && ! str_contains($logged, 'example.org')
             && ! str_contains($logged, 'example.com')
             && ! str_contains($logged, 'R. Bakker')

@@ -66,5 +66,5 @@ it('tries a confirmation once, and writes a line in the log without the address 
 
     expect(ConfirmSubmission::run(new Confirmation($form->id, ['e-mailadres' => 'r.bakker@example.com'])))->toBeFalse();
 
-    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => $context === ['form' => $form->id, 'reason' => 'no_connection']);
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context): bool => $context === ['form' => $form->id, 'reason' => 'no_connection', 'exception' => TransportException::class, 'code' => 0]);
 });

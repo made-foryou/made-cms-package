@@ -121,6 +121,26 @@ it('warns when the thank-you page of a form is gone', function (): void {
         ->and($output)->toContain('De bedankpagina is weg: bezoekers komen na het versturen op een pagina die niet bestaat.');
 });
 
+it('warns when the thank-you page of a form is not published yet', function (): void {
+    $page = Page::factory()->create();
+    checkedForm('contact', 'Contact', attributes: ['after_sending' => AfterSending::Page, 'thanks_link_id' => Link::factory()->toPage($page)->create()->id]);
+
+    [$code, $output] = checkForms();
+
+    expect($code)->toBe(0)
+        ->and($output)->toContain('De bedankpagina is nog niet gepubliceerd: bezoekers komen na het versturen op een pagina die nog niet bestaat.');
+});
+
+it('says nothing of a thank-you page that is published', function (): void {
+    $page = Page::factory()->published()->create();
+    checkedForm('contact', 'Contact', attributes: ['after_sending' => AfterSending::Page, 'thanks_link_id' => Link::factory()->toPage($page)->create()->id]);
+
+    [$code, $output] = checkForms();
+
+    expect($code)->toBe(0)
+        ->and($output)->not->toContain('bedankpagina');
+});
+
 it('says which submissions wait for their mail and why', function (): void {
     $form = checkedForm('contact', 'Contact');
     FormSubmission::factory()->for($form)->failed(MailFailure::NoConnection)->count(2)->create();
@@ -141,7 +161,8 @@ it('names the forms an editor removed, which a deploy does not bring back', func
     [$code, $output] = checkForms();
 
     expect($code)->toBe(0)
-        ->and($output)->toContain('Verwijderd in het CMS, komt niet terug bij een uitrol: aanmelden-2025, oud-contact');
+        ->and($output)->toContain('Verwijderd in het CMS, komt niet terug bij een uitrol: aanmelden-2025, oud-contact')
+        ->and($output)->not->toMatch('/\n[ \t]*\n[ \t]*\n/');
 });
 
 it('fails when the mail of the site never leaves it while a form is open', function (string $transport): void {

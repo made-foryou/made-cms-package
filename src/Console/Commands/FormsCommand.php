@@ -56,9 +56,11 @@ final class FormsCommand extends Command
             $openCannotTake = ! $this->checkForm($form, $held[$form->id] ?? null) || $openCannotTake;
         }
 
+        // The warning stands apart by itself, with an empty line above and below it.
         if ($removed !== []) {
-            $this->newLine();
             $this->components->warn(self::text('removed', ['keys' => implode(', ', $removed)]));
+        } else {
+            $this->newLine();
         }
 
         $mailLeaves = $this->checkMail();
@@ -115,8 +117,10 @@ final class FormsCommand extends Command
             $this->warning(self::text($form->state === FormState::Draft ? 'draft' : 'closed'));
         }
 
-        if ($this->thanksPageIsGone($form)) {
-            $this->warning(self::text('thanks_page_gone'));
+        $thanksPageProblem = $this->thanksPageProblem($form);
+
+        if ($thanksPageProblem !== null) {
+            $this->warning(self::text($thanksPageProblem));
         }
 
         if ($held !== null) {
@@ -127,15 +131,25 @@ final class FormsCommand extends Command
         return ! $isOpen || $refusals === [];
     }
 
-    private function thanksPageIsGone(Form $form): bool
+    /**
+     * What keeps a visitor from the thank-you page of a form, as the key of its text; null when nothing does. A page
+     * that is not published yet counts too: a link to it comes back by itself, but a visitor who sends the form now
+     * lands where there is no page.
+     */
+    private function thanksPageProblem(Form $form): ?string
     {
         if ($form->after_sending !== AfterSending::Page || $form->thanks_link_id === null) {
-            return false;
+            return null;
         }
 
         $link = Link::query()->whereKey($form->thanks_link_id)->first();
+        $standing = $link === null ? LinkStanding::Gone : LinkStanding::ofLink($link);
 
-        return $link === null || LinkStanding::ofLink($link)->isBroken();
+        return match (true) {
+            $standing === LinkStanding::Draft => 'thanks_page_draft',
+            $standing->isBroken() => 'thanks_page_gone',
+            default => null,
+        };
     }
 
     /**
@@ -149,7 +163,6 @@ final class FormsCommand extends Command
         $from = SiteMail::fromAddress();
         $named = $transport ?? SiteMail::mailer() ?? self::text('no_mailer');
 
-        $this->newLine();
         $this->components->twoColumnDetail(
             self::text('mail'),
             OutputFormatter::escape($from === null

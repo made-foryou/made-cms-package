@@ -31,6 +31,7 @@ return [
             'no_thanks_page' => 'Sends visitors to a page after sending, but none is chosen.',
         ],
         'thanks_page_gone' => 'The thank-you page is gone: visitors land on a page that does not exist after sending.',
+        'thanks_page_draft' => 'The thank-you page is not published yet: after sending, visitors land on a page that does not exist yet.',
         'held' => '{1} 1 submission waits for its mail, since :since.|[2,*] :count submissions wait for their mail, the oldest since :since.',
         'held_reasons' => [
             'no_address' => 'There is no address to mail to.',

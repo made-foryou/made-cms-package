@@ -50,6 +50,16 @@ return [
         'failed' => 'An open form cannot take submissions.',
         'passed' => 'Every open form can take submissions.',
         'none_open' => 'No form is open.',
+        'test_mail' => [
+            'address' => 'Test mail to :address',
+            'sent' => 'sent',
+            'kept' => 'stayed in the mailer :transport',
+            'not_sent' => 'failed',
+            'forms' => 'For :forms',
+            'reason' => ':reason Error: :exception, code :code.',
+            'none' => 'No open form mails to an address: no test mail went out.',
+            'failed' => 'A test mail did not get out.',
+        ],
     ],
     'forms_mail' => [
         'mailed' => '{0} No submissions mailed.|{1} 1 submission mailed.|[2,*] :count submissions mailed.',

@@ -22,6 +22,7 @@ use Made\CmsPackage\Forms\Data\SubmissionMail;
 use Made\CmsPackage\Forms\Enums\FieldKind;
 use Made\CmsPackage\Forms\Notifications\ConfirmationNotification;
 use Made\CmsPackage\Forms\Notifications\SubmissionNotification;
+use Made\CmsPackage\Forms\Notifications\TestMailNotification;
 use Made\CmsPackage\Http\Site\Article;
 use Made\CmsPackage\Http\Site\Category;
 use Made\CmsPackage\Http\Site\PlannedArticle;
@@ -41,9 +42,10 @@ Route::get('werkbank/uploadveld', fn (Request $request) => view('upload-field', 
 // The mails of the CMS as a mail app shows them, to look at them in a browser: the login mail (design 1.10), the code
 // that confirms it is you, the mail after a change of the account (design 5.14), the code for a new address (5.20), the
 // mail to the old address (5.19), the mail after an update (design 1.11–1.13), with the draft notes of 0.3.0 of the
-// design, and the mail of a submission of a form with the confirmation to the visitor (forms, design 19.3 and 19.4).
+// design, the mail of a submission of a form with the confirmation to the visitor (forms, design 19.3 and 19.4) and the
+// test mail of made-cms:forms --test-mail.
 // ?vorm=tekst gives the plain text that goes along.
-$mail = function (LoginCodeNotification|ConfirmationCodeNotification|AccountChangedNotification|EmailChangeCodeNotification|EmailChangedNotification|SiteUpdatedNotification|SubmissionNotification|ConfirmationNotification $notification, Request $request): mixed {
+$mail = function (LoginCodeNotification|ConfirmationCodeNotification|AccountChangedNotification|EmailChangeCodeNotification|EmailChangedNotification|SiteUpdatedNotification|SubmissionNotification|ConfirmationNotification|TestMailNotification $notification, Request $request): mixed {
     // A notification takes the language of the CMS once it is sent, also for the words it makes in toMail(); shown
     // here, the app gets that language first.
     app()->setLocale(Locale::launcher());
@@ -168,6 +170,13 @@ Route::get('werkbank/mail/formulier-bevestiging', fn (Request $request) => $mail
     site: Site::name(),
     host: Site::host(),
     siteUrl: Site::url('/'),
+)), $request));
+
+// The test mail of made-cms:forms --test-mail to an address two open forms mail to.
+Route::get('werkbank/mail/formulier-proef', fn (Request $request) => $mail((new TestMailNotification(
+    forms: ['Contact', 'Zaalhuur'],
+    site: Site::name(),
+    host: Site::host(),
 )), $request));
 
 // Routes of the site go above this line: the CMS pages take every address that is left. The overview page of the news

@@ -10,7 +10,9 @@ use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Forms\Actions\FindFormRecipient;
 use Made\CmsPackage\Forms\Actions\ListFormOpenRefusals;
 use Made\CmsPackage\Forms\Actions\ListHeldSubmissions;
+use Made\CmsPackage\Forms\Actions\MailFormTests;
 use Made\CmsPackage\Forms\Data\HeldSubmissions;
+use Made\CmsPackage\Forms\Data\TestMail;
 use Made\CmsPackage\Forms\Enums\AfterSending;
 use Made\CmsPackage\Forms\Enums\FormState;
 use Made\CmsPackage\Forms\Models\Form;
@@ -22,11 +24,12 @@ use Symfony\Component\Console\Formatter\OutputFormatter;
 /**
  * Checks whether the forms of the site can take submissions and mail them: one line per form with what it misses,
  * the forms an editor removed and the mail of the site. Fails when an open form cannot take anything, so a deploy
- * stops; it never asks anything and never mails by itself.
+ * stops; it never asks anything, and mails only with --test-mail: one test to every address an open form mails to.
  */
 final class FormsCommand extends Command
 {
-    protected $signature = 'made-cms:forms';
+    protected $signature = 'made-cms:forms
+        {--test-mail : Send one test mail to every address an open form mails to}';
 
     protected $description = 'Check whether every form of the Made CMS can take submissions and mail them';
 
@@ -60,10 +63,18 @@ final class FormsCommand extends Command
 
         $mailLeaves = $this->checkMail();
         $anyOpen = $forms->contains(fn (Form $form): bool => $form->state === FormState::Open);
+        $canTake = ! $openCannotTake && (! $anyOpen || $mailLeaves);
+        $testMailsLeft = ! $this->option('test-mail') || $this->sendTestMails();
 
-        if ($openCannotTake || ($anyOpen && ! $mailLeaves)) {
+        if (! $canTake) {
             $this->components->error(self::text('failed'));
+        }
 
+        if (! $testMailsLeft) {
+            $this->components->error(self::text('test_mail.failed'));
+        }
+
+        if (! $canTake || ! $testMailsLeft) {
             return self::FAILURE;
         }
 
@@ -163,6 +174,54 @@ final class FormsCommand extends Command
         }
 
         return $problems === [];
+    }
+
+    /**
+     * Sends the test mails and writes how each went.
+     *
+     * @return bool whether every test mail left the site
+     */
+    private function sendTestMails(): bool
+    {
+        $mails = MailFormTests::run();
+        $this->newLine();
+
+        if ($mails === []) {
+            $this->components->warn(self::text('test_mail.none'));
+
+            return true;
+        }
+
+        $allLeft = true;
+
+        foreach ($mails as $mail) {
+            $allLeft = $this->reportTestMail($mail) && $allLeft;
+        }
+
+        return $allLeft;
+    }
+
+    private function reportTestMail(TestMail $mail): bool
+    {
+        $kept = $mail->failure === null && ! SiteMail::delivers();
+        $outcome = match (true) {
+            $mail->failure !== null => '<fg=red>'.self::text('test_mail.not_sent').'</>',
+            $kept => '<fg=red>'.OutputFormatter::escape(self::text('test_mail.kept', ['transport' => SiteMail::transport() ?? ''])).'</>',
+            default => '<fg=green>'.self::text('test_mail.sent').'</>',
+        };
+
+        $this->components->twoColumnDetail(OutputFormatter::escape(self::text('test_mail.address', ['address' => $mail->address])), $outcome);
+        $this->line('  '.OutputFormatter::escape(self::text('test_mail.forms', ['forms' => implode(', ', $mail->forms)])));
+
+        if ($mail->failure !== null) {
+            $this->failing(self::text('test_mail.reason', [
+                'reason' => self::text("held_reasons.{$mail->failure->value}"),
+                'exception' => $mail->exception ?? '',
+                'code' => (string) $mail->code,
+            ]));
+        }
+
+        return $mail->failure === null && ! $kept;
     }
 
     private function failing(string $text): void

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Page;
@@ -12,6 +13,9 @@ use Made\CmsPackage\Forms\Models\Form;
 use Made\CmsPackage\Forms\Models\FormField;
 use Made\CmsPackage\Forms\Models\FormSetupKey;
 use Made\CmsPackage\Forms\Models\FormSubmission;
+use Made\CmsPackage\Forms\Notifications\TestMailNotification;
+use Made\CmsPackage\Tests\Fixtures\Mail\FailingTransport;
+use Symfony\Component\Mailer\Exception\TransportException;
 
 beforeEach(function (): void {
     config([
@@ -23,13 +27,13 @@ beforeEach(function (): void {
 });
 
 /**
- * Runs the check as a deploy does and gives what it ended with and what it wrote.
+ * Runs the check as a deploy does, with a test mail when asked, and gives what it ended with and what it wrote.
  *
  * @return array{int, string}
  */
-function checkForms(): array
+function checkForms(bool $testMail = false): array
 {
-    $code = Artisan::call('made-cms:forms');
+    $code = Artisan::call('made-cms:forms', $testMail ? ['--test-mail' => true] : []);
 
     return [$code, Artisan::output()];
 }
@@ -188,5 +192,60 @@ it('never mails without being asked', function (): void {
 
     $this->artisan('made-cms:forms')->assertSuccessful();
 
+    Notification::assertNothingSent();
+});
+
+it('mails a test to every address an open form mails to when asked', function (): void {
+    Notification::fake();
+    checkedForm('contact', 'Contact');
+    checkedForm('zaalhuur', 'Zaalhuur');
+    checkedForm('proefles', 'Proefles', mailTo: 'training@example.org');
+    checkedForm('nieuwsbrief', 'Nieuwsbrief', 'draft', 'nieuws@example.org');
+
+    [$code, $output] = checkForms(testMail: true);
+
+    expect($code)->toBe(0)
+        ->and($output)
+        ->toContain('Proefmail naar info@example.org')
+        ->toContain('Voor Contact, Zaalhuur')
+        ->toContain('Proefmail naar training@example.org')
+        ->not->toContain('Proefmail naar nieuws@example.org')
+        ->toContain('verstuurd');
+    Notification::assertSentOnDemandTimes(TestMailNotification::class, 2);
+});
+
+it('fails when a test mail does not get out, and says why without the message of the mail server', function (): void {
+    Mail::extend('failing', fn (): FailingTransport => new FailingTransport(new TransportException('Failed to authenticate on SMTP server with username "geheim"', 535)));
+    config(['mail.mailers.failing' => ['transport' => 'failing'], 'mail.default' => 'failing']);
+    checkedForm('contact', 'Contact');
+
+    [$code, $output] = checkForms(testMail: true);
+
+    expect($code)->toBe(1)
+        ->and($output)
+        ->toContain('mislukt')
+        ->toContain('De mailserver was niet te bereiken. Fout: '.TransportException::class.', code 535.')
+        ->toContain('Een proefmail ging niet de deur uit.')
+        ->not->toContain('geheim');
+});
+
+it('says a test mail stayed in a mailer that keeps it', function (): void {
+    config(['mail.default' => 'array', 'mail.mailers.array' => ['transport' => 'array']]);
+    checkedForm('contact', 'Contact');
+
+    [$code, $output] = checkForms(testMail: true);
+
+    expect($code)->toBe(1)
+        ->and($output)->toContain('bleef in de mailer array');
+});
+
+it('says no test mail went out when no open form mails to an address', function (): void {
+    Notification::fake();
+    checkedForm('nieuwsbrief', 'Nieuwsbrief', 'draft');
+
+    [$code, $output] = checkForms(testMail: true);
+
+    expect($code)->toBe(0)
+        ->and($output)->toContain('Geen open formulier mailt naar een adres: er ging geen proefmail uit.');
     Notification::assertNothingSent();
 });

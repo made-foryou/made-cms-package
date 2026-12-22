@@ -50,6 +50,16 @@ return [
         'failed' => 'Een open formulier kan geen inzendingen ontvangen.',
         'passed' => 'Elk open formulier kan inzendingen ontvangen.',
         'none_open' => 'Geen formulier staat open.',
+        'test_mail' => [
+            'address' => 'Proefmail naar :address',
+            'sent' => 'verstuurd',
+            'kept' => 'bleef in de mailer :transport',
+            'not_sent' => 'mislukt',
+            'forms' => 'Voor :forms',
+            'reason' => ':reason Fout: :exception, code :code.',
+            'none' => 'Geen open formulier mailt naar een adres: er ging geen proefmail uit.',
+            'failed' => 'Een proefmail ging niet de deur uit.',
+        ],
     ],
     'forms_mail' => [
         'mailed' => '{0} Geen inzendingen gemaild.|{1} 1 inzending gemaild.|[2,*] :count inzendingen gemaild.',

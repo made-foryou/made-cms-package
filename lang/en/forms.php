@@ -47,4 +47,93 @@ return [
         'no' => 'No',
         'other' => 'Other: :answer',
     ],
+
+    // The screen Formulieren in the CMS (design Formulieren 1.1).
+    'screen' => [
+        'title' => 'Forms',
+        'intro' => 'What visitors send through your site, and what happens with it then.',
+        'list' => 'All forms',
+        'empty' => [
+            'heading' => 'No forms yet',
+            'what' => 'With a form, visitors send you something through your site, such as a question or a registration.',
+            'who' => 'The developer of your site sets up a form; after that you see here how it stands.',
+        ],
+        'cards' => [
+            'label' => 'How things stand',
+            'open' => '{1} form open|[0,*] forms open',
+            'all_open' => 'nothing closed or in draft',
+            'closed' => ':count closed',
+            'drafts' => '{1} 1 draft|[2,*] :count drafts',
+            'received' => '{1} submission in :month|[0,*] submissions in :month',
+            'received_by' => '{0} nothing came in yet|{1} from 1 form|[2,*] from :count forms',
+            'attention' => '{1} asks for attention|[0,*] ask for attention',
+            'no_attention' => 'no mail waits',
+            'reasons' => [
+                'held' => 'mail waits',
+                'no_address' => 'mails nobody',
+            ],
+        ],
+        'groups' => [
+            'noun' => '{1} form|[0,*] forms',
+            'none_open' => 'No form is open.',
+            'open' => [
+                'name' => 'Open',
+                'hint' => 'Visitors can fill these in now. The one that got something last is on top.',
+            ],
+            'rest' => [
+                'name' => 'Closed or draft',
+                'hint' => 'These take nothing now.',
+            ],
+        ],
+        'states' => [
+            'open' => 'Open',
+            'closed' => 'Closed',
+            'draft' => 'Draft',
+        ],
+        'fields' => '{0} no fields|{1} 1 field|[2,*] :count fields',
+        'from_code' => 'from the code of your site',
+        'made_by' => 'made by :name on :date',
+        'made_on' => 'made on :date',
+        'closed_since' => 'closed since :date',
+        'received' => '{0} No submissions yet|{1} 1 submission|[2,*] :count submissions',
+        'last' => 'last one :date',
+        'steps' => [
+            'then' => 'Then',
+            'mail' => 'Mail to :address',
+            'confirmation' => 'Confirmation to the sender',
+        ],
+        'held' => [
+            'waiting' => '{1} 1 submission waits to be sent.|[2,*] :count submissions wait to be sent.',
+            'last_attempt' => 'The last attempt was :moment.',
+            'not_tried' => 'Mailing was not tried yet.',
+            'tries_again' => 'The CMS tries again by itself.',
+            'scheduler_stopped' => 'The scheduler of your site does not run, so nothing tries again by itself. Ask the developer of your site to look at it.',
+            'reasons' => [
+                'no_address' => 'There was no address to mail to.',
+                'no_connection' => 'The mail server could not be reached.',
+                'refused' => 'The mail server refused the mail.',
+                'other' => 'Mailing failed.',
+            ],
+        ],
+        'no_recipient' => [
+            'heading' => 'This form mails nobody.',
+            'text' => 'It has no address of its own and there is no default address. What comes in now keeps waiting.',
+            'held' => 'Without an address the CMS cannot send them.',
+        ],
+        'resend' => 'Send again',
+        'resend_label' => 'Send the waiting submissions of :form again',
+        'done' => [
+            'sent' => '{1} 1 submission sent.|[2,*] :count submissions sent.',
+            'failed' => 'Sending did not work.',
+            'rest_failed' => 'The rest did not work.',
+            'busy' => 'The CMS is sending already. Look again in a few minutes.',
+            'nothing' => 'There was nothing left to send.',
+        ],
+        'mail_stays' => [
+            'heading' => 'Your site sends no mail.',
+            'text' => 'What visitors send reaches nobody and is not kept either. Ask the developer of your site to set up its mail.',
+        ],
+        'default_address' => 'A form without an address of its own mails to :address.',
+        'default_address_none' => 'There is no default address: a form only opens with an address of its own.',
+    ],
 ];

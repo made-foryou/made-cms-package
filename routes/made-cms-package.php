@@ -141,6 +141,8 @@ use Made\CmsPackage\Http\Controllers\Content\UpdateRedirectController;
 use Made\CmsPackage\Http\Controllers\Content\UpdateSitemapPageController;
 use Made\CmsPackage\Http\Controllers\Content\UpdateStripController;
 use Made\CmsPackage\Http\Controllers\Content\UploadMediaController;
+use Made\CmsPackage\Http\Controllers\Forms\FormsController;
+use Made\CmsPackage\Http\Controllers\Forms\ResendFormMailController;
 use Made\CmsPackage\Http\Middleware\EnsureEditor;
 use Made\CmsPackage\Http\Middleware\EnsurePageOfScreen;
 use Made\CmsPackage\Http\Middleware\EnsurePageScreenAccess;
@@ -262,7 +264,7 @@ Route::prefix($prefix)
             // Every screen opens at its own address; until a screen is built, it shows that it is coming. A built screen
             // leaves the loop and keeps the name screens.<screen>, which the menu links to.
             foreach (Screen::cases() as $screen) {
-                if (in_array($screen, [Screen::Pages, Screen::News, Screen::Media, Screen::MetaTags, Screen::AltTexts, Screen::Links, Screen::Redirects, Screen::Sitemap], true)) {
+                if (in_array($screen, [Screen::Pages, Screen::News, Screen::Media, Screen::MetaTags, Screen::AltTexts, Screen::Links, Screen::Redirects, Screen::Sitemap, Screen::Forms], true)) {
                     continue;
                 }
 
@@ -271,6 +273,12 @@ Route::prefix($prefix)
                     ->defaults('screen', $screen->value)
                     ->name('screens.'.$screen->value);
             }
+
+            // Formulieren: every form of the site with how it stands, and mailing the submissions of one that wait now.
+            Route::middleware(EnsureScreenAccess::using(Screen::Forms))->group(function (): void {
+                Route::get('forms', FormsController::class)->name('screens.forms');
+                Route::post('forms/{form}/resend', ResendFormMailController::class)->whereNumber('form')->name('forms.resend');
+            });
 
             // Nieuws: every article of the collection of the site, in two groups that fold, with a search and filters that
             // live in the address, Nieuw bericht: one form in steps that creates a draft, and the screen of one article:

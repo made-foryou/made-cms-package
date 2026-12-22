@@ -15,9 +15,14 @@
 - `made-cms:forms` (MADE-299): checks after a deploy whether every form can take submissions and whether the mail of the site leaves it, also when a failover falls back on `log`, and ends with exit code 1 when an open form cannot. `--test-mail` sends one test mail to every address an open form mails to.
 - Translations `mail.form_test` and `console.forms` (MADE-299): hosts that published `lang/vendor/made-cms-package` add them.
 
+- The screen Formulieren (`/made-cms/forms`, MADE-293) for the admin and the webmaster: how many forms are open, how much came in this month and how many ask attention, then every open form, the one that got something last first, and the closed forms and drafts. A row says how many fields a form has, how much it got and when last, who it mails and whether the sender gets a confirmation. When mail waits, it says in red how many, when it was tried last and why it failed, or that the scheduler does not run, and "Opnieuw sturen" (`POST /made-cms/forms/{form}/resend`) tries at once, without putting off the next scheduled attempt. It warns when the mailer of the site keeps its mail, such as `log`.
+- The count of the submissions per form and day (`cms_form_tallies`, MADE-293): `ReceiveSubmission` adds one, and the count stays when the submission goes. It holds nothing a visitor sent. `OpenFormsOverview::run()` gives the screen (`FormsOverview`) and `ResendHeldSubmissions::run($formId)` mails what waits for one form.
+- Translations `forms.screen` and `screens.group.forms` (MADE-293): hosts that published `lang/vendor/made-cms-package` add them.
+
 ### Changed
 
-- **Publish the migrations again and run `migrate`** (MADE-287, MADE-290, MADE-299): `create_cms_forms_table`, `create_cms_form_fields_table`, `create_cms_form_submissions_table` and `create_cms_form_setup_keys_table` give the tables `cms_forms`, `cms_form_fields`, `cms_form_submissions` and `cms_form_setup_keys`. `php artisan vendor:publish --tag="made-cms-package-migrations"`, then `php artisan migrate`.
+- **Publish the migrations again and run `migrate`** (MADE-287, MADE-290, MADE-293, MADE-299): `create_cms_forms_table`, `create_cms_form_fields_table`, `create_cms_form_submissions_table`, `create_cms_form_setup_keys_table` and `create_cms_form_tallies_table` give the tables `cms_forms`, `cms_form_fields`, `cms_form_submissions`, `cms_form_setup_keys` and `cms_form_tallies`. `php artisan vendor:publish --tag="made-cms-package-migrations"`, then `php artisan migrate`.
+- The menu of the CMS has a group Formulieren between Verzamelingen and Vindbaarheid, with Formulieren (from Beheer) and Berichten (from Verzamelingen); who opens them stays the same (MADE-293).
 
 ## [v0.7.0](https://github.com/made-foryou/made-cms-package/releases/tag/v0.7.0) - 2026-12-19
 

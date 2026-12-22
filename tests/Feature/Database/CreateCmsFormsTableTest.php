@@ -23,11 +23,13 @@ it('creates the table of the forms and takes it away again', function (): void {
 
     expect(Schema::hasColumns('cms_forms', $columns))->toBeTrue();
 
-    // The fields, the submissions and the keys the code set up hang on the forms, so they go first and come back last.
+    // The fields, the submissions, the keys the code set up and the counts hang on the forms, so they go first and come back last.
     $fields = require __DIR__.'/../../../database/migrations/2026_12_21_000100_create_cms_form_fields_table.php';
     $submissions = require __DIR__.'/../../../database/migrations/2026_12_21_000200_create_cms_form_submissions_table.php';
     $setupKeys = require __DIR__.'/../../../database/migrations/2026_12_22_000000_create_cms_form_setup_keys_table.php';
+    $tallies = require __DIR__.'/../../../database/migrations/2026_12_22_000100_create_cms_form_tallies_table.php';
 
+    $tallies->down();
     $setupKeys->down();
     $submissions->down();
     $fields->down();
@@ -39,6 +41,7 @@ it('creates the table of the forms and takes it away again', function (): void {
     $fields->up();
     $submissions->up();
     $setupKeys->up();
+    $tallies->up();
 
     expect(Schema::hasColumns('cms_forms', $columns))->toBeTrue();
 });

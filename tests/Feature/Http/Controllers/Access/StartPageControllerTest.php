@@ -72,7 +72,8 @@ it('shows the menu of the editor’s roles', function (array $roles, array $menu
 })->with([
     'content manager' => [[Role::ContentManager], [
         'Je site' => ['Alle pagina’s'],
-        'Verzamelingen' => ['Nieuws', 'Media', 'Berichten'],
+        'Verzamelingen' => ['Nieuws', 'Media'],
+        'Formulieren' => ['Berichten'],
     ]],
     'seo specialist' => [[Role::SeoSpecialist], [
         'Je site' => ['Alle pagina’s'],
@@ -80,23 +81,27 @@ it('shows the menu of the editor’s roles', function (array $roles, array $menu
     ]],
     'webmaster' => [[Role::Webmaster], [
         'Je site' => ['Alle pagina’s'],
-        'Verzamelingen' => ['Nieuws', 'Media', 'Berichten'],
+        'Verzamelingen' => ['Nieuws', 'Media'],
+        'Formulieren' => ['Formulieren', 'Berichten'],
         'Vindbaarheid' => ['Links', 'Redirects'],
-        'Beheer' => ['Gebruikers en rollen', 'Formulieren', 'Back-ups', 'Logboek', 'Domein en certificaat'],
+        'Beheer' => ['Gebruikers en rollen', 'Back-ups', 'Logboek', 'Domein en certificaat'],
     ]],
     'owner' => [[Role::Owner], [
         'Je site' => ['Alle pagina’s'],
-        'Verzamelingen' => ['Nieuws', 'Berichten'],
+        'Verzamelingen' => ['Nieuws'],
+        'Formulieren' => ['Berichten'],
     ]],
     'admin' => [[Role::Admin], [
         'Je site' => ['Alle pagina’s'],
-        'Verzamelingen' => ['Nieuws', 'Media', 'Berichten'],
+        'Verzamelingen' => ['Nieuws', 'Media'],
+        'Formulieren' => ['Formulieren', 'Berichten'],
         'Vindbaarheid' => ['Meta-overzicht', 'Alt-teksten', 'Links', 'Redirects', 'Sitemap', 'Zoekwoorden'],
-        'Beheer' => ['Gebruikers en rollen', 'Formulieren', 'Back-ups', 'Logboek', 'Domein en certificaat'],
+        'Beheer' => ['Gebruikers en rollen', 'Back-ups', 'Logboek', 'Domein en certificaat'],
     ]],
     'content manager and seo specialist' => [[Role::ContentManager, Role::SeoSpecialist], [
         'Je site' => ['Alle pagina’s'],
-        'Verzamelingen' => ['Nieuws', 'Media', 'Berichten'],
+        'Verzamelingen' => ['Nieuws', 'Media'],
+        'Formulieren' => ['Berichten'],
         'Vindbaarheid' => ['Meta-overzicht', 'Alt-teksten', 'Links', 'Redirects', 'Sitemap', 'Zoekwoorden'],
     ]],
 ]);

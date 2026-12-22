@@ -9,12 +9,14 @@ use Made\CmsPackage\Forms\Data\Submission;
 use Made\CmsPackage\Forms\Enums\AnswerError;
 use Made\CmsPackage\Forms\Enums\FieldKind;
 use Made\CmsPackage\Forms\Enums\ShortTextContent;
+use Made\CmsPackage\Forms\Enums\SubmissionOutcome;
 use Made\CmsPackage\Forms\Events\FormSubmitted;
 use Made\CmsPackage\Forms\Exceptions\AnswersRefused;
 use Made\CmsPackage\Forms\Exceptions\FormNotTakingSubmissions;
 use Made\CmsPackage\Forms\Models\Form;
 use Made\CmsPackage\Forms\Models\FormField;
 use Made\CmsPackage\Forms\Models\FormSubmission;
+use Made\CmsPackage\Forms\Models\FormTally;
 
 /**
  * An open contact form: naam (the name, required), e-mailadres and bericht, in that order.
@@ -69,6 +71,22 @@ it('keeps the checked answers with the page, ready to mail at once, and tells th
         && $event->submissionId === $submission->id
         && $event->answers === ['naam' => 'R. Bakker', 'e-mailadres' => 'r.bakker@example.com', 'bericht' => 'Is de zaal vrij?']
         && $event->confirms === true);
+});
+
+it('counts what comes in per form and day, and nothing it refuses', function (): void {
+    $this->travelTo('2026-12-22 23:59:00');
+    $form = receivingForm();
+    sendForm($form, ['naam' => 'R. Bakker']);
+    sendForm($form, ['naam' => 'S. de Boer']);
+    expect(fn () => sendForm($form, ['naam' => '']))->toThrow(AnswersRefused::class);
+
+    $this->travelTo('2026-12-23 00:01:00');
+    sendForm($form, ['naam' => 'T. Visser']);
+
+    expect(FormTally::query()->orderBy('day')->get()->map(fn (FormTally $tally): array => [$tally->form_id, $tally->day, $tally->outcome, $tally->count, $tally->last_at->toDateTimeString()])->all())->toBe([
+        [$form->id, '2026-12-22', SubmissionOutcome::Received, 2, '2026-12-22 23:59:00'],
+        [$form->id, '2026-12-23', SubmissionOutcome::Received, 1, '2026-12-23 00:01:00'],
+    ]);
 });
 
 it('takes nothing from a form that is not open', function (Form $form): void {

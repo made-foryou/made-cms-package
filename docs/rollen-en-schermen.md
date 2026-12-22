@@ -30,7 +30,8 @@ De namen en omschrijvingen komen uit `lang/nl/roles.php`. Een redacteur kan meer
 | Pagina's (`pages`) | ✓ | ✓ | ✓ | ✓ | ✓ | Je site | gebouwd (#19); verder in #60 |
 | Nieuws (`news`) | ✓ | ✓ | ✓ |  | ✓ | Verzamelingen | gebouwd (MADE-243, het scherm MADE-245, Nieuw bericht MADE-246, het scherm van één bericht MADE-247, de kaart Publiceren MADE-248, dupliceren en verwijderen MADE-253): de tekst van een bericht schrijf je in de bewerkschil, de instellingen staan op het scherm van het bericht |
 | Media (`media`) | ✓ | ✓ | ✓ |  |  | Verzamelingen | gebouwd (#55, mappen #56, bestandsacties #57) |
-| Berichten (`messages`) | ✓ | ✓ | ✓ |  | ✓ | Verzamelingen | nog geen epic |
+| Formulieren (`forms`) | ✓ | ✓ |  |  |  | Formulieren | gebouwd (MADE-293): alle formulieren met hun stand en de mails die wachten; bewerken volgt (MADE-295) |
+| Berichten (`messages`) | ✓ | ✓ | ✓ |  | ✓ | Formulieren | MADE-285 |
 | Meta-overzicht (`meta-tags`) | ✓ |  |  | ✓ |  | Vindbaarheid | gebouwd (#88); het kopniveau in de bewerkschil: gebouwd (#126) |
 | Alt-teksten (`alt-texts`) | ✓ |  |  | ✓ |  | Vindbaarheid | #87 (#95) |
 | Links (`links`) | ✓ | ✓ |  | ✓ |  | Vindbaarheid | gebouwd (MADE-212); Vervang volgt |
@@ -38,13 +39,12 @@ De namen en omschrijvingen komen uit `lang/nl/roles.php`. Een redacteur kan meer
 | Sitemap (`sitemap`) | ✓ |  |  | ✓ |  | Vindbaarheid | gebouwd (#90, robots-regels #97) |
 | Zoekwoorden (`keywords`) | ✓ |  |  | ✓ |  | Vindbaarheid | nog geen epic ("Google en statistieken") |
 | Gebruikers en rollen (`editors`) | ✓ | ✓ |  |  |  | Beheer | #101 (#104) |
-| Formulieren (`forms`) | ✓ | ✓ |  |  |  | Beheer | nog geen epic |
 | Back-ups (`backups`) | ✓ | ✓ |  |  |  | Beheer | nog geen epic |
 | Logboek (`log`) | ✓ | ✓ |  |  |  | Beheer | nog geen epic |
 | Domein en certificaat (`domain`) | ✓ | ✓ |  |  |  | Beheer | nog geen epic |
 <!-- matrix:end -->
 
-Pagina's, Nieuws, Media, het Meta-overzicht, Alt-teksten, Redirects en Sitemap zijn gebouwd. Elk ander scherm heeft al een route (`made-cms/<scherm>`) met de juiste toegang, maar toont nog "komt eraan" (`UpcomingScreenController`); Nieuws doet dat ook zolang de site geen verzameling heeft.
+Pagina's, Nieuws, Media, het Meta-overzicht, Alt-teksten, Links, Redirects, Sitemap en Formulieren zijn gebouwd. Elk ander scherm heeft al een route (`made-cms/<scherm>`) met de juiste toegang, maar toont nog "komt eraan" (`UpcomingScreenController`); Nieuws doet dat ook zolang de site geen verzameling heeft.
 
 ## Altijd open
 

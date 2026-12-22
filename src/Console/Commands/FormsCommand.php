@@ -127,7 +127,8 @@ final class FormsCommand extends Command
 
         if ($held !== null) {
             $this->warning(trans_choice('made-cms-package::console.forms.held', $held->count, ['since' => Day::moment($held->oldest, app()->getLocale())])
-                .' '.self::text('held_reasons.'.($held->lastFailure->value ?? 'late')));
+                .($held->lastFailure === null ? '' : ' '.self::text("held_reasons.{$held->lastFailure->value}"))
+                .($held->schedulerStopped ? ' '.self::text('held_reasons.late') : ''));
         }
 
         return ! $isOpen || $refusals === [];

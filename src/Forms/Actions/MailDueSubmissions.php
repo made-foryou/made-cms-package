@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Forms\Actions;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Forms\Data\MailRound;
-use Made\CmsPackage\Forms\Enums\MailFailure;
 use Made\CmsPackage\Forms\Models\FormSubmission;
 
 /**
- * One round of made-cms:forms:mail: mails the submissions whose next attempt has come, the longest waiting first.
+ * One round of made-cms:forms:mail: mails the submissions whose next attempt has come, the longest waiting first. It
+ * notes that it ran, so a screen can tell a scheduler that stands still from a mail server out of reach.
  */
 final class MailDueSubmissions
 {
@@ -22,32 +23,23 @@ final class MailDueSubmissions
      */
     public const int ROUND_LIMIT = 100;
 
+    private const string RAN_KEY = 'made-cms-package.forms.mail-round';
+
     public function handle(): MailRound
     {
-        $due = FormSubmission::query()->due(CarbonImmutable::now())
-            ->orderBy('next_attempt_at')->orderBy('id')
-            ->limit(self::ROUND_LIMIT)
-            ->pluck('id');
+        $now = CarbonImmutable::now();
+        Cache::forever(self::RAN_KEY, $now->getTimestamp());
 
-        $mailed = 0;
-        $failed = 0;
+        return MailSubmissions::run(FormSubmission::query()->due($now)->longestWaitingFirst()->ids(self::ROUND_LIMIT));
+    }
 
-        foreach ($due as $submissionId) {
-            $attempt = MailSubmission::run($submissionId);
-            $mailed += $attempt->sent ? 1 : 0;
+    /**
+     * Whether a round started since a moment.
+     */
+    public static function ranSince(CarbonImmutable $moment): bool
+    {
+        $ranAt = Cache::get(self::RAN_KEY);
 
-            if ($attempt->failure === null) {
-                continue;
-            }
-
-            $failed++;
-
-            // A mail server out of reach fails every next mail too: each would only wait for its timeout.
-            if ($attempt->failure === MailFailure::NoConnection) {
-                return new MailRound($mailed, $failed, stopped: true);
-            }
-        }
-
-        return new MailRound($mailed, $failed, stopped: false);
+        return is_int($ranAt) && $ranAt >= $moment->getTimestamp();
     }
 }

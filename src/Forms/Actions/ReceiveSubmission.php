@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Made\CmsPackage\Forms\Data\Submission;
 use Made\CmsPackage\Forms\Enums\FormState;
+use Made\CmsPackage\Forms\Enums\SubmissionOutcome;
 use Made\CmsPackage\Forms\Events\FormSubmitted;
 use Made\CmsPackage\Forms\Exceptions\AnswersRefused;
 use Made\CmsPackage\Forms\Exceptions\FormNotTakingSubmissions;
@@ -35,6 +36,12 @@ final class ReceiveSubmission
     public const int CONFIRMATIONS_PER_NETWORK = 20;
 
     /**
+     * How often it tries when the database breaks off one of two submissions that wait for each other, such as the
+     * first two of a day.
+     */
+    private const int ATTEMPTS = 3;
+
+    /**
      * The longest path of a page it keeps, as long as the column.
      */
     public const int PAGE_MAX_LENGTH = 255;
@@ -59,13 +66,18 @@ final class ReceiveSubmission
                 throw AnswersRefused::for($form->id, $checked->refusals);
             }
 
-            return [$form, FormSubmission::query()->create([
+            $received = FormSubmission::query()->create([
                 'form_id' => $form->id,
                 'answers' => $checked->answers,
                 'sent_from' => $this->path($submission->page),
                 'next_attempt_at' => now(),
-            ])];
-        });
+            ]);
+
+            // Last, so the row every submission of the day adds to is held as short as can be.
+            TallySubmission::run($form->id, SubmissionOutcome::Received);
+
+            return [$form, $received];
+        }, self::ATTEMPTS);
 
         FormSubmitted::dispatch(
             $form->id,

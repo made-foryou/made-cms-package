@@ -19,7 +19,8 @@ final class ListHeldSubmissions
     use AsAction;
 
     /**
-     * Two rounds of made-cms:forms:mail: a first attempt later than this means the scheduler does not run.
+     * Two rounds of made-cms:forms:mail: an attempt later than this, without a round since, means the scheduler does
+     * not run. Late alone does not: a round ends at a mail server out of reach, and the rest waits for the next.
      */
     public const int LATE_MINUTES = 10;
 
@@ -29,6 +30,7 @@ final class ListHeldSubmissions
     public function handle(): array
     {
         $lateSince = CarbonImmutable::now()->subMinutes(self::LATE_MINUTES);
+        $overdue = MailDueSubmissions::ranSince($lateSince) ? [] : FormSubmission::query()->overdue($lateSince)->countPerForm();
         $held = [];
 
         foreach (FormSubmission::query()->held($lateSince)->summaryPerForm() as $formId => $summary) {
@@ -40,6 +42,7 @@ final class ListHeldSubmissions
                 $summary['oldest'],
                 $summary['lastAttemptAt'],
                 $latest?->last_failure,
+                isset($overdue[$formId]),
             );
         }
 

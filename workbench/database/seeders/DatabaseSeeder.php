@@ -40,6 +40,18 @@ use Made\CmsPackage\Content\Models\NotFoundPath;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Content\Models\PageTag;
 use Made\CmsPackage\Content\Models\Redirect;
+use Made\CmsPackage\Forms\Actions\CloseForm;
+use Made\CmsPackage\Forms\Actions\CreateForm;
+use Made\CmsPackage\Forms\Actions\OpenForm;
+use Made\CmsPackage\Forms\Actions\SetUpForm;
+use Made\CmsPackage\Forms\Data\FieldDefinition;
+use Made\CmsPackage\Forms\Data\FormDefinition;
+use Made\CmsPackage\Forms\Data\FormSetup;
+use Made\CmsPackage\Forms\Enums\FieldKind;
+use Made\CmsPackage\Forms\Enums\MailFailure;
+use Made\CmsPackage\Forms\Models\Form;
+use Made\CmsPackage\Forms\Models\FormSubmission;
+use Made\CmsPackage\Forms\Models\FormTally;
 use Made\CmsPackage\Support\HttpAnswer;
 use Workbench\Database\Factories\UserFactory;
 
@@ -306,6 +318,7 @@ class DatabaseSeeder extends Seeder
         SyncPageTags::run($privacy, new PageTagChoice(PageTag::query()->ofPage($downloads)->tagIds(), 'Actie'));
 
         $this->deadDoors();
+        $this->forms();
         $this->checkedLinks();
     }
 
@@ -418,6 +431,40 @@ class DatabaseSeeder extends Seeder
         }
 
         return UpdateAltText::run($schedule, 'Wedstrijdschema najaar (pdf)');
+    }
+
+    /**
+     * The screen Formulieren in every state: an open form with a waiting mail, one whose first attempt never came, a
+     * quiet one, a closed one, a draft of the editor and a draft from the code of the site.
+     */
+    private function forms(): void
+    {
+        $email = new FieldDefinition(label: 'E-mailadres', kind: FieldKind::Email, required: true);
+        $contact = $this->form('Contact', [new FieldDefinition(label: 'Naam', kind: FieldKind::ShortText), $email, new FieldDefinition(label: 'Bericht', kind: FieldKind::LongText)]);
+        $trial = $this->form('Proefles aanvragen', [$email], 'training@example.org');
+        $hall = $this->form('Zaal huren', [$email], 'zaalverhuur@example.org');
+        $camp = $this->form('Zomerkamp', [$email], 'kamp@example.org');
+        $this->form('Vrijwilligers', [$email], open: false);
+        SetUpForm::run(new FormSetup('lid-worden', new FormDefinition(name: 'Lid worden', fields: [$email]), open: false));
+
+        FormTally::factory()->for($contact)->create(['day' => now()->subMonth()->toDateString(), 'count' => 23, 'last_at' => now()->subMonth()]);
+        FormTally::factory()->for($contact)->create(['count' => 4, 'last_at' => now()->subHour()]);
+        FormTally::factory()->for($trial)->create(['day' => now()->subDay()->toDateString(), 'count' => 1, 'last_at' => now()->subDay()]);
+        FormTally::factory()->for($hall)->create(['count' => 1, 'last_at' => now()->subHours(2)]);
+        FormTally::factory()->for($camp)->create(['day' => now()->subMonths(4)->toDateString(), 'count' => 61, 'last_at' => now()->subMonths(4)]);
+        FormSubmission::factory()->for($contact)->failed(MailFailure::NoConnection, attempts: 3)->count(2)->create();
+        FormSubmission::factory()->for($hall)->create(['next_attempt_at' => now()->subHour()]);
+        CloseForm::run($camp);
+    }
+
+    /**
+     * @param  list<FieldDefinition>  $fields
+     */
+    private function form(string $name, array $fields, string $mailTo = 'info@example.org', bool $open = true): Form
+    {
+        $form = CreateForm::run(new FormDefinition(name: $name, fields: $fields, mailTo: $mailTo), $this->editor);
+
+        return $open ? OpenForm::run($form) : $form;
     }
 
     /**

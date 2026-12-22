@@ -11,6 +11,7 @@ enum ScreenGroup: string
 {
     case Site = 'site';
     case Collections = 'collections';
+    case Forms = 'forms';
     case Findability = 'findability';
     case Management = 'management';
 

@@ -442,7 +442,20 @@ class DatabaseSeeder extends Seeder
         $email = new FieldDefinition(label: 'E-mailadres', kind: FieldKind::Email, required: true);
         $contact = $this->form('Contact', [new FieldDefinition(label: 'Naam', kind: FieldKind::ShortText), $email, new FieldDefinition(label: 'Bericht', kind: FieldKind::LongText)]);
         $trial = $this->form('Proefles aanvragen', [$email], 'training@example.org');
-        $hall = $this->form('Zaal huren', [$email], 'zaalverhuur@example.org');
+        $terms = Page::query()->published()->orderBy('id')->firstOrFail();
+        // Every kind of field, to look at the form on the site: /werkbank/formulier?formulier=zaal-huren.
+        $hall = $this->form('Zaal huren', [
+            new FieldDefinition(label: 'Naam', kind: FieldKind::ShortText, required: true, settings: ['content' => 'name']),
+            new FieldDefinition(label: 'E-mailadres', kind: FieldKind::Email, help: 'Hier sturen we ons antwoord heen.', required: true, settings: ['confirm' => true]),
+            new FieldDefinition(label: 'Telefoonnummer', kind: FieldKind::Phone, settings: ['dutch_only' => true]),
+            new FieldDefinition(label: 'Datum', kind: FieldKind::Date, required: true, settings: ['earliest' => 'tomorrow', 'latest' => 'year']),
+            new FieldDefinition(label: 'Aantal gasten', kind: FieldKind::Number, required: true, settings: ['min' => 10, 'max' => 120, 'unit' => 'personen']),
+            new FieldDefinition(label: 'Wat voor bijeenkomst is het?', kind: FieldKind::Choice, required: true, settings: ['options' => ['Vergadering', 'Verjaardag', 'Toernooi'], 'other' => true]),
+            new FieldDefinition(label: 'Wat heb je nodig?', kind: FieldKind::Choices, help: 'Kies er hoogstens twee.', settings: ['options' => ['Koffie en thee', 'Beamer', 'Tafels'], 'max_choices' => 2]),
+            new FieldDefinition(label: 'Dagdeel', kind: FieldKind::Select, required: true, settings: ['options' => ['Ochtend', 'Middag', 'Avond'], 'placeholder' => 'Kies een dagdeel']),
+            new FieldDefinition(label: 'Bijzonderheden', kind: FieldKind::LongText, settings: ['max_length' => 500, 'counter' => true]),
+            new FieldDefinition(label: 'Ik ga akkoord met de huisregels', kind: FieldKind::Checkbox, required: true, settings: ['link' => ResolveLink::run(LinkTarget::page($terms->id))?->id]),
+        ], 'zaalverhuur@example.org');
         $camp = $this->form('Zomerkamp', [$email], 'kamp@example.org');
         $this->form('Vrijwilligers', [$email], open: false);
         SetUpForm::run(new FormSetup('lid-worden', new FormDefinition(name: 'Lid worden', fields: [$email]), open: false));

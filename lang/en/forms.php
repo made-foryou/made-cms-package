@@ -47,6 +47,41 @@ return [
         'no' => 'No',
         'other' => 'Other: :answer',
     ],
+    // The kind of a field, as an editor reads it.
+    'kinds' => [
+        'short_text' => 'Short text',
+        'long_text' => 'Long text',
+        'email' => 'Email address',
+        'phone' => 'Phone number',
+        'number' => 'Number',
+        'date' => 'Date',
+        'choice' => 'One choice',
+        'choices' => 'More choices',
+        'select' => 'Dropdown list',
+        'checkbox' => 'Checkbox',
+    ],
+    // What an editor begins a new form with (design Formulieren 9.1). Visitors read the labels of the fields.
+    'starts' => [
+        'question' => [
+            'name' => 'A question or message',
+            'text' => 'For contact and general questions.',
+            'fields' => [
+                'name' => 'Name',
+                'email' => 'Email address',
+                'message' => 'Message',
+            ],
+        ],
+        'application' => [
+            'name' => 'A registration or request',
+            'text' => 'To request something or take part.',
+            'fields' => [
+                'name' => 'Name',
+                'email' => 'Email address',
+                'phone' => 'Phone number',
+                'remark' => 'Remark',
+            ],
+        ],
+    ],
 
     // The form on the site, as a visitor reads it.
     'visitor' => [

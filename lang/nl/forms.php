@@ -47,6 +47,41 @@ return [
         'no' => 'Nee',
         'other' => 'Anders: :answer',
     ],
+    // The kind of a field, as an editor reads it.
+    'kinds' => [
+        'short_text' => 'Korte tekst',
+        'long_text' => 'Lange tekst',
+        'email' => 'E-mailadres',
+        'phone' => 'Telefoonnummer',
+        'number' => 'Getal',
+        'date' => 'Datum',
+        'choice' => 'Eén keuze',
+        'choices' => 'Meer keuzes',
+        'select' => 'Keuzelijst',
+        'checkbox' => 'Vinkje',
+    ],
+    // What an editor begins a new form with (design Formulieren 9.1). Visitors read the labels of the fields.
+    'starts' => [
+        'question' => [
+            'name' => 'Een vraag of bericht',
+            'text' => 'Voor contact en losse vragen.',
+            'fields' => [
+                'name' => 'Naam',
+                'email' => 'E-mailadres',
+                'message' => 'Bericht',
+            ],
+        ],
+        'application' => [
+            'name' => 'Een aanmelding of aanvraag',
+            'text' => 'Om iets aan te vragen of mee te doen.',
+            'fields' => [
+                'name' => 'Naam',
+                'email' => 'E-mailadres',
+                'phone' => 'Telefoonnummer',
+                'remark' => 'Opmerking',
+            ],
+        ],
+    ],
 
     // The form on the site, as a visitor reads it.
     'visitor' => [

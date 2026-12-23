@@ -114,7 +114,6 @@ return [
         'empty' => [
             'heading' => 'Nog geen formulieren',
             'what' => 'Met een formulier sturen bezoekers je iets via je site, zoals een vraag of een aanmelding.',
-            'who' => 'Een formulier zet de bouwer van je site klaar; daarna zie je hier hoe het ervoor staat.',
         ],
         'cards' => [
             'label' => 'Stand van zaken',

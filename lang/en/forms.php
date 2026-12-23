@@ -114,7 +114,6 @@ return [
         'empty' => [
             'heading' => 'No forms yet',
             'what' => 'With a form, visitors send you something through your site, such as a question or a registration.',
-            'who' => 'The developer of your site sets up a form; after that you see here how it stands.',
         ],
         'cards' => [
             'label' => 'How things stand',

@@ -53,10 +53,15 @@ it('opens for the roles that hold the screen only', function (Role $role, int $s
     'owner' => [Role::Owner, 403],
 ]);
 
-it('says what a form is and who makes one while there is none', function (): void {
-    expect(formsScreen())
+it('says what a form is while there is none, with the way to make one', function (): void {
+    $html = formsScreen();
+
+    expect(substr_count($html, 'Nieuw formulier</a>'))->toBe(1)
+        ->and($html)
         ->toContain('Nog geen formulieren')
-        ->toContain('de bouwer van je site')
+        ->toContain('Met een formulier sturen bezoekers je iets via je site')
+        ->toContain('<a class="knop" href="/made-cms/forms/new">Nieuw formulier</a>')
+        ->not->toContain('de bouwer van je site')
         ->not->toContain('class="stand"')
         ->not->toContain('pages.js');
 });
@@ -109,8 +114,15 @@ it('has no button or link that leads nowhere yet', function (): void {
     $html = formsScreen();
 
     expect(str($html)->after('id="made-cms-formulier-'.$form->id.'"')->before('</li>')->value())
-        ->not->toContain('<a ')->not->toContain('<button')
-        ->and($html)->not->toContain('Nieuw formulier');
+        ->not->toContain('<a ')->not->toContain('<button');
+});
+
+it('leads to Nieuw formulier above the forms', function (): void {
+    Form::factory()->open()->create();
+    $html = formsScreen();
+
+    expect(substr_count($html, 'Nieuw formulier</a>'))->toBe(1)
+        ->and(str($html)->before('id="made-cms-formulieren-open"')->value())->toContain('<a class="knop" href="/made-cms/forms/new">Nieuw formulier</a>');
 });
 
 it('says which mail waits, since when and why, with a button to try now', function (MailFailure $failure, string $reason): void {

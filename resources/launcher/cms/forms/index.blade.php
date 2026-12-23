@@ -2,9 +2,16 @@
 
 @section('content')
     {{-- No eyebrow: the group of this screen has the same name as the screen. --}}
-    <section class="welkom">
-        <h1 id="made-cms-titel">{{ $t('forms.screen.title') }}</h1>
-        <p class="intro">{{ $t('forms.screen.intro') }}</p>
+    <section class="welkom kop-met-actie">
+        <div class="kop-tekst">
+            <h1 id="made-cms-titel">{{ $t('forms.screen.title') }}</h1>
+            <p class="intro">{{ $t('forms.screen.intro') }}</p>
+        </div>
+        @if ($cards !== [])
+            <div class="kop-regel">
+                <a class="knop" href="{{ $createUrl }}">{{ $t('forms.new.title') }}</a>
+            </div>
+        @endif
     </section>
 
     @if ($cards === [])
@@ -12,7 +19,10 @@
             <div class="sectiekop">
                 <h2 id="made-cms-geen-formulieren">{{ $t('forms.screen.empty.heading') }}</h2>
             </div>
-            <p class="leeg">{{ $t('forms.screen.empty.what') }} {{ $t('forms.screen.empty.who') }}</p>
+            <p class="leeg">{{ $t('forms.screen.empty.what') }}</p>
+            <p class="knoppen">
+                <a class="knop" href="{{ $createUrl }}">{{ $t('forms.new.title') }}</a>
+            </p>
         </section>
     @else
         @if ($mailStays)

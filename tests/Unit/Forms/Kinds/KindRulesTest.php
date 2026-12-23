@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use Made\CmsPackage\Forms\Data\FieldParts;
+use Made\CmsPackage\Forms\Data\TypedAnswer;
 use Made\CmsPackage\Forms\Enums\FieldKind;
+use Made\CmsPackage\Forms\Kinds\ChoiceRules;
 
 it('reads an answer as one text, in the language of the moment', function (FieldKind $kind, mixed $answer, array $settings, ?string $text): void {
     expect($kind->rules()->text($answer, $kind->rules()->tidy($settings, 'settings')))->toBe($text);
@@ -45,3 +48,41 @@ it('reads in English when the moment is English', function (): void {
         ->and(FieldKind::Checkbox->rules()->text(true, []))->toBe('Yes')
         ->and(FieldKind::Choice->rules()->text(['other' => 'Wedding'], []))->toBe('Other: Wedding');
 });
+
+it('says what a field shows besides its input', function (FieldKind $kind, array $settings, FieldParts $parts): void {
+    expect($kind->rules()->parts($kind->rules()->tidy($settings, 'settings')))->toEqual($parts);
+})->with([
+    'a short text' => [FieldKind::ShortText, ['placeholder' => 'Robin'], new FieldParts],
+    'an e-mail address' => [FieldKind::Email, [], new FieldParts],
+    'an e-mail address asked twice' => [FieldKind::Email, ['confirm' => true], new FieldParts(twice: true)],
+    'a number with its word' => [FieldKind::Number, ['unit' => 'personen'], new FieldParts(unit: 'personen')],
+    'a long text that counts' => [FieldKind::LongText, ['max_length' => 500, 'counter' => true], new FieldParts(counted: 500)],
+    'a long text that counts without a limit of its own' => [FieldKind::LongText, ['counter' => true], new FieldParts],
+    'a long text that does not count' => [FieldKind::LongText, ['max_length' => 500], new FieldParts],
+    'a choice' => [FieldKind::Choice, ['options' => ['Ja', 'Nee']], new FieldParts(options: ['Ja', 'Nee'])],
+    'a choice of something else too' => [FieldKind::Choice, ['options' => ['Ja'], 'other' => true], new FieldParts(options: ['Ja'], other: true)],
+    'choices' => [FieldKind::Choices, ['options' => ['Ja', 'Nee']], new FieldParts(options: ['Ja', 'Nee'])],
+    'a select' => [FieldKind::Select, ['options' => ['Ja'], 'placeholder' => 'Kies'], new FieldParts(options: ['Ja'], placeholder: 'Kies')],
+    'a checkbox' => [FieldKind::Checkbox, ['link' => 7], new FieldParts(linkId: 7)],
+]);
+
+it('reads what a visitor typed, whether or not the field takes it', function (FieldKind $kind, mixed $sent, TypedAnswer $typed): void {
+    expect($kind->rules()->typed($sent))->toEqual($typed);
+})->with([
+    'a text' => [FieldKind::ShortText, ' Robin ', new TypedAnswer(text: 'Robin')],
+    'a text with its lines' => [FieldKind::LongText, "Hallo\r\nRobin", new TypedAnswer(text: "Hallo\nRobin")],
+    'a number from json' => [FieldKind::Number, 12, new TypedAnswer(text: '12')],
+    'a list for a text' => [FieldKind::ShortText, ['Robin'], new TypedAnswer],
+    'an address asked once' => [FieldKind::Email, 'robin@', new TypedAnswer(text: 'robin@')],
+    'an address asked twice' => [FieldKind::Email, ['address' => 'robin@example.org', 'again' => 'rob@example.org'], new TypedAnswer(text: 'robin@example.org', again: 'rob@example.org')],
+    'an option' => [FieldKind::Choice, 'Ja', new TypedAnswer(chosen: ['Ja'])],
+    'something else' => [FieldKind::Choice, ['option' => ChoiceRules::OTHER, 'other' => 'Misschien'], new TypedAnswer(other: 'Misschien', chosen: [ChoiceRules::OTHER])],
+    'options ticked' => [FieldKind::Choices, ['Ja', ['x'], '', 'Nee'], new TypedAnswer(chosen: ['Ja', 'Nee'])],
+    'an option selected' => [FieldKind::Select, 'Ja', new TypedAnswer(chosen: ['Ja'])],
+    'a ticked box' => [FieldKind::Checkbox, 'on', new TypedAnswer(ticked: true)],
+    'a box left empty' => [FieldKind::Checkbox, null, new TypedAnswer],
+]);
+
+it('reads nothing where nothing was sent', function (FieldKind $kind): void {
+    expect($kind->rules()->typed(null))->toEqual(new TypedAnswer);
+})->with(FieldKind::cases());

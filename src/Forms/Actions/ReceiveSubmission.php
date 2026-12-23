@@ -57,7 +57,7 @@ final class ReceiveSubmission
             $form = Form::query()->whereKey($submission->form->id)->sharedLock()->first();
 
             if ($form?->state !== FormState::Open) {
-                throw FormNotTakingSubmissions::for($submission->form->id);
+                throw FormNotTakingSubmissions::for($submission->form->id, $form?->state);
             }
 
             $checked = CheckAnswers::run($form, $submission->sent);

@@ -6,6 +6,7 @@ namespace Made\CmsPackage\Forms\Kinds;
 
 use Carbon\CarbonImmutable;
 use Made\CmsPackage\Forms\Data\AnswerRefusal;
+use Made\CmsPackage\Forms\Data\FieldParts;
 use Made\CmsPackage\Forms\Enums\AnswerError;
 use Made\CmsPackage\Forms\Enums\FormDefinitionError;
 
@@ -87,6 +88,11 @@ final class NumberRules extends KindRules
         $unit = $this->stringSetting($settings, 'unit');
 
         return $unit === null ? $number : "{$number} {$unit}";
+    }
+
+    public function parts(array $settings): FieldParts
+    {
+        return new FieldParts(unit: $this->stringSetting($settings, 'unit'));
     }
 
     protected function checks(array $settings): array

@@ -8,6 +8,7 @@ use Made\CmsPackage\Forms\Data\AnswerRefusal;
 use Made\CmsPackage\Forms\Data\Submission;
 use Made\CmsPackage\Forms\Enums\AnswerError;
 use Made\CmsPackage\Forms\Enums\FieldKind;
+use Made\CmsPackage\Forms\Enums\FormState;
 use Made\CmsPackage\Forms\Enums\ShortTextContent;
 use Made\CmsPackage\Forms\Enums\SubmissionOutcome;
 use Made\CmsPackage\Forms\Events\FormSubmitted;
@@ -89,15 +90,24 @@ it('counts what comes in per form and day, and nothing it refuses', function ():
     ]);
 });
 
-it('takes nothing from a form that is not open', function (Form $form): void {
-    expect(fn () => sendForm($form, ['naam' => 'R. Bakker']))->toThrow(FormNotTakingSubmissions::class);
+it('takes nothing from a form that is not open, and says how it stands', function (Form $form, FormState $state): void {
+    expect(fn () => sendForm($form, ['naam' => 'R. Bakker']))
+        ->toThrow(fn (FormNotTakingSubmissions $refused) => expect($refused->state)->toBe($state));
 
     expect(FormSubmission::query()->count())->toBe(0);
     Event::assertNotDispatched(FormSubmitted::class);
 })->with([
-    'a draft' => fn (): Form => Form::factory()->create(),
-    'a closed form' => fn (): Form => Form::factory()->closed()->create(),
+    'a draft' => [fn (): Form => Form::factory()->create(), FormState::Draft],
+    'a closed form' => [fn (): Form => Form::factory()->closed()->create(), FormState::Closed],
 ]);
+
+it('takes nothing from a form that went meanwhile', function (): void {
+    $form = receivingForm();
+    Form::query()->whereKey($form->id)->delete();
+
+    expect(fn () => sendForm($form, ['naam' => 'R. Bakker']))
+        ->toThrow(fn (FormNotTakingSubmissions $refused) => expect($refused->state)->toBeNull());
+});
 
 it('reads whether the form is open again, not from the form it is handed', function (): void {
     $form = receivingForm();

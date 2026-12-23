@@ -6,6 +6,8 @@ namespace Made\CmsPackage\Forms\Kinds;
 
 use Carbon\CarbonImmutable;
 use Made\CmsPackage\Forms\Data\AnswerRefusal;
+use Made\CmsPackage\Forms\Data\FieldParts;
+use Made\CmsPackage\Forms\Data\TypedAnswer;
 use Made\CmsPackage\Forms\Enums\AnswerError;
 use Made\CmsPackage\Forms\Enums\FormDefinitionError;
 use Made\CmsPackage\Forms\Exceptions\InvalidAnswer;
@@ -58,6 +60,21 @@ final class ChoiceRules extends KindRules
         }
 
         return $option;
+    }
+
+    public function parts(array $settings): FieldParts
+    {
+        return new FieldParts(options: $this->optionsSetting($settings), other: $this->boolSetting($settings, 'other', false));
+    }
+
+    public function typed(mixed $sent): TypedAnswer
+    {
+        $option = $this->sentLine(is_array($sent) ? ($sent['option'] ?? null) : $sent);
+
+        return new TypedAnswer(
+            other: is_array($sent) ? $this->sentLine($sent['other'] ?? null) : null,
+            chosen: $option === null ? [] : [$option],
+        );
     }
 
     /**

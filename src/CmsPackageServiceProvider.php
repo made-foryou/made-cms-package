@@ -112,7 +112,7 @@ use Made\CmsPackage\Http\Session\LoginSession;
 use Made\CmsPackage\Support\InstalledPackage;
 use Made\CmsPackage\Support\PublishedMigrations;
 use Made\CmsPackage\Support\ReleaseNotes;
-use Symfony\Component\HttpFoundation\IpUtils;
+use Made\CmsPackage\Support\VisitorNetwork;
 
 class CmsPackageServiceProvider extends ServiceProvider
 {
@@ -449,7 +449,7 @@ class CmsPackageServiceProvider extends ServiceProvider
     {
         $throttled = fn (Request $request, array $headers): mixed => ThrottledResponse::make($headers);
         $email = fn (Request $request): string => hash('sha256', (string) LoginSession::of($request)->email());
-        $network = $this->network(...);
+        $network = static fn (Request $request): string => VisitorNetwork::of($request->ip());
 
         // Per typed address, whatever the network, so rotating ip addresses gets no further. A browser that logged in
         // with the address before counts on its own, so whoever exhausts the limit never locks the editor out there.
@@ -559,20 +559,5 @@ class CmsPackageServiceProvider extends ServiceProvider
         $known = RecogniseDevice::run(new LoginStart($email, EditorDevice::read($request)));
 
         return hash('sha256', $email).($known ? '|device' : '');
-    }
-
-    /**
-     * The network a request comes from: an IPv4 address as it is (also written as IPv6), an IPv6 address as its /64,
-     * because one connection usually gets a whole /64 to pick addresses from.
-     */
-    private function network(Request $request): string
-    {
-        $ip = $request->ip();
-
-        if ($ip === null || filter_var($ip, FILTER_VALIDATE_IP) === false) {
-            return 'unknown';
-        }
-
-        return IpUtils::anonymize($ip, 0, 8);
     }
 }

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Forms\Kinds;
 
 use Carbon\CarbonImmutable;
+use Made\CmsPackage\Forms\Data\FieldParts;
+use Made\CmsPackage\Forms\Data\TypedAnswer;
 use Made\CmsPackage\Forms\Enums\AnswerError;
 use Made\CmsPackage\Forms\Exceptions\InvalidAnswer;
 
@@ -33,6 +35,18 @@ final class SelectRules extends KindRules
         }
 
         return $option;
+    }
+
+    public function parts(array $settings): FieldParts
+    {
+        return new FieldParts(options: $this->optionsSetting($settings), placeholder: $this->stringSetting($settings, 'placeholder'));
+    }
+
+    public function typed(mixed $sent): TypedAnswer
+    {
+        $option = $this->sentLine($sent);
+
+        return new TypedAnswer(chosen: $option === null ? [] : [$option]);
     }
 
     protected function missing(array $settings): InvalidAnswer

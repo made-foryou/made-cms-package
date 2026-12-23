@@ -34,6 +34,14 @@ final readonly class FormsOverview
         return [...$this->open, ...$this->rest];
     }
 
+    /**
+     * The form with this id; null when there is none (any more).
+     */
+    public function find(int $id): ?ListedForm
+    {
+        return array_find($this->all(), static fn (ListedForm $form): bool => $form->id === $id);
+    }
+
     public function inState(FormState $state): int
     {
         return count(array_filter($this->all(), static fn (ListedForm $form): bool => $form->state === $state));

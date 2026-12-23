@@ -109,3 +109,14 @@ it('counts the forms that ask attention: mail that waits, and an open form witho
         ->and($overview->open[0]->held?->count)->toBe(2)
         ->and($overview->open[0]->held?->lastFailure)->toBe(MailFailure::Refused);
 });
+
+it('finds one form among the others, whatever its state', function (): void {
+    $open = Form::factory()->open()->create();
+    $draft = Form::factory()->create(['name' => 'Zaalhuur']);
+
+    $overview = OpenFormsOverview::run();
+
+    expect($overview->find($draft->id)?->name)->toBe('Zaalhuur')
+        ->and($overview->find($open->id)?->id)->toBe($open->id)
+        ->and($overview->find(missingId()))->toBeNull();
+});

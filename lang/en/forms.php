@@ -48,6 +48,29 @@ return [
         'other' => 'Other: :answer',
     ],
 
+    // The form on the site, as a visitor reads it.
+    'visitor' => [
+        'optional' => '(optional)',
+        'again' => ':label, once more',
+        'other' => 'Something else, namely',
+        'select' => 'Choose one',
+        'link' => '(read more)',
+        'counter' => [
+            // Without a script; with one the text below, which puts the number of characters in :count.
+            'limit' => 'At most :max characters.',
+            'text' => ':count of :max characters',
+        ],
+        'submit' => 'Send',
+        'thanks' => 'Thank you! Your form has been sent.',
+        'refused' => 'Not everything is filled in correctly. Check the fields.',
+        'closed' => 'This form is closed.',
+        // Above what the visitor filled in, as text.
+        'just_closed' => 'This form has just closed. What you filled in has not been sent:',
+        'just_closed_empty' => 'This form has just closed. Nothing has been sent.',
+        'expired' => 'This page was open for too long. Send the form once more.',
+        'throttled' => '{1} This form has just been sent too often. Try again in 1 minute.|[2,*] This form has just been sent too often. Try again in :count minutes.',
+    ],
+
     // The screen Formulieren in the CMS (design Formulieren 1.1).
     'screen' => [
         'title' => 'Forms',

@@ -6,13 +6,16 @@ namespace Made\CmsPackage;
 
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Foundation\Exceptions\Handler;
 use Illuminate\Foundation\Http\Kernel;
 use Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
+use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -105,14 +108,18 @@ use Made\CmsPackage\Http\Cookies\EditorDevice;
 use Made\CmsPackage\Http\Middleware\EndOutdatedSession;
 use Made\CmsPackage\Http\Middleware\InjectLauncher;
 use Made\CmsPackage\Http\Responses\AccountRedirect;
+use Made\CmsPackage\Http\Responses\FormReplyResponse;
 use Made\CmsPackage\Http\Responses\ThrottledResponse;
 use Made\CmsPackage\Http\Routing\RouterMixin;
 use Made\CmsPackage\Http\Routing\SiteRoutes;
 use Made\CmsPackage\Http\Session\LoginSession;
+use Made\CmsPackage\Http\Site\FormPost;
 use Made\CmsPackage\Support\InstalledPackage;
 use Made\CmsPackage\Support\PublishedMigrations;
 use Made\CmsPackage\Support\ReleaseNotes;
 use Made\CmsPackage\Support\VisitorNetwork;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class CmsPackageServiceProvider extends ServiceProvider
 {
@@ -198,6 +205,16 @@ class CmsPackageServiceProvider extends ServiceProvider
         ], RebuildSitemaps::class);
 
         $this->registerRateLimiters();
+
+        // A form of a visitor whose page stood open longer than the session goes back to that page with what was
+        // typed, instead of the error page of the site. Laravel wraps the mismatch before it asks for an answer.
+        $this->callAfterResolving(ExceptionHandler::class, function (mixed $handler): void {
+            if ($handler instanceof Handler) {
+                $handler->renderable(static fn (HttpException $exception, Request $request): ?Response => $exception->getPrevious() instanceof TokenMismatchException && $request->routeIs('made-cms-package.forms.submit')
+                    ? FormReplyResponse::expired($request)
+                    : null);
+            }
+        });
 
         // A short alias instead of the class name in cms_routes, so moving the model never breaks an address.
         // Added to the host's map; requiring a map for every model is the host's call.
@@ -514,6 +531,17 @@ class CmsPackageServiceProvider extends ServiceProvider
             Limit::perMinute(10)->by('passkey-registration|'.$this->accountEditor($request).'|'.$network($request))->response($throttled),
             Limit::perHour(30)->by('passkey-registration-editor|'.$this->accountEditor($request))->response($throttled),
         ]);
+
+        // A form on the site, per form and network: enough for an office behind one address, not for a script. The
+        // visitor reads how long to wait and keeps what was typed.
+        RateLimiter::for('made-cms-package.form', function (Request $request): array {
+            $sender = hash('sha256', FormPost::key($request)).'|'.VisitorNetwork::of($request->ip());
+
+            return [
+                Limit::perMinute(10)->by('form|'.$sender)->response(FormReplyResponse::throttled(...)),
+                Limit::perHour(60)->by('form-hour|'.$sender)->response(FormReplyResponse::throttled(...)),
+            ];
+        });
 
         // A code on a new address: per editor, per network, and per typed address whoever asks, so nobody fills a mailbox
         // with codes it never asked for.

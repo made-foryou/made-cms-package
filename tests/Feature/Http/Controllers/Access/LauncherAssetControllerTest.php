@@ -35,6 +35,7 @@ it('serves the launcher assets with their content type', function (string $asset
     ['share.js', 'text/javascript; charset=utf-8'],
     ['whats-new.js', 'text/javascript; charset=utf-8'],
     ['passkey.js', 'text/javascript; charset=utf-8'],
+    ['form.js', 'text/javascript; charset=utf-8'],
     ['nunito-700.woff2', 'font/woff2'],
     ['instrument-sans.woff2', 'font/woff2'],
 ]);

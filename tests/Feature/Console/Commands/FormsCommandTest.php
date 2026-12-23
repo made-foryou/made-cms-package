@@ -152,7 +152,7 @@ it('warns when the thank-you page of a form is gone', function (): void {
     [$code, $output] = checkForms();
 
     expect($code)->toBe(0)
-        ->and($output)->toContain('De bedankpagina werkt niet: bezoekers komen na het versturen niet waar ze moeten zijn.');
+        ->and($output)->toContain('De bedankpagina is weg: bezoekers lezen na het versturen de bedanktekst bij het formulier.');
 });
 
 it('warns when the thank-you page of a form is not published yet', function (): void {
@@ -162,7 +162,7 @@ it('warns when the thank-you page of a form is not published yet', function (): 
     [$code, $output] = checkForms();
 
     expect($code)->toBe(0)
-        ->and($output)->toContain('De bedankpagina is nog niet gepubliceerd: bezoekers komen na het versturen op een pagina die nog niet bestaat.');
+        ->and($output)->toContain('De bedankpagina is nog niet gepubliceerd: tot dan lezen bezoekers na het versturen de bedanktekst bij het formulier.');
 });
 
 it('says nothing of a thank-you page that is published', function (): void {

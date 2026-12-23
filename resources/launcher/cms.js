@@ -154,9 +154,11 @@ if (fragment && performance.getEntriesByType('navigation')[0]?.type === 'navigat
 }
 
 /*
- * The wizards of a new page (design 15.3–15.5) and a new article (Nieuws 5.1–5.4): one form in steps, one question per
- * step. Without this script every step shows and the form works the same. The address preview follows the name; the
- * server makes the real address. All copy comes from the markup.
+ * The wizards of a new page (design 15.3–15.5), a new article (Nieuws 5.1–5.4) and a new form (Formulieren 9.1–9.4):
+ * one form in steps, one question per step. Without this script every step shows and the form works the same. Where
+ * the form asks an address, its preview follows the name; the server makes the real address. A name the steps repeat
+ * ([data-title-echo], with the name of its field when that is not the title) follows what the editor types. All copy
+ * comes from the markup.
  */
 
 const wizard = document.querySelector('form[data-wizard]');
@@ -178,22 +180,25 @@ if (wizard) {
     const slugField = wizard.querySelector('[data-slug-veld]');
     const slugEdit = wizard.querySelector('[data-slug-edit]');
     const previews = wizard.querySelectorAll('[data-slug-preview]');
-    const echo = wizard.querySelector('[data-title-echo]');
-    const untitled = echo ? echo.textContent : '';
+    const echoes = [...wizard.querySelectorAll('[data-title-echo]')].map((element) => ({
+        element,
+        field: wizard.elements.namedItem(element.dataset.titleEcho || 'title'),
+        untitled: element.textContent,
+    }));
     const note = wizard.querySelector('[data-stapnoot]');
-    let custom = slug.value !== '';
+    let custom = slug !== null && slug.value !== '';
     let current = 1;
 
     const sync = () => {
-        const value = slugify(custom ? slug.value : title.value);
+        const value = slugify((custom ? slug : title)?.value ?? '');
 
         previews.forEach((preview) => {
             preview.textContent = value;
         });
 
-        if (echo) {
-            echo.textContent = title.value.trim() || untitled;
-        }
+        echoes.forEach(({ element, field, untitled }) => {
+            element.textContent = field?.value.trim() || untitled;
+        });
     };
 
     const show = (step, focus) => {
@@ -212,9 +217,12 @@ if (wizard) {
             note.textContent = note.getAttribute(`data-tekst-${step}`) ?? note.textContent;
         }
 
-        /* The chosen card of a step of cards, else its first field: never the file input of an upload field. */
+        /* The chosen card of a step of cards, else its first field, else its heading: never the file input of an upload field. */
         if (focus) {
-            steps[step - 1]?.querySelector('input:checked, input:not([type="hidden"]):not([type="radio"]):not([type="file"]):not([tabindex="-1"]), textarea')?.focus();
+            const fieldset = steps[step - 1];
+            const field = fieldset?.querySelector('input:checked, input:not([type="hidden"]):not([type="radio"]):not([type="file"]):not([tabindex="-1"]), textarea');
+
+            (field ?? fieldset?.querySelector('.stapkop [tabindex="-1"]'))?.focus();
         }
     };
 
@@ -245,8 +253,8 @@ if (wizard) {
         sync();
     });
 
-    title.addEventListener('input', sync);
-    slug.addEventListener('input', () => {
+    new Set([title, ...echoes.map(({ field }) => field)]).forEach((field) => field?.addEventListener('input', sync));
+    slug?.addEventListener('input', () => {
         custom = slug.value !== '';
         sync();
     });

@@ -297,6 +297,33 @@ document.querySelectorAll('[data-teller]').forEach((counter) => {
     });
 });
 
+/* What a form would send, to see whether the editor changed it: without the token and the method. */
+function sentBy(form) {
+    return JSON.stringify([...new FormData(form)].filter(([name, value]) => typeof value === 'string' && name !== '_token' && name !== '_method'));
+}
+
+/*
+ * A form that is lost when the editor leaves (form[data-leave-warning], Nieuw formulier): the browser asks first, while
+ * the form differs from how it came. After a refusal ("refused") what was filled in is not stored either, so then it
+ * always asks. Sending the form never asks.
+ */
+
+document.querySelectorAll('form[data-leave-warning]').forEach((form) => {
+    const refused = form.dataset.leaveWarning === 'refused';
+    const held = sentBy(form);
+    let sending = false;
+
+    form.addEventListener('submit', () => {
+        sending = true;
+    });
+
+    window.addEventListener('beforeunload', (event) => {
+        if (!sending && (refused || sentBy(form) !== held)) {
+            event.preventDefault();
+        }
+    });
+});
+
 /*
  * "Niet opgeslagen" on a card that saves on its own (form[data-unsaved], the partial card-foot): it shows while what the
  * form sends differs from what it held when the screen came, and goes again when the editor types it back; "Opgeslagen"
@@ -308,11 +335,10 @@ document.querySelectorAll('[data-teller]').forEach((counter) => {
 document.querySelectorAll('form[data-unsaved]').forEach((form) => {
     const stand = form.querySelector('[data-unsaved-stand]');
     const refused = stand !== null && ! stand.hidden;
-    const sent = () => JSON.stringify([...new FormData(form)].filter(([name, value]) => typeof value === 'string' && name !== '_token' && name !== '_method'));
-    const held = sent();
+    const held = sentBy(form);
 
     const follow = () => {
-        const changed = refused || sent() !== held;
+        const changed = refused || sentBy(form) !== held;
 
         if (stand) {
             stand.hidden = ! changed;

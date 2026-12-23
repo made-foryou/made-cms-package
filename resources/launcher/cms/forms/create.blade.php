@@ -15,7 +15,7 @@
     <div class="smalkolom">
         @include('made-cms-package-launcher::cms.pages.partials.trail', ['here' => $t('forms.new.title')])
 
-        <form class="formulier nieuwformulier" method="post" action="{{ $storeUrl }}" data-wizard>
+        <form class="formulier nieuwformulier" method="post" action="{{ $storeUrl }}" data-wizard data-leave-warning="{{ $errors->any() ? 'refused' : 'changed' }}" data-busy="{{ $t('forms.new.busy') }}">
             @csrf
             <div class="stappen" data-stappen hidden>
                 @for ($step = 1; $step <= $steps; $step++)

@@ -12702,7 +12702,21 @@ a.sitemaprij-elders {
 }
 
 .nieuwformulier .kaart h3 {
+    margin: 0;
     font: 700 18px/1.3 var(--font-kop);
+}
+
+/* On a phone the two choices do not fit beside each other: one below the other, each as wide as the card. */
+@media (max-width: 720px) {
+    .naversturen .segmenten {
+        flex-direction: column;
+        align-self: stretch;
+    }
+
+    .naversturen .segment + .segment span {
+        border-top: 2px solid var(--made-rand-sterk);
+        border-left: 0;
+    }
 }
 
 .bevestiging-onderwerp {

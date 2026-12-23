@@ -84,7 +84,7 @@ A real site was coupled by hand with eight types for eight sections: `hero`, `ci
 - `lid-worden` (heading, text, two buttons) is a `cta`.
 - `trainingstijden` (day, time, activities, a colour) and `teams` (name, league, players) are lists of rows; they may
   stay separate when their items differ in kind, but the colour of an evening belongs in the css, not in a `Choice`.
-- `contact` keeps its form in the view; the strip holds heading, intro and details.
+- `contact` keeps its form in the view (`<x-made-cms::form key="contact" />`); the strip holds heading, intro and details.
 
 That gives seven types instead of eight (`hero`, `cijfers`, `kaarten`, `cta`, `teams`, `trainingstijden`, `contact`),
 and the card pattern and the call to action now exist once and can be placed on any page. The count is not the

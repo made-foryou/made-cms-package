@@ -855,7 +855,7 @@ Config key: `forms.mail_to`.
 
 ### A form on the site
 
-Put a form in a view with its key, also in the view of a strip:
+Put a form in a view with its key, spelled exactly as in the CMS, also in the view of a strip:
 
 ```blade
 <x-made-cms::form key="contact" />
@@ -879,7 +879,7 @@ The form goes to `POST /made-cms/site/forms/{key}` in the `web` middleware group
 <x-made-cms::form key="contact" place="voettekst" />
 ```
 
-**Style.** The package brings no stylesheet. Style the form by its classes: `made-cms-form` with `--sent` or `--closed`, `__field` with `--<kind>` (`--short-text`, `--email`, `--choices`, …) and `--wrong`, `__label`, `__optional`, `__option`, `__other`, `__unit`, `__link`, `__counter`, `__message`, `__help`, `__notice`, `__submit`, `__thanks`, `__closed` and `__answers`. Attributes you give the component land on its outer element. An answer goes back to the form or to an input, so keep room above both; the label then stays in view, also under a fixed header:
+**Style.** The package brings no stylesheet. Style the form by its classes: `made-cms-form` with `--sent` or `--closed`, `__field` with `--<kind>` (`--short-text`, `--email`, `--choices`, …) and `--wrong`, `__label`, `__optional`, `__option`, `__other`, `__unit`, `__link`, `__counter`, `__message`, `__help`, `__notice`, `__submit`, `__thanks`, `__closed` and `__answers`. Attributes you give the component land on its outer element, except an `id`: the form keeps its own. An answer goes back to that id or to an input, so keep room above both; the label then stays in view, also under a fixed header:
 
 ```css
 .made-cms-form,

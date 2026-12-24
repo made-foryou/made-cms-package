@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Made\CmsPackage\Console\Commands;
 
 use Illuminate\Console\Command;
+use Made\CmsPackage\Content\Actions\FindLinks;
 use Made\CmsPackage\Content\Enums\LinkStanding;
 use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Forms\Actions\FindDefaultFormAddress;
@@ -136,8 +137,8 @@ final class FormsCommand extends Command
 
     /**
      * What keeps a visitor from the thank-you page of a form, as the key of its text; null when nothing does. A page
-     * that is not published yet counts too: a link to it comes back by itself, but a visitor who sends the form now
-     * lands where there is no page.
+     * they cannot open, gone or not published yet, sends nobody there: they read the thank-you text at the form. An
+     * address that does not work does send them there.
      */
     private function thanksPageProblem(Form $form): ?string
     {
@@ -150,7 +151,7 @@ final class FormsCommand extends Command
 
         return match (true) {
             $standing === LinkStanding::Draft => 'thanks_page_draft',
-            $standing->isBroken() => 'thanks_page_broken',
+            $standing->isBroken() => FindLinks::run([['link' => $form->thanks_link_id]])->href($form->thanks_link_id) === null ? 'thanks_page_gone' : 'thanks_page_broken',
             default => null,
         };
     }

@@ -51,7 +51,7 @@ Not everything on the page is a strip. As a rule:
 | A repeating block inside a section | An `Items` list in that strip. |
 | Page title (`h1`) | The heading of the first strip, usually `hero`. |
 | Dividers, decorative shapes, background patterns | The view and css. |
-| A form | Site code; the strip holds only the text around it. |
+| A form | A form of the CMS, set up in a seeder (`SetUpForm`) and put in the view with `<x-made-cms::form key="contact" />`; the strip holds only the text around it. |
 | Content from the database (latest news, products) | `with()` of a strip, not fields (the newest articles: `Article::newest($count)`; the featured ones: `Article::featured($count)`). The list of all articles on the news page is the view of its page type (`Article::paginate()`), below its strips. |
 
 In React or Vue prototypes the component structure is a strong hint: a component used in several places

@@ -46,8 +46,8 @@ Leaving these out is a feature. Each field is something an editor must understan
   position in the page decides it.
 - **Fixed interface text.** "Lees meer", "Terug naar boven", form labels, button texts that are part of the component
   chrome. They stay in the view or in the site's translations, not in the strip.
-- **Form states.** The thank-you heading and text after sending, error messages and field labels belong to the form
-  component, not to the strip.
+- **Form states.** The thank-you heading and text after sending, error messages and field labels belong to the
+  form of the CMS (`<x-made-cms::form>`), not to the strip.
 - **Alt texts as fields.** The alt text of an image belongs to the media file (`UpdateAltText`). Do not add a field
   such as `kaart_alt` next to an `Image`.
 - **Anchor ids** that only exist so the menu can scroll to a section: derive them in the view or leave them out.

@@ -7,6 +7,8 @@ namespace Made\CmsPackage\Forms\Kinds;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Made\CmsPackage\Forms\Data\AnswerRefusal;
+use Made\CmsPackage\Forms\Data\FieldParts;
+use Made\CmsPackage\Forms\Data\TypedAnswer;
 use Made\CmsPackage\Forms\Enums\AnswerError;
 use Made\CmsPackage\Forms\Enums\FormDefinitionError;
 use Made\CmsPackage\Forms\Exceptions\InvalidAnswer;
@@ -139,6 +141,25 @@ abstract class KindRules
     protected function requiredInBrowser(): bool
     {
         return true;
+    }
+
+    /**
+     * What a field of this kind shows besides its input, such as its options or the word after a number.
+     *
+     * @param  array<string, mixed>  $settings  the settings of the field, as tidy() gave them
+     */
+    public function parts(array $settings): FieldParts
+    {
+        return new FieldParts;
+    }
+
+    /**
+     * What a visitor typed or chose, as it goes back into the field: read from the shape the kind takes, whether or
+     * not the field takes the answer. Something of another shape reads as nothing.
+     */
+    public function typed(mixed $sent): TypedAnswer
+    {
+        return new TypedAnswer(text: $this->sentText($sent));
     }
 
     /**

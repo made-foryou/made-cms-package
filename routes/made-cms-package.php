@@ -6,6 +6,7 @@ use Illuminate\Http\Middleware\SetCacheHeaders;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
 use Made\CmsPackage\Access\Enums\Screen;
+use Made\CmsPackage\Forms\Data\FormKey;
 use Made\CmsPackage\Http\Cms\AccountDialog;
 use Made\CmsPackage\Http\Controllers\Access\AccountController;
 use Made\CmsPackage\Http\Controllers\Access\AddPasskeyController;
@@ -143,6 +144,7 @@ use Made\CmsPackage\Http\Controllers\Content\UpdateStripController;
 use Made\CmsPackage\Http\Controllers\Content\UploadMediaController;
 use Made\CmsPackage\Http\Controllers\Forms\FormsController;
 use Made\CmsPackage\Http\Controllers\Forms\ResendFormMailController;
+use Made\CmsPackage\Http\Controllers\Forms\SubmitFormController;
 use Made\CmsPackage\Http\Middleware\EnsureEditor;
 use Made\CmsPackage\Http\Middleware\EnsurePageOfScreen;
 use Made\CmsPackage\Http\Middleware\EnsurePageScreenAccess;
@@ -490,6 +492,21 @@ Route::prefix($prefix)
                 Route::post('scan/strip-types', GenerateStripTypesController::class)->name('scan.strip-types.store');
             });
         });
+    });
+
+// What a visitor sends with a form on the site: in the web group of the site, whatever the CMS screens add to theirs, as
+// it needs the session and the token of the page. A form that is not there answers as a draft does.
+Route::prefix($prefix)
+    ->middleware('web')
+    ->name('made-cms-package.')
+    ->group(function (): void {
+        Route::post('site/forms/{form:key}', SubmitFormController::class)
+            // Only the key as the CMS makes it: MySQL finds the form by another spelling too (CONTACT), and each spelling
+            // would get a limit of its own.
+            ->where('form', FormKey::PATTERN)
+            ->middleware(ThrottleRequests::using('made-cms-package.form'))
+            ->missing(static fn () => abort(404))
+            ->name('forms.submit');
     });
 
 // Static launcher assets load on every host page, so they run without middleware: no session, no cookies. The lasting

@@ -6,6 +6,8 @@ namespace Made\CmsPackage\Forms\Kinds;
 
 use Carbon\CarbonImmutable;
 use Made\CmsPackage\Forms\Data\AnswerRefusal;
+use Made\CmsPackage\Forms\Data\FieldParts;
+use Made\CmsPackage\Forms\Data\TypedAnswer;
 use Made\CmsPackage\Forms\Enums\AnswerError;
 use Made\CmsPackage\Support\MailAddress;
 
@@ -48,6 +50,18 @@ final class EmailRules extends KindRules
         }
 
         return $address;
+    }
+
+    public function parts(array $settings): FieldParts
+    {
+        return new FieldParts(twice: $this->boolSetting($settings, 'confirm', false));
+    }
+
+    public function typed(mixed $sent): TypedAnswer
+    {
+        return is_array($sent)
+            ? new TypedAnswer(text: $this->sentLine($sent['address'] ?? null), again: $this->sentLine($sent['again'] ?? null))
+            : new TypedAnswer(text: $this->sentLine($sent));
     }
 
     protected function checks(array $settings): array

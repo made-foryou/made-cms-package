@@ -42,8 +42,10 @@ it('takes one of its options, or something else when it allows it', function (mi
     'an option' => ['Verjaardag', [], 'Verjaardag'],
     'an option, sent with an empty something else' => [['option' => 'Verjaardag', 'other' => ''], ['other' => true], 'Verjaardag'],
     'something else' => [['option' => ChoiceRules::OTHER, 'other' => ' Bruiloft '], ['other' => true], ['other' => 'Bruiloft']],
+    'something else, written down without choosing it' => [['other' => ' Bruiloft '], ['other' => true], ['other' => 'Bruiloft']],
+    'an option, with something else written down too' => [['option' => 'Verjaardag', 'other' => 'Bruiloft'], ['other' => true], 'Verjaardag'],
     'nothing' => ['', [], null],
-    'nothing, sent as a list' => [['option' => ''], ['other' => true], null],
+    'nothing, sent as a list' => [['option' => '', 'other' => ' '], ['other' => true], null],
 ]);
 
 it('refuses an answer it cannot take', function (mixed $sent, array $settings, AnswerError $error, array $parameters): void {
@@ -57,6 +59,14 @@ it('refuses an answer it cannot take', function (mixed $sent, array $settings, A
     'something else, without saying what' => [['option' => ChoiceRules::OTHER, 'other' => ' '], ['other' => true], AnswerError::OtherMissing, []],
     'something else, too long' => [['option' => ChoiceRules::OTHER, 'other' => str_repeat('a', 256)], ['other' => true], AnswerError::TooLong, ['max' => 255]],
 ]);
+
+it('refuses something else written down where it is not allowed any more, also when it is not required', function (): void {
+    $rules = FieldKind::Choice->rules();
+    $settings = $rules->tidy(['options' => ['Ja']], 'settings');
+
+    expect(fn () => $rules->check(['other' => 'Bruiloft'], $settings, false, CarbonImmutable::parse('2027-03-10')))
+        ->toThrow(fn (InvalidAnswer $invalid) => expect($invalid->refusal->error)->toBe(AnswerError::NothingChosen));
+});
 
 it('refuses something else without saying what, also when it is not required', function (): void {
     $rules = FieldKind::Choice->rules();

@@ -8,7 +8,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * Serves the stylesheets, scripts and fonts of the launcher and the CMS pages straight from the package,
+ * Serves the stylesheets, scripts and fonts of the launcher and the CMS pages, and the script of a form on the site
+ * (<x-made-cms::form>), straight from the package,
  * so hosts never publish anything.
  */
 final class LauncherAssetController
@@ -40,6 +41,7 @@ final class LauncherAssetController
         'whats-new.js' => ['whats-new.js', 'text/javascript; charset=utf-8'],
         'account.js' => ['account.js', 'text/javascript; charset=utf-8'],
         'passkey.js' => ['passkey.js', 'text/javascript; charset=utf-8'],
+        'form.js' => ['form.js', 'text/javascript; charset=utf-8'],
         'nunito-700.woff2' => ['fonts/nunito-700.woff2', 'font/woff2'],
         'instrument-sans.woff2' => ['fonts/instrument-sans.woff2', 'font/woff2'],
     ];

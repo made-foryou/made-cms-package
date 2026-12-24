@@ -6,6 +6,7 @@ namespace Made\CmsPackage\Forms\Kinds;
 
 use Carbon\CarbonImmutable;
 use Made\CmsPackage\Forms\Data\AnswerRefusal;
+use Made\CmsPackage\Forms\Data\FieldParts;
 use Made\CmsPackage\Forms\Enums\AnswerError;
 use Made\CmsPackage\Forms\Enums\TextRows;
 
@@ -37,6 +38,14 @@ final class LongTextRules extends KindRules
         }
 
         return $text;
+    }
+
+    /**
+     * It counts along only towards a limit the editor set.
+     */
+    public function parts(array $settings): FieldParts
+    {
+        return new FieldParts(counted: $this->boolSetting($settings, 'counter', false) ? $this->intSetting($settings, 'max_length') : null);
     }
 
     protected function checks(array $settings): array

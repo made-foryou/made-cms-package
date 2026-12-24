@@ -839,7 +839,7 @@ Between steps 3 and 4 the article is on the site for a moment with the date of t
 
 ## Forms
 
-The CMS keeps the forms of your site: each has a name, fields in a fixed order (a line of text, a longer text, an e-mail address, a phone number, a number, a date, one or more of a few options, a list to choose from, or a box to tick), settings and a state. A draft takes nothing yet, an open form takes submissions and a closed one no longer does. Every form has a key that never changes, made from its first name (`contact`, `proefles-aanvragen`). A field an editor removes stays with what was sent with it, and no new field ever gets its key. The screens to make and manage forms, the field that puts a form on a page and the submissions follow in the next versions.
+The CMS keeps the forms of your site: each has a name, fields in a fixed order (a line of text, a longer text, an e-mail address, a phone number, a number, a date, one or more of a few options, a list to choose from, or a box to tick), settings and a state. A draft takes nothing yet, an open form takes submissions and a closed one no longer does. Every form has a key that never changes, made from its first name (`contact`, `proefles-aanvragen`). A field an editor removes stays with what was sent with it, and no new field ever gets its key. The site puts a form in a page with [`<x-made-cms::form>`](#a-form-on-the-site); the screens to make and change forms, the field that lets an editor choose the form of a strip and the submissions follow in the next versions.
 
 Each kind of field has its own settings and checks what a visitor sends. `CheckAnswers::run($form, $request->input())` gives the tidied answers by the key of each field, and for each field that refuses its answer an `AnswerRefusal`; `AnswerMessage::of($refusal)` is the sentence to show right under that field (`Vul dit veld in.`, `Vul een postcode in, zoals 1234 AB.`). `DescribeFieldInput::run($field)` gives the attributes for its input (`type`, `inputmode`, `autocomplete`, `maxlength`, the `min` and `max` of a date, `required`), to set as they are in Blade, Vue or React. Once a form has been open, the kind of a field stays: a field of another kind takes its place as a new field.
 
@@ -853,9 +853,94 @@ Change it and every form without an address of its own follows. Without an addre
 
 Config key: `forms.mail_to`.
 
+### A form on the site
+
+Put a form in a view with its key, spelled exactly as in the CMS, also in the view of a strip:
+
+```blade
+<x-made-cms::form key="contact" />
+```
+
+It is plain HTML that works without a script: the fields in their order with "(niet verplicht)" behind the label of a field a visitor may leave empty, and the button Versturen. The CMS checks the answers; the browser does not (`novalidate`), so every visitor reads the same sentences, in the language of the request.
+
+- **Something is wrong.** The visitor comes back to the form with everything they typed. The sentence stands right under its field, and the cursor in the first one.
+- **Something else.** Whoever writes something down at "Anders, namelijk" without choosing it has chosen it; an option they did choose counts over it.
+- **Sent.** The thank-you text of the form stands in its place (`Bedankt! Je formulier is verstuurd.` when the form has none), until the visitor opens the page again. A form with a thank-you page sends the visitor there; when a visitor cannot open that page, because it is gone or not published, they read the thank-you text.
+- **Closed.** A closed form shows `Dit formulier is gesloten.` When it closed while the visitor was typing, they read that nothing was sent and get back what they filled in, once.
+- **A draft, or a key no form has,** shows nothing. In the [edit mode](#edit-mode) an editor sees a draft too, and the button is off: from there nothing is sent.
+- **The page stood open too long.** Most visitors never notice: Laravel takes a form when the browser says it comes from your own site (`Sec-Fetch-Site: same-origin`), also after the session ran out. A browser that does not say so, such as an old one or any browser on a site without https, needs the token in the form. When that one ran out, the visitor comes back with what they typed and is asked to send the form once more. What another site posts to the form comes back empty.
+- **Too often.** One network sends one form at most 10 times a minute and 60 times an hour. After that the visitor reads how long to wait and keeps what they typed. Behind a proxy that only works when the app trusts it (`trustProxies`); otherwise every visitor shares one limit.
+
+The form goes to `POST /made-cms/site/forms/{key}` in the `web` middleware group of your app, for the session and the CSRF token. When your app checks only the origin (`preventRequestForgery(originOnly: true)`), Laravel never looks at the token: a browser that does not say where a form comes from gets a 403, here as at every other form of your site.
+
+**The same form twice in a page.** Give the second one a place, so the answer goes back to the right one and no id stands in the page twice: letters, digits and hyphens, at most 64.
+
+```blade
+<x-made-cms::form key="contact" place="voettekst" />
+```
+
+**Style.** The package brings no stylesheet. Style the form by its classes: `made-cms-form` with `--sent` or `--closed`, `__field` with `--<kind>` (`--short-text`, `--email`, `--choices`, …) and `--wrong`, `__label`, `__optional`, `__option`, `__other`, `__unit`, `__link`, `__counter`, `__message`, `__help`, `__notice`, `__submit`, `__thanks`, `__closed` and `__answers`. Attributes you give the component land on its outer element, except an `id`: the form keeps its own. An answer goes back to that id or to an input, so keep room above both; the label then stays in view, also under a fixed header:
+
+```css
+.made-cms-form,
+.made-cms-form :is(input, textarea, select) {
+    scroll-margin-top: 6rem;
+}
+```
+
+For other HTML, publish the views (`made-cms-package-views`) and change `components/form.blade.php`, `components/form-field.blade.php` and `components/form-field-foot.blade.php`. Keep the names, the ids and the hidden fields: the CMS reads the names, and an answer goes back to the ids.
+
+**The counter.** Under a long text with a limit and a counter stands `Hoogstens 500 tekens.`; a small script of the package turns it into `12 van 500 tekens`. The page loads it only when a field counts. A Content Security Policy needs `'self'` in `script-src` for it, and in `form-action` for the form itself.
+
+**Do not keep a page with a form in a full-page cache** (a CDN "cache everything" rule, `spatie/laravel-responsecache`). The answer to a form stands in the page the visitor comes back to: out of a cache they read no thanks and no message, and a page that is cached right after sending can show everyone what one visitor typed. The token in it is of one visitor too, so the form fails for a browser that needs it. With the `cookie` session driver a long answer does not fit in the session; use another driver.
+
+#### Vue and React
+
+`VisitorForm::find('contact')` (with the place as second argument) gives the same form as data, for a prop of an Inertia page or a route of your own; `null` for a draft and a key no form has.
+
+```php
+use Made\CmsPackage\Http\Site\VisitorForm;
+
+return Inertia::render('Contact', ['form' => VisitorForm::find('contact')]);
+```
+
+| Key | What it holds |
+|---|---|
+| `id`, `key`, `place`, `state` | the id for the form element, the key, the place, and `draft`, `open` or `closed` |
+| `action` | where the form goes; `null` when it cannot be sent |
+| `hidden` | the hidden fields that go along, by name (`_token`, `_page`, `_place`) |
+| `novalidate`, `submit` | always `true`, and the text of the button |
+| `notice` | a sentence above the fields, or `null` |
+| `thanks` | the thank-you text right after sending, in place of the fields, or `null` |
+| `closed` | `{text, answers: [{label, answer}]}` in place of the fields, or `null` |
+| `fields` | the fields, in order |
+
+A field holds `key`, `kind`, `label`, `optional`, `help`, `message` (what is wrong), `focus` (the first field that is wrong), `id`, `name`, `value`, `attributes` for its input and `ids` for its message, help and counter. Where its kind has them it also holds `options` (`{id, value, label, chosen}`) with `group`, the attributes of their fieldset, `placeholder` (the empty option of a select), `other` and `again` (a second input with its own `id`, `name`, `label`, `value` and `attributes`; `again` with a `message` too), `unit`, `counter` (`{max, limit, text}`) and `link` (`{href, text, target, rel}`).
+
+A plain `<form method="post">` with the hidden fields works as in Blade. Draw the page in the browser only, and the input is not there yet when the browser looks for it: put the cursor in the field with `focus` yourself. To stay on the page, send the form with `Accept: application/json`:
+
+```js
+const response = await fetch(form.action, {
+    method: 'POST',
+    headers: { Accept: 'application/json' },
+    body: new FormData(event.target),
+});
+```
+
+| Status | Answer |
+|---|---|
+| `200` | `{thanks}`, the text in place of the form, or `{redirect}`, the page to go to |
+| `409` | closed meanwhile: `{message, answers: [{label, answer}]}` |
+| `419` | the session ran out: `{message, token}`; put the token in `_token` and let the visitor send again |
+| `422` | `{message, errors}`: by the key of each field a list with its sentence |
+| `429` | too often: `{message}`, with `Retry-After` in seconds |
+| `404` | no form a visitor can send |
+
+To take the answers in a route of your own instead, use `ReceiveSubmission`, as below.
+
 ### Submissions and their mail
 
-`ReceiveSubmission::run(new Submission($form, $request->input(), $page, $network))` takes what a visitor sends with a form. `$page` is the path of the page the form stood on (`/contact`), `$network` the network of the visitor, which limits the confirmations: an IPv4 address as it is and an IPv6 address as its /64 (`IpUtils::anonymize($request->ip(), 0, 8)`), because one connection gets a whole /64 to pick addresses from. It checks the answers itself and throws `AnswersRefused` with an `AnswerRefusal` per field (`$exception->refusals`) when one refuses its answer, and `FormNotTakingSubmissions` when the form is not open. Otherwise it keeps the submission and gives it back.
+`ReceiveSubmission::run(new Submission($form, $request->input(), $page, $network))` takes what a visitor sends with a form. `$page` is the path of the page the form stood on (`/contact`), `$network` the network of the visitor, which limits the confirmations: an IPv4 address as it is and an IPv6 address as its /64 (`VisitorNetwork::of($request->ip())`), because one connection gets a whole /64 to pick addresses from. It checks the answers itself and throws `AnswersRefused` with an `AnswerRefusal` per field (`$exception->refusals`) when one refuses its answer, and `FormNotTakingSubmissions`, with the state of the form, when it is not open. Otherwise it keeps the submission and gives it back.
 
 Right after the answer is sent, the CMS mails the submission to whoever the form mails to: every answered field with its label, a long text in a box of its own, the page and the moment, with a reply that goes straight to the visitor when the visitor gave an e-mail address. The CMS keeps a submission only until that mail is out, with the answers encrypted with the key of the app: when you change `APP_KEY`, put the old key in `APP_PREVIOUS_KEYS` until the submissions that wait are mailed, or they can no longer be read. When the mail fails, it tries again after 5 minutes, after an hour and then every 6 hours, through `made-cms:forms:mail` in the [scheduler](#scheduler); a submission that could still not be mailed after 30 days goes. Each failure writes a warning in the log of the site, with the ids, the reason (`no_address`, `no_connection`, `refused`, `other`) and the class and code of the exception, never its message or what the visitor sent. Only a mail the mail server turned down for good is `refused`; a login it refuses, a limit and a failing mail service are `no_connection`, which ends the round, so the CMS does not log in a hundred times and get the account blocked. `ListHeldSubmissions::run()` says per form how many submissions wait, since when and why the last attempt failed. A submission whose first attempt is more than ten minutes late waits too, without a last attempt. When an attempt is that late and `made-cms:forms:mail` did not run in the last ten minutes either (it notes each round in the cache), the scheduler does not run (`schedulerStopped`).
 
@@ -917,7 +1002,7 @@ Do not set up or change a form in a migration. A migration keeps its date, but r
 - **Once.** A form with that key that is already there stays as it is, also when an editor changed it: a deploy never overwrites what an editor did. That goes for its state and the keys of its fields too: a draft stays a draft, also when the code asks for `open: true`, and `made-cms:forms` only warns about it. When the site counts on the form, look at the form `SetUpForm` gives back (`$result->form?->state`). Change a form in the CMS, or once with `ChangeForm` in a command of your own. `SetUpForm` says what it did in `FormSetupResult::$outcome`: `Created`, `Existing` or `Removed`.
 - **A removed form stays away.** The CMS remembers the keys the code set up (`cms_form_setup_keys`). A form an editor removed does not come back with the next deploy (`Removed`, without a form); to bring it back, set it up under a new key.
 - **Open or a draft.** The site chooses with `open`. A form that should open but cannot (no field, no address and no default address, or a visitor sent to a page without a page chosen) throws `FormCannotOpen` and writes nothing, so the deploy stops and the form never goes live as a draft without anyone noticing. A definition the CMS refuses throws `InvalidFormDefinition`, naming the form, the field and what is wrong.
-- **A thank-you page.** Without one the visitor reads a message (`thanksMessage`). To send the visitor to a page, give `afterSending: AfterSending::Page` and the id of the destination as `thanksLinkId`: `ResolveLink::run(LinkTarget::page($page->id))?->id`, with a page that is there. An id that is not there fails on the foreign key of the table; a page that is a draft or in the bin is taken, and `made-cms:forms` warns about it.
+- **A thank-you page.** Without one the visitor reads a message (`thanksMessage`). To send the visitor to a page, give `afterSending: AfterSending::Page` and the id of the destination as `thanksLinkId`: `ResolveLink::run(LinkTarget::page($page->id))?->id`, with a page that is there. An id that is not there fails on the foreign key of the table; a page that is a draft or in the bin is taken, and `made-cms:forms` warns about it: until visitors can open the page, they read the message.
 - **Keys.** The key of the form and of each field is what the site finds them by: lowercase letters and digits with a hyphen in between, at most 60 characters. A field without a key gets one from its label.
 
 After a deploy, `made-cms:forms` checks whether every form can take submissions: a line per form with its state, who gets what it takes and what it misses, the submissions that wait for their mail, the keys an editor removed, and whether the mail of the site leaves it: a mailer that is set up and not `log` or `array`, and an address to send from (`MAIL_FROM_ADDRESS`, or the `from` of the mailer). In a `failover` or `roundrobin` every mailer must hand the mail on: with `log` as the last resort, as in the default `config/mail.php` of Laravel, a mail that ends up there counts as sent and the CMS lets the submission go. It ends with exit code 1 when an open form cannot take a submission or the mail of the site does not leave while a form is open, and it never asks anything, so it fits in a deploy script.
@@ -2147,7 +2232,7 @@ How it is protected:
 - **Passkeys.** An editor adds them on Je account only, after confirming it is them, at most 10, each with a name of their own (proposed from the browser and the device, such as "Safari op Mac"). Touch ID, Face ID, Windows Hello, a phone or a password manager holds it. In the panel and on the login page "Met passkey" asks the device right after the address; the device asks for a finger, a face or a pin, so no code from the app follows, and the login counts as confirmed and is remembered. The browser gets no list of passkeys: it shows the ones it holds for the site, and a passkey of another address, an unknown one or one whose counter went back gets the same answer. A passkey belongs to the host of `APP_URL` without `www.`, so one made on `example.org` works on `www.example.org` too, and the browser checks the origin against `APP_URL`, never the host of the request. Passkeys need https (or `localhost` while developing) and never work on an ip address: then the panel leaves the choice out and Je account says so. Adding or removing one sends a mail; renaming does not. "Dit was ik niet" removes every passkey of the editor, removing the password keeps them. Adding is limited (`made-cms-package.passkey-registration`: 10 a minute per editor and network, 30 an hour per editor).
 - **Mail** goes out right after the response through your mail configuration, never through the queue, so the plain code is never stored. Set `MAIL_FROM_ADDRESS` and `APP_URL`: the link in the mail is built from `APP_URL`, never from the request. The sender name is "Made CMS" (`mail.from_name`); set `MADE_CMS_HELP_URL` to link to help with logging in. Publish the views (`made-cms-package-views`) to change the mail.
 
-All CMS routes live under `routes.prefix` (default `made-cms`): the login page, the start page, the screens, the endpoints the launcher calls, the mail link and the launcher assets.
+All CMS routes live under `routes.prefix` (default `made-cms`): the login page, the start page, the screens, the endpoints the launcher calls, the address a [form on the site](#a-form-on-the-site) goes to, the mail link and the launcher assets.
 
 Config keys: `routes.prefix`, `auth.guard`, `auth.remember_days`, `auth.confirm_minutes`, `auth.email_undo_hours`, `passwords.uncompromised`, `login_code.length`, `login_code.ttl_minutes`, `login_code.max_attempts`, `mail.from_name`, `mail.help_url`, `two_factor.window` and `two_factor.recovery_codes`.
 
@@ -2181,7 +2266,7 @@ src/
 │   └── ...
 ├── Forms/      forms, their fields, their state and who gets a submission
 ├── Console/    technical layer: artisan commands
-├── Http/       technical layer: middleware (the launcher, page lookup), the Route::madeCms() macro (pages, sitemap.xml, robots.txt), the <x-made-cms::strips>, <x-made-cms::heading> and <x-made-cms::emphasis> components, controllers grouped per context, the login session
+├── Http/       technical layer: middleware (the launcher, page lookup), the Route::madeCms() macro (pages, sitemap.xml, robots.txt), the <x-made-cms::strips>, <x-made-cms::heading>, <x-made-cms::emphasis> and <x-made-cms::form> components, controllers grouped per context, the login session
 ├── Support/    context-free helpers: site name and url, launcher locale, QR code
 └── CmsPackageServiceProvider.php
 ```

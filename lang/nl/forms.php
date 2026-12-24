@@ -48,6 +48,29 @@ return [
         'other' => 'Anders: :answer',
     ],
 
+    // The form on the site, as a visitor reads it.
+    'visitor' => [
+        'optional' => '(niet verplicht)',
+        'again' => ':label, nog een keer',
+        'other' => 'Anders, namelijk',
+        'select' => 'Maak een keuze',
+        'link' => '(lees meer)',
+        'counter' => [
+            // Without a script; with one the text below, which puts the number of characters in :count.
+            'limit' => 'Hoogstens :max tekens.',
+            'text' => ':count van :max tekens',
+        ],
+        'submit' => 'Versturen',
+        'thanks' => 'Bedankt! Je formulier is verstuurd.',
+        'refused' => 'Niet alles is goed ingevuld. Kijk de velden na.',
+        'closed' => 'Dit formulier is gesloten.',
+        // Above what the visitor filled in, as text.
+        'just_closed' => 'Dit formulier is net gesloten. Wat je invulde, is niet verstuurd:',
+        'just_closed_empty' => 'Dit formulier is net gesloten. Er is niets verstuurd.',
+        'expired' => 'Deze pagina stond te lang open. Verstuur het formulier nog een keer.',
+        'throttled' => '{1} Dit formulier is net te vaak verstuurd. Probeer het over 1 minuut nog een keer.|[2,*] Dit formulier is net te vaak verstuurd. Probeer het over :count minuten nog een keer.',
+    ],
+
     // The screen Formulieren in the CMS (design Formulieren 1.1).
     'screen' => [
         'title' => 'Formulieren',

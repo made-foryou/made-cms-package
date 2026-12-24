@@ -179,6 +179,14 @@ Route::get('werkbank/mail/formulier-proef', fn (Request $request) => $mail((new 
     host: Site::host(),
 )), $request));
 
+// The forms of the site as a visitor fills them in, in the style of the site (views/form.blade.php): the first one also
+// a second time below, as a site does in its footer. ?formulier= is the key of a form (zaal-huren has every kind of
+// field, zomerkamp is closed, vrijwilligers a draft that shows nothing); ?stijl=0 shows it without the style.
+Route::get('werkbank/formulier', fn (Request $request) => view('form', [
+    'key' => $request->string('formulier')->toString() ?: 'contact',
+    'styled' => $request->query('stijl') !== '0',
+]));
+
 // Routes of the site go above this line: the CMS pages take every address that is left. The overview page of the news
 // (MADE-249) gets a page of the articles, three to a page to show the pages, and on its first page the articles that
 // are planned; a page past the last answers 404, as the site decides. Both follow ?categorie= (MADE-251), and the

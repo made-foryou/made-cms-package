@@ -46,6 +46,16 @@ it('keeps the lines of a thank-you text', function (): void {
     expect($checked->thanksMessage)->toBe("Bedankt!\n\nTot snel.");
 });
 
+it('counts a line break of a browser as one character, as the browser does', function (string $break): void {
+    // 20 lines, 1000 characters in the field.
+    $lines = [...array_fill(0, 19, str_repeat('a', 49)), str_repeat('a', 50)];
+
+    $checked = CheckFormDefinition::run(new FormDefinition('Contact', thanksMessage: implode($break, $lines)));
+
+    expect($checked->thanksMessage)->toBe(implode("\n", $lines))
+        ->and(mb_strlen((string) $checked->thanksMessage))->toBe(CheckFormDefinition::THANKS_MAX_LENGTH);
+})->with(['as it sends it' => "\r\n", 'a return alone' => "\r", 'a newline' => "\n"]);
+
 it('takes the longest text each part holds', function (): void {
     $definition = new FormDefinition(
         name: str_repeat('n', 100),

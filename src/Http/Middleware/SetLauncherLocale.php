@@ -19,7 +19,7 @@ final class SetLauncherLocale
      */
     public function handle(Request $request, Closure $next): Response
     {
-        app()->setLocale(Locale::launcher());
+        Locale::speakLauncher();
 
         return $next($request);
     }

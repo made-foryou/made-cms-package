@@ -143,7 +143,9 @@ use Made\CmsPackage\Http\Controllers\Content\UpdateSitemapPageController;
 use Made\CmsPackage\Http\Controllers\Content\UpdateStripController;
 use Made\CmsPackage\Http\Controllers\Content\UploadMediaController;
 use Made\CmsPackage\Http\Controllers\Forms\FormsController;
+use Made\CmsPackage\Http\Controllers\Forms\NewFormController;
 use Made\CmsPackage\Http\Controllers\Forms\ResendFormMailController;
+use Made\CmsPackage\Http\Controllers\Forms\StoreFormController;
 use Made\CmsPackage\Http\Controllers\Forms\SubmitFormController;
 use Made\CmsPackage\Http\Middleware\EnsureEditor;
 use Made\CmsPackage\Http\Middleware\EnsurePageOfScreen;
@@ -276,9 +278,12 @@ Route::prefix($prefix)
                     ->name('screens.'.$screen->value);
             }
 
-            // Formulieren: every form of the site with how it stands, and mailing the submissions of one that wait now.
+            // Formulieren: every form of the site with how it stands, Nieuw formulier: one form in steps that makes a draft,
+            // and mailing the submissions of one that wait now.
             Route::middleware(EnsureScreenAccess::using(Screen::Forms))->group(function (): void {
                 Route::get('forms', FormsController::class)->name('screens.forms');
+                Route::get('forms/new', NewFormController::class)->name('forms.create');
+                Route::post('forms', StoreFormController::class)->name('forms.store');
                 Route::post('forms/{form}/resend', ResendFormMailController::class)->whereNumber('form')->name('forms.resend');
             });
 

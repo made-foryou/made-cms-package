@@ -15,6 +15,19 @@ final class FormLinks
     }
 
     /**
+     * Nieuw formulier: the steps, and Klaar once they made the form.
+     */
+    public static function create(): string
+    {
+        return self::url('made-cms-package.forms.create');
+    }
+
+    public static function store(): string
+    {
+        return self::url('made-cms-package.forms.store');
+    }
+
+    /**
      * The row of a form on the screen.
      */
     public static function row(int $formId): string

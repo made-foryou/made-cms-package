@@ -48,6 +48,7 @@ final class FormsResponse
         }
 
         return Shell::respond('made-cms-package-launcher::cms.forms.index', $editor, $screens, Screen::Forms, [
+            'createUrl' => FormLinks::create(),
             'cards' => $overview->all() === [] ? [] : self::cards($overview, $locale),
             // A mailer that keeps its mail loses a submission: to the CMS it went out.
             'mailStays' => ! SiteMail::delivers(),

@@ -30,7 +30,7 @@ De namen en omschrijvingen komen uit `lang/nl/roles.php`. Een redacteur kan meer
 | Pagina's (`pages`) | ✓ | ✓ | ✓ | ✓ | ✓ | Je site | gebouwd (#19); verder in #60 |
 | Nieuws (`news`) | ✓ | ✓ | ✓ |  | ✓ | Verzamelingen | gebouwd (MADE-243, het scherm MADE-245, Nieuw bericht MADE-246, het scherm van één bericht MADE-247, de kaart Publiceren MADE-248, dupliceren en verwijderen MADE-253): de tekst van een bericht schrijf je in de bewerkschil, de instellingen staan op het scherm van het bericht |
 | Media (`media`) | ✓ | ✓ | ✓ |  |  | Verzamelingen | gebouwd (#55, mappen #56, bestandsacties #57) |
-| Formulieren (`forms`) | ✓ | ✓ |  |  |  | Formulieren | gebouwd (MADE-293): alle formulieren met hun stand en de mails die wachten; bewerken volgt (MADE-295) |
+| Formulieren (`forms`) | ✓ | ✓ |  |  |  | Formulieren | gebouwd (MADE-293, Nieuw formulier MADE-294): alle formulieren met hun stand en de mails die wachten, en een nieuw formulier als concept; bewerken volgt (MADE-296) |
 | Berichten (`messages`) | ✓ | ✓ | ✓ |  | ✓ | Formulieren | MADE-285 |
 | Meta-overzicht (`meta-tags`) | ✓ |  |  | ✓ |  | Vindbaarheid | gebouwd (#88); het kopniveau in de bewerkschil: gebouwd (#126) |
 | Alt-teksten (`alt-texts`) | ✓ |  |  | ✓ |  | Vindbaarheid | #87 (#95) |

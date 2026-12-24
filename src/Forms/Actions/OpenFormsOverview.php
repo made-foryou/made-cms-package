@@ -14,7 +14,6 @@ use Made\CmsPackage\Forms\Models\Form;
 use Made\CmsPackage\Forms\Models\FormField;
 use Made\CmsPackage\Forms\Models\FormSetupKey;
 use Made\CmsPackage\Forms\Models\FormTally;
-use Made\CmsPackage\Support\MailAddress;
 
 /**
  * What the screen of the forms shows: every form with how it stands, who gets what it takes, how much came in and what
@@ -27,7 +26,6 @@ final class OpenFormsOverview
     public function handle(): FormsOverview
     {
         $forms = $this->listed();
-        $default = FindDefaultFormAddress::run();
         $thisMonth = FormTally::query()->received()->since(CarbonImmutable::now()->startOfMonth())->summaryPerForm();
 
         $open = array_values(array_filter($forms, static fn (ListedForm $form): bool => $form->state === FormState::Open));
@@ -39,7 +37,7 @@ final class OpenFormsOverview
             rest: [...$this->latestFirst($closed, static fn (ListedForm $form): ?CarbonImmutable => $form->closedAt), ...$drafts],
             receivedThisMonth: array_sum(array_column($thisMonth, 'count')),
             formsWithSubmissionsThisMonth: count($thisMonth),
-            defaultAddress: $default !== null && MailAddress::isValid($default) ? $default : null,
+            defaultAddress: FindDefaultRecipient::run(),
         );
     }
 

@@ -839,7 +839,7 @@ Between steps 3 and 4 the article is on the site for a moment with the date of t
 
 ## Forms
 
-The CMS keeps the forms of your site: each has a name, fields in a fixed order (a line of text, a longer text, an e-mail address, a phone number, a number, a date, one or more of a few options, a list to choose from, or a box to tick), settings and a state. A draft takes nothing yet, an open form takes submissions and a closed one no longer does. Every form has a key that never changes, made from its first name (`contact`, `proefles-aanvragen`). A field an editor removes stays with what was sent with it, and no new field ever gets its key. The site puts a form in a page with [`<x-made-cms::form>`](#a-form-on-the-site); the screens to make and change forms, the field that lets an editor choose the form of a strip and the submissions follow in the next versions.
+The CMS keeps the forms of your site: each has a name, fields in a fixed order (a line of text, a longer text, an e-mail address, a phone number, a number, a date, one or more of a few options, a list to choose from, or a box to tick), settings and a state. A draft takes nothing yet, an open form takes submissions and a closed one no longer does. Every form has a key that never changes, made from its first name (`contact`, `proefles-aanvragen`). A field an editor removes stays with what was sent with it, and no new field ever gets its key. An editor makes a form on [the screen Formulieren](#the-screen-formulieren), the code of the site can [set one up](#forms-from-the-code-of-the-site), and the site puts a form in a page with [`<x-made-cms::form>`](#a-form-on-the-site). Changing, opening and closing a form on a screen, the field that lets an editor choose the form of a strip and the submissions follow in the next versions.
 
 Each kind of field has its own settings and checks what a visitor sends. `CheckAnswers::run($form, $request->input())` gives the tidied answers by the key of each field, and for each field that refuses its answer an `AnswerRefusal`; `AnswerMessage::of($refusal)` is the sentence to show right under that field (`Vul dit veld in.`, `Vul een postcode in, zoals 1234 AB.`). `DescribeFieldInput::run($field)` gives the attributes for its input (`type`, `inputmode`, `autocomplete`, `maxlength`, the `min` and `max` of a date, `required`), to set as they are in Blade, Vue or React. Once a form has been open, the kind of a field stays: a field of another kind takes its place as a new field.
 
@@ -955,6 +955,14 @@ php artisan vendor:publish --tag="made-cms-package-views"
 The screen Formulieren at `/made-cms/forms` (the admin and the webmaster) shows how every form stands: whether it is open, how many submissions it got and when last, who it mails and whether the sender gets a confirmation. When the mail of a submission waits, its row says how many wait, when mailing was tried last and why it failed, and whether the CMS tries again by itself or the scheduler does not run. "Opnieuw sturen" tries at once, at most 25 submissions and starting no mail after 15 seconds; the rest goes with the next round of `made-cms:forms:mail`. A try that fails does not put off the next scheduled attempt. When the mailer of the site keeps its mail (`log`, `array`, or a failover that may fall back on one), the screen warns that what visitors send reaches nobody, and the button is not there.
 
 The numbers come from a count per form and day (`cms_form_tallies`), which starts once the migration ran and holds nothing a visitor sent, so they stay when a submission is mailed and goes.
+
+"Nieuw formulier" (`/made-cms/forms/new`) makes a form in three steps:
+
+1. Its name, what it begins with (a question or message, or a registration or request) and in one sentence what the form asks the data for. The confirmation to the visitor gives the name and that sentence.
+2. The fields of that start, to read: a name, an e-mail address and a message, or a name, an e-mail address, a phone number and a remark.
+3. What happens with a submission: the address it is mailed to, whether the sender gets a confirmation, and a thank-you text or the page of the site a visitor goes to. Without an address the form mails to the default address of the site; a site without one asks for an address.
+
+Nothing is stored before the last step, and the form is a draft: visitors do not see it. The browser asks before an editor leaves the steps with something filled in. The labels of the fields are in the language of the site (`app.locale`), because visitors read them, not in that of the CMS (`MADE_CMS_LOCALE`): a Dutch site sets `APP_LOCALE=nl`. A site in a language the package does not have (`nl_NL` and `nl_BE` too) gets them in its fallback language (`APP_FALLBACK_LOCALE`), as everything visitors read of the package, and in English when the package does not have that one either.
 
 ### Forms from the code of the site
 
@@ -2267,7 +2275,7 @@ src/
 ├── Forms/      forms, their fields, their state and who gets a submission
 ├── Console/    technical layer: artisan commands
 ├── Http/       technical layer: middleware (the launcher, page lookup), the Route::madeCms() macro (pages, sitemap.xml, robots.txt), the <x-made-cms::strips>, <x-made-cms::heading>, <x-made-cms::emphasis> and <x-made-cms::form> components, controllers grouped per context, the login session
-├── Support/    context-free helpers: site name and url, launcher locale, QR code
+├── Support/    context-free helpers: site name and url, the languages of the CMS and the site, QR code
 └── CmsPackageServiceProvider.php
 ```
 

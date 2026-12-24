@@ -47,6 +47,41 @@ return [
         'no' => 'No',
         'other' => 'Other: :answer',
     ],
+    // The kind of a field, as an editor reads it.
+    'kinds' => [
+        'short_text' => 'Short text',
+        'long_text' => 'Long text',
+        'email' => 'Email address',
+        'phone' => 'Phone number',
+        'number' => 'Number',
+        'date' => 'Date',
+        'choice' => 'One choice',
+        'choices' => 'More choices',
+        'select' => 'Dropdown list',
+        'checkbox' => 'Checkbox',
+    ],
+    // What an editor begins a new form with (design Formulieren 9.1). Visitors read the labels of the fields.
+    'starts' => [
+        'question' => [
+            'name' => 'A question or message',
+            'text' => 'For contact and general questions.',
+            'fields' => [
+                'name' => 'Name',
+                'email' => 'Email address',
+                'message' => 'Message',
+            ],
+        ],
+        'application' => [
+            'name' => 'A registration or request',
+            'text' => 'To request something or take part.',
+            'fields' => [
+                'name' => 'Name',
+                'email' => 'Email address',
+                'phone' => 'Phone number',
+                'remark' => 'Remark',
+            ],
+        ],
+    ],
 
     // The form on the site, as a visitor reads it.
     'visitor' => [
@@ -79,7 +114,6 @@ return [
         'empty' => [
             'heading' => 'No forms yet',
             'what' => 'With a form, visitors send you something through your site, such as a question or a registration.',
-            'who' => 'The developer of your site sets up a form; after that you see here how it stands.',
         ],
         'cards' => [
             'label' => 'How things stand',
@@ -158,5 +192,90 @@ return [
         ],
         'default_address' => 'A form without an address of its own mails to :address.',
         'default_address_none' => 'There is no default address: a form only opens with an address of its own.',
+    ],
+
+    // Nieuw formulier: a draft in three steps (design Formulieren 9.1–9.5). Its texts promise only what the CMS does now.
+    'new' => [
+        'title' => 'New form',
+        'step' => 'Step :current of :total',
+        'next' => 'Next',
+        'back' => 'Back',
+        'cancel' => 'Never mind',
+        // The name of the form in a heading while it has none.
+        'unnamed' => 'this form',
+        'kind' => [
+            'heading' => 'What kind of form are you making?',
+            'intro' => 'Give it a name and choose what to begin with.',
+            'name' => 'Name',
+            'name_placeholder' => 'For example: Rent the hall',
+            'name_hint' => 'Visitors see the name in the confirmation they get by mail. It is not on the page itself.',
+            'start' => 'Begin with',
+            'purpose' => 'What do you ask these details for?',
+            'purpose_placeholder' => 'For example: To answer your question.',
+            'purpose_hint' => 'One sentence, in plain words. Visitors read it in the confirmation. You may leave this empty.',
+        ],
+        'fields' => [
+            'heading' => 'What do you ask in :form?',
+            'intro' => 'These are the fields of your form. If they do not fit, begin with something else in the previous step.',
+            'list' => 'The fields, in the order of the form',
+            'required' => 'required',
+            'optional' => 'not required',
+        ],
+        'after' => [
+            'heading' => 'What happens with a submission?',
+            'intro' => 'Choose who gets the mail and what the visitor sees after sending.',
+        ],
+        'submit' => 'Make the form',
+        'busy' => 'Making the form…',
+        'draft' => 'You make a draft. Visitors do not see it yet.',
+    ],
+    // What happens with a submission: the last step of a new form.
+    'settings' => [
+        'mail' => [
+            'heading' => 'Mailing',
+            'intro' => 'Every submission goes to a mailbox at once. The CMS writes that mail itself.',
+            'label' => 'To which address?',
+            'default' => 'If you leave this empty, it goes to the default address: :address.',
+            'no_default' => 'Your site has no default address, so fill in an address here.',
+            'held' => 'If a mail does not arrive, the CMS holds the submission for at most :days days.',
+        ],
+        'confirmation' => [
+            'heading' => 'Confirmation to the sender',
+            'label' => 'Send the sender a confirmation',
+            'hint' => 'To the address from the field Email address. What the visitor filled in is not in it.',
+            'subject' => 'Subject',
+        ],
+        'thanks' => [
+            'heading' => 'After sending',
+            'message' => 'A thank-you text on the same page',
+            'page' => 'Send on to a page',
+            'message_label' => 'What the visitor reads then',
+            'message_hint' => 'If you leave this empty, the visitor reads: “:text”',
+            'page_label' => 'To which page?',
+            'page_none' => 'Choose a page',
+            'page_choice' => ':title · :path',
+            'page_draft' => ':title · :path (draft)',
+            'page_hint' => 'If that page is not on the site, the visitor reads the default thank-you text.',
+        ],
+    ],
+    // Klaar, once right after a form was made.
+    'created' => [
+        'eyebrow' => 'Made',
+        'heading' => ':form is ready as a draft.',
+        'recipient' => 'What visitors send will go to :address.',
+        'hidden' => 'Visitors do not see the form yet.',
+        'back' => 'To Forms',
+    ],
+    'errors' => [
+        'name_missing' => 'First give the form a name. Then you can go on.',
+        'name_too_long' => 'Use at most :max characters.',
+        'start_missing' => 'Choose what to begin with.',
+        'purpose_too_long' => 'Use at most :max characters.',
+        'address_missing' => 'Fill in an email address. Your site has no default address.',
+        'address_invalid' => 'This is not an email address mail can go to.',
+        'after_sending_missing' => 'Choose what the visitor sees after sending.',
+        'thanks_too_long' => 'Use at most :max characters.',
+        'thanks_page_missing' => 'Choose a page.',
+        'thanks_page_gone' => 'This page does not exist any more. Choose another.',
     ],
 ];

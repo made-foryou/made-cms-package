@@ -864,13 +864,14 @@ Put a form in a view with its key, also in the view of a strip:
 It is plain HTML that works without a script: the fields in their order with "(niet verplicht)" behind the label of a field a visitor may leave empty, and the button Versturen. The CMS checks the answers; the browser does not (`novalidate`), so every visitor reads the same sentences, in the language of the request.
 
 - **Something is wrong.** The visitor comes back to the form with everything they typed. The sentence stands right under its field, and the cursor in the first one.
+- **Something else.** Whoever writes something down at "Anders, namelijk" without choosing it has chosen it; an option they did choose counts over it.
 - **Sent.** The thank-you text of the form stands in its place (`Bedankt! Je formulier is verstuurd.` when the form has none), until the visitor opens the page again. A form with a thank-you page sends the visitor there; when a visitor cannot open that page, because it is gone or not published, they read the thank-you text.
 - **Closed.** A closed form shows `Dit formulier is gesloten.` When it closed while the visitor was typing, they read that nothing was sent and get back what they filled in, once.
 - **A draft, or a key no form has,** shows nothing. In the [edit mode](#edit-mode) an editor sees a draft too, and the button is off: from there nothing is sent.
-- **The page stood open too long.** When the session ran out, the visitor comes back with what they typed and is asked to send the form once more.
+- **The page stood open too long.** Most visitors never notice: Laravel takes a form when the browser says it comes from your own site (`Sec-Fetch-Site: same-origin`), also after the session ran out. A browser that does not say so, such as an old one or any browser on a site without https, needs the token in the form. When that one ran out, the visitor comes back with what they typed and is asked to send the form once more. What another site posts to the form comes back empty.
 - **Too often.** One network sends one form at most 10 times a minute and 60 times an hour. After that the visitor reads how long to wait and keeps what they typed. Behind a proxy that only works when the app trusts it (`trustProxies`); otherwise every visitor shares one limit.
 
-The form goes to `POST /made-cms/site/forms/{key}` in the `web` middleware group of your app, for the session and the CSRF token.
+The form goes to `POST /made-cms/site/forms/{key}` in the `web` middleware group of your app, for the session and the CSRF token. When your app checks only the origin (`preventRequestForgery(originOnly: true)`), Laravel never looks at the token: a browser that does not say where a form comes from gets a 403, here as at every other form of your site.
 
 **The same form twice in a page.** Give the second one a place, so the answer goes back to the right one and no id stands in the page twice: letters, digits and hyphens, at most 64.
 
@@ -891,7 +892,7 @@ For other HTML, publish the views (`made-cms-package-views`) and change `compone
 
 **The counter.** Under a long text with a limit and a counter stands `Hoogstens 500 tekens.`; a small script of the package turns it into `12 van 500 tekens`. The page loads it only when a field counts. A Content Security Policy needs `'self'` in `script-src` for it, and in `form-action` for the form itself.
 
-**Do not keep a page with a form in a full-page cache** (a CDN "cache everything" rule, `spatie/laravel-responsecache`). It holds the token of one visitor, so the form fails for everyone else, and right after sending it can hold what that visitor typed. With the `cookie` session driver a long answer does not fit in the session; use another driver.
+**Do not keep a page with a form in a full-page cache** (a CDN "cache everything" rule, `spatie/laravel-responsecache`). The answer to a form stands in the page the visitor comes back to: out of a cache they read no thanks and no message, and a page that is cached right after sending can show everyone what one visitor typed. The token in it is of one visitor too, so the form fails for a browser that needs it. With the `cookie` session driver a long answer does not fit in the session; use another driver.
 
 #### Vue and React
 

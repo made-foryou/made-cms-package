@@ -11,6 +11,7 @@ use Made\CmsPackage\Forms\Data\FormKey;
 use Made\CmsPackage\Forms\Enums\FormDefinitionError;
 use Made\CmsPackage\Forms\Exceptions\InvalidFormDefinition;
 use Made\CmsPackage\Support\MailAddress;
+use Made\CmsPackage\Support\TypedText;
 
 /**
  * The one rule for what a definition of a form may hold. A screen mirrors the limits, never decides them.
@@ -35,7 +36,7 @@ final class CheckFormDefinition
     public const int HELP_MAX_LENGTH = 500;
 
     /**
-     * Returns the definition tidied: every text without the spaces around it, and an empty text as none.
+     * Returns the definition tidied (TypedText): every text without the spaces around it, and an empty text as none.
      *
      * @throws InvalidFormDefinition at the first part it cannot take
      */
@@ -101,9 +102,7 @@ final class CheckFormDefinition
 
     private function textOrNull(?string $text): ?string
     {
-        $text = trim($text ?? '');
-
-        return $text === '' ? null : $text;
+        return TypedText::tidy($text ?? '');
     }
 
     private function refuseWhen(bool $refused, string $path, FormDefinitionError $error): void

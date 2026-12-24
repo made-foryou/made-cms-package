@@ -97,6 +97,14 @@ it('keeps what the editor wrote and chose', function (): void {
         ->thanks_message->toBe('We bellen je.');
 });
 
+it('takes a thank-you text that fits its field, however the browser sends its line breaks', function (): void {
+    $lines = array_fill(0, 20, str_repeat('a', 49));
+
+    sendNewForm(['thanks_message' => implode("\r\n", $lines)])->assertSessionHasNoErrors();
+
+    expect(Form::query()->sole()->thanks_message)->toBe(implode("\n", $lines));
+});
+
 it('sends a visitor to a page of the site, as a destination that follows the page, and drops the text not chosen', function (): void {
     $page = Page::factory()->at('/bedankt')->create();
 

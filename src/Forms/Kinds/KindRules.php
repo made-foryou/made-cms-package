@@ -13,6 +13,7 @@ use Made\CmsPackage\Forms\Enums\AnswerError;
 use Made\CmsPackage\Forms\Enums\FormDefinitionError;
 use Made\CmsPackage\Forms\Exceptions\InvalidAnswer;
 use Made\CmsPackage\Forms\Exceptions\InvalidFormDefinition;
+use Made\CmsPackage\Support\TypedText;
 
 /**
  * What one kind of field allows: the one place for its settings. One final class per kind, found through
@@ -206,9 +207,7 @@ abstract class KindRules
             return null;
         }
 
-        $text = trim(str_replace(["\r\n", "\r"], "\n", $sent));
-
-        return $text === '' ? null : $text;
+        return TypedText::tidy($sent);
     }
 
     /**

@@ -77,6 +77,8 @@ it('reads what a visitor typed, whether or not the field takes it', function (Fi
     'an address asked twice' => [FieldKind::Email, ['address' => 'robin@example.org', 'again' => 'rob@example.org'], new TypedAnswer(text: 'robin@example.org', again: 'rob@example.org')],
     'an option' => [FieldKind::Choice, 'Ja', new TypedAnswer(chosen: ['Ja'])],
     'something else' => [FieldKind::Choice, ['option' => ChoiceRules::OTHER, 'other' => 'Misschien'], new TypedAnswer(other: 'Misschien', chosen: [ChoiceRules::OTHER])],
+    'something else, written down without choosing it' => [FieldKind::Choice, ['other' => 'Misschien'], new TypedAnswer(other: 'Misschien', chosen: [ChoiceRules::OTHER])],
+    'an option, with something else written down too' => [FieldKind::Choice, ['option' => 'Ja', 'other' => 'Misschien'], new TypedAnswer(other: 'Misschien', chosen: ['Ja'])],
     'options ticked' => [FieldKind::Choices, ['Ja', ['x'], '', 'Nee'], new TypedAnswer(chosen: ['Ja', 'Nee'])],
     'an option selected' => [FieldKind::Select, 'Ja', new TypedAnswer(chosen: ['Ja'])],
     'a ticked box' => [FieldKind::Checkbox, 'on', new TypedAnswer(ticked: true)],

@@ -45,7 +45,7 @@ final class ChoiceRules extends KindRules
      */
     protected function answer(mixed $sent, array $settings, CarbonImmutable $today): string|array|null
     {
-        $option = $this->sentLine(is_array($sent) ? ($sent['option'] ?? null) : $sent);
+        $option = $this->chosen($sent);
 
         if ($option === null) {
             return null;
@@ -69,7 +69,7 @@ final class ChoiceRules extends KindRules
 
     public function typed(mixed $sent): TypedAnswer
     {
-        $option = $this->sentLine(is_array($sent) ? ($sent['option'] ?? null) : $sent);
+        $option = $this->chosen($sent);
 
         return new TypedAnswer(
             other: is_array($sent) ? $this->sentLine($sent['other'] ?? null) : null,
@@ -94,6 +94,19 @@ final class ChoiceRules extends KindRules
     protected function missing(array $settings): InvalidAnswer
     {
         return InvalidAnswer::because(AnswerError::NothingChosen);
+    }
+
+    /**
+     * The option a visitor chose. Whoever only writes something else down, without choosing it, means it all the same:
+     * nothing they typed is dropped in silence. An option they did choose counts over it.
+     */
+    private function chosen(mixed $sent): ?string
+    {
+        if (! is_array($sent)) {
+            return $this->sentLine($sent);
+        }
+
+        return $this->sentLine($sent['option'] ?? null) ?? ($this->sentLine($sent['other'] ?? null) === null ? null : self::OTHER);
     }
 
     private function other(mixed $sent): string

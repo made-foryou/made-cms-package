@@ -58,6 +58,17 @@ it('puts the cursor at something else when that is what misses', function (): vo
     $page->assertNoJavaScriptErrors();
 });
 
+it('chooses something else for a visitor who only wrote it down', function (): void {
+    $page = visit('/werkbank/formulier', ['javaScriptEnabled' => false]);
+
+    $page->type('#made-cms-field-contact--onderwerp_other', 'De zaal')
+        ->click('main button[type="submit"]')
+        ->assertSee('Vul dit veld in.')
+        ->assertDontSee('Kies een van de mogelijkheden.')
+        ->assertValue('#made-cms-field-contact--onderwerp_other', 'De zaal')
+        ->assertRadioSelected('#made-cms-field-contact--onderwerp_3', '_other');
+});
+
 it('counts along while the visitor types, also what they typed before', function (): void {
     $page = visit('/werkbank/formulier');
 

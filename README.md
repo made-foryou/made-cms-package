@@ -962,7 +962,7 @@ The numbers come from a count per form and day (`cms_form_tallies`), which start
 2. The fields of that start, to read: a name, an e-mail address and a message, or a name, an e-mail address, a phone number and a remark.
 3. What happens with a submission: the address it is mailed to, whether the sender gets a confirmation, and a thank-you text or the page of the site a visitor goes to. Without an address the form mails to the default address of the site; a site without one asks for an address.
 
-Nothing is stored before the last step, and the form is a draft: visitors do not see it. The browser asks before an editor leaves the steps with something filled in. The labels of the fields are in the language of the site (`app.locale`), because visitors read them, not in that of the CMS (`MADE_CMS_LOCALE`): a Dutch site sets `APP_LOCALE=nl`. A site in a language the package does not have gets them in English.
+Nothing is stored before the last step, and the form is a draft: visitors do not see it. The browser asks before an editor leaves the steps with something filled in. The labels of the fields are in the language of the site (`app.locale`), because visitors read them, not in that of the CMS (`MADE_CMS_LOCALE`): a Dutch site sets `APP_LOCALE=nl`. A site in a language the package does not have (`nl_NL` and `nl_BE` too) gets them in its fallback language (`APP_FALLBACK_LOCALE`), as everything visitors read of the package, and in English when the package does not have that one either.
 
 ### Forms from the code of the site
 

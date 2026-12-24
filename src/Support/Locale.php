@@ -16,24 +16,33 @@ final class Locale
     private const string SITE = 'made-cms-package.site_locale';
 
     /**
+     * The language of the package for a site in none of its languages.
+     */
+    private const string DEFAULT = 'en';
+
+    /**
      * The configured locale when the package ships it, English otherwise; never raw translation keys.
      */
     public static function launcher(): string
     {
         $locale = config()->string('made-cms-package.launcher.locale', 'nl');
 
-        return self::shipped($locale);
+        return self::shipped($locale) ? $locale : self::DEFAULT;
     }
 
     /**
-     * The language of the site (app.locale) when the package ships it, English otherwise: for what an editor makes and
-     * visitors read, such as the label of a field. Also within a request of the CMS, which speaks the other language.
+     * The language visitors read the package in: that of the site (app.locale), or else its fallback, as __() takes
+     * it, and English when the package ships neither. For what an editor makes and visitors read, such as the label of
+     * a field. Also within a request of the CMS, which speaks the other language.
      */
     public static function site(): string
     {
         $locale = app()->bound(self::SITE) ? app(self::SITE) : null;
 
-        return self::shipped(is_string($locale) ? $locale : app()->getLocale());
+        return array_find(
+            [is_string($locale) ? $locale : app()->getLocale(), app()->getFallbackLocale()],
+            self::shipped(...),
+        ) ?? self::DEFAULT;
     }
 
     /**
@@ -49,8 +58,8 @@ final class Locale
         app()->setLocale(self::launcher());
     }
 
-    private static function shipped(string $locale): string
+    private static function shipped(string $locale): bool
     {
-        return app('translator')->hasForLocale('made-cms-package::launcher.title', $locale) ? $locale : 'en';
+        return app('translator')->hasForLocale('made-cms-package::launcher.title', $locale);
     }
 }

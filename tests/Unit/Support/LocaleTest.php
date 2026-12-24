@@ -17,3 +17,17 @@ it('gives English for a site in a language the package does not have', function 
 
     expect(Locale::site())->toBe('en');
 });
+
+it('takes the fallback language of the site for a language the package does not have, as __() does', function (string $locale): void {
+    app()->setLocale($locale);
+    app()->setFallbackLocale('nl');
+
+    expect(Locale::site())->toBe('nl');
+})->with(['nl_NL', 'nl_BE', 'de']);
+
+it('gives English when the package has neither the language of the site nor its fallback', function (): void {
+    app()->setLocale('de');
+    app()->setFallbackLocale('fr');
+
+    expect(Locale::site())->toBe('en');
+});

@@ -6,6 +6,7 @@ use Made\CmsPackage\Access\Enums\Role;
 use Made\CmsPackage\Access\Enums\Screen;
 use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Http\Site\VisitorForm;
 
 beforeEach(function (): void {
     config(['app.url' => 'http://localhost', 'app.name' => 'Voorbeeldclub', 'made-cms-package.forms.mail_to' => 'info@example.org']);
@@ -87,6 +88,18 @@ it('shows the labels in the language of the site, in a CMS that speaks another',
     app()->setLocale('en');
 
     expect(formStep(newFormScreen(), 2))->toContain('Email address E-mailadres · verplicht');
+});
+
+it('labels the fields and quotes the thanks as visitors read them, on a site whose language falls back', function (): void {
+    app()->setLocale('nl_NL');
+    app()->setFallbackLocale('nl');
+    $thanks = VisitorForm::thanksText(null);
+
+    $html = newFormScreen();
+
+    expect($thanks)->toBe('Bedankt! Je formulier is verstuurd.')
+        ->and(formStep($html, 2))->toContain('Naam Korte tekst · verplicht')
+        ->and(formStep($html, 3))->toContain("dan leest de bezoeker: “{$thanks}”");
 });
 
 it('says where the mail goes without an address, and how long the CMS holds one that does not arrive', function (): void {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Made\CmsPackage\Http\Cms;
 
+use Closure;
 use Illuminate\Validation\Rule;
 use Made\CmsPackage\Content\Data\PageNode;
 use Made\CmsPackage\Content\Data\PageTree;
@@ -13,6 +14,7 @@ use Made\CmsPackage\Forms\Actions\CheckFormDefinition;
 use Made\CmsPackage\Forms\Actions\PruneHeldSubmissions;
 use Made\CmsPackage\Forms\Enums\AfterSending;
 use Made\CmsPackage\Support\Locale;
+use Made\CmsPackage\Support\MailAddress;
 
 /**
  * What happens with a submission of a form as an editor sets it (design Formulieren 9.4, the partial
@@ -38,7 +40,7 @@ final class FormSettings
     public static function rules(bool $needsAddress): array
     {
         return [
-            self::MAIL_TO => [$needsAddress ? 'required' : 'nullable', 'string'],
+            self::MAIL_TO => [$needsAddress ? 'required' : 'nullable', 'string', self::takesMail(...)],
             self::CONFIRMS => ['nullable', 'boolean'],
             self::AFTER_SENDING => ['required', Rule::enum(AfterSending::class)],
             self::THANKS_MESSAGE => ['exclude_unless:'.self::AFTER_SENDING.','.AfterSending::Message->value, 'nullable', 'string'],
@@ -86,6 +88,17 @@ final class FormSettings
     public static function offersPage(PageTree $pages, int $pageId): bool
     {
         return array_any(self::pages($pages), static fn (PageNode $page): bool => $page->id === $pageId);
+    }
+
+    /**
+     * Forms refuses such an address too (CheckFormDefinition), but only once the rest is right: asked here, the editor
+     * reads every message at once.
+     */
+    private static function takesMail(string $attribute, mixed $value, Closure $fail): void
+    {
+        if (is_string($value) && ! MailAddress::isValid(trim($value))) {
+            $fail((string) __('made-cms-package::forms.errors.address_invalid'));
+        }
     }
 
     /**

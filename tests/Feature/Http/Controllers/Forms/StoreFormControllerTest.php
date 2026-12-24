@@ -139,6 +139,21 @@ it('refuses with a message under the field, and stores nothing', function (array
     'no number for a page' => [['after_sending' => 'page', 'thanks_page' => 'bedankt'], 'thanks_page', 'Kies een pagina.'],
 ]);
 
+it('says at once that the address takes no mail and that the page is missing', function (): void {
+    $response = sendNewForm(['mail_to' => 'info@localhost', 'after_sending' => 'page']);
+
+    expect(formRefusal($response, 'mail_to'))->toBe('Dit is geen e-mailadres waar mail heen kan.')
+        ->and(formRefusal($response, 'thanks_page'))->toBe('Kies een pagina.');
+});
+
+it('stores no destination for the chosen page when the address takes no mail', function (): void {
+    $page = Page::factory()->at('/bedankt')->create();
+
+    expect(formRefusal(sendNewForm(['mail_to' => 'info@localhost', 'after_sending' => 'page', 'thanks_page' => (string) $page->id]), 'mail_to'))
+        ->toBe('Dit is geen e-mailadres waar mail heen kan.')
+        ->and(Link::query()->count())->toBe(0);
+});
+
 it('asks for an address when the site has no default one', function (): void {
     config(['made-cms-package.forms.mail_to' => null]);
 

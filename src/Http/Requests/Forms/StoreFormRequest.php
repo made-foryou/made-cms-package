@@ -15,7 +15,7 @@ use Made\CmsPackage\Http\Requests\LauncherRequest;
 
 /**
  * The steps of a new form: its name, what it begins with, what it asks the data for, and what happens with a
- * submission. How long a text may be and which address takes mail is for Forms to say (CheckFormDefinition).
+ * submission. How long a text may be is for Forms to say (CheckFormDefinition).
  */
 final class StoreFormRequest extends LauncherRequest
 {

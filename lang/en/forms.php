@@ -212,7 +212,7 @@ return [
             'start' => 'Begin with',
             'purpose' => 'What do you ask these details for?',
             'purpose_placeholder' => 'For example: To answer your question.',
-            'purpose_hint' => 'One sentence, in plain words. Visitors read it in the confirmation. You can also do this later.',
+            'purpose_hint' => 'One sentence, in plain words. Visitors read it in the confirmation. You may leave this empty.',
         ],
         'fields' => [
             'heading' => 'What do you ask in :form?',

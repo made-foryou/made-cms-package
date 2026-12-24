@@ -157,5 +157,6 @@ it('promises nothing the CMS cannot do yet', function (): void {
         ->not->toContain('Bewaren')
         ->not->toContain('nieuwsbrief')
         ->not->toContain('Leeg beginnen')
-        ->not->toContain('nog aanpassen');
+        ->not->toContain('nog aanpassen')
+        ->not->toContain('ook later');
 });

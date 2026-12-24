@@ -212,7 +212,7 @@ return [
             'start' => 'Begin met',
             'purpose' => 'Waarvoor vraag je deze gegevens?',
             'purpose_placeholder' => 'Bijvoorbeeld: Om je vraag te beantwoorden.',
-            'purpose_hint' => 'Eén zin, in gewone woorden. Bezoekers lezen hem in de bevestiging. Dit mag ook later.',
+            'purpose_hint' => 'Eén zin, in gewone woorden. Bezoekers lezen hem in de bevestiging. Je mag dit leeg laten.',
         ],
         'fields' => [
             'heading' => 'Wat vraag je in :form?',

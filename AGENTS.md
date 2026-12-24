@@ -90,6 +90,7 @@ A new rule goes into the file of its topic; only a rule that holds for the whole
 
 ## Local Skills
 
+- `plan-skill`: use to turn a Linear issue (MADE-n) into a complete implementation plan, with the open choices settled one question at a time, before any code is written.
 - `package-architecture`: use when adding Actions, Models, Builders, Data, Events, Enums or Exceptions to a context, or when adding a new context.
 - `package-scaffold`: use when adding package capabilities or wiring them through the service provider, including commands, migrations, routes, config, views, translations, assets, middleware, publish tags, workbench files, and console-only behavior.
 - `package-testing`: use when adding or changing package tests with Pest 4/5 and Orchestra Testbench.

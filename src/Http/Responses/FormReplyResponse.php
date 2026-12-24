@@ -115,6 +115,8 @@ final class FormReplyResponse
 
     /**
      * A page that stood open longer than the session: a new token is in the form it goes back to, or in the JSON.
+     * Laravel takes a post the browser says comes from the site itself without its token, so this is for a browser that
+     * does not say it, such as an old one or on a site without https.
      */
     public static function expired(Request $request): JsonResponse|RedirectResponse
     {
@@ -122,7 +124,15 @@ final class FormReplyResponse
 
         return $request->expectsJson()
             ? new JsonResponse(['message' => $notice, 'token' => $request->hasSession() ? $request->session()->token() : null], 419)
-            : self::back($request, new FormReply(FormReplyKind::Expired, $notice, FormPost::of($request)->sent));
+            : self::back($request, new FormReply(FormReplyKind::Expired, $notice, self::isFromElsewhere($request) ? [] : FormPost::of($request)->sent));
+    }
+
+    /**
+     * Whether the browser says another site made it post: nothing in it may then read as typed by the visitor.
+     */
+    private static function isFromElsewhere(Request $request): bool
+    {
+        return $request->headers->get('Sec-Fetch-Site', 'same-origin') !== 'same-origin';
     }
 
     /**

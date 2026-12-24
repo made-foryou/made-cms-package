@@ -132,6 +132,14 @@ it('goes back to the input the sentence is about', function (array $sent, string
     'something else, too long' => [['onderwerp' => ['option' => '_other', 'other' => str_repeat('a', 256)]], 'onderwerp_other'],
 ]);
 
+it('takes something else a visitor wrote down without choosing it, and never drops it', function (): void {
+    visitorForm();
+
+    submitForm(['naam' => 'Robin', 'onderwerp' => ['other' => 'De zaal']])->assertHeader('Location', '/contact#made-cms-form-contact');
+
+    expect(FormSubmission::query()->sole()->answers['onderwerp'])->toBe(['other' => 'De zaal']);
+});
+
 it('answers json with the errors as laravel does', function (): void {
     visitorForm();
 
@@ -218,6 +226,29 @@ it('goes back to the form with what was typed when the token expired, and keeps 
 
     $this->get('/contact')->assertSee('role="alert"', false)->assertSee('Deze pagina stond te lang open. Verstuur het formulier nog een keer.')->assertSee('value="Robin"', false);
     $this->get('/contact')->assertDontSee('Deze pagina stond te lang open.')->assertDontSee('Robin');
+});
+
+it('never shows what another site posted as what the visitor typed', function (string $from): void {
+    visitorForm();
+    pageWithForm();
+    $this->app['env'] = 'production';
+
+    $this->withHeader('Sec-Fetch-Site', $from);
+    submitForm(['naam' => 'Van een andere site', '_token' => 'geraden'])->assertHeader('Location', '/contact#made-cms-form-contact');
+
+    expect(FormSubmission::query()->count())->toBe(0);
+
+    $this->get('/contact')->assertSee('Verstuur het formulier nog een keer.')->assertDontSee('Van een andere site');
+})->with(['cross-site', 'same-site', 'none']);
+
+it('takes a form from the site itself when the session is gone, as laravel does', function (): void {
+    visitorForm();
+    $this->app['env'] = 'production';
+
+    $this->withHeader('Sec-Fetch-Site', 'same-origin');
+    submitForm(['naam' => 'Robin', '_token' => 'verlopen'])->assertHeader('Location', '/contact#made-cms-form-contact');
+
+    expect(FormSubmission::query()->count())->toBe(1);
 });
 
 it('answers json when the token expired, with a token that works', function (): void {

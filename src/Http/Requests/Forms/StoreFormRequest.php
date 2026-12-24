@@ -15,7 +15,9 @@ use Made\CmsPackage\Http\Requests\LauncherRequest;
 
 /**
  * The steps of a new form: its name, what it begins with, what it asks the data for, and what happens with a
- * submission. How long a text may be is for Forms to say (CheckFormDefinition).
+ * submission. It refuses what Forms would refuse (CheckFormDefinition), so the editor reads every message at once and
+ * the destination of the thank-you page is made for no form that is refused. Only the length of the thank-you text is
+ * left to Forms: a browser sends a line break as two characters, and that text goes with no page.
  */
 final class StoreFormRequest extends LauncherRequest
 {
@@ -25,9 +27,9 @@ final class StoreFormRequest extends LauncherRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string'],
+            'name' => ['required', 'string', 'max:'.CheckFormDefinition::NAME_MAX_LENGTH],
             FormStarts::FIELD => FormStarts::rules(),
-            'purpose' => ['nullable', 'string'],
+            'purpose' => ['nullable', 'string', 'max:'.CheckFormDefinition::PURPOSE_MAX_LENGTH],
             ...FormSettings::rules(needsAddress: FindDefaultRecipient::run() === null),
         ];
     }
@@ -38,6 +40,7 @@ final class StoreFormRequest extends LauncherRequest
     public function messages(): array
     {
         return [
+            'name.max' => $this->error('name_too_long'),
             'name.*' => $this->error('name_missing'),
             FormStarts::FIELD.'.*' => $this->error('start_missing'),
             'purpose.*' => $this->error('purpose_too_long'),
@@ -45,7 +48,10 @@ final class StoreFormRequest extends LauncherRequest
             FormSettings::MAIL_TO.'.*' => $this->error('address_invalid'),
             FormSettings::AFTER_SENDING.'.*' => $this->error('after_sending_missing'),
             FormSettings::THANKS_MESSAGE.'.*' => $this->error('thanks_too_long'),
-            FormSettings::THANKS_PAGE.'.*' => $this->error('thanks_page_missing'),
+            // Not for every rule: a page that is gone has a message of its own (FormSettings).
+            FormSettings::THANKS_PAGE.'.required' => $this->error('thanks_page_missing'),
+            FormSettings::THANKS_PAGE.'.integer' => $this->error('thanks_page_missing'),
+            FormSettings::THANKS_PAGE.'.min' => $this->error('thanks_page_missing'),
         ];
     }
 

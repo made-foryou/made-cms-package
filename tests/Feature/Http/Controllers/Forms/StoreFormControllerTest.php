@@ -146,12 +146,28 @@ it('says at once that the address takes no mail and that the page is missing', f
         ->and(formRefusal($response, 'thanks_page'))->toBe('Kies een pagina.');
 });
 
-it('stores no destination for the chosen page when the address takes no mail', function (): void {
+it('says at once that the address takes no mail and that the page is gone', function (): void {
+    $response = sendNewForm(['mail_to' => 'info@localhost', 'after_sending' => 'page', 'thanks_page' => (string) missingId()]);
+
+    expect(formRefusal($response, 'mail_to'))->toBe('Dit is geen e-mailadres waar mail heen kan.')
+        ->and(formRefusal($response, 'thanks_page'))->toBe('Deze pagina bestaat niet meer. Kies een andere.');
+});
+
+it('stores no destination for the chosen page when it refuses something else', function (array $input, string $field, string $message): void {
     $page = Page::factory()->at('/bedankt')->create();
 
-    expect(formRefusal(sendNewForm(['mail_to' => 'info@localhost', 'after_sending' => 'page', 'thanks_page' => (string) $page->id]), 'mail_to'))
-        ->toBe('Dit is geen e-mailadres waar mail heen kan.')
+    expect(formRefusal(sendNewForm(['after_sending' => 'page', 'thanks_page' => (string) $page->id, ...$input]), $field))->toBe($message)
         ->and(Link::query()->count())->toBe(0);
+})->with([
+    'an address that takes no mail' => [['mail_to' => 'info@localhost'], 'mail_to', 'Dit is geen e-mailadres waar mail heen kan.'],
+    'a long name' => [['name' => str_repeat('a', 101)], 'name', 'Gebruik hoogstens 100 tekens.'],
+    'a long purpose' => [['purpose' => str_repeat('a', 256)], 'purpose', 'Gebruik hoogstens 255 tekens.'],
+]);
+
+it('forgets a page that is gone when the editor chose the text after all', function (): void {
+    sendNewForm(['thanks_page' => (string) missingId()])->assertSessionHasNoErrors();
+
+    expect(Form::query()->sole()->after_sending)->toBe(AfterSending::Message);
 });
 
 it('asks for an address when the site has no default one', function (): void {

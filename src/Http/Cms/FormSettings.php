@@ -6,6 +6,7 @@ namespace Made\CmsPackage\Http\Cms;
 
 use Closure;
 use Illuminate\Validation\Rule;
+use Made\CmsPackage\Content\Actions\ListPages;
 use Made\CmsPackage\Content\Data\PageNode;
 use Made\CmsPackage\Content\Data\PageTree;
 use Made\CmsPackage\Content\Enums\PageStatus;
@@ -44,7 +45,7 @@ final class FormSettings
             self::CONFIRMS => ['nullable', 'boolean'],
             self::AFTER_SENDING => ['required', Rule::enum(AfterSending::class)],
             self::THANKS_MESSAGE => ['exclude_unless:'.self::AFTER_SENDING.','.AfterSending::Message->value, 'nullable', 'string'],
-            self::THANKS_PAGE => ['exclude_unless:'.self::AFTER_SENDING.','.AfterSending::Page->value, 'required', 'integer', 'min:1'],
+            self::THANKS_PAGE => ['exclude_unless:'.self::AFTER_SENDING.','.AfterSending::Page->value, 'bail', 'required', 'integer', 'min:1', self::isOffered(...)],
         ];
     }
 
@@ -83,14 +84,6 @@ final class FormSettings
     }
 
     /**
-     * Whether a visitor can be sent to this page after sending: a page the choice shows.
-     */
-    public static function offersPage(PageTree $pages, int $pageId): bool
-    {
-        return array_any(self::pages($pages), static fn (PageNode $page): bool => $page->id === $pageId);
-    }
-
-    /**
      * Forms refuses such an address too (CheckFormDefinition), but only once the rest is right: asked here, the editor
      * reads every message at once.
      */
@@ -98,6 +91,16 @@ final class FormSettings
     {
         if (is_string($value) && ! MailAddress::isValid(trim($value))) {
             $fail((string) __('made-cms-package::forms.errors.address_invalid'));
+        }
+    }
+
+    /**
+     * Whether a visitor can be sent to this page after sending: a page the choice shows, unless it is gone by now.
+     */
+    private static function isOffered(string $attribute, mixed $value, Closure $fail): void
+    {
+        if (! array_any(self::pages(ListPages::run()), static fn (PageNode $page): bool => (string) $page->id === (string) $value)) {
+            $fail((string) __('made-cms-package::forms.errors.thanks_page_gone'));
         }
     }
 

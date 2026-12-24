@@ -6,6 +6,7 @@ namespace Made\CmsPackage\Http\Site;
 
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use JsonSerializable;
 use Made\CmsPackage\Content\Actions\FindLinks;
@@ -71,7 +72,7 @@ final readonly class VisitorForm implements Arrayable, JsonSerializable
 
         return match (true) {
             $reply?->kind === FormReplyKind::Sent => new self($anchor->form(), $key, $place, $form->state->value, thanks: self::thanksText($form->thanksMessage)),
-            $form->state === FormState::Closed => new self($anchor->form(), $key, $place, $form->state->value, closed: self::closed($reply)),
+            $form->state === FormState::Closed => new self($anchor->form(), $key, $place, $form->state->value, closed: self::closed($key, $reply)),
             default => new self(
                 $anchor->form(),
                 $key,
@@ -142,8 +143,13 @@ final readonly class VisitorForm implements Arrayable, JsonSerializable
     /**
      * @return array{text: string, answers: list<array{label: string, answer: string}>}
      */
-    private static function closed(?FormReply $reply): array
+    private static function closed(string $key, ?FormReply $reply): array
     {
+        // Sent back for another reason, and closed before the visitor was here again: what they filled in is still theirs.
+        if ($reply !== null && $reply->sent !== []) {
+            $reply = FormReply::justClosed($key, $reply->sent);
+        }
+
         return $reply?->kind === FormReplyKind::Closed && $reply->notice !== null
             ? ['text' => $reply->notice, 'answers' => $reply->answers]
             : ['text' => self::text('closed'), 'answers' => []];
@@ -162,13 +168,34 @@ final readonly class VisitorForm implements Arrayable, JsonSerializable
      */
     private static function hidden(Request $request, FormAnchor $anchor): array
     {
-        $query = $request->getQueryString();
-
         return [
             FormPost::TOKEN => $request->hasSession() ? $request->session()->token() : '',
-            FormPost::PAGE => $request->getPathInfo().($query === null ? '' : '?'.$query),
+            FormPost::PAGE => self::page($request),
             FormPost::PLACE => $anchor->place ?? '',
         ];
+    }
+
+    /**
+     * The page the form stands in, from the root of the site. A post that draws a part of that page again, as a Livewire
+     * component does, has an address of its own nobody can open: the page is then the one it came from.
+     */
+    private static function page(Request $request): string
+    {
+        if ($request->isMethodSafe()) {
+            $query = $request->getQueryString();
+
+            return $request->getPathInfo().($query === null ? '' : '?'.$query);
+        }
+
+        $previous = parse_url(url()->previous());
+
+        if ($previous === false || ($previous['host'] ?? null) !== $request->getHost()) {
+            return '/';
+        }
+
+        $path = Str::chopStart($previous['path'] ?? '/', $request->getBaseUrl());
+
+        return $path.(isset($previous['query']) ? '?'.$previous['query'] : '');
     }
 
     /**

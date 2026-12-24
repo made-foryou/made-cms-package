@@ -21,11 +21,18 @@ final class ReadBackAnswers
     use AsAction;
 
     /**
-     * @param  array<string, mixed>  $sent  the answers by the key of their field, unchecked
+     * @param  string  $key  the key of the form
+     * @param  array<array-key, mixed>  $sent  the answers by the key of their field, unchecked
      * @return list<TypedLine>
      */
-    public function handle(Form $form, array $sent): array
+    public function handle(string $key, array $sent): array
     {
+        $form = Form::query()->withKey($key)->first();
+
+        if ($form === null) {
+            return [];
+        }
+
         $checked = CheckAnswers::run($form, $sent);
         $lines = [];
 

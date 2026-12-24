@@ -24,7 +24,7 @@ function readBack(array $fields, array $sent): array
         FormField::factory()->for($form)->withKey($key)->atPosition($position)->create(['kind' => $kind, 'label' => ucfirst($key), 'required' => true, 'settings' => $settings]);
     }
 
-    return array_column(array_map(fn (TypedLine $line): array => [$line->label, $line->text], ReadBackAnswers::run($form, $sent)), 1, 0);
+    return array_column(array_map(fn (TypedLine $line): array => [$line->label, $line->text], ReadBackAnswers::run($form->key, $sent)), 1, 0);
 }
 
 it('reads back what a visitor typed, by the label of each field and in their order', function (): void {

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Route;
 use Made\CmsPackage\Content\Data\EditMode;
 use Made\CmsPackage\Forms\Enums\FieldKind;
 use Made\CmsPackage\Forms\Models\Form;
@@ -57,6 +59,25 @@ it('renders a plain form that posts to the CMS', function (): void {
         ->and($form->getAttribute('data-test'))->toBe('ja');
 });
 
+it('keeps its own id, which an answer goes back to', function (string $state): void {
+    formOfEveryKind()->update(['state' => $state]);
+
+    expect(formDocument('<x-made-cms::form key="contact" id="mijn-formulier" />')->query('//body/*')->item(0)->getAttribute('id'))->toBe('made-cms-form-contact');
+})->with(['open', 'closed']);
+
+it('puts a space between the attributes, also of what is chosen', function (): void {
+    formOfEveryKind();
+    Route::middleware('web')->get('/contact', fn (): string => Blade::render('<x-made-cms::form key="contact" />'));
+
+    $this->post('/made-cms/site/forms/contact', ['_page' => '/contact', 'number' => 'veel', 'choice' => ['option' => 'Ja'], 'choices' => ['Maandag'], 'select' => 'Rood', 'checkbox' => '1']);
+    $html = $this->get('/contact')->assertSee('checked', false)->assertSee('selected', false)->getContent();
+
+    app()->instance(EditMode::class, EditMode::on());
+    $html .= $this->blade('<x-made-cms::form key="contact" />');
+
+    expect($html)->toContain('disabled')->not->toMatch('/="[^"]*"[a-z]/i');
+});
+
 it('gives every input a label and every reference an element, each id once', function (): void {
     formOfEveryKind();
     $page = formDocument('<x-made-cms::form key="contact" /><x-made-cms::form key="contact" place="voettekst" />');
@@ -89,7 +110,7 @@ it('has a button to send it, and only a script when a field counts', function ()
     $form = formOfEveryKind();
 
     test()->blade('<x-made-cms::form key="contact" /><x-made-cms::form key="contact" place="voettekst" />')
-        ->assertSee('<button type="submit" class="made-cms-form__submit">Versturen</button>', false)
+        ->assertSeeInOrder(['<button type="submit" class="made-cms-form__submit"', '>Versturen</button>'], false)
         ->assertSeeInOrder(['Hoogstens 500 tekens.', 'personen']);
 
     expect(formDocument('<x-made-cms::form key="contact" /><x-made-cms::form key="contact" place="voettekst" />')->query('//script')->length)->toBe(1);

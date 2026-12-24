@@ -229,6 +229,32 @@ it('goes back to the form with what was typed when the token expired, and keeps 
     $this->get('/contact')->assertDontSee('Deze pagina stond te lang open.')->assertDontSee('Robin');
 });
 
+it('gives what was typed back when the form closed before the visitor was back at it', function (Closure $send): void {
+    $form = visitorForm();
+    pageWithForm();
+
+    $send(['naam' => 'Robin', 'bericht' => 'Dit bericht is echt te lang']);
+    $form->update(['state' => 'closed']);
+
+    $this->get('/contact')
+        ->assertSeeInOrder(['Dit formulier is net gesloten. Wat je invulde, is niet verstuurd:', 'Naam', 'Robin', 'Bericht', 'Dit bericht is echt te lang'])
+        ->assertDontSee('<form', false);
+    $this->get('/contact')->assertSee('Dit formulier is gesloten.')->assertDontSee('Robin');
+})->with([
+    'a field refused its answer' => [fn (array $sent) => submitForm($sent)],
+    'it was sent too often' => [function (array $sent): void {
+        foreach (range(1, 10) as $time) {
+            submitFormAsJson(['naam' => 'Kim']);
+        }
+
+        submitForm($sent);
+    }],
+    'the token expired' => [function (array $sent): void {
+        app()['env'] = 'production';
+        submitForm(['_token' => 'verlopen'] + $sent);
+    }],
+]);
+
 it('never shows what another site posted as what the visitor typed', function (string $from): void {
     visitorForm();
     pageWithForm();
@@ -240,6 +266,10 @@ it('never shows what another site posted as what the visitor typed', function (s
     expect(FormSubmission::query()->count())->toBe(0);
 
     $this->get('/contact')->assertSee('Verstuur het formulier nog een keer.')->assertDontSee('Van een andere site');
+
+    submitForm(['naam' => 'Van een andere site', '_token' => 'geraden']);
+    Form::query()->update(['state' => 'closed']);
+    $this->get('/contact')->assertSee('Dit formulier is gesloten.')->assertDontSee('Van een andere site');
 })->with(['cross-site', 'same-site', 'none']);
 
 it('takes a form from the site itself when the session is gone, as laravel does', function (): void {

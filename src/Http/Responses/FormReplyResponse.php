@@ -9,10 +9,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Made\CmsPackage\Content\Actions\FindLinks;
 use Made\CmsPackage\Forms\Actions\FindVisitorForm;
-use Made\CmsPackage\Forms\Actions\ReadBackAnswers;
 use Made\CmsPackage\Forms\Data\AnswerRefusal;
 use Made\CmsPackage\Forms\Data\ShownField;
-use Made\CmsPackage\Forms\Data\TypedLine;
 use Made\CmsPackage\Forms\Enums\AfterSending;
 use Made\CmsPackage\Forms\Enums\FormState;
 use Made\CmsPackage\Forms\Exceptions\AnswersRefused;
@@ -90,13 +88,11 @@ final class FormReplyResponse
     {
         abort_unless($refused->state === FormState::Closed, 404);
 
-        $sent = FormPost::of($request)->sent;
-        $answers = array_map(static fn (TypedLine $line): array => ['label' => $line->label, 'answer' => $line->text], ReadBackAnswers::run($form, $sent));
-        $notice = self::text($answers === [] ? 'just_closed_empty' : 'just_closed');
+        $reply = FormReply::justClosed($form->key, FormPost::of($request)->sent);
 
         return $request->expectsJson()
-            ? new JsonResponse(['message' => $notice, 'answers' => $answers], 409)
-            : self::back($request, new FormReply(FormReplyKind::Closed, $notice, answers: $answers));
+            ? new JsonResponse(['message' => $reply->notice, 'answers' => $reply->answers], 409)
+            : self::back($request, $reply);
     }
 
     /**

@@ -9,7 +9,7 @@
         <legend class="made-cms-form__label">{{ $field->label }} @if ($field->optional !== null)<span class="made-cms-form__optional">{{ $field->optional }}</span>@endif</legend>
         @foreach ($field->options as $option)
             <label class="made-cms-form__option" for="{{ $option['id'] }}">
-                <input id="{{ $option['id'] }}" name="{{ $field->name }}" value="{{ $option['value'] }}" {{ $bag($field->attributes) }}@checked($option['chosen'])>
+                <input id="{{ $option['id'] }}" name="{{ $field->name }}" value="{{ $option['value'] }}" {{ $bag($field->attributes) }} @checked($option['chosen'])>
                 <span>{{ $option['label'] }}</span>
             </label>
         @endforeach
@@ -21,7 +21,7 @@
 @elseif ($field->kind === 'checkbox')
     <div class="{{ $class }}">
         <label class="made-cms-form__option" for="{{ $field->id }}">
-            <input id="{{ $field->id }}" name="{{ $field->name }}" value="1" {{ $bag($field->attributes) }}@checked($field->value)>
+            <input id="{{ $field->id }}" name="{{ $field->name }}" value="1" {{ $bag($field->attributes) }} @checked($field->value)>
             <span>{{ $field->label }} @if ($field->optional !== null)<span class="made-cms-form__optional">{{ $field->optional }}</span>@endif</span>
         </label>
         @if ($field->link !== null)
@@ -39,7 +39,7 @@
             <select id="{{ $field->id }}" name="{{ $field->name }}" {{ $bag($field->attributes) }}>
                 <option value="">{{ $field->placeholder }}</option>
                 @foreach ($field->options as $option)
-                    <option value="{{ $option['value'] }}"@selected($option['chosen'])>{{ $option['label'] }}</option>
+                    <option value="{{ $option['value'] }}" @selected($option['chosen'])>{{ $option['label'] }}</option>
                 @endforeach
             </select>
         @else

@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Route;
 use Made\CmsPackage\Content\Actions\ResolveLink;
 use Made\CmsPackage\Content\Data\EditMode;
 use Made\CmsPackage\Content\Data\LinkTarget;
+use Made\CmsPackage\Content\Models\Link;
 use Made\CmsPackage\Content\Models\Page;
 use Made\CmsPackage\Forms\Enums\FieldKind;
 use Made\CmsPackage\Forms\Models\Form;
@@ -147,6 +149,28 @@ it('links the text of a checkbox to a page in a new tab, while a visitor can ope
 
     expect(VisitorForm::find('contact')->toArray()['fields'][0]['link'])->toBeNull();
 });
+
+it('opens the link of a checkbox as its destination says, always in a new tab', function (): void {
+    $link = Link::factory()->create(['url' => 'https://example.org/huisregels', 'new_tab' => false, 'nofollow' => true]);
+
+    expect(visitorField(FieldKind::Checkbox, ['link' => $link->id]))
+        ->link->toBe(['href' => 'https://example.org/huisregels', 'text' => '(lees meer)', 'target' => '_blank', 'rel' => 'noopener nofollow']);
+});
+
+it('goes back to the page it stands in when only a part of that page is drawn again', function (array $headers, string $page): void {
+    Form::factory()->open()->withKey('contact')->create();
+    Route::middleware('web')->get('/contact', fn (): string => 'contact');
+    // As a Livewire component does: a post to an address of its own that nobody can open.
+    Route::middleware('web')->post('/livewire/update', fn (): array => VisitorForm::find('contact')->hidden);
+
+    $this->get('/contact?les=judo');
+
+    $this->post('/livewire/update', [], $headers)->assertJsonPath('_page', $page);
+})->with([
+    'the page the browser names' => [['Referer' => 'http://localhost/lessen?dag=maandag'], '/lessen?dag=maandag'],
+    'the last page of the visitor' => [[], '/contact?les=judo'],
+    'never one of another site' => [['Referer' => 'https://example.org/elders'], '/'],
+]);
 
 it('gives a closed form as a sentence', function (): void {
     Form::factory()->closed()->withKey('contact')->create();

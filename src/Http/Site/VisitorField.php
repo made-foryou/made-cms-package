@@ -7,6 +7,7 @@ namespace Made\CmsPackage\Http\Site;
 use Illuminate\Contracts\Support\Arrayable;
 use JsonSerializable;
 use Made\CmsPackage\Content\Data\LinkDestinations;
+use Made\CmsPackage\Content\Strips\Fields\Link;
 use Made\CmsPackage\Forms\Data\ShownField;
 use Made\CmsPackage\Forms\Data\TypedAnswer;
 use Made\CmsPackage\Forms\Enums\AnswerError;
@@ -139,7 +140,7 @@ final readonly class VisitorField implements Arrayable, JsonSerializable
                 'limit' => self::text('counter.limit', ['max' => (string) $parts->counted]),
                 'text' => self::text('counter.text', ['max' => (string) $parts->counted]),
             ],
-            link: self::link($parts->linkId === null ? null : $links->href($parts->linkId)),
+            link: self::link($parts->linkId, $links),
             ids: $ids,
         );
     }
@@ -200,13 +201,15 @@ final readonly class VisitorField implements Arrayable, JsonSerializable
     }
 
     /**
-     * In a new tab, so what the visitor filled in stays.
+     * As its destination says, but always in a new tab, so what the visitor filled in stays.
      *
      * @return array{href: string, text: string, target: string, rel: string}|null
      */
-    private static function link(?string $href): ?array
+    private static function link(?int $id, LinkDestinations $links): ?array
     {
-        return $href === null ? null : ['href' => $href, 'text' => self::text('link'), 'target' => '_blank', 'rel' => 'noopener'];
+        $link = Link::rendered(['link' => $id, 'new_tab' => true], $links);
+
+        return $link === null ? null : ['href' => $link['href'], 'text' => self::text('link'), 'target' => (string) $link['target'], 'rel' => (string) $link['rel']];
     }
 
     /**

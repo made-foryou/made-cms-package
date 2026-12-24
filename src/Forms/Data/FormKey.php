@@ -17,6 +17,11 @@ final readonly class FormKey
      */
     public const int MAX_LENGTH = 60;
 
+    /**
+     * Lower-case letters and digits in words joined by single hyphens, for the address a form is sent to as well.
+     */
+    public const string PATTERN = '[a-z0-9]+(?:-[a-z0-9]+)*';
+
     private function __construct(
         public string $base,
     ) {}
@@ -38,7 +43,7 @@ final readonly class FormKey
      */
     public static function isValid(string $key): bool
     {
-        return strlen($key) <= self::MAX_LENGTH && preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $key) === 1;
+        return strlen($key) <= self::MAX_LENGTH && preg_match('/\A'.self::PATTERN.'\z/', $key) === 1;
     }
 
     /**

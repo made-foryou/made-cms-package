@@ -10,6 +10,7 @@ use Made\CmsPackage\Access\Models\Editor;
 use Made\CmsPackage\Content\Actions\ResolveLink;
 use Made\CmsPackage\Content\Data\LinkTarget;
 use Made\CmsPackage\Content\Models\Page;
+use Made\CmsPackage\Forms\Data\FormKey;
 use Made\CmsPackage\Forms\Enums\AfterSending;
 use Made\CmsPackage\Forms\Enums\FieldKind;
 use Made\CmsPackage\Forms\Events\FormSubmitted;
@@ -348,6 +349,16 @@ it('takes a form with cached routes too', function (): void {
     submitForm(['naam' => 'Robin'])->assertHeader('Location', '/contact#made-cms-form-contact');
     submitForm(['naam' => 'Robin'], 'bestaat-niet')->assertNotFound();
 });
+
+it('takes a form only by its exact key, so no other spelling gets a limit of its own', function (string $key): void {
+    visitorForm();
+
+    // MySQL finds the form by each of these; the other databases by none.
+    submitFormAsJson(['naam' => 'Robin'], $key)->assertNotFound();
+
+    expect(FormSubmission::query()->count())->toBe(0)
+        ->and(Route::getRoutes()->getByName('made-cms-package.forms.submit')->wheres)->toBe(['form' => FormKey::PATTERN]);
+})->with(['CONTACT', 'Contact', 'contáct', 'contact%20']);
 
 it('stands in the web group of the site, whatever the CMS screens add to theirs', function (): void {
     expect(Route::getRoutes()->getByName('made-cms-package.forms.submit')->gatherMiddleware())->toContain('web');

@@ -49,6 +49,12 @@ it('gives a draft only while the page is edited', function (): void {
         ->and(FindVisitorForm::run('contact', editing: true))->state->toBe(FormState::Draft)->fields->toHaveCount(1);
 });
 
+it('finds a form only by its exact key, whatever the database takes for the same', function (string $key): void {
+    Form::factory()->open()->withKey('contact')->create();
+
+    expect(FindVisitorForm::run($key))->toBeNull();
+})->with(['Contact', 'contáct', 'contact ']);
+
 it('gives nothing for a key no form has', function (): void {
     expect(FindVisitorForm::run('contact'))->toBeNull()
         ->and(FindVisitorForm::run('contact', editing: true))->toBeNull();

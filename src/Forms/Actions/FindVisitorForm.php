@@ -27,7 +27,8 @@ final class FindVisitorForm
     {
         $form = Form::query()->withKey($key)->first();
 
-        if ($form === null || ($form->state === FormState::Draft && ! $editing)) {
+        // MySQL also finds a form by another spelling of its key (Contact), which nothing can be sent to.
+        if ($form === null || $form->key !== $key || ($form->state === FormState::Draft && ! $editing)) {
             return null;
         }
 

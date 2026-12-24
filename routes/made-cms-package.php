@@ -6,6 +6,7 @@ use Illuminate\Http\Middleware\SetCacheHeaders;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
 use Made\CmsPackage\Access\Enums\Screen;
+use Made\CmsPackage\Forms\Data\FormKey;
 use Made\CmsPackage\Http\Cms\AccountDialog;
 use Made\CmsPackage\Http\Controllers\Access\AccountController;
 use Made\CmsPackage\Http\Controllers\Access\AddPasskeyController;
@@ -500,6 +501,9 @@ Route::prefix($prefix)
     ->name('made-cms-package.')
     ->group(function (): void {
         Route::post('site/forms/{form:key}', SubmitFormController::class)
+            // Only the key as the CMS makes it: MySQL finds the form by another spelling too (CONTACT), and each spelling
+            // would get a limit of its own.
+            ->where('form', FormKey::PATTERN)
             ->middleware(ThrottleRequests::using('made-cms-package.form'))
             ->missing(static fn () => abort(404))
             ->name('forms.submit');
